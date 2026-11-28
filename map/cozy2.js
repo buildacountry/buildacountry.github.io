@@ -869,6 +869,7 @@ function hudStep(dt) { mapT -= dt; if (mapT <= 0) { mapT = 0.12; drawMap(); }
 const DR = { on: false, rec: null, saved: null, g: null, home: null, tool: 'room', drag: null, sel: -1, rot: 0 };
 const DCOL = { wall: ['#f6f0e2', '#f3e2a0', '#f2cfb3', '#cfe0d8', '#d9d2ea', '#e9c7c0', '#c9d8ec', '#8a5a3a'], roof: ['#c8603f', '#5b5f66', '#3f6f8f', '#47684a', '#8a5a3a', '#b5543a', '#2f2b28'], door: ['#47684a', '#3f5866', '#b5543a', '#c9922e', '#7a4f34', '#f6f3ea'] };
 const DFENCE = ['stone', 'white', 'wood', 'hedge', 'none'];
+DCOL.log = ['#a0703f', '#8a5a3a', '#6b4a32', '#c49a6c', '#5a4636', '#b98a5a']; DCOL.croof = ['#4a3b30', '#5b5f66', '#47684a', '#7a3b2a', '#2f2b28', '#3f6f8f'];   // forest cabins
 const canDream = h => h && h.status === 'active' && !h.flat && !h.villa && !h.fp && !h.kind;
 const dreamKey = u => 'vin_dream_' + String(u || '').toLowerCase();
 function dreamDefault() { const f = []; for (let i = 0; i < 10; i++) { f.push([i, 0], [i, 9]); } for (let j = 1; j < 9; j++) f.push([0, j], [9, j]);   // stone wall round the plot, gate in the middle of the front
@@ -881,14 +882,18 @@ function dreamMesh(rec) {
   const quad = (L, C, a, b, c, d, col) => { tri(L, C, a, b, c, col); tri(L, C, a, c, d, col); };
   const box = (x0, y0, z0, x1, y1, z1, col, L = P.m, C = P.mc) => { const A = [x0, y0, z1], B = [x1, y0, z1], Cc = [x1, y1, z1], D = [x0, y1, z1], E = [x0, y0, z0], F = [x1, y0, z0], G = [x1, y1, z0], H = [x0, y1, z0];
     quad(L, C, A, B, Cc, D, col); quad(L, C, F, E, H, G, col); quad(L, C, B, F, G, Cc, col); quad(L, C, E, A, D, H, col); quad(L, C, D, Cc, G, H, col); quad(L, C, E, F, B, A, col); };
-  const Y0 = 0.2, FH = 2.9, tx = i => -5 + i, tz = j => -5 + j;
-  box(-5, 0, -5, 5, Y0, 5, '#8fc25a');   // lawn
+  const N = rec.n || 10, H2 = N / 2, CAB = rec.st === 'cabin', Y0 = 0.2, FH = 2.9, tx = i => -H2 + i, tz = j => -H2 + j;   // 28 Nov: any plot size (forest plots are 30 x 30), CAB = forest log cabin
+  const shade = (c, k) => { const q = new T.Color(c); return '#' + q.setRGB(q.r * k, q.g * k, q.b * k).getHexString(); };
+  const pyr = (cx, cy, cz, r, h, col) => { const A = [cx - r, cy, cz - r], B = [cx + r, cy, cz - r], C = [cx + r, cy, cz + r], D = [cx - r, cy, cz + r], Tp = [cx, cy + h, cz]; tri(P.d, P.dc, A, B, Tp, col); tri(P.d, P.dc, B, C, Tp, col); tri(P.d, P.dc, C, D, Tp, col); tri(P.d, P.dc, D, A, Tp, col); };
+  box(-H2, 0, -H2, H2, Y0, H2, CAB ? '#86b850' : '#8fc25a');   // lawn
   const inBlock = (x, z, skip) => rec.b.some((b, k) => k !== skip && x > tx(b[0]) + 0.02 && x < tx(b[2] + 1) - 0.02 && z > tz(b[1]) + 0.02 && z < tz(b[3] + 1) - 0.02);
   // door: on the front wall of the block whose front is nearest the gate, at the column nearest the middle
   let door = null; { let best = -1e9; rec.b.forEach((b, k) => { const fz = tz(b[3] + 1); for (let i = b[0]; i <= b[2]; i++) { const x = tx(i) + 0.5; if (inBlock(x, fz + 0.3, k)) continue; const sc = fz * 10 - Math.abs(x) * 3; if (sc > best) { best = sc; door = { x, z: fz, k }; } } }); }
   rec.b.forEach((b, k) => { const x0 = tx(b[0]), x1 = tx(b[2] + 1), z0 = tz(b[1]), z1 = tz(b[3] + 1), fl = Math.max(1, Math.min(2, b[4] || 1)), top = Y0 + fl * FH;
     box(x0, Y0, z0, x1, top, z1, rec.wc);
-    box(x0 - 0.12, Y0, z0 - 0.12, x1 + 0.12, Y0 + 0.35, z1 + 0.12, '#d9c49a');   // plinth
+    if (CAB) { const dk = shade(rec.wc, 0.8), ends = shade(rec.wc, 0.68); for (let y = Y0 + 0.4; y < top - 0.1; y += 0.36) { box(x0 - 0.05, y, z1, x1 + 0.05, y + 0.07, z1 + 0.05, dk); box(x0 - 0.05, y, z0 - 0.05, x1 + 0.05, y + 0.07, z0, dk); box(x1, y, z0 - 0.05, x1 + 0.05, y + 0.07, z1 + 0.05, dk); box(x0 - 0.05, y, z0 - 0.05, x0, y + 0.07, z1 + 0.05, dk); }   // log lines
+      [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(([cx, cz]) => box(cx - 0.22, Y0, cz - 0.22, cx + 0.22, top, cz + 0.22, ends)); }   // crossed log ends at the corners
+    box(x0 - 0.12, Y0, z0 - 0.12, x1 + 0.12, Y0 + 0.35, z1 + 0.12, CAB ? '#8f8a82' : '#d9c49a');   // plinth (stone under a cabin)
     if (fl > 1) box(x0 - 0.1, Y0 + FH - 0.08, z0 - 0.1, x1 + 0.1, Y0 + FH + 0.12, z1 + 0.1, '#e8d5b0');   // floor band
     // windows along each side, one every other metre, not where another block covers the wall, not on the door
     const sides = [[x0, z1, x1, z1, 0, 1], [x1, z1, x1, z0, 1, 0], [x1, z0, x0, z0, 0, -1], [x0, z0, x0, z1, -1, 0]];
@@ -896,9 +901,9 @@ function dreamMesh(rec) {
       for (let q = 0; q < n; q++) { const u = (q + 0.5) * step / len, wx = ax + (bx - ax) * u, wz = az + (bz - az) * u; if (inBlock(wx + nx * 0.3, wz + nz * 0.3, k)) continue;
         for (let f = 0; f < fl; f++) { if (door && door.k === k && nz === 1 && f === 0 && Math.abs(wx - door.x) < 1.1) continue;
           const yb = Y0 + f * FH + 1.0, yt = yb + 1.25, hw = 0.45, ox = nx * 0.06, oz = nz * 0.06, px2 = nz !== 0 ? hw : 0.08, pz2 = nx !== 0 ? hw : 0.08;
-          box(wx - px2 - 0.1 * Math.abs(nz) + ox, yb - 0.12, wz - pz2 - 0.1 * Math.abs(nx) + oz, wx + px2 + 0.1 * Math.abs(nz) + ox, yt + 0.12, wz + pz2 + 0.1 * Math.abs(nx) + oz, '#f6f3ea');   // frame
+          box(wx - px2 - 0.1 * Math.abs(nz) + ox, yb - 0.12, wz - pz2 - 0.1 * Math.abs(nx) + oz, wx + px2 + 0.1 * Math.abs(nz) + ox, yt + 0.12, wz + pz2 + 0.1 * Math.abs(nx) + oz, CAB ? '#6b4a32' : '#f6f3ea');   // frame
           box(wx - px2 + ox * 2, yb, wz - pz2 + oz * 2, wx + px2 + ox * 2, yt, wz + pz2 + oz * 2, '#3f5866', P.g, null);   // glass
-          [-1, 1].forEach(sg => { const sx = wx + (nz !== 0 ? sg * (hw + 0.32) : 0) + ox * 2, sz = wz + (nx !== 0 ? sg * (hw + 0.32) : 0) + oz * 2; box(sx - (nz !== 0 ? 0.24 : 0.05), yb, sz - (nx !== 0 ? 0.24 : 0.05), sx + (nz !== 0 ? 0.24 : 0.05), yt, sz + (nx !== 0 ? 0.24 : 0.05), rec.dc); });   // shutters
+          if (!CAB) [-1, 1].forEach(sg => { const sx = wx + (nz !== 0 ? sg * (hw + 0.32) : 0) + ox * 2, sz = wz + (nx !== 0 ? sg * (hw + 0.32) : 0) + oz * 2; box(sx - (nz !== 0 ? 0.24 : 0.05), yb, sz - (nx !== 0 ? 0.24 : 0.05), sx + (nz !== 0 ? 0.24 : 0.05), yt, sz + (nx !== 0 ? 0.24 : 0.05), rec.dc); });   // shutters
           box(wx - px2 - 0.05 + nx * 0.2, yb - 0.25, wz - pz2 - 0.05 + nz * 0.2, wx + px2 + 0.05 + nx * 0.2, yb - 0.05, wz + pz2 + 0.05 + nz * 0.2, '#7a4f34');   // flower box
           box(wx - px2 + nx * 0.2, yb - 0.08, wz - pz2 + nz * 0.2, wx + px2 + nx * 0.2, yb + 0.06, wz + pz2 + nz * 0.2, f % 2 ? '#d88fb0' : '#f2c14e'); } } });
     // roof
@@ -914,22 +919,25 @@ function dreamMesh(rec) {
           tri(P.m, P.mc, [x0, top, z1], [x0, ry - ov * 0.85, cz], [x0, top, z0], rec.wc); tri(P.m, P.mc, [x1, top, z0], [x1, ry - ov * 0.85, cz], [x1, top, z1], rec.wc); }
         else { const r0 = [cx, ry, rz0], r1 = [cx, ry, rz1]; quad(P.m, P.mc, [rx1, top, rz1], [rx1, top, rz0], r0, r1, rec.rc); quad(P.m, P.mc, [rx0, top, rz0], [rx0, top, rz1], r1, r0, rec.rc);
           tri(P.m, P.mc, [x1, top, z1], [cx, ry - ov * 0.85, z1], [x0, top, z1], rec.wc); tri(P.m, P.mc, [x0, top, z0], [cx, ry - ov * 0.85, z0], [x1, top, z0], rec.wc); } }
-      if (k === 0) { const chx = alongX ? x1 - 1.1 : cx + 0.9, chz = alongX ? cz - 0.7 : z0 + 1.1; box(chx - 0.35, top, chz - 0.35, chx + 0.35, ry + 0.9, chz + 0.35, '#d9c49a'); box(chx - 0.45, ry + 0.9, chz - 0.45, chx + 0.45, ry + 1.05, chz + 0.45, '#b5a27e'); } } });
+      if (k === 0) { const chx = alongX ? x1 - 1.1 : cx + 0.9, chz = alongX ? cz - 0.7 : z0 + 1.1; const chT = ry + (CAB ? 1.6 : 0.9), chC = CAB ? '#8f8a82' : '#d9c49a'; box(chx - (CAB ? 0.5 : 0.35), top, chz - (CAB ? 0.5 : 0.35), chx + (CAB ? 0.5 : 0.35), chT, chz + (CAB ? 0.5 : 0.35), chC); box(chx - 0.45 - (CAB ? 0.15 : 0), chT, chz - 0.45 - (CAB ? 0.15 : 0), chx + 0.45 + (CAB ? 0.15 : 0), chT + 0.15, chz + 0.45 + (CAB ? 0.15 : 0), CAB ? '#77736c' : '#b5a27e'); } } });
   // door, step and porch lamp
   if (door) { const { x, z } = door; box(x - 0.62, Y0, z - 0.02, x + 0.62, Y0 + 2.35, z + 0.1, '#f6f3ea'); box(x - 0.5, Y0, z + 0.08, x + 0.5, Y0 + 2.2, z + 0.16, rec.dc); box(x + 0.28, Y0 + 1.05, z + 0.16, x + 0.38, Y0 + 1.15, z + 0.24, '#c9922e');
-    box(x - 0.8, Y0, z, x + 0.8, Y0 + 0.16, z + 0.7, '#d9c49a'); box(x - 0.85, Y0 + 2.45, z, x + 0.85, Y0 + 2.6, z + 0.9, rec.rc); box(x + 0.8, Y0 + 2.0, z + 0.1, x + 0.98, Y0 + 2.3, z + 0.28, '#ffd98a', P.w, null); }
+    if (CAB) { box(x - 1.9, Y0, z, x + 1.9, Y0 + 0.3, z + 2.2, '#8a5a3a'); for (let q = 0; q < 6; q++) box(x - 1.9, Y0 + 0.3, z + 0.1 + q * 0.36, x + 1.9, Y0 + 0.31, z + 0.12 + q * 0.36, '#6b4a32');   // a wooden porch with two posts and its own roof
+      [-1.72, 1.72].forEach(o => box(x + o - 0.1, Y0 + 0.3, z + 1.95, x + o + 0.1, Y0 + 2.7, z + 2.15, '#6b4a32')); box(x - 2.1, Y0 + 2.7, z - 0.1, x + 2.1, Y0 + 2.86, z + 2.45, rec.rc); box(x + 1.4, Y0 + 2.2, z + 0.15, x + 1.58, Y0 + 2.5, z + 0.33, '#ffd98a', P.w, null); }
+    else { box(x - 0.8, Y0, z, x + 0.8, Y0 + 0.16, z + 0.7, '#d9c49a'); box(x - 0.85, Y0 + 2.45, z, x + 0.85, Y0 + 2.6, z + 0.9, rec.rc); box(x + 0.8, Y0 + 2.0, z + 0.1, x + 0.98, Y0 + 2.3, z + 0.28, '#ffd98a', P.w, null); } }
   // fence pieces: a post on each tile, rails to the fence tiles next to it (they join up by themselves)
   const fset = new Set(rec.f.map(([i, j]) => i + ',' + j)), FS = rec.fs || 'stone';
   if (FS !== 'none') rec.f.forEach(([i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5, nb = [[1, 0], [0, 1]].filter(([a, b]) => fset.has((i + a) + ',' + (j + b)));
     if (FS === 'stone') { box(cx - 0.3, Y0, cz - 0.3, cx + 0.3, Y0 + 0.75, cz + 0.3, '#d9c49a'); box(cx - 0.34, Y0 + 0.75, cz - 0.34, cx + 0.34, Y0 + 0.85, cz + 0.34, '#e8d5b0'); nb.forEach(([a, b]) => box(cx - 0.25 + (a ? 0.3 : 0), Y0, cz - 0.25 + (b ? 0.3 : 0), cx + 0.25 + a * 0.7, Y0 + 0.7, cz + 0.25 + b * 0.7, '#d9c49a')); }
     else if (FS === 'hedge') { box(cx - 0.38, Y0, cz - 0.38, cx + 0.38, Y0 + 1.05, cz + 0.38, '#4f8a42'); nb.forEach(([a, b]) => box(cx - 0.36 + (a ? 0.3 : 0), Y0, cz - 0.36 + (b ? 0.3 : 0), cx + 0.36 + a * 0.7, Y0 + 1.0, cz + 0.36 + b * 0.7, '#4f8a42')); }
+    else if (FS === 'log') { box(cx - 0.15, Y0, cz - 0.15, cx + 0.15, Y0 + 1.05, cz + 0.15, '#6b4a32'); nb.forEach(([a, b]) => [0.32, 0.72].forEach(y => box(cx - 0.1 + (a ? 0.12 : 0), Y0 + y, cz - 0.1 + (b ? 0.12 : 0), cx + 0.1 + a * 1.0, Y0 + y + 0.2, cz + 0.1 + b * 1.0, '#8a5a3a'))); }
     else { const col = FS === 'white' ? '#f6f3ea' : '#8a5a3a'; box(cx - 0.07, Y0, cz - 0.07, cx + 0.07, Y0 + 1.0, cz + 0.07, col); box(cx - 0.09, Y0 + 1.0, cz - 0.09, cx + 0.09, Y0 + 1.08, cz + 0.09, col);
       nb.forEach(([a, b]) => { [0.35, 0.75].forEach(y => box(cx - 0.03 + (a ? 0.05 : 0), Y0 + y, cz - 0.03 + (b ? 0.05 : 0), cx + 0.03 + a * 1.0, Y0 + y + 0.08, cz + 0.03 + b * 1.0, col)); if (FS === 'white') [0.33, 0.66].forEach(t => box(cx + a * t - 0.04, Y0, cz + b * t - 0.04, cx + a * t + 0.04, Y0 + 0.85, cz + b * t + 0.04, col)); }); } });
   // garden: path tiles, then the auto path from the door to the gate (Tiny Glade: it grows by itself)
   const taken = new Set(rec.g.filter(x => x[0] !== 'path').map(x => x[1] + ',' + x[2])), pathT = new Set(rec.g.filter(x => x[0] === 'path').map(x => x[1] + ',' + x[2]));
-  if (door) { const di = Math.max(0, Math.min(9, Math.floor(door.x + 5))); let j = Math.floor(door.z + 5); for (; j <= 9; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - 4.5, j - 4.5)) pathT.add(di + ',' + j);
-    const gi = [4, 5].sort((a, b) => Math.abs(a - di) - Math.abs(b - di))[0]; for (let i = Math.min(di, gi); i <= Math.max(di, gi); i++) if (!fset.has(i + ',9') && !taken.has(i + ',9')) pathT.add(i + ',9'); }
-  pathT.forEach(s => { const [i, j] = s.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5, r = ((i * 7 + j * 13) % 5) * 0.03; box(cx - 0.42 + r, Y0, cz - 0.4, cx + 0.38 + r, Y0 + 0.05, cz + 0.42 - r, '#e3d3b0'); });
+  if (door) { const di = Math.max(0, Math.min(N - 1, Math.floor(door.x + H2))); let j = Math.floor(door.z + H2); for (; j <= N - 1; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - H2 + 0.5, j - H2 + 0.5)) pathT.add(di + ',' + j);
+    const gi = [H2 - 1, H2].sort((a, b) => Math.abs(a - di) - Math.abs(b - di))[0], lj = N - 1; for (let i = Math.min(di, gi); i <= Math.max(di, gi); i++) if (!fset.has(i + ',' + lj) && !taken.has(i + ',' + lj)) pathT.add(i + ',' + lj); }
+  pathT.forEach(s => { const [i, j] = s.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5, r = ((i * 7 + j * 13) % 5) * 0.03; box(cx - 0.42 + r, Y0, cz - 0.4, cx + 0.38 + r, Y0 + 0.05, cz + 0.42 - r, CAB ? '#c9ad7f' : '#e3d3b0'); });
   const sph = (cx, cy, cz, r, col) => { const g = new T.IcosahedronGeometry(r, 1), a = g.attributes.position.array; for (let k = 0; k < a.length; k += 9) tri(P.m, P.mc, [a[k] + cx, a[k + 1] + cy, a[k + 2] + cz], [a[k + 3] + cx, a[k + 4] + cy, a[k + 5] + cz], [a[k + 6] + cx, a[k + 7] + cy, a[k + 8] + cz], col); g.dispose(); };
   const cone = (cx, cy, cz, r, h, col) => { const n = 7; for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; tri(P.d, P.dc, [cx + Math.cos(a0) * r, cy, cz + Math.sin(a0) * r], [cx, cy + h, cz], [cx + Math.cos(a1) * r, cy, cz + Math.sin(a1) * r], col); } };
   rec.g.forEach(([t, i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5;
@@ -938,12 +946,24 @@ function dreamMesh(rec) {
     else if (t === 'bush') sph(cx, Y0 + 0.45, cz, 0.55, '#4f8a42');
     else if (t === 'flowers') { box(cx - 0.42, Y0, cz - 0.42, cx + 0.42, Y0 + 0.12, cz + 0.42, '#6b4a33'); [[-0.22, -0.2, '#d88fb0'], [0.2, -0.18, '#f2c14e'], [-0.15, 0.2, '#f6f3ea'], [0.22, 0.22, '#c8603f'], [0, 0, '#a084c8']].forEach(([a, b, c]) => { box(cx + a - 0.03, Y0 + 0.1, cz + b - 0.03, cx + a + 0.03, Y0 + 0.4, cz + b + 0.03, '#4f8a42'); box(cx + a - 0.1, Y0 + 0.38, cz + b - 0.1, cx + a + 0.1, Y0 + 0.52, cz + b + 0.1, c); }); }
     else if (t === 'lamp') { box(cx - 0.06, Y0, cz - 0.06, cx + 0.06, Y0 + 2.1, cz + 0.06, '#2f2b28'); box(cx - 0.18, Y0 + 2.05, cz - 0.18, cx + 0.18, Y0 + 2.4, cz + 0.18, '#ffd98a', P.w, null); box(cx - 0.22, Y0 + 2.4, cz - 0.22, cx + 0.22, Y0 + 2.48, cz + 0.22, '#2f2b28'); }
+    else if (t === 'oak') { box(cx - 0.3, Y0, cz - 0.3, cx + 0.3, Y0 + 2.6, cz + 0.3, '#5a3e2c'); sph(cx, Y0 + 3.8, cz, 1.9, '#4f8f3f'); sph(cx + 1.1, Y0 + 3.3, cz + 0.4, 1.2, '#5a9a44'); sph(cx - 1.0, Y0 + 3.4, cz - 0.5, 1.2, '#4a8a48'); }
+    else if (t === 'campfire') { for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283, sx = cx + Math.cos(a) * 0.62, sz = cz + Math.sin(a) * 0.62; box(sx - 0.13, Y0, sz - 0.13, sx + 0.13, Y0 + 0.2, sz + 0.13, '#8f8a82'); }
+      box(cx - 0.5, Y0, cz - 0.08, cx + 0.5, Y0 + 0.16, cz + 0.08, '#6b4a32'); box(cx - 0.08, Y0, cz - 0.5, cx + 0.08, Y0 + 0.16, cz + 0.5, '#6b4a32'); cone(cx, Y0 + 0.1, cz, 0.35, 0.8, '#ffa23a'); cone(cx + 0.05, Y0 + 0.12, cz, 0.2, 0.55, '#ffd24a'); box(cx - 0.1, Y0 + 0.3, cz - 0.1, cx + 0.1, Y0 + 0.5, cz + 0.1, '#ffd98a', P.w, null); }
+    else if (t === 'wood') { for (let r = 0; r < 3; r++) for (let q = 0; q < 3 - r; q++) box(cx - 0.42, Y0 + r * 0.24, cz - 0.36 + q * 0.24 + r * 0.12, cx + 0.42, Y0 + r * 0.24 + 0.22, cz - 0.14 + q * 0.24 + r * 0.12, q % 2 ? '#8a5a3a' : '#a0703f'); }
+    else if (t === 'lantern') { box(cx - 0.07, Y0, cz - 0.07, cx + 0.07, Y0 + 1.9, cz + 0.07, '#6b4a32'); box(cx - 0.07, Y0 + 1.8, cz - 0.07, cx + 0.5, Y0 + 1.9, cz + 0.07, '#6b4a32'); box(cx + 0.32, Y0 + 1.35, cz - 0.12, cx + 0.56, Y0 + 1.7, cz + 0.12, '#ffd98a', P.w, null); box(cx + 0.3, Y0 + 1.7, cz - 0.14, cx + 0.58, Y0 + 1.78, cz + 0.14, '#2f2b28'); }
+    else if (t === 'hammock') { [-1.2, 1.2].forEach(o => box(cx + o - 0.1, Y0, cz - 0.1, cx + o + 0.1, Y0 + 1.6, cz + 0.1, '#6b4a32')); for (let q = 0; q < 6; q++) { const x = cx - 1.2 + q * 0.4, y = Y0 + 0.95 - Math.sin((q + 0.5) / 6 * Math.PI) * 0.35; box(x, y, cz - 0.38, x + 0.4, y + 0.06, cz + 0.38, q % 2 ? '#e8604c' : '#f2c14e'); } }
+    else if (t === 'treehouse') { const py = Y0 + 4.0; box(cx - 0.55, Y0, cz - 0.55, cx + 0.55, Y0 + 7, cz + 0.55, '#5a3e2c'); box(cx - 2.1, py, cz - 2.1, cx + 2.1, py + 0.25, cz + 2.1, '#8a5a3a');   // a hut up in an old tree, with a ladder
+      [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => box(cx + a - 0.08, py, cz + b - 0.08, cx + a + 0.08, py + 1.0, cz + b + 0.08, '#6b4a32'));
+      box(cx - 2.05, py + 0.9, cz - 2.05, cx + 2.05, py + 1.0, cz - 1.95, '#6b4a32'); box(cx - 2.05, py + 0.9, cz + 1.95, cx - 0.55, py + 1.0, cz + 2.05, '#6b4a32'); box(cx + 0.55, py + 0.9, cz + 1.95, cx + 2.05, py + 1.0, cz + 2.05, '#6b4a32'); box(cx - 2.05, py + 0.9, cz - 2.05, cx - 1.95, py + 1.0, cz + 2.05, '#6b4a32'); box(cx + 1.95, py + 0.9, cz - 2.05, cx + 2.05, py + 1.0, cz + 2.05, '#6b4a32');
+      box(cx - 1.3, py + 0.25, cz - 1.5, cx + 1.3, py + 2.4, cz + 0.9, '#a0703f'); box(cx - 0.4, py + 0.25, cz + 0.9, cx + 0.4, py + 1.9, cz + 0.97, '#47684a'); box(cx + 0.6, py + 1.1, cz + 0.9, cx + 1.1, py + 1.6, cz + 0.97, '#3f5866', P.g, null); box(cx + 0.65, py + 1.0, cz + 0.97, cx + 1.05, py + 1.05, cz + 1.05, '#ffd98a', P.w, null);
+      pyr(cx, py + 2.4, cz - 0.3, 1.9, 1.4, '#4a3b30'); sph(cx - 0.9, Y0 + 7.6, cz - 1.5, 2.0, '#4f8f3f'); sph(cx + 1.5, Y0 + 7.0, cz - 0.9, 1.5, '#5a9a44');
+      box(cx - 0.5, Y0, cz + 2.1, cx - 0.42, py + 0.25, cz + 2.18, '#6b4a32'); box(cx + 0.42, Y0, cz + 2.1, cx + 0.5, py + 0.25, cz + 2.18, '#6b4a32'); for (let y = Y0 + 0.4; y < py; y += 0.45) box(cx - 0.45, y, cz + 2.1, cx + 0.45, y + 0.07, cz + 2.18, '#8a5a3a'); }
     else if (t === 'pond') { box(cx - 0.48, Y0, cz - 0.48, cx + 0.48, Y0 + 0.06, cz + 0.48, '#bfb39a'); box(cx - 0.38, Y0 + 0.02, cz - 0.38, cx + 0.38, Y0 + 0.07, cz + 0.38, '#5ab4d0'); } });
   const grp = new T.Group(), mk = (L, C, mat) => { if (!L.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L, 3)); if (C) g.setAttribute('color', new T.BufferAttribute(new Uint8Array(C), 3, true)); g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
   mk(P.m, P.mc, MS[B_MAIN]); mk(P.d, P.dc, MS[B_MAIND]); mk(P.g, null, MS[B_GLASS]); mk(P.w, null, MS[B_LAMP]); return grp; }
 // --- put a dream home on the map: hide the old house (its copied pieces), rebuild that square, fix where you can walk ---
 const dreamOn = new Map();   // home key -> group
-function dreamPlace(h, rec) { const key = 'h' + h.n, old = dreamOn.get(key); if (old) { S3.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); dreamOn.delete(key); }
+function dreamPlace(h, rec) { if (h.forest) return FOR.place(h, rec); const key = 'h' + h.n, old = dreamOn.get(key); if (old) { S3.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); dreamOn.delete(key); }
   const had = (homePl.get(key) || []).some(i => HIDE.has(i)); (homePl.get(key) || []).forEach(i => rec ? HIDE.add(i) : HIDE.delete(i));
   if (rec) { const g = dreamMesh(rec); g.position.set(h.x, 0, h.z); g.rotation.y = h.ry; g.scale.setScalar(0.92); S3.add(g); dreamOn.set(key, g); }
   if (!!rec !== had) { const k = tkey(h.x, h.z); if (DR.batch) DR.batch.add(k); else if (tiles.get(k)) { const lod = tiles.get(k).userData.lod; dropTile(k); buildTile(k, lod); } }
@@ -978,6 +998,7 @@ const edCss = document.createElement('style'); edCss.textContent = `
 #czEdHint { position: absolute; left: 50%; bottom: calc(12px + var(--b, 0px)); transform: translateX(-50%); background: rgba(20,30,50,.78); color: #fff; border-radius: 999px; padding: 7px 14px; font: 600 12px/1.2 Poppins, system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 #czEdRot { position: absolute; right: calc(200px + var(--r, 0px)); bottom: calc(12px + var(--b, 0px)); display: flex; gap: 6px; } #czEdRot button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); font-size: 18px; cursor: pointer; }
 #czEdPad { position: absolute; inset: 0; z-index: -1; touch-action: none; }
+#czEdTools.f3 { grid-template-columns: 1fr 1fr 1fr; gap: 5px; } #czEdTools.f3 button { width: 44px; height: 44px; font-size: 18px; } #czEdTools.f3 button small { font-size: 8px; }
 #cozy.editing > :not(#czEd):not(canvas):not(#czTags):not(#czFade):not(#czFlash) { display: none !important; } #cozy.editing #czTags { display: none; }`;
 document.head.appendChild(edCss);
 const TOOLS = [['room', '🏠', 'Room'], ['fence', '🧱', 'Fence'], ['path', '🪨', 'Path'], ['tree', '🌳', 'Tree'], ['pine', '🌲', 'Pine'], ['bush', '🌿', 'Bush'], ['flowers', '🌷', 'Flowers'], ['lamp', '💡', 'Lamp'], ['pond', '💧', 'Pond'], ['erase', '🧽', 'Remove']];
@@ -990,59 +1011,67 @@ ed.innerHTML = `<div id="czEdPad"></div><div id="czEdTop"><b>🏡 Your dream hom
 root.appendChild(ed);
 const gridMat = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }), selMat = new T.MeshBasicMaterial({ color: 0xffc446, transparent: true, opacity: 0.35, depthTest: false, depthWrite: false });
 let gridObj = null, ghost = null;
-function edGrid(h) { if (gridObj) { S3.remove(gridObj); gridObj.traverse(o => o.geometry && o.geometry.dispose()); } const L = []; for (let k = 0; k <= 10; k++) { L.push(-5 + k, 0.24, -5, -5 + k, 0.24, 5, -5, 0.24, -5 + k, 5, 0.24, -5 + k); }
+const GN = h => h.gn || 10, GS = h => h.gs || 0.92;   // grid size and scale: homes 10 at 0.92, forest plots 30 at 1
+function edGrid(h) { if (gridObj) { S3.remove(gridObj); gridObj.traverse(o => o.geometry && o.geometry.dispose()); } const L = [], n = GN(h), m = n / 2; for (let k = 0; k <= n; k++) { L.push(-m + k, 0.24, -m, -m + k, 0.24, m, -m, 0.24, -m + k, m, 0.24, -m + k); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L, 3)); gridObj = new T.Group(); const ls = new T.LineSegments(g, gridMat); ls.renderOrder = 5; gridObj.add(ls);
   ghost = new T.Mesh(new T.BoxGeometry(1, 0.1, 1), selMat); ghost.renderOrder = 6; ghost.visible = false; gridObj.add(ghost);
-  gridObj.position.set(h.x, 0, h.z); gridObj.rotation.y = h.ry; gridObj.scale.setScalar(0.92); S3.add(gridObj); }
+  gridObj.position.set(h.x, 0, h.z); gridObj.rotation.y = h.ry; gridObj.scale.setScalar(GS(h)); S3.add(gridObj); }
 const ray = new T.Raycaster(), ndc = new T.Vector2(), gplane = new T.Plane(new T.Vector3(0, 1, 0), -0.25), hit = new T.Vector3();
 function tileAt(e) { const r = R3.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, CAM); if (!ray.ray.intersectPlane(gplane, hit)) return null;
-  const h = DR.home, c = Math.cos(h.ry), s = Math.sin(h.ry), dx = (hit.x - h.x) / 0.92, dz = (hit.z - h.z) / 0.92, lx = dx * c - dz * s, lz = dx * s + dz * c, i = Math.floor(lx + 5), j = Math.floor(lz + 5); return i < 0 || j < 0 || i > 9 || j > 9 ? null : [i, j]; }
+  const h = DR.home, n = GN(h), c = Math.cos(h.ry), s = Math.sin(h.ry), dx = (hit.x - h.x) / GS(h), dz = (hit.z - h.z) / GS(h), lx = dx * c - dz * s, lz = dx * s + dz * c, i = Math.floor(lx + n / 2), j = Math.floor(lz + n / 2); return i < 0 || j < 0 || i > n - 1 || j > n - 1 ? null : [i, j]; }
 const blockAt = (i, j) => { const R = DR.rec; for (let k = R.b.length - 1; k >= 0; k--) { const b = R.b[k]; if (i >= b[0] && i <= b[2] && j >= b[1] && j <= b[3]) return k; } return -1; };
 function showGhost(a, b) { if (!ghost) return; if (!a) { ghost.visible = false; return; } const i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.max(a[1], b[1]);
-  ghost.visible = true; ghost.scale.set(i1 - i0 + 1, 1, j1 - j0 + 1); ghost.position.set(-5 + (i0 + i1 + 1) / 2, 0.3, -5 + (j0 + j1 + 1) / 2); }
+  const m = GN(DR.home) / 2; ghost.visible = true; ghost.scale.set(i1 - i0 + 1, 1, j1 - j0 + 1); ghost.position.set(-m + (i0 + i1 + 1) / 2, 0.3, -m + (j0 + j1 + 1) / 2); }
 let rebuildT = 0; const redraw = () => { clearTimeout(rebuildT); rebuildT = setTimeout(() => { dreamPlace(DR.home, DR.rec); }, 40); };
 function edPanel() { const R = DR.rec, sel = R.b[DR.sel];
-  $('czEdSelH').textContent = sel ? 'Picked room' : 'Rooms: ' + R.b.length + ' of 3'; const S = $('czEdSel'); S.textContent = '';
+  const maxR = (R.n || 10) > 10 ? 4 : 3; $('czEdSelH').textContent = sel ? 'Picked room' : 'Rooms: ' + R.b.length + ' of ' + maxR; const S = $('czEdSel'); S.textContent = '';
   if (sel) [['1 floor', () => { sel[4] = 1; }, sel[4] === 1], ['2 floors', () => { sel[4] = 2; }, sel[4] === 2], ['Remove', () => { if (R.b.length > 1) { R.b.splice(DR.sel, 1); DR.sel = -1; } else toast('A home needs at least one room'); }, false]].forEach(([t, f, on]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', on); b.onclick = () => { f(); edPanel(); redraw(); }; S.appendChild(b); });
-  else { const p = document.createElement('small'); p.textContent = R.b.length < 3 ? 'Drag on the grid to add one.' : 'Tap a room to change it.'; S.appendChild(p); }
+  else { const p = document.createElement('small'); p.textContent = R.b.length < maxR ? 'Drag on the grid to add one.' : 'Tap a room to change it.'; S.appendChild(p); }
   const seg = (id, list, cur, set) => { const E = $(id); E.textContent = ''; list.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', v === cur); b.onclick = () => { set(v); edPanel(); redraw(); }; E.appendChild(b); }); };
   const sw = (id, list, cur, set) => { const E = $(id); E.textContent = ''; list.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', c); b.setAttribute('aria-pressed', c === cur); b.onclick = () => { set(c); edPanel(); redraw(); }; E.appendChild(b); }); };
   seg('czEdRoof', [['gable', 'Pointed'], ['hip', 'Hip'], ['flat', 'Flat']], R.r, v => R.r = v);
-  sw('czEdRc', DCOL.roof, R.rc, c => R.rc = c); sw('czEdWc', DCOL.wall, R.wc, c => R.wc = c); sw('czEdDc', DCOL.door, R.dc, c => R.dc = c);
-  seg('czEdFs', DFENCE.map(f => [f, f[0].toUpperCase() + f.slice(1)]), R.fs, v => R.fs = v);
+  sw('czEdRc', R.st === 'cabin' ? DCOL.croof : DCOL.roof, R.rc, c => R.rc = c); sw('czEdWc', R.st === 'cabin' ? DCOL.log : DCOL.wall, R.wc, c => R.wc = c); sw('czEdDc', DCOL.door, R.dc, c => R.dc = c);
+  seg('czEdFs', (R.st === 'cabin' ? ['log', 'wood', 'stone', 'hedge', 'none'] : DFENCE).map(f => [f, f[0].toUpperCase() + f.slice(1)]), R.fs, v => R.fs = v);
   $('czEdHint').textContent = HINTS[DR.tool] || 'Tap a square to plant · tap again to remove'; }
-ed.querySelectorAll('#czEdTools button').forEach(b => b.onclick = () => { DR.tool = b.dataset.t; ed.querySelectorAll('#czEdTools button').forEach(x => x.setAttribute('aria-pressed', x === b)); DR.sel = -1; edPanel(); });
+const FTOOLS = [['room', '🪵', 'Cabin'], ['fence', '🚧', 'Fence'], ['path', '🟫', 'Path'], ['treehouse', '🛖', 'Treehouse'], ['oak', '🌳', 'Big tree'], ['pine', '🌲', 'Pine'], ['bush', '🌿', 'Bush'], ['flowers', '🌷', 'Flowers'], ['campfire', '🔥', 'Campfire'], ['hammock', '🏝️', 'Hammock'], ['wood', '🪓', 'Firewood'], ['lantern', '🏮', 'Lantern'], ['pond', '💧', 'Pond'], ['erase', '🧽', 'Remove']];
+function edTools(forest) { const E = $('czEdTools'), list = forest ? FTOOLS : TOOLS; E.classList.toggle('f3', !!forest); E.innerHTML = list.map(([k, i, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === 'room'}" aria-label="${t}">${i}<small>${t}</small></button>`).join('');
+  E.querySelectorAll('button').forEach(b => b.onclick = () => { DR.tool = b.dataset.t; E.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); DR.sel = -1; edPanel(); }); DR.tool = 'room';
+  $('czEdTop').querySelector('b').textContent = forest ? '🌲 Your forest home' : '🏡 Your dream home'; $('czEdReset').textContent = forest ? 'Start again' : 'Normal home'; }
+edTools(false);
 function edApply(a, b, done) { const R = DR.rec, t = DR.tool;
   if (t === 'room') { if (!done) return showGhost(a, b); showGhost(null); const tap = a[0] === b[0] && a[1] === b[1], k = blockAt(a[0], a[1]);
-    if (tap && k >= 0) { DR.sel = k; edPanel(); return; } if (R.b.length >= 3) { toast('Up to 3 rooms · remove one first'); return; }
-    let i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.min(8, Math.max(a[1], b[1])); if (i1 - i0 < 1) i1 = Math.min(9, i0 + 1), i0 = i1 - 1; if (j1 - j0 < 1) j1 = Math.min(8, j0 + 1), j0 = j1 - 1;
-    R.b.push([i0, j0, i1, j1, 1]); DR.sel = R.b.length - 1; R.f = R.f.filter(([i, j]) => !(i >= i0 && i <= i1 && j >= j0 && j <= j1)); R.g = R.g.filter(g => !(g[1] >= i0 && g[1] <= i1 && g[2] >= j0 && g[2] <= j1)); edPanel(); redraw(); return; }
+    const n = R.n || 10, maxR = n > 10 ? 4 : 3; if (tap && k >= 0) { DR.sel = k; edPanel(); return; } if (R.b.length >= maxR) { toast('Up to ' + maxR + ' rooms · remove one first'); return; }
+    let i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.min(n - 2, Math.max(a[1], b[1])); if (i1 - i0 < 1) i1 = Math.min(n - 1, i0 + 1), i0 = i1 - 1; if (j1 - j0 < 1) j1 = Math.min(n - 2, j0 + 1), j0 = j1 - 1;
+    R.b.push([i0, j0, i1, j1, 1]); DR.sel = R.b.length - 1; R.f = R.f.filter(([i, j]) => !(i >= i0 && i <= i1 && j >= j0 && j <= j1)); R.g = R.g.filter(g => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (covers(g, i, j)) return false; return true; }); edPanel(); redraw(); return; }
   const cells = []; if (t === 'fence' || t === 'path' || t === 'erase') { let [i, j] = a; const [i2, j2] = b, straight = Math.abs(i2 - i) >= Math.abs(j2 - j); while (true) { cells.push([i, j]); if (straight ? i === i2 : j === j2) break; if (straight) i += Math.sign(i2 - i); else j += Math.sign(j2 - j); } if (!done && t !== 'erase') { showGhost(a, straight ? [i2, a[1]] : [a[0], j2]); return; } showGhost(null); if (!done) return; } else { if (!done) return; cells.push(b); }
-  cells.forEach(([i, j]) => { const hasF = R.f.findIndex(f => f[0] === i && f[1] === j), hasG = R.g.findIndex(g => g[1] === i && g[2] === j), inB = blockAt(i, j);
+  cells.forEach(([i, j]) => { const hasF = R.f.findIndex(f => f[0] === i && f[1] === j), hasG = R.g.findIndex(g => covers(g, i, j)), inB = blockAt(i, j);
     if (t === 'erase') { if (hasG >= 0) R.g.splice(hasG, 1); else if (hasF >= 0) R.f.splice(hasF, 1); else if (inB >= 0 && cells.length === 1) { if (R.b.length > 1) R.b.splice(inB, 1); else toast('A home needs at least one room'); } return; }
     if (inB >= 0) return; if (t === 'fence') { if (hasF < 0) { if (hasG >= 0) R.g.splice(hasG, 1); R.f.push([i, j]); } return; }
-    if (hasF >= 0) R.f.splice(hasF, 1); const cur = R.g.findIndex(g => g[1] === i && g[2] === j);
-    if (cur >= 0 && R.g[cur][0] === t && cells.length === 1) R.g.splice(cur, 1); else { if (cur >= 0) R.g.splice(cur, 1); if (R.g.length < 60) R.g.push([t, i, j]); else toast('That is a full garden!'); } });
+    if (hasF >= 0) R.f.splice(hasF, 1); const cur = R.g.findIndex(g => covers(g, i, j)); if (EBIG[t] && cur < 0) { const r = EBIG[t], n2 = R.n || 10; if (i - r < 0 || i + r > n2 - 1 || (r === 1 && (j < 1 || j > n2 - 2))) { toast('Too close to the edge'); return; } for (let a2 = -r; a2 <= r; a2++) for (let b2 = (t === 'treehouse' ? -1 : 0); b2 <= (t === 'treehouse' ? 1 : 0); b2++) if (blockAt(i + a2, j + b2) >= 0 || R.g.some(g => covers(g, i + a2, j + b2))) { toast('Needs more space here'); return; } }
+    if (cur >= 0 && R.g[cur][0] === t && cells.length === 1) R.g.splice(cur, 1); else { if (cur >= 0) R.g.splice(cur, 1); if (R.g.length < ((R.n || 10) > 10 ? 150 : 60)) R.g.push([t, i, j]); else toast('That is a full garden!'); } });
   DR.sel = -1; edPanel(); redraw(); }
+const EBIG = { treehouse: 1, hammock: 1 };   // 3 x 3 and 3 x 1 pieces
+const covers = (g, i, j) => g[0] === 'treehouse' ? Math.abs(g[1] - i) <= 1 && Math.abs(g[2] - j) <= 1 : g[0] === 'hammock' ? Math.abs(g[1] - i) <= 1 && g[2] === j : g[1] === i && g[2] === j;
 const pad = $('czEdPad'); let pdown = null;
 pad.addEventListener('pointerdown', e => { const t = tileAt(e); if (!t) return; pdown = { id: e.pointerId, a: t, b: t }; pad.setPointerCapture(e.pointerId); edApply(t, t, false); });
 pad.addEventListener('pointermove', e => { if (!pdown || e.pointerId !== pdown.id) return; const t = tileAt(e); if (t && (t[0] !== pdown.b[0] || t[1] !== pdown.b[1])) { pdown.b = t; edApply(pdown.a, t, false); } });
 const pup = e => { if (!pdown || e.pointerId !== pdown.id) return; const d = pdown; pdown = null; edApply(d.a, d.b, true); }; pad.addEventListener('pointerup', pup); pad.addEventListener('pointercancel', () => { pdown = null; showGhost(null); });
 let edBack = null;
-function openEditor() { const h = meHome; if (!h) { openMenu(true); toast('Find your home first'); return; } if (!canDream(h)) { toast('Dream homes are for houses first · flats and villas come next'); return; }
-  if (driving) leaveCar(); if (sitting) standUp(); DR.home = h; DR.rec = JSON.parse(JSON.stringify(DR.saved || dreamDefault())); DR.sel = -1; DR.on = true; DR.rot = 0;
+function openEditor(fp) { const h = fp || meHome; if (!h) { openMenu(true); toast('Find your home first'); return; } if (!fp && !canDream(h)) { toast('Dream homes are for houses first · flats and villas come next'); return; }
+  if (driving) leaveCar(); if (sitting) standUp(); DR.home = h; DR.rec = JSON.parse(JSON.stringify(fp ? (FOR.designs.get(fp.id) || FOR.fdefault(fp)) : (DR.saved || dreamDefault()))); DR.sel = -1; DR.on = true; DR.rot = 0; edTools(!!fp);
   edBack = { px, pz, yaw, pitch }; root.classList.add('editing'); ed.hidden = false; me.root.visible = false; edGrid(h); dreamPlace(h, DR.rec); edPanel(); first = true; }
 function closeEditor(save) { const h = DR.home; DR.on = false; ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
-  if (save) { DR.saved = DR.rec; LS.set(dreamKey(h.user), DR.rec); const se = typeof socSess === 'function' ? socSess() : null;
+  if (save && h.forest) { FOR.save(h, DR.rec); toast('Saved on this phone 🌲 Everyone sees it once online saving is on'); }
+  else if (save) { DR.saved = DR.rec; LS.set(dreamKey(h.user), DR.rec); const se = typeof socSess === 'function' ? socSess() : null;
     if (se && String(se.user).toLowerCase() === h.user.toLowerCase()) socApi({ action: 'dream', token: se.token, rec: DR.rec }).then(r => toast(r && r.ok ? 'Saved! Everyone can see your dream home now 🏡' : 'Saved on this phone · could not reach the server, try again later')).catch(() => toast('Saved on this phone · no internet right now'));
     else toast(se ? 'Saved on this phone · you are logged in as @' + se.user + ', not @' + h.user : 'Saved on this phone 🏡 Log in on our website so everyone can see it'); }
-  dreamPlace(h, DR.saved);
+  dreamPlace(h, h.forest ? FOR.designs.get(h.id) || null : DR.saved);
   if (edBack) { px = edBack.px; pz = edBack.pz; yaw = edBack.yaw; pitch = edBack.pitch; if (!walkFree(px, pz)) { const f = findFree(px, pz); px = f[0]; pz = f[1]; } } first = true; }
 $('czEdSave').onclick = () => closeEditor(true); $('czEdX').onclick = () => closeEditor(false);
-$('czEdReset').onclick = () => { DR.rec = dreamDefault(); DR.sel = -1; edPanel(); redraw(); };
+$('czEdReset').onclick = () => { DR.rec = DR.home && DR.home.forest ? FOR.fdefault(DR.home) : dreamDefault(); DR.sel = -1; edPanel(); redraw(); };
 $('czEdL').onclick = () => { DR.rot = (DR.rot + 1) % 4; }; $('czEdR').onclick = () => { DR.rot = (DR.rot + 3) % 4; };
 addEventListener('keydown', e => { if (!DR.on) return; if (e.key === 'Escape') closeEditor(false); if (e.key === 'q') $('czEdL').click(); if (e.key === 'e') $('czEdR').click(); }, true);
-const dreamCam = () => { const h = DR.home; return { x: h.x, z: h.z, yaw: h.ry + Math.PI + DR.rot * Math.PI / 2, pitch: innerWidth > innerHeight ? 1.0 : 1.15, dist: (innerWidth > innerHeight ? 23 : 32) * Math.max(1, 1.6 * innerHeight / innerWidth * (innerWidth > innerHeight ? 1 : 0.5)) }; };
+const dreamCam = () => { const h = DR.home; return { x: h.x, z: h.z, yaw: h.ry + Math.PI + DR.rot * Math.PI / 2, pitch: innerWidth > innerHeight ? 1.0 : 1.15, dist: (innerWidth > innerHeight ? 23 : 32) * Math.max(1, 1.6 * innerHeight / innerWidth * (innerWidth > innerHeight ? 1 : 0.5)) * Math.pow(GN(h) * GS(h) / 9.2, 0.85) }; };
 $('czDream').onclick = () => { closeMenu(); openEditor(); };
 edCss.textContent += '#czDream { width: 100%; min-height: 44px; margin: 10px 0 2px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 0 3px 0 var(--goldD); color: var(--ink); font: 800 14px/1.2 Poppins, system-ui, sans-serif; cursor: pointer; }';
 const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(meHome.x - px, meHome.z - pz) < 11;
@@ -1101,7 +1130,19 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   FOR.treeAt = treeAt; FOR.CT = CT;
   const treesIn = (x0, z0, x1, z1, cb) => { for (let i = Math.floor(x0 / CT); i <= Math.floor(x1 / CT); i++) for (let j = Math.floor(z0 / CT); j <= Math.floor(z1 / CT); j++) { const t = treeAt(i, j); if (t && t[0] >= x0 && t[0] < x1 && t[1] >= z0 && t[1] < z1) cb(t); } };
   FOR.inside = (x, z) => FO.d(x, z) < 1.02;
-  forestFree = (x, z) => { if (FO.d(x, z) > 0.995 || lakeIn(x, z, 0)) return false; const i = Math.floor(x / CT), j = Math.floor(z / CT);
+  // forest homes (built with the Dream Home editor on a 30 x 30 grid)
+  FOR.designs = new Map(); const SOLID = new Set(['oak', 'pine', 'tree', 'pond', 'campfire', 'wood']);
+  const solidAt = (x, z) => { if (!FOR.designs.size) return false; for (const p of FOR.claimed) { const rec = FOR.designs.get(p.id); if (!rec || !inPlot(p, x, z, 0)) continue; const [lx, lz] = toLocal(p, x, z), i = Math.floor(lx + PH2), j = Math.floor(lz + PH2);
+      if (rec.b.some(b => i >= b[0] && i <= b[2] && j >= b[1] && j <= b[3])) return true; if (rec.fs !== 'none' && rec.f.some(f => f[0] === i && f[1] === j)) return true;
+      return rec.g.some(g => (SOLID.has(g[0]) && g[1] === i && g[2] === j) || (g[0] === 'treehouse' && g[1] === i && g[2] === j) || (g[0] === 'hammock' && Math.abs(g[1] - i) === 1 && g[2] === j)); } return false; };
+  FOR.target = p => ({ forest: true, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: PS, gs: 1, user: p.user });
+  FOR.fdefault = t => { const f = []; for (let i = 0; i < PS; i++) if (i !== PH2 - 1 && i !== PH2) f.push([i, PS - 1]);   // a log fence along the front, gate in the middle; a few old forest trees stay
+    return { v: 1, n: PS, st: 'cabin', b: [[11, 11, 18, 17, 1]], r: 'gable', wc: '#a0703f', rc: '#4a3b30', dc: '#47684a', fs: 'log', f,
+      g: [['oak', 3, 3], ['pine', 26, 4], ['pine', 23, 2], ['pine', 4, 23], ['oak', 25, 22], ['campfire', 21, 23], ['wood', 20, 15], ['flowers', 12, 21], ['flowers', 17, 21], ['lantern', 13, 26], ['bush', 9, 12], ['bush', 21, 12]] }; };
+  const dOn = new Map();
+  FOR.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); };
+  FOR.save = (t, rec) => { const had = FOR.designs.has(t.id); FOR.designs.set(t.id, rec); LS.set('vin_fdream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); const p = FOR.plots.find(q => q.id === t.id); if (p && !had) redo(p); };
+  forestFree = (x, z) => { if (FO.d(x, z) > 0.995 || lakeIn(x, z, 0) || solidAt(x, z)) return false; const i = Math.floor(x / CT), j = Math.floor(z / CT);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = treeAt(i + a, j + b); if (t && Math.hypot(t[0] - x, t[1] - z) < 0.42 * t[3]) return false; } return true; };
   // shapes (the nature recipes from 4b)
   const { box, ball, cone, cyl, disc, tri, emit } = CZ.shp;
@@ -1124,16 +1165,16 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   function groundIn(ox, oz, put) {
     TRAILS.forEach(T2 => { for (let q = 0; q < T2.length - 1; q++) { const [x1, z1] = T2[q], [x2, z2] = T2[q + 1], mx = (x1 + x2) / 2, mz = (z1 + z2) / 2; if (mx < ox || mx >= ox + TILE || mz < oz || mz >= oz + TILE) continue;
       const L = Math.hypot(x2 - x1, z2 - z1) || 1, nx = (z2 - z1) / L * 2.3, nz = -(x2 - x1) / L * 2.3, ex = (x2 - x1) / L * 0.6, ez = (z2 - z1) / L * 0.6;
-      flat4(put, x1 + nx - ex, z1 + nz - ez, x2 + nx + ex, z2 + nz + ez, x2 - nx + ex, z2 - nz + ez, x1 - nx - ex, z1 - nz - ez, 0.3, q % 7 ? DIRT : DIRT2); } });
+      flat4(put, x1 + nx - ex, z1 + nz - ez, x2 + nx + ex, z2 + nz + ez, x2 - nx + ex, z2 - nz + ez, x1 - nx - ex, z1 - nz - ez, 0.17, q % 7 ? DIRT : DIRT2); } });
     if (HUB.x + HUB.r > ox && HUB.x - HUB.r < ox + TILE && HUB.z + HUB.r > oz && HUB.z - HUB.r < oz + TILE) { const n = 24;
-      for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283, r = HUB.r - 4; const c = DIRT >> 16 & 255, g = DIRT >> 8 & 255, b = DIRT & 255; put(B_MAIN, HUB.x, 0.31, HUB.z, HUB.x + Math.cos(a1) * r, 0.31, HUB.z + Math.sin(a1) * r, HUB.x + Math.cos(a0) * r, 0.31, HUB.z + Math.sin(a0) * r, c, g, b, c, g, b, c, g, b, null); } }
-    FOR.claimed.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const c = [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...c[0], ...c[1], ...c[2], ...c[3], 0.32, 0x86b850);
-      const f = [[-1.1, PH2], [1.1, PH2], [1.1, PH2 + 6], [-1.1, PH2 + 6]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...f[0], ...f[1], ...f[2], ...f[3], 0.31, DIRT); }); }   // a little dirt drive from the trail to the lawn
+      for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283, r = HUB.r - 4; const c = DIRT >> 16 & 255, g = DIRT >> 8 & 255, b = DIRT & 255; put(B_MAIN, HUB.x, 0.18, HUB.z, HUB.x + Math.cos(a1) * r, 0.18, HUB.z + Math.sin(a1) * r, HUB.x + Math.cos(a0) * r, 0.18, HUB.z + Math.sin(a0) * r, c, g, b, c, g, b, c, g, b, null); } }
+    FOR.claimed.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const c = [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...c[0], ...c[1], ...c[2], ...c[3], 0.19, 0x86b850);
+      const f = [[-1.1, PH2], [1.1, PH2], [1.1, PH2 + 6], [-1.1, PH2 + 6]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...f[0], ...f[1], ...f[2], ...f[3], 0.18, DIRT); }); }   // a little dirt drive from the trail to the lawn
   // plot markers: free = 4 stakes with red ribbon tops + a sign; claimed = 4 white posts + sign
   function plotMarks(ox, oz, put) { FOR.plots.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const mine = FOR.claimed.includes(p);
     [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].forEach(([a, b]) => { const [x, z] = toWorld(p, a, b), o = []; cyl(o, 0.07, 0.9, 0, 0, 0, 4, mine ? 0xf2efe6 : 0x8a6440); box(o, 0.2, 0.16, 0.2, 0, 0.86, 0, mine ? 0xf2efe6 : 0xd8432f); emit(put, o, x, z, 0, 1); });
     const o = []; cyl(o, 0.07, 1.25, 0, 0, 0, 5, 0x7a5638); box(o, 0.95, 0.55, 0.08, 0, 1.0, 0, mine ? 0xf6d27a : 0xe9dcc0); emit(put, o, p.sign[0], p.sign[1], p.ry, 1);
-    if (mine) for (let q = 0; q < 46; q++) { const e = q % 4, u = (hsh(q, 3, 7) - 0.5) * (PS - 1.4), w = PH2 - 0.5 - hsh(q, 4, 7) * 0.9, [lx, lz] = e === 0 ? [u, -w] : e === 1 ? [w, u] : e === 2 ? [-w, u] : [u, w]; if (e === 3 && Math.abs(lx) < 1.8) continue;   // a soft wild edge round the new lawn (not in front of the drive)
+    if (mine && !FOR.designs.has(p.id)) for (let q = 0; q < 46; q++) { const e = q % 4, u = (hsh(q, 3, 7) - 0.5) * (PS - 1.4), w = PH2 - 0.5 - hsh(q, 4, 7) * 0.9, [lx, lz] = e === 0 ? [u, -w] : e === 1 ? [w, u] : e === 2 ? [-w, u] : [u, w]; if (e === 3 && Math.abs(lx) < 1.8) continue;   // a soft wild edge round the new lawn (not in front of the drive)
       const [x, z] = toWorld(p, lx, lz), r = hsh(q, 5, 7); emit(put, r < 0.45 ? fern : r < 0.75 ? bush : stump, x, z, r * 9, 0.7 + r * 0.4); } }); }
   function hubThings(ox, oz, put) { if (HUB.x < ox || HUB.x >= ox + TILE || HUB.z < oz || HUB.z >= oz + TILE) return; const o = [];
     for (let q = 0; q < 9; q++) { const a = q / 9 * 6.283; ball(o, 0.32, 0.6, Math.cos(a) * 1.15, 0.1, Math.sin(a) * 1.15, 0x8f8a82, 0.1); }
@@ -1146,7 +1187,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   function fill(k, ox, oz, put, lod) { const x1 = ox + TILE, z1 = oz + TILE;
     let any = false; for (let a = 0; a <= 4 && !any; a++) for (let b = 0; b <= 4; b++) if (FO.d(ox + a * TILE / 4, oz + b * TILE / 4) < 1.03) { any = true; break; } if (!any) return false; FOR.ftiles.add(k);
     for (let x = ox; x < x1; x += 8) for (let z = oz; z < z1; z += 8) { const cx = x + 4, cz = z + 4; if (FO.d(cx, cz) > 1.06 || lakeIn(cx, cz, 30)) continue;   // the forest floor (the map's painted sheet is see-through here, see index.html)
-      const nn = Math.sin(cx * 0.013 + Math.sin(cz * 0.009) * 2) * Math.sin(cz * 0.011) * 0.5 + 0.5; flat4(put, x, z, x + 8, z, x + 8, z + 8, x, z + 8, 0.2, (74 + nn * 18 | 0) << 16 | (120 + nn * 22 | 0) << 8 | (58 + nn * 10 | 0)); }
+      const nn = Math.sin(cx * 0.013 + Math.sin(cz * 0.009) * 2) * Math.sin(cz * 0.011) * 0.5 + 0.5; flat4(put, x, z, x + 8, z, x + 8, z + 8, x, z + 8, 0.14, (74 + nn * 18 | 0) << 16 | (120 + nn * 22 | 0) << 8 | (58 + nn * 10 | 0)); }
     let n = 0; treesIn(ox, oz, x1, z1, t => { n++; emit(put, (lod ? far : near)[t[5]][t[2]], t[0], t[1], t[4], t[3]); });
     groundIn(ox, oz, put);
     if (!lod) { plotMarks(ox, oz, put); hubThings(ox, oz, put);
@@ -1193,19 +1234,20 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   FOR.reset = () => { const p = FOR.claimed.pop(); try { localStorage.removeItem('vin_fplot'); } catch (e) {} if (p) { delete p.user; tcache.clear(); redo(p); } };
   FOR.mine = () => FOR.claimed.find(p => p.user && meName && p.user.toLowerCase() === String(meName).toLowerCase()) || null;
   FOR.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of plotsNear(x, z)) { const d = inPlot(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4.5 && d < bd) { bd = d; best = p; } } return best; };
+  { const m = FOR.mine(), r = m ? LS.get('vin_fdream_' + String(m.user).toLowerCase()) : null; if (m && r && r.plot === m.id && Array.isArray(r.b)) { FOR.designs.set(m.id, r); FOR.place(FOR.target(m), r); } }
   console.log('cozy: forest', FOR.plots.length, 'plots');
   STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus();   // the bus list was drawn before the forest existed
 }
 function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
-  if (p.user) return mine === p ? ['fplot', 'My plot', p.id + ' · build here soon', p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
+  if (p.user) return mine === p ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
   if (!meName) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
   if (mine) return ['fhave', 'Plot ' + p.id, 'free · you have ' + mine.id, p];
   return ['claim', 'Claim', 'plot ' + p.id + ' · free', p]; }
 function forestDo(kind, p) {
-  if (kind === 'claim') { const n = FOR.claim(p, meName); me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Building here comes next 🏡'), 2600); return true; }
+  if (kind === 'claim') { const n = FOR.claim(p, meName); me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Tap Build to make your forest home 🪵'), 2600); return true; }
   if (kind === 'fwho') { openMenu(true); return true; }
   if (kind === 'fhave') { toast('One free plot each for now. Yours is ' + FOR.mine().id); return true; }
-  if (kind === 'fplot') { toast('Your plot ' + p.id + '. The forest building kit comes next 🌲'); return true; }
+  if (kind === 'fplot') { openEditor(FOR.target(p)); return true; }
   if (kind === 'look') { toast('This plot belongs to @' + p.user); return true; }
   return false; }
 
