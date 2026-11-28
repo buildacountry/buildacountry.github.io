@@ -757,7 +757,7 @@ function drawMap(force) { const W = mapC.clientWidth || 92, dpr = Math.min(2, de
 // --- where you are: the same names as the map (places, markets, the beach); nothing new is named here
 const MKT = [['m', 'Market'], ['se', 'New Market'], ['beach', 'Beach shops']].map(([kk, t]) => { const l = MDX.slots.filter(q => q[2] === kk); return l.length ? { t, l, x: l[0][0], z: l[0][1] } : null; }).filter(Boolean);   // shop spots (Market 1-24 ring round the plaza, New Market, Beach shops); the bus stops at spot 1
 const placeAt = (x, z) => MDX.places.find(q => q[0] && x > q[1] && x < q[1] + q[3] && z > q[2] && z < q[2] + q[4]);
-function whereNow() { if (RAN.inside(px, pz)) return Math.hypot(px - RAN.hub.x, pz - RAN.hub.z) < 45 ? 'Ranch Crossing' : 'Vinland Ranches'; if (FOR.inside(px, pz)) return Math.hypot(px + 2600, pz - 2200) < 330 ? 'Forest Lake' : Math.hypot(px - FOR.hub.x, pz - FOR.hub.z) < 40 ? 'Forest Square' : 'Vinland Forest'; const q = placeAt(px, pz); if (q) return q[0]; if (pz < COAST.beach0 + 8) return 'Vinland Beach';
+function whereNow() { if (RAN.inside(px, pz)) { const t = RAN.townAt(px, pz); return t ? t.name : 'Vinland Ranches'; } if (FOR.inside(px, pz)) return Math.hypot(px + 2600, pz - 2200) < 330 ? 'Forest Lake' : Math.hypot(px - FOR.hub.x, pz - FOR.hub.z) < 40 ? 'Forest Square' : 'Vinland Forest'; const q = placeAt(px, pz); if (q) return q[0]; if (pz < COAST.beach0 + 8) return 'Vinland Beach';
   for (const m of MKT) if (m.l.some(q => Math.hypot(q[0] - px, q[1] - pz) < 14)) return m.t; if (((px > 395 && px < 545) || (Math.abs(px) < 12 && pz > -582 && pz < -286)) && decked(px, pz)) return 'On a bridge'; /* only over the river or the canal */ return ''; }
 let where = '';
 // --- today's tasks: 4 a day from a small list, each one something you can really do in the game today. Ticked here, saved on this phone.
@@ -1402,12 +1402,12 @@ function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p 
   if (p.user) return mine === p ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
   if (p.held) return meName && p.held.toLowerCase() === String(meName).toLowerCase() ? ['fnext', 'Plot ' + p.id, 'next door · kept for you', p] : ['fheld', 'Plot ' + p.id, 'kept for @' + p.held, p];
   if (!meName) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = mine || freePlot(); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + any.id, p];
+  const any = mine || freePlot(); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
   return ['claim', 'Claim', 'plot ' + p.id + ' · free' + (nextDoor(FOR.plots, p, FOR.ps) ? ' · room for 2' : ' · single'), p]; }
 function forestDo(kind, p) {
   if (kind === 'claim') { const n = FOR.claim(p, meName); me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Tap Build to make your forest home 🪵'), 2600); return true; }
   if (kind === 'fwho') { openMenu(true); return true; }
-  if (kind === 'fhave') { toast('One free plot each, in the forest or the ranches. Yours is ' + freePlot().id); return true; }
+  if (kind === 'fhave') { toast('One free plot each, in the forest or the ranches. Yours is ' + (freePlot().where || freePlot().id)); return true; }
   if (kind === 'fnext' || kind === 'rnext') { toast('Plot ' + p.id + ' is kept for you for ' + HOLD + ' days, so your second plot can be right next door 🤝'); return true; }
   if (kind === 'fheld' || kind === 'rheld') { toast('Plot ' + p.id + ' is kept for @' + p.held + ', it is next to their plot'); return true; }
   if (kind === 'fplot') { openEditor(FOR.target(p)); return true; }
@@ -1423,16 +1423,24 @@ if (RA) {
   const hsh = (i, j, s) => { let h = (i * 374761393 + j * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const crs = pts => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 5));
     for (let s = 0; s < n; s++) { const t = s / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } } out.push(pts[pts.length - 1].slice()); return out; };
-  const HUB = RAN.hub = { x: -521, z: 2190, r: 24 };
-  // lanes: the old country road runs straight through (it goes on to the villages), farm lanes branch off it
-  const LANES = [[[-300, 1600], [-358, 1720], [-450, 1990], [-521, 2190], [-600, 2420], [-731, 2800], [-790, 2960]],
-    [[-521, 2190], [-760, 2130], [-1030, 2170], [-1300, 2120], [-1560, 2190], [-1720, 2300]],
-    [[-1030, 2170], [-1080, 2400], [-1000, 2620], [-850, 2700]], [[-1300, 2120], [-1360, 1900], [-1220, 1800], [-1000, 1790]],
-    [[-521, 2190], [-330, 2280], [-120, 2240], [80, 2310], [200, 2440]], [[-450, 1990], [-250, 1930], [-40, 1990], [120, 2120]],
-    [[-600, 2420], [-850, 2480], [-1080, 2400]], [[-660, 2610], [-430, 2630], [-220, 2560], [-120, 2240]], [[-1560, 2190], [-1520, 2440], [-1350, 2580], [-1080, 2400]]].map(crs);
+  // 29 Nov (Dev chose plan v2 from his own reference picture): a planned RANCH TOWN with streets and blocks (Town Square in the middle,
+  // stables + shops beside it) and two small hamlets, Haybrook and Willow Bend. Every block = 4 plots (2 side-by-side pairs). The rest stays countryside.
+  const { TG, TBW, TST, TP } = RA.block, TOWNS = RAN.towns = RA.towns.map(t => Object.assign({}, t));   // the plan lives in index.html (VIN_RANCH.towns) so the 3D map shows the same town
+  TOWNS.forEach(t => { t.xa = t.x + (t.i0 - 0.5) * TP; t.xb = t.x + (t.i1 + 0.5) * TP; t.za = t.z + (t.j0 - 0.5) * TP; t.zb = t.z + (t.j1 + 0.5) * TP; });
+  const blockAt = (t, i, j) => [t.x + i * TP - TBW / 2, t.z + j * TP - TBW / 2];   // a block's north-west corner
+  const inTown = (x, z, m = 0) => TOWNS.find(t => x > t.xa - m && x < t.xb + m && z > t.za - m && z < t.zb + m) || null; RAN.townAt = (x, z) => inTown(x, z, 4);
+  const SVC = []; TOWNS.forEach(t => Object.entries(t.svc).forEach(([k, kind]) => { const [i, j] = k.split(',').map(Number), [bx, bz] = blockAt(t, i, j); SVC.push({ t, kind, x: bx + TBW / 2, z: bz + TBW / 2 }); }));
+  const RT = TOWNS[0], HB = TOWNS[1], WB = TOWNS[2];
+  const HUB = RAN.hub = { x: RT.x, z: RT.z, r: 41 };   // the Town Square
+  const LANES = [], LW = [], LPAVE = [], lane = (pts, w, pave) => { LANES.push(crs(pts)); LW.push(w); LPAVE.push(!!pave); };
+  lane([[-300, 1600], [-358, 1720], [-450, 1990], [RT.x, RT.za]], 3.4); lane([[RT.x, RT.zb], [-600, 2420], [-731, 2800], [-790, 2960]], 3.4);   // the old country road comes in at the top and leaves at the bottom
+  lane([[RT.xa, RT.z], [-950, 2240], [HB.xb, HB.z + TP / 2]], 2.8); lane([[RT.xb, RT.z], [-200, 2250], [WB.xa, WB.z - TP / 2]], 2.8);   // lanes out to the hamlets
+  TOWNS.forEach(t => { const w = t.paved ? 4.6 : 3.4, e = TST / 2;
+    for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * TP; lane([[t.xa - e, z], [t.xb + e, z]], w, t.paved); }
+    for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * TP; lane([[x, t.za - e], [x, t.zb + e]], w, t.paved); } });
   RAN.lanes = LANES;
   const SEG = new Map(), sc = 16, skey = (i, j) => i * 100003 + j;
-  LANES.forEach((L2, li) => { for (let q = 0; q < L2.length - 1; q++) { const [x1, z1] = L2[q], [x2, z2] = L2[q + 1], s = [x1, z1, x2, z2, li ? 2.6 : 3.4];
+  LANES.forEach((L2, li) => { for (let q = 0; q < L2.length - 1; q++) { const [x1, z1] = L2[q], [x2, z2] = L2[q + 1], s = [x1, z1, x2, z2, LW[li]];
     for (let i = Math.floor((Math.min(x1, x2) - 8) / sc); i <= Math.floor((Math.max(x1, x2) + 8) / sc); i++) for (let j = Math.floor((Math.min(z1, z2) - 8) / sc); j <= Math.floor((Math.max(z1, z2) + 8) / sc); j++) { const k = skey(i, j); (SEG.get(k) || SEG.set(k, []).get(k)).push(s); } } });
   const laneD = (x, z) => { let b = 99; for (const [x1, z1, x2, z2, w] of SEG.get(skey(Math.floor(x / sc), Math.floor(z / sc))) || []) { const ux = x2 - x1, uz = z2 - z1, L = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - x1) * ux + (z - z1) * uz) / L)); b = Math.min(b, Math.hypot(x1 + ux * t - x, z1 + uz * t - z) - w); } return b; };
   RAN.laneD = laneD;
@@ -1440,27 +1448,24 @@ if (RA) {
   const toLocal = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry); return [dx * c - dz * s, dx * s + dz * c]; };
   const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
   const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; };
-  // 29 Nov (Dev chose "pairs everywhere"): ranch plots come in side-by-side twins 2 m apart, so the plot next door is always there for a second plot
-  LANES.forEach(L2 => { let acc = 30; for (let q = 1; q < L2.length - 1; q++) { acc += Math.hypot(L2[q][0] - L2[q - 1][0], L2[q][1] - L2[q - 1][1]); if (acc < PS * 2 + 16) continue;
-    const [x, z] = L2[q], ax = L2[q + 1][0] - L2[q - 1][0], az = L2[q + 1][1] - L2[q - 1][1], L = Math.hypot(ax, az), nx = az / L, nz = -ax / L, tx = ax / L, tz = az / L; let put = false;
-    for (const sd of [1, -1]) { const pair = [-1, 1].map(o => ({ x: x + nx * sd * (8 + PH2) + tx * o * (PH2 + 1), z: z + nz * sd * (8 + PH2) + tz * o * (PH2 + 1), ry: Math.atan2(-nx * sd, -nz * sd) }));
-      if (!pair.every(p => { const pts = [[0, 0], [-PH2, -PH2], [PH2, -PH2], [-PH2, PH2], [PH2, PH2], [0, -PH2], [-PH2, 0], [PH2, 0]].map(([a, b]) => toWorld(p, a, b));
-        if (pts.some(([a, b]) => RA.d(a, b) > 0.93) || Math.hypot(p.x - HUB.x, p.z - HUB.z) < HUB.r + PH2 + 10) return false;
-        if (pts.some(([a, b]) => laneD(a, b) < 2.5) || laneD(p.x, p.z) < PH2 + 3) return false;
-        return !RAN.plots.some(o => Math.hypot(o.x - p.x, o.z - p.z) < PS * 1.15); })) continue;
-      pair[0].twin = pair[1]; pair[1].twin = pair[0]; put = true;
-      pair.forEach(p => { p.id = 'R' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); }
-    if (put) acc = 0; } });
+  // plots: each block has a north row facing the street above and a south row facing the street below; the two plots in a row are twins
+  TOWNS.forEach(t => { for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
+    if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => RA.d(a, b) > 0.95)) continue;
+    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t, st: j + v }));
+      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.id = 'R' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
+  // addresses: numbered along each street from west to east, odd numbers on the north side, even on the south side
+  TOWNS.forEach(t => { for (let k = t.j0; k <= t.j1 + 1; k++) { const on = RAN.plots.filter(p => p.town === t && p.st === k).sort((a, b) => a.x - b.x); let o = 1, e = 2;
+    on.forEach(p => { const n = p.ry === 0 ? (o += 2) - 2 : (e += 2) - 2; p.addr = n + ' ' + t.ew[k - t.j0]; p.where = p.addr + ', ' + t.name; }); } });
   RAN.ps = PS; const PG = new Map(); RAN.plots.forEach(p => { const k = skey(Math.floor(p.x / 48), Math.floor(p.z / 48)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 48), j0 = Math.floor(z / 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   const anyPlot = (x, z, m) => plotsNear(x, z).some(p => inPlot(p, x, z, m));
-  const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id && mineRec.v === 2) {   // v2 = twin plots (29 Nov), older test claims reset
+  const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id && mineRec.v === 3) {   // v3 = ranch town plots (29 Nov), older test claims reset
   const p = RAN.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; RAN.claimed.push(p); const n = holdOn(mineRec) && RAN.plots.find(q => q.id === mineRec.next); if (n) n.held = mineRec.user; } }
   // trees: lone field trees in the meadow, a soft tree line round the edge, never on a lane or a plot
   const CT = 9, tcache = new Map();
   const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 30000) tcache.clear();
     let t = null; const x = (i + 0.2 + 0.6 * hsh(i, j, 2)) * CT, z = (j + 0.2 + 0.6 * hsh(i, j, 3)) * CT, d = RA.d(x, z), r1 = hsh(i, j, 1);
-    if (d < 1.02 && r1 < (d > 0.9 ? Math.min(0.75, (d - 0.9) * 7) : 0.035) && laneD(x, z) > 4 && Math.hypot(x - HUB.x, z - HUB.z) > HUB.r + 6 && !anyPlot(x, z, 2)) { const r3 = hsh(i, j, 4); t = [x, z, r3 < 0.25 ? 0 : r3 < 0.7 ? 1 : 2, 0.9 + hsh(i, j, 5) * 0.6, hsh(i, j, 6) * 6.283, hsh(i, j, 8) * 3 | 0]; }
+    if (d < 1.02 && r1 < (d > 0.9 ? Math.min(0.75, (d - 0.9) * 7) : 0.035) && laneD(x, z) > 4 && !inTown(x, z, 8) && !anyPlot(x, z, 2)) { const r3 = hsh(i, j, 4); t = [x, z, r3 < 0.25 ? 0 : r3 < 0.7 ? 1 : 2, 0.9 + hsh(i, j, 5) * 0.6, hsh(i, j, 6) * 6.283, hsh(i, j, 8) * 3 | 0]; }
     tcache.set(key, t); return t; };
   const treesIn = (x0, z0, x1, z1, cb) => { for (let i = Math.floor(x0 / CT); i <= Math.floor(x1 / CT); i++) for (let j = Math.floor(z0 / CT); j <= Math.floor(z1 / CT); j++) { const t = treeAt(i, j); if (t && t[0] >= x0 && t[0] < x1 && t[1] >= z0 && t[1] < z1) cb(t); } };
   RAN.inside = (x, z) => RA.d(x, z) < 1.0;
@@ -1509,12 +1514,13 @@ if (RA) {
       const lo = new T.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(), v = new T.Vector3(); src.scene.traverse(o => { if (!o.isSkinnedMesh) return; o.skeleton.update(); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); lo.min(v); hi.max(v); } });
       const h = hi.y - lo.y; return [n, { scene: src.scene, h, y0: lo.y, len: (hi.z - lo.z) * ASIZE[n] / h, idle, walk }]; })))
     .then(a => { FARMA = Object.fromEntries(a.filter(([, v]) => v.idle && v.walk)); RAN.designs.forEach((rec, id) => { const p = RAN.plots.find(q => q.id === id); if (p) RAN.place(RAN.target(p), rec); });
-      if (DR.on && DR.home && DR.home.land === RAN) dreamPlace(DR.home, DR.rec); console.log('cozy: farm animals', Object.keys(FARMA).join(' ')); }).catch(e => console.warn('cozy: farm animals failed, keeping the simple ones', e));
+      if (DR.on && DR.home && DR.home.land === RAN) dreamPlace(DR.home, DR.rec);
+      SVC.filter(v => v.kind === 'stables').forEach(v => { const sg = new T.Group(); sg.position.set(v.x, 0, v.z + 12); S3.add(sg); herd(sg, { n: 30, g: [['horse', 9, 12], ['horse', 16, 17], ['horse', 21, 11]], b: [], f: [], fs: 'none' }); }); console.log('cozy: farm animals', Object.keys(FARMA).join(' ')); }).catch(e => console.warn('cozy: farm animals failed, keeping the simple ones', e));
   const dOn = new Map();
   RAN.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); herd(g, rec); };
   RAN.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); const had = RAN.designs.has(t.id); RAN.designs.set(t.id, rec); LS.set('vin_rdream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); const p = RAN.plots.find(q => q.id === t.id); if (p && !had) redo(p); };
   ranchFree = (x, z) => { if (RA.d(x, z) > 0.995 || solidAt(x, z)) return false; const i = Math.floor(x / CT), j = Math.floor(z / CT);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = treeAt(i + a, j + b); if (t && Math.hypot(t[0] - x, t[1] - z) < 0.45 * t[3]) return false; } if (Math.hypot(x - HUB.x - 9, z - HUB.z + 8) < 2.4) return false; return true; };
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = treeAt(i + a, j + b); if (t && Math.hypot(t[0] - x, t[1] - z) < 0.45 * t[3]) return false; } if (RAN.solidB(x, z)) return false; return true; };
   const { box, ball, cone, cyl, disc, tri, emit } = CZ.shp;
   const LEAF = [0x5a9a44, 0x4f8f3f, 0x64a24a];
   const near = [0, 1, 2].map(v => [
@@ -1528,26 +1534,85 @@ if (RA) {
   const DIRT = 0xb8a070, DIRT2 = 0xae9566, MEAD = c => c;
   const flat4 = (put, ax, az, bx, bz, cx, cz, dx, dz, y, col) => { const r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255; put(B_MAIN, ax, y, az, cx, y, cz, bx, y, bz, r, g, b, r, g, b, r, g, b, null); put(B_MAIN, ax, y, az, dx, y, dz, cx, y, cz, r, g, b, r, g, b, r, g, b, null); };
   function groundIn(ox, oz, put) {
-    LANES.forEach((L2, li) => { const w = li ? 2.6 : 3.4; for (let q = 0; q < L2.length - 1; q++) { const [x1, z1] = L2[q], [x2, z2] = L2[q + 1], mx = (x1 + x2) / 2, mz = (z1 + z2) / 2; if (mx < ox || mx >= ox + TILE || mz < oz || mz >= oz + TILE) continue;
+    LANES.forEach((L2, li) => { const w = LW[li], pv = LPAVE[li]; for (let q = 0; q < L2.length - 1; q++) { const [x1, z1] = L2[q], [x2, z2] = L2[q + 1], mx = (x1 + x2) / 2, mz = (z1 + z2) / 2; if (mx < ox || mx >= ox + TILE || mz < oz || mz >= oz + TILE) continue;
       const L = Math.hypot(x2 - x1, z2 - z1) || 1, nx = (z2 - z1) / L * w, nz = -(x2 - x1) / L * w, ex = (x2 - x1) / L * 0.8, ez = (z2 - z1) / L * 0.8;
+      if (pv) { const k = (w + 1.3) / w; flat4(put, x1 + nx * k - ex, z1 + nz * k - ez, x2 + nx * k + ex, z2 + nz * k + ez, x2 - nx * k + ex, z2 - nz * k + ez, x1 - nx * k - ex, z1 - nz * k - ez, 0.17, 0xcfc6b2);   // paved town street with a pale footpath edge and a dashed middle line
+        flat4(put, x1 + nx - ex, z1 + nz - ez, x2 + nx + ex, z2 + nz + ez, x2 - nx + ex, z2 - nz + ez, x1 - nx - ex, z1 - nz - ez, 0.2, 0x7d8087);
+        if (q % 2) { const gx = nx * 0.03, gz = nz * 0.03; flat4(put, x1 - gx, z1 - gz, x2 - gx, z2 - gz, x2 + gx, z2 + gz, x1 + gx, z1 + gz, 0.23, 0xf2efe6); } continue; }
       flat4(put, x1 + nx - ex, z1 + nz - ez, x2 + nx + ex, z2 + nz + ez, x2 - nx + ex, z2 - nz + ez, x1 - nx - ex, z1 - nz - ez, 0.17, q % 6 ? DIRT : DIRT2);
-      if (li === 0 || q % 2) { const gx = nx * 0.18, gz = nz * 0.18; flat4(put, x1 - gx * 0.5 - ex, z1 - gz * 0.5 - ez, x2 - gx * 0.5 + ex, z2 - gz * 0.5 + ez, x2 + gx * 0.5 + ex, z2 + gz * 0.5 + ez, x1 + gx * 0.5 - ex, z1 + gz * 0.5 - ez, 0.175, 0x9ab063); } } });   // a grassy strip down the middle of the lane
-    if (HUB.x + HUB.r > ox && HUB.x - HUB.r < ox + TILE && HUB.z + HUB.r > oz && HUB.z - HUB.r < oz + TILE) { const n = 26, r = HUB.r - 3, c = DIRT >> 16 & 255, g = DIRT >> 8 & 255, b = DIRT & 255;
-      for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283; put(B_MAIN, HUB.x, 0.18, HUB.z, HUB.x + Math.cos(a1) * r, 0.18, HUB.z + Math.sin(a1) * r, HUB.x + Math.cos(a0) * r, 0.18, HUB.z + Math.sin(a0) * r, c, g, b, c, g, b, c, g, b, null); } }
+      if (li < 2 || q % 2) { const gx = nx * 0.18, gz = nz * 0.18; flat4(put, x1 - gx * 0.5 - ex, z1 - gz * 0.5 - ez, x2 - gx * 0.5 + ex, z2 - gz * 0.5 + ez, x2 + gx * 0.5 + ex, z2 + gz * 0.5 + ez, x1 + gx * 0.5 - ex, z1 + gz * 0.5 - ez, 0.175, 0x9ab063); } } });   // a grassy strip down the middle of the lane
+    const fd = (x, z, r, y, col, n = 22) => { const c = col >> 16 & 255, g = col >> 8 & 255, b = col & 255; for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283; put(B_MAIN, x, y, z, x + Math.cos(a1) * r, y, z + Math.sin(a1) * r, x + Math.cos(a0) * r, y, z + Math.sin(a0) * r, c, g, b, c, g, b, c, g, b, null); } };
+    const fr = (x0, z0, x1, z1, y, col) => flat4(put, x0, z0, x1, z0, x1, z1, x0, z1, y, col);
+    SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; const { x, z } = v, H = TBW / 2;   // the ground of each town service block
+      if (v.kind === 'square') { fr(x - H, z - H, x + H, z + H, 0.18, 0xd9ccb0); fr(x - H + 3, z - H + 3, x + H - 3, z + H - 3, 0.21, 0xe3d8be); fd(x, z + 14, 10.5, 0.24, 0xb0aa9e); fd(x, z + 14, 9, 0.27, 0x5ab4d0);
+        [[-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(([a, b]) => fd(x + a, z + b, 5, 0.24, 0x8fc25a, 10)); }
+      if (v.kind === 'stables') { fr(x - H, z - H, x + H, z + H, 0.18, 0xc9b58a); fr(x - 17, z - 2, x + 17, z + 26, 0.21, 0xe2cf9e); }
+      if (v.kind === 'shops') { fr(x - H, z - H, x - H + 7, z + H, 0.21, 0xcfc6b2); fr(x - 24, z - H, x + H, z + H, 0.18, 0xbfae86); }
+      if (v.kind === 'market') { fr(x - 16, z - 12, x + 16, z + 12, 0.18, 0xc9b58a); fd(x + 20, z + 22, 9.5, 0.21, 0xb0aa9e); fd(x + 20, z + 22, 8, 0.24, 0x5ab4d0); }
+      if (v.kind === 'pond') { fd(x, z + 4, 18, 0.21, 0xbfb39a, 26); fd(x, z + 4, 16, 0.24, 0x5ab4d0, 26); fr(x - 34, z - 36, x - 16, z - 20, 0.21, 0xcfc6b2); } });
     RAN.claimed.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const c = [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...c[0], ...c[1], ...c[2], ...c[3], 0.19, 0x8fc25a);
-      const f = [[-1.4, PH2], [1.4, PH2], [1.4, PH2 + 8], [-1.4, PH2 + 8]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...f[0], ...f[1], ...f[2], ...f[3], 0.18, DIRT); }); }
+      const f = [[-1.4, PH2], [1.4, PH2], [1.4, PH2 + 2], [-1.4, PH2 + 2]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...f[0], ...f[1], ...f[2], ...f[3], 0.18, DIRT); }); }
   function plotMarks(ox, oz, put) { RAN.plots.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const mine = RAN.claimed.includes(p), hold = !mine && p.held;
     [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].forEach(([a, b]) => { const [x, z] = toWorld(p, a, b), o = []; cyl(o, 0.09, 1.1, 0, 0, 0, 5, 0x8a6440); box(o, 0.24, 0.14, 0.24, 0, 1.06, 0, mine ? 0xf2efe6 : hold ? 0xf2b630 : 0x3a78c2); emit(put, o, x, z, 0, 1); });
     const o = []; cyl(o, 0.07, 1.25, -0.4, 0, 0, 5, 0x7a5638); cyl(o, 0.07, 1.25, 0.4, 0, 0, 5, 0x7a5638); box(o, 1.15, 0.6, 0.08, 0, 1.05, 0, mine ? 0xf6d27a : 0xe9dcc0); emit(put, o, p.sign[0], p.sign[1], p.ry, 1);
     if (!mine) for (let q = 0; q < 70; q++) { const lx = (hsh(q, p.x | 0, 21) - 0.5) * (PS - 2), lz = (hsh(q, p.z | 0, 22) - 0.5) * (PS - 2), [x, z] = toWorld(p, lx, lz), r = hsh(q, 7, 23); emit(put, r < 0.8 ? tuft : r < 0.92 ? flower : flower2, x, z, r * 9, 0.8 + r * 0.6); } }); }   // a free plot: tall meadow grass and wild flowers
-  function hubThings(ox, oz, put) { if (HUB.x < ox || HUB.x >= ox + TILE || HUB.z < oz || HUB.z >= oz + TILE) return; const o = [];
-    // windmill tower (the sails turn: own mesh), water pump + trough, hay bales, a cart, notice board
-    for (let q = 0; q < 6; q++) { const y = q * 2.2, r = 2.3 - q * 0.22; cyl(o, r, 2.2, 9, y, -8, 8, q % 2 ? 0xf1ece0 : 0xe8e1d1); } cone(o, 1.4, 1.8, 9, 13.2, -8, 8, 0x8a4a35); box(o, 1.0, 1.7, 0.1, 9, 0.85, -5.75, 0x7a5638);
-    cyl(o, 0.12, 1.3, -6, 0, -7, 5, 0x4a5560); box(o, 0.6, 0.12, 0.12, -6, 1.2, -6.8, 0x4a5560); box(o, 2.2, 0.55, 0.9, -6, 0.27, -5.8, 0x7a5638); box(o, 2.0, 0.08, 0.7, -6, 0.5, -5.8, 0x5ab4d0);
-    [[6, 6], [7.6, 6.3], [6.8, 7.8]].forEach(([x, z]) => { const g = []; bale.forEach(t => { const q2 = t.slice(); for (let j = 0; j < 9; j += 3) { const y = q2[j + 1]; q2[j + 1] = q2[j + 2] + 0.75; q2[j + 2] = y - 0.55; } g.push(q2); }); g.forEach(t => { for (let j = 0; j < 9; j += 3) { t[j] += x; t[j + 2] += z; } o.push(t); }); });
-    box(o, 2.6, 0.5, 1.4, -8, 0.75, 6, 0x9a6a3e); cyl(o, 0.55, 0.12, -9, 0.55, 6.75, 8, 0x5e4130); cyl(o, 0.55, 0.12, -7, 0.55, 6.75, 8, 0x5e4130); box(o, 3.4, 0.1, 0.12, -6.2, 0.7, 6, 0x5e4130);
-    cyl(o, 0.1, 2.2, 1.5, 0, -10, 5, 0x6b4a32); cyl(o, 0.1, 2.2, 3.5, 0, -10, 5, 0x6b4a32); box(o, 2.6, 1.3, 0.12, 2.5, 1.3, -10, 0xe9dcc0); cone(o, 1.8, 0.6, 2.5, 2.2, -10, 4, 0x8a4a35);
-    emit(put, o, HUB.x, HUB.z, 0, 1); }
+  // the town's service buildings (29 Nov, Dev: "have some service buildings, a town centre"). Look-only for now: jobs need Dev's word first.
+  const gable = (o, w, d, h, x, y, z, col) => { const A = [x - w / 2, y, z - d / 2], B = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], R1 = [x - w / 2, y + h, z], R2 = [x + w / 2, y + h, z];
+    tri(o, A, R1, R2, col); tri(o, A, R2, B, col); tri(o, D, C, R2, col); tri(o, D, R2, R1, col); tri(o, A, D, R1, col); tri(o, B, R2, C, col); };   // ridge along x
+  const gableZ = (o, w, d, h, x, y, z, col) => { const A = [x - w / 2, y, z - d / 2], B = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], R1 = [x, y + h, z - d / 2], R2 = [x, y + h, z + d / 2];
+    tri(o, B, R1, R2, col); tri(o, B, R2, C, col); tri(o, A, D, R2, col); tri(o, A, R2, R1, col); tri(o, A, R1, B, col); tri(o, D, C, R2, col); };   // ridge along z
+  const tree = (o, x, z, k = 1) => { cyl(o, 0.35 * k, 2.6 * k, x, 0, z, 6, 0x664632); ball(o, 2.6 * k, 0.85, x, 4.2 * k, z, 0x5a9a44, 0.08); ball(o, 1.6 * k, 0.8, x + 1.4 * k, 3.6 * k, z + 0.6 * k, 0x64a24a, 0.08); };
+  const lamp = (o, x, z) => { cyl(o, 0.08, 3.6, x, 0, z, 5, 0x3a3f46); box(o, 0.45, 0.5, 0.45, x, 3.5, z, 0xffe9a8); cone(o, 0.4, 0.3, x, 4, z, 4, 0x3a3f46); };
+  const bench = (o, x, z, alongX) => { const w = alongX ? 2.2 : 0.6, d = alongX ? 0.6 : 2.2; box(o, w, 0.12, d, x, 0.45, z, 0x8a6440); box(o, alongX ? 2.2 : 0.1, 0.5, alongX ? 0.1 : 2.2, x + (alongX ? 0 : 0.28), 0.55, z + (alongX ? 0.28 : 0), 0x8a6440); };
+  const windows = (o, x0, x1, y, zf, col = 0x3f5866) => { for (let x = x0; x <= x1; x += 3.4) box(o, 1.5, 2, 0.16, x, y, zf, col); };
+  const stall = (o, x, z, c1, c2) => { [[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]].forEach(([a, b]) => cyl(o, 0.07, 2.4, x + a, 0, z + b, 4, 0x6b4a32)); box(o, 3, 0.9, 1.4, x, 0, z + 0.4, 0x8a6440);
+    for (let q = 0; q < 4; q++) box(o, 0.8, 0.12, 2.4, x - 1.2 + q * 0.8, 2.4, z, q % 2 ? c1 : c2); [[0xd0453a, -0.8], [0xf2c14e, 0], [0x5f9a3e, 0.8]].forEach(([c, a]) => box(o, 0.6, 0.3, 0.6, x + a, 0.9, z + 0.4, c)); };
+  const windmill = (o, x, z) => { for (let q = 0; q < 6; q++) { const y = q * 2.2, r = 2.3 - q * 0.22; cyl(o, r, 2.2, x, y, z, 8, q % 2 ? 0xf1ece0 : 0xe8e1d1); } cone(o, 1.4, 1.8, x, 13.2, z, 8, 0x8a4a35); box(o, 1.0, 1.7, 0.1, x, 0.1, z + 2.25, 0x7a5638); };
+  const BUILD = {
+    square: o => {   // Town Hall with the clock tower, a pond, market stalls, benches, lamps, trees, a flag and the bus stop
+      box(o, 27, 0.6, 13, 0, 0, -27, 0x9a958c); box(o, 26, 7, 12, 0, 0.6, -27, 0xeee4cc); gable(o, 27.4, 13.4, 4, 0, 7.6, -27, 0x8a4a35); box(o, 26.4, 0.4, 12.4, 0, 7.4, -27, 0xc9b896);
+      windows(o, -11, 11, 1.8, -20.9); windows(o, -11, 11, 4.8, -20.9); box(o, 3.2, 3.8, 0.25, 0, 0.6, -20.85, 0x6b4a32); box(o, 6, 0.3, 2, 0, 0, -20, 0xc9c0aa);
+      box(o, 5.4, 10, 5.4, 0, 8, -27, 0xeee4cc); box(o, 6, 0.5, 6, 0, 18, -27, 0x8a4a35); box(o, 2.8, 2.8, 0.12, 0, 13.4, -24.25, 0xfaf6ea); box(o, 0.22, 1.1, 0.14, 0, 14.8, -24.15, 0x222428); box(o, 1.0, 0.2, 0.14, 0.45, 14.7, -24.15, 0x222428);
+      box(o, 0.12, 2.8, 2.8, 2.75, 13.4, -27, 0xfaf6ea); box(o, 0.12, 2.8, 2.8, -2.75, 13.4, -27, 0xfaf6ea); cone(o, 4.2, 6.5, 0, 18.5, -27, 4, 0x5b5f66); cyl(o, 0.06, 1.6, 0, 25, -27, 4, 0x3a3f46);
+      for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283; ball(o, 0.5, 0.6, Math.cos(a) * 9.8, 0.2, 14 + Math.sin(a) * 9.8, 0x9a958c, 0.1); }
+      bench(o, -6, 1, true); bench(o, 6, 1, true); bench(o, -6, 27, true); bench(o, 6, 27, true);
+      cyl(o, 0.1, 10, 0, 0, -9, 6, 0xd9dcd8); box(o, 2.6, 1.6, 0.06, 1.35, 8.2, -9, 0x3f8f5a);
+      [[-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(([a, b]) => tree(o, a, b, 1.1)); [[-14, -5], [14, -5], [-14, 32], [14, 32], [-36, 0], [36, 0]].forEach(([a, b]) => lamp(o, a, b));
+      for (let q = 0; q < 4; q++) stall(o, 30, -14 + q * 8, q % 2 ? 0xd0453a : 0x3f78b5, 0xf6f3ea);
+      box(o, 5, 0.2, 2.2, -26, 2.6, 37, 0x3f6f8f); box(o, 5, 2.6, 0.12, -26, 0, 36, 0xe9dcc0); box(o, 4, 0.12, 0.6, -26, 0.5, 36.6, 0x8a6440); cyl(o, 0.06, 2.8, -22.8, 0, 37.5, 4, 0x3a3f46); box(o, 0.9, 0.9, 0.08, -22.8, 2.6, 37.5, 0x3a78c2); },
+    stables: o => {   // a long red stable with stall doors, a hay loft, a fenced riding paddock, hay and a trough (horses walk in the paddock)
+      box(o, 34, 4.6, 10, 0, 0, -26, 0xa5432f); gable(o, 35, 11, 3.4, 0, 4.6, -26, 0x5b5f66); box(o, 6, 3, 10.2, 0, 4.6, -26, 0xa5432f); gable(o, 6.4, 10.6, 2, 0, 7.6, -26, 0x5b5f66);
+      for (let q = 0; q < 6; q++) { const x = -14 + q * 5.6; box(o, 2.4, 2.6, 0.2, x, 0, -20.95, 0x6b4a32); box(o, 2.6, 0.18, 0.24, x, 1.3, -20.9, 0xf2efe6); box(o, 2.8, 0.2, 0.26, x, 2.6, -20.9, 0xf2efe6); }
+      box(o, 1.8, 1.6, 0.2, 0, 5, -20.95, 0x6b4a32);
+      for (let x = -17; x <= 17; x += 3.4) { cyl(o, 0.1, 1.4, x, 0, -2, 5, 0xf2efe6); cyl(o, 0.1, 1.4, x, 0, 26, 5, 0xf2efe6); } for (let z = -2; z <= 26; z += 3.5) { cyl(o, 0.1, 1.4, -17, 0, z, 5, 0xf2efe6); cyl(o, 0.1, 1.4, 17, 0, z, 5, 0xf2efe6); }
+      [0.6, 1.15].forEach(y => { box(o, 34, 0.12, 0.08, 0, y, -2, 0xf2efe6); box(o, 34, 0.12, 0.08, 0, y, 26, 0xf2efe6); box(o, 0.08, 0.12, 28, -17, y, 12, 0xf2efe6); box(o, 0.08, 0.12, 28, 17, y, 12, 0xf2efe6); });
+      box(o, 2.2, 0.55, 0.9, 12, 0, 22, 0x7a5638); box(o, 2.0, 0.08, 0.7, 12, 0.5, 22, 0x5ab4d0); [[-30, -8], [-27.6, -8], [-28.8, -5.8]].forEach(([x, z]) => cyl(o, 0.75, 1.1, x, 0, z, 10, 0xd9b45a)); tree(o, 32, 30); tree(o, -32, 32, 0.9); },
+    shops: o => {   // a row of four shops facing the square: General Store, Feed & Seed, Vet, Café; a water tower and a cart behind
+      [[0xd9a05a, 0xb8763a, 0x3f78b5], [0x7a9a5a, 0x5a7a3e, 0xf2c14e], [0xf0ece2, 0xc9c0aa, 0xd0453a], [0x5b8fb0, 0x3f6f8f, 0xf6f3ea]].forEach(([c, c2, aw], q) => { const z = -27 + q * 18, h = 6 + (q % 2);
+        box(o, 12, h, 16, -29, 0, z, c); box(o, 12.4, 0.4, 16.4, -29, h, z, c2); box(o, 0.5, h + 2.2, 16, -35.2, 0, z, c); box(o, 0.6, 0.3, 16.4, -35.2, h + 2.2, z, c2);
+        for (let k = 0; k < 4; k++) box(o, 2.4, 0.2, 3.5, -36.6, 3.1, z - 5.25 + k * 3.5, k % 2 ? aw : 0xf6f3ea); box(o, 0.15, 1.8, 3, -35.5, 1, z - 4.5, 0x3f5866); box(o, 0.15, 1.8, 3, -35.5, 1, z + 4.5, 0x3f5866);
+        box(o, 0.2, 2.6, 2, -35.5, 0, z, 0x6b4a32); box(o, 0.2, 1.2, 8, -35.6, h - 0.4, z, 0xf4efe2);
+        if (q === 2) { box(o, 0.24, 0.9, 0.3, -35.75, h - 0.25, z, 0xd0453a); box(o, 0.24, 0.3, 0.9, -35.75, h + 0.05, z, 0xd0453a); } });
+      [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => cyl(o, 0.18, 9, 12 + a, 0, 8 + b, 5, 0x6b4a32)); cyl(o, 3, 4, 12, 9, 8, 12, 0x9a6a3e); cone(o, 3.3, 1.6, 12, 13, 8, 12, 0x5b5f66);
+      box(o, 2.6, 0.5, 1.4, 10, 0.75, -20, 0x9a6a3e); cyl(o, 0.55, 0.12, 9, 0.55, -19.25, 8, 0x5e4130); cyl(o, 0.55, 0.12, 11, 0.55, -19.25, 8, 0x5e4130); tree(o, 30, -30); tree(o, 32, 30, 0.9); lamp(o, -38, -36); lamp(o, -38, 36); },
+    market: o => {   // Haybrook: an open farm-market barn, a windmill (sails turn), a duck pond and hay
+      [-10, -3.4, 3.4, 10].forEach(x => [-6, 6].forEach(z => cyl(o, 0.25, 4.6, x, 0, z, 6, 0x6b4a32))); gable(o, 24, 14, 3.6, 0, 4.6, 0, 0x8a4a35); box(o, 24.4, 0.3, 14.4, 0, 4.4, 0, 0x6b4a32);
+      for (let q = 0; q < 4; q++) stall(o, -7.5 + q * 5, 0, q % 2 ? 0xd0453a : 0x5f9a3e, 0xf6f3ea);
+      windmill(o, -26, -26); [[24, -18], [26.4, -18], [25.2, -15.8], [-24, 20]].forEach(([x, z]) => cyl(o, 0.75, 1.1, x, 0, z, 10, 0xd9b45a));
+      for (let q = 0; q < 10; q++) { const a = q / 10 * 6.283; ball(o, 0.45, 0.6, 20 + Math.cos(a) * 9, 0.2, 22 + Math.sin(a) * 9, 0x9a958c, 0.1); } tree(o, 32, 8); tree(o, -30, 30, 0.9);
+      cyl(o, 0.1, 2.2, 14, 0, -14, 5, 0x6b4a32); cyl(o, 0.1, 2.2, 16, 0, -14, 5, 0x6b4a32); box(o, 2.6, 1.3, 0.12, 15, 1.3, -14, 0xe9dcc0); cone(o, 1.8, 0.6, 15, 2.6, -14, 4, 0x8a4a35); },
+    pond: o => {   // Willow Bend: a big pond with a wooden jetty and a rowing boat, a little bakery café, picnic tables, weeping willows
+      box(o, 2.4, 0.3, 11, 0, 0.25, 16, 0x8a6440); for (let z = 11; z <= 21; z += 2.5) { cyl(o, 0.12, 0.6, -1.1, 0, z, 4, 0x5e4130); cyl(o, 0.12, 0.6, 1.1, 0, z, 4, 0x5e4130); }
+      box(o, 1.3, 0.35, 3.2, 4, 0.2, 13, 0xb5452f); box(o, 1.0, 0.1, 2.8, 4, 0.5, 13, 0x8a6440);
+      box(o, 14, 5, 10, -25, 0, -28, 0xf0d8b0); gable(o, 14.6, 10.6, 3, -25, 5, -28, 0x8a4a35); for (let k = 0; k < 4; k++) box(o, 3.5, 0.2, 2.2, -30.25 + k * 3.5, 2.8, -22, k % 2 ? 0xd88fb0 : 0xf6f3ea);
+      box(o, 0.2, 2.4, 1.8, -25, 0, -22.95, 0x6b4a32); box(o, 2.6, 1.6, 0.16, -29.5, 1, -22.95, 0x3f5866); box(o, 2.6, 1.6, 0.16, -20.5, 1, -22.95, 0x3f5866);
+      [[-24, -12], [-14, -16], [20, -24]].forEach(([x, z]) => { box(o, 2.4, 0.12, 1.1, x, 0.75, z, 0x8a6440); box(o, 2.4, 0.08, 0.35, x, 0.42, z - 0.85, 0x8a6440); box(o, 2.4, 0.08, 0.35, x, 0.42, z + 0.85, 0x8a6440); box(o, 0.12, 0.75, 0.9, x - 1, 0, z, 0x6b4a32); box(o, 0.12, 0.75, 0.9, x + 1, 0, z, 0x6b4a32); });
+      [[-22, 18], [22, 16], [18, -8], [-30, 34]].forEach(([x, z], q) => { cyl(o, 0.45, 3, x, 0, z, 6, 0x5e4130); ball(o, 3.4, 0.7, x, 4.6, z, 0x7aa84a, 0.1); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; ball(o, 1.3, 1.5, x + Math.cos(a) * 2.8, 3.0, z + Math.sin(a) * 2.8, k % 2 ? 0x86b450 : 0x74a446, 0.1); } }); } };
+  const SOLIDB = []; SVC.forEach(v => { const R = (a, b, c, d) => SOLIDB.push([v.x + a, v.z + b, v.x + c, v.z + d]);   // walls you cannot walk through
+    if (v.kind === 'square') { R(-13.5, -33.5, 13.5, -20.5); R(-10, 4, 10, 24); } if (v.kind === 'stables') R(-17.5, -31, 17.5, -21);
+    if (v.kind === 'shops') R(-35.5, -35, -23, 35); if (v.kind === 'market') { R(-28.4, -28.4, -23.6, -23.6); R(12, 14, 28, 30); } if (v.kind === 'pond') { R(-14, -10, 14, 18); R(-32, -33, -18, -23); } });
+  RAN.solidB = (x, z) => SOLIDB.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]) && !(SVC.some(v => v.kind === 'pond' && Math.abs(x - v.x) < 1.2 && z - v.z > 10 && z - v.z < 22));   // (the jetty is walkable)
+  function hubThings(ox, oz, put) { SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; const o = []; BUILD[v.kind](o); emit(put, o, v.x, v.z, 0, 1); }); }
   function fill(k, ox, oz, put, lod) { const x1 = ox + TILE, z1 = oz + TILE;
     let any = false; for (let a = 0; a <= 4 && !any; a++) for (let b = 0; b <= 4; b++) if (RA.d(ox + a * TILE / 4, oz + b * TILE / 4) < 1.04) { any = true; break; } if (!any) return false;
     for (let x = ox; x < x1; x += 8) for (let z = oz; z < z1; z += 8) { const cx = x + 4, cz = z + 4; if (RA.d(cx, cz) > 1.05) continue;
@@ -1555,7 +1620,7 @@ if (RA) {
     let n = 0; treesIn(ox, oz, x1, z1, t => { n++; emit(put, (lod ? far : near)[t[5]][t[2]], t[0], t[1], t[4], t[3]); });
     groundIn(ox, oz, put);
     if (!lod) { plotMarks(ox, oz, put); hubThings(ox, oz, put);
-      for (let i = Math.floor(ox / 5); i < Math.ceil(x1 / 5); i++) for (let j = Math.floor(oz / 5); j < Math.ceil(z1 / 5); j++) { const r = hsh(i, j, 9), x = (i + hsh(i, j, 10)) * 5, z = (j + hsh(i, j, 11)) * 5; if (r > 0.3 || RA.d(x, z) > 0.98 || laneD(x, z) < 1 || Math.hypot(x - HUB.x, z - HUB.z) < HUB.r || anyPlot(x, z, 0.5)) continue;
+      for (let i = Math.floor(ox / 5); i < Math.ceil(x1 / 5); i++) for (let j = Math.floor(oz / 5); j < Math.ceil(z1 / 5); j++) { const r = hsh(i, j, 9), x = (i + hsh(i, j, 10)) * 5, z = (j + hsh(i, j, 11)) * 5; if (r > 0.3 || RA.d(x, z) > 0.98 || laneD(x, z) < 1 || inTown(x, z, 2) || anyPlot(x, z, 0.5)) continue;
         emit(put, r < 0.2 ? tuft : r < 0.26 ? flower : flower2, x, z, hsh(i, j, 12) * 6.283, 0.8 + hsh(i, j, 13) * 0.5); } }
     return true; }
   const prevNature = CZ.nature; CZ.nature = (k, ox, oz, put) => { fill(k, ox, oz, put, 0); prevNature(k, ox, oz, put); };
@@ -1570,10 +1635,10 @@ if (RA) {
     ks.forEach(k => { const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); const f = RAN.far.get(k); if (f) { S3.remove(f); f.geometry.dispose(); } RAN.far.delete(k); }); RAN.stream(px, pz, true); };
   // the windmill's sails at Ranch Crossing turn slowly
   const sails = new T.Group(); { const m = new T.MeshLambertMaterial({ color: 0xf4efe2 }), w = new T.MeshLambertMaterial({ color: 0x7a5638 }); for (let q = 0; q < 4; q++) { const arm = new T.Group(), bar = new T.Mesh(new T.BoxGeometry(0.22, 6.2, 0.18), w), cloth = new T.Mesh(new T.BoxGeometry(1.3, 4.6, 0.06), m); bar.position.y = 3.1; cloth.position.set(0.75, 3.7, 0); arm.add(bar, cloth); arm.rotation.z = q * Math.PI / 2; sails.add(arm); } }
-  sails.position.set(HUB.x + 9, 12.2, HUB.z - 8 + 2.5); S3.add(sails);
+  sails.position.set(HB.x - 26, 12.2, HB.z - 26 + 2.5); S3.add(sails);   // the windmill now stands in Haybrook
   // claiming: grass clippings fly up as the meadow is cut, then a lawn
   const puffMat = new T.MeshBasicMaterial({ color: 0xb9d77e, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
-  RAN.claim = (p, user) => { if (RAN.claimed.includes(p)) return; p.user = user; RAN.claimed.push(p); tcache.clear(); const nx = nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 2, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
+  RAN.claim = (p, user) => { if (RAN.claimed.includes(p)) return; p.user = user; RAN.claimed.push(p); tcache.clear(); const nx = nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 3, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
     for (let q = 0; q < 14; q++) { const [x, z] = toWorld(p, (hsh(q, 1, 31) - 0.5) * (PS - 6), (hsh(q, 2, 31) - 0.5) * (PS - 6)), g = new T.Group(); for (let i = 0; i < 5; i++) { const b = new T.Mesh(puffG, puffMat.clone()); b.position.set((hsh(i, q, 3) - 0.5) * 3, 0.3 + hsh(i, q, 4), (hsh(i, q, 5) - 0.5) * 3); b.scale.setScalar(0.25); g.add(b); } g.position.set(x, 0, z); g.visible = false; S3.add(g); RAN.fx.push({ g, t: -q * 0.12 }); } };
   RAN.step = dt => { if (!RM && Math.hypot(sails.position.x - px, sails.position.z - pz) < 400) sails.rotation.z -= dt * 0.5;
     for (let q = RAN.fx.length - 1; q >= 0; q--) { const f = RAN.fx[q]; f.t += dt; if (f.t < 0) continue; f.g.visible = true; const k = f.t / 0.9; f.g.children.forEach(b => { b.scale.setScalar(0.25 + k * 0.9); b.material.opacity = 0.85 * (1 - k); b.position.y += dt * 1.2; });
@@ -1583,20 +1648,20 @@ if (RA) {
   RAN.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of plotsNear(x, z)) { const d = inPlot(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 5 && d < bd) { bd = d; best = p; } } return best; };
   { const m = RAN.mine(), r = m ? LS.get('vin_rdream_' + String(m.user).toLowerCase()) : null; if (m && r && r.plot === m.id && Array.isArray(r.b)) { RAN.designs.set(m.id, r); RAN.place(RAN.target(m), r); } }
   console.log('cozy: ranches', RAN.plots.length, 'plots');
-  STOPS.push({ t: 'Ranches', x: HUB.x, z: HUB.z + HUB.r - 4, raw: true }); renderBus();
+  STOPS.push({ t: 'Ranch Town', x: RT.x - 26, z: RT.z + 44, raw: true }, { t: 'Haybrook', x: HB.x, z: HB.z - TP / 2 + 2, raw: true }, { t: 'Willow Bend', x: WB.x, z: WB.z - TP / 2 + 2, raw: true }); renderBus();
 } else { RAN.inside = () => false; RAN.stream = RAN.step = () => {}; }
 function ranchAct() { if (!RAN.inside(px, pz) || driving) return null; const p = RAN.plotHere(px, pz); if (!p) return null; const mine = RAN.mine();
-  if (p.user) return mine === p ? ['rplot', 'Build', RAN.designs.has(p.id) ? 'my ranch' : 'my ranch · ' + p.id, p] : ['rlook', 'Plot ' + p.id, "@" + p.user + "'s ranch", p];
-  if (p.held) return meName && p.held.toLowerCase() === String(meName).toLowerCase() ? ['rnext', 'Plot ' + p.id, 'next door · kept for you', p] : ['rheld', 'Plot ' + p.id, 'kept for @' + p.held, p];
+  if (p.user) return mine === p ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
+  if (p.held) return meName && p.held.toLowerCase() === String(meName).toLowerCase() ? ['rnext', p.addr, 'next door · kept for you', p] : ['rheld', p.addr, 'kept for @' + p.held, p];
   if (!meName) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = mine || freePlot(); if (any) return ['rhave', 'Plot ' + p.id, 'free · you have ' + any.id, p];
-  return ['rclaim', 'Claim', 'ranch plot ' + p.id + ' · free' + (nextDoor(RAN.plots, p, RAN.ps) ? ' · room for 2' : ' · single'), p]; }
+  const any = mine || freePlot(); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  return ['rclaim', 'Claim', p.where + ' · free', p]; }
 function ranchDo(kind, p) {
-  if (kind === 'rclaim') { RAN.claim(p, meName); me.once('interact-right'); toast('Ranch plot ' + p.id + ' is yours! 🐄 Cutting the meadow…'); setTimeout(() => toast('Your ranch plot is ready. Tap Build to make your ranch 🌾'), 2600); return true; }
+  if (kind === 'rclaim') { RAN.claim(p, meName); me.once('interact-right'); toast(p.where + ' is yours! 🐄 Cutting the meadow…'); setTimeout(() => toast('Your ranch plot is ready. Tap Build to make your ranch 🌾'), 2600); return true; }
   if (kind === 'rhave') { toast('One free plot each, in the forest or the ranches. Yours is ' + freePlot().id); return true; }
   if (kind === 'rnext' || kind === 'rheld') return forestDo(kind, p);
   if (kind === 'rplot') { openEditor(RAN.target(p)); return true; }
-  if (kind === 'rlook') { toast('This ranch belongs to @' + p.user); return true; }
+  if (kind === 'rlook') { toast(p.where + ' belongs to @' + p.user); return true; }
   return false; }
 
 // ---------- 7. first squares, then the loop ----------
@@ -1663,5 +1728,5 @@ CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], p
   const topShapes = {}; for (const i of list) { const id = PL.s[i]; topShapes[id] = (topShapes[id] || 0) + shapes[id].n / 3; }
   const top = Object.entries(topShapes).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, t]) => id + ':' + Math.round(t) + 't/' + shapes[id].n / 3 + 'per r' + shapes[id].r.toFixed(1));
   return JSON.stringify({ placeTris: Math.round(pl), pieceTris: Math.round(pc), places: list.length, bySize, piecesByBucket: byB, top }); };
-CZ.api = { ranch: { n: () => RAN.plots.length, go: id => { const p = id ? RAN.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(RAN.hub.x, RAN.hub.z + 20, 'Ranch Crossing'); }, reset: () => RAN.reset(), animals: () => RAN.animals ? RAN.animals() : [], mine: () => (RAN.mine() || {}).id || null, ry: id => (RAN.plots.find(q => q.id === id) || {}).ry, plots: () => RAN.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, forest: { n: () => FOR.plots.length, plots: () => FOR.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z), +p.ry.toFixed(2), p.user || '']), go: id => { const p = id ? FOR.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(FOR.hub.x, FOR.hub.z + 20, 'Vinland Forest'); }, claim: () => doAct(), reset: () => FOR.reset(), mine: () => (FOR.mine() || {}).id || null, falling: () => FOR.falling.length, look: (y, p) => { yaw = y; if (p != null) pitch = p; }, dbg: () => { const k = tkey(FOR.hub.x, FOR.hub.z), m = natTiles.get(k), f = FOR.far.get(k); let lowT = 0; if (m) { const P = m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 9) if (P[i + 1] < 40 && P[i + 4] < 40 && P[i + 7] < 40) lowT++; } return JSON.stringify({ near: m ? [m.visible, m.geometry.attributes.position.count / 3, lowT, m.material === FOR.mat] : m, far: f ? [f.visible] : f, ft: FOR.ftiles.has(k), tile: tiles.has(k) ? !!tiles.get(k) : 'none' }); }, ry: id => (FOR.plots.find(q => q.id === id) || {}).ry, at: () => [Math.round(px), Math.round(pz)] }, dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edScreen: (i, j) => { const h = DR.home, n = GN(h), lx = (i - n / 2) * GS(h), lz = (j - n / 2) * GS(h), c = Math.cos(h.ry), sn = Math.sin(h.ry), v = new T.Vector3(h.x + lx * c + lz * sn, 0.2, h.z - lx * sn + lz * c).project(CAM); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, q: () => [QCAP, qSlow, qAge, R3.getPixelRatio(), sun.shadow.mapSize.x], edRot: n => { DR.yaw = n * Math.PI / 2; }, edCam: (y, p, z, pan) => { if (y != null) DR.yaw = y; if (p != null) DR.pit = p; if (z != null) DR.zm = z; if (pan) DR.pan = pan; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
+CZ.api = { ranch: { n: () => RAN.plots.length, go: id => { const p = id ? RAN.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(RAN.hub.x - 26, RAN.hub.z + 44, 'Ranch Town'); }, reset: () => RAN.reset(), animals: () => RAN.animals ? RAN.animals() : [], mine: () => (RAN.mine() || {}).id || null, ry: id => (RAN.plots.find(q => q.id === id) || {}).ry, plots: () => RAN.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, forest: { n: () => FOR.plots.length, plots: () => FOR.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z), +p.ry.toFixed(2), p.user || '']), go: id => { const p = id ? FOR.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(FOR.hub.x, FOR.hub.z + 20, 'Vinland Forest'); }, claim: () => doAct(), reset: () => FOR.reset(), mine: () => (FOR.mine() || {}).id || null, falling: () => FOR.falling.length, look: (y, p) => { yaw = y; if (p != null) pitch = p; }, dbg: () => { const k = tkey(FOR.hub.x, FOR.hub.z), m = natTiles.get(k), f = FOR.far.get(k); let lowT = 0; if (m) { const P = m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 9) if (P[i + 1] < 40 && P[i + 4] < 40 && P[i + 7] < 40) lowT++; } return JSON.stringify({ near: m ? [m.visible, m.geometry.attributes.position.count / 3, lowT, m.material === FOR.mat] : m, far: f ? [f.visible] : f, ft: FOR.ftiles.has(k), tile: tiles.has(k) ? !!tiles.get(k) : 'none' }); }, ry: id => (FOR.plots.find(q => q.id === id) || {}).ry, at: () => [Math.round(px), Math.round(pz)] }, dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edScreen: (i, j) => { const h = DR.home, n = GN(h), lx = (i - n / 2) * GS(h), lz = (j - n / 2) * GS(h), c = Math.cos(h.ry), sn = Math.sin(h.ry), v = new T.Vector3(h.x + lx * c + lz * sn, 0.2, h.z - lx * sn + lz * c).project(CAM); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, q: () => [QCAP, qSlow, qAge, R3.getPixelRatio(), sun.shadow.mapSize.x], edRot: n => { DR.yaw = n * Math.PI / 2; }, edCam: (y, p, z, pan) => { if (y != null) DR.yaw = y; if (p != null) DR.pit = p; if (z != null) DR.zm = z; if (pan) DR.pan = pan; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });

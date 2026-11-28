@@ -845,7 +845,7 @@ const RIVER_MX = z => { if (z < 1850) return 0; const k = Math.min(1, (z - 1850)
 const RIVER_WD = z => z < 1850 ? 0 : Math.min(40, (z - 1850) / 60);   // and slowly widens downstream
 // (Dev, 28 Nov) THE NEW LAND, first area: Vinland Forest, a big wild strip west of town where citizens claim plots and the trees make way.
 // Its edge is soft and wobbly on purpose (Dev: "natural, not rectangles"). d(x, z) < 1 = inside. Test link only for now (?cozy&hud).
-const NEWLAND = /[?&]hud\b/.test(location.search);
+const NEWLAND = /[?&]hud\b/.test(location.search), COZYG = NEWLAND && /[?&]cozy\b/.test(location.search);
 const VIN_FOREST = window.VIN_FOREST = { cx: -2700, cz: 1000, a: 740, b: 1720, n: 4.5 };
 VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
   return r / (1 + 0.17 * (0.55 * Math.sin(3 * t + 1.3) + 0.3 * Math.sin(7 * t + 2.6) + 0.15 * Math.sin(13 * t + 3.9)) + 0.03 * Math.sin(29 * t + 1)); };
@@ -853,6 +853,13 @@ VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / F.a, v = (z - 
 const VIN_RANCH = window.VIN_RANCH = { cx: -760, cz: 2270, a: 1060, b: 520, n: 3.2 };
 VIN_RANCH.d = (x, z) => { const F = VIN_RANCH, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
   const w = r / (1 + 0.12 * (0.5 * Math.sin(3 * t + 0.4) + 0.32 * Math.sin(6 * t + 2.1) + 0.18 * Math.sin(11 * t + 4.2)) + 0.025 * Math.sin(23 * t + 2)); const rx = 430 + RIVER_MX(z) - 250; return x > rx ? Math.max(w, 1 + (x - rx) / 200) : w; };
+// 29 Nov (Dev chose plan v2 from his reference picture): RANCH TOWN + the hamlets Haybrook and Willow Bend. Streets + blocks, every block = 4 plots (2 pairs).
+// The game (cozy2.js 6j) and this map both draw from this one plan.
+VIN_RANCH.block = { TG: 2, TBW: 82, TST: 12, TP: 94, PS: 40 };
+VIN_RANCH.towns = [
+  { name: 'Ranch Town', x: -521, z: 2190, i0: -2, i1: 2, j0: -1, j1: 1, paved: true, svc: { '0,0': 'square', '-1,0': 'stables', '1,0': 'shops' }, ew: ['Barley Street', 'Main Street', 'Market Street', 'Clover Street'] },
+  { name: 'Haybrook', x: -1300, z: 2230, i0: -1, i1: 1, j0: 0, j1: 1, svc: { '0,0': 'market' }, ew: ['Hay Lane', 'Brook Lane', 'Meadow Lane'] },
+  { name: 'Willow Bend', x: 0, z: 2330, i0: -1, i1: 1, j0: 0, j1: 1, svc: { '0,0': 'pond' }, ew: ['Willow Lane', 'Reed Lane', 'Heron Lane'] }];
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -917,7 +924,7 @@ VIN_RANCH.d = (x, z) => { const F = VIN_RANCH, u = (x - F.cx) / F.a, v = (z - F.
     const im = c.getImageData(i0, j0, i1 - i0 + 1, j1 - j0 + 1), A = im.data, wl = im.width;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = X0 + (i + 0.5) / N * W, z = Z0 + (j + 0.5) / N * D, d = Ra.d(x, z); if (d > 1.05) continue;
       const k = Math.min(1, (1.05 - d) / 0.07), nn = Math.sin(x * 0.009 + Math.sin(z * 0.007) * 2) * Math.sin(z * 0.008) * 0.5 + 0.5, o = ((j - j0) * wl + (i - i0)) * 4;
-      A[o] += (128 + nn * 16 - A[o]) * k; A[o + 1] += (172 + nn * 14 - A[o + 1]) * k; A[o + 2] += (82 + nn * 10 - A[o + 2]) * k; if (d < 1) A[o + 3] = 0; }
+      A[o] += (128 + nn * 16 - A[o]) * k; A[o + 1] += (172 + nn * 14 - A[o + 1]) * k; A[o + 2] += (82 + nn * 10 - A[o + 2]) * k; if (d < 1 && COZYG) A[o + 3] = 0; }   // only the game draws its own ground; the plain 3D map keeps the meadow
     c.putImageData(im, i0, j0); }
   // the river's corridor: cleared along its bends (the real river is drawn there)
   for (let z = 1000; z < 9000; z += 20) { const x = 430 + RIVER_MX(z), w = 110 + RIVER_WD(z); c.clearRect(px(x - w), pz(z), px(x + w) - px(x - w), pz(z + 22) - pz(z)); }
@@ -926,6 +933,42 @@ VIN_RANCH.d = (x, z) => { const F = VIN_RANCH, u = (x - F.cx) / F.a, v = (z - F.
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
   const land = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.5 })); land.rotation.x = -Math.PI / 2; land.position.set((X0 + X1) / 2, 0.22, (Z0 + Z1) / 2);   // well above the base ground: no stripes from far away
   land.receiveShadow = false; land.userData.place = 'land'; scene.add(land); pickables.push(land);
+  // 29 Nov (Dev: "add it on the 3D map so people can see it"): Ranch Town on the map itself (streets, plots, Town Square, service buildings). The game draws its own, so only without ?cozy.
+  if (NEWLAND && !COZYG) { const B = VIN_RANCH.block, Pp = [], Cc = [], cc = new THREE.Color(), PH = B.PS / 2;
+    const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
+    const quad = (x0, z0, x1, z1, y, col) => { tri([x0, y, z0], [x0, y, z1], [x1, y, z1], col); tri([x0, y, z0], [x1, y, z1], [x1, y, z0], col); };
+    const box = (w, h, d, x, y, z, col) => { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Z = [z - d / 2, z + d / 2], v = (i, j, k) => [X[i], Y[j], Z[k]], f = (a, b, c, e) => { tri(a, b, c, col); tri(a, c, e, col); };
+      f(v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)); f(v(1, 0, 0), v(0, 0, 0), v(0, 1, 0), v(1, 1, 0)); f(v(0, 1, 1), v(1, 1, 1), v(1, 1, 0), v(0, 1, 0)); f(v(1, 0, 1), v(1, 0, 0), v(1, 1, 0), v(1, 1, 1)); f(v(0, 0, 0), v(0, 0, 1), v(0, 1, 1), v(0, 1, 0)); };
+    const gable = (w, d, h, x, y, z, col) => { const A = [x - w / 2, y, z - d / 2], Bq = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], R1 = [x - w / 2, y + h, z], R2 = [x + w / 2, y + h, z];
+      tri(A, R1, R2, col); tri(A, R2, Bq, col); tri(D, C, R2, col); tri(D, R2, R1, col); tri(A, D, R1, col); tri(Bq, R2, C, col); };
+    const disc = (x, z, r, y, col, n = 20) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283; tri([x, y, z], [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], col); } };
+    const cyl = (x, z, r, y0, y1, col, n = 8) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283, A = [x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], Bq = [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r]; tri(A, [Bq[0], y1, Bq[2]], Bq, col); tri(A, [A[0], y1, A[2]], [Bq[0], y1, Bq[2]], col); } disc(x, z, r, y1, col, n); };
+    const cone = (x, z, r, y0, h, col, n = 8) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283 + Math.PI / n, a1 = (q + 1) / n * 6.283 + Math.PI / n; tri([x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x, y0 + h, z], [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], col); } };
+    const tree = (x, z, k = 1) => { cyl(x, z, 0.4 * k, 0, 3 * k, '#664632', 5); cone(x, z, 3 * k, 2.2 * k, 3.5 * k, '#5a9a44', 7); cone(x, z, 2.6 * k, 4.4 * k, 3 * k, '#64a24a', 7); };
+    VIN_RANCH.towns.forEach(t => { const xa = t.x + (t.i0 - 0.5) * B.TP, xb = t.x + (t.i1 + 0.5) * B.TP, za = t.z + (t.j0 - 0.5) * B.TP, zb = t.z + (t.j1 + 0.5) * B.TP, w = t.paved ? 4.6 : 3.4, sc = t.paved ? '#7d8087' : '#b8a070', e = B.TST / 2;
+      for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * B.TP; quad(xa - e, z - w, xb + e, z + w, 0.32, sc); }
+      for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * B.TP; quad(x - w, za - e, x + w, zb + e, 0.33, sc); }
+      for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { const bx = t.x + i * B.TP - B.TBW / 2, bz = t.z + j * B.TP - B.TBW / 2, cx = bx + B.TBW / 2, cz = bz + B.TBW / 2, kind = t.svc[i + ',' + j];
+        if (!kind) { if ([[bx, bz], [bx + B.TBW, bz + B.TBW], [bx, bz + B.TBW], [bx + B.TBW, bz]].some(([a, b]) => VIN_RANCH.d(a, b) > 0.95)) continue;
+          for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) { const x0 = bx + u * (B.PS + B.TG), z0 = bz + v * (B.PS + B.TG); quad(x0, z0, x0 + B.PS, z0 + B.PS, 0.3, (u + v) % 2 ? '#9fcd6a' : '#a7d273');
+            [[x0, z0], [x0 + B.PS, z0], [x0, z0 + B.PS], [x0 + B.PS, z0 + B.PS]].forEach(([a, b]) => box(0.5, 1.2, 0.5, a, 0.3, b, '#f2efe6')); } continue; }
+        if (kind === 'square') { quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, '#e3d8be'); disc(cx, cz + 14, 9, 0.36, '#5ab4d0');
+          box(26, 7, 12, cx, 0.3, cz - 27, '#eee4cc'); gable(27.4, 13.4, 4, cx, 7.3, cz - 27, '#8a4a35'); box(5.4, 11, 5.4, cx, 7.3, cz - 27, '#eee4cc'); box(2.8, 2.8, 0.2, cx, 13.4, cz - 24.2, '#faf6ea'); cone(cx, cz - 27, 4.2, 18.3, 6.5, '#5b5f66', 4);
+          for (let q = 0; q < 4; q++) { box(3, 2.4, 2.4, cx + 30, 0.3, cz - 14 + q * 8, q % 2 ? '#d0453a' : '#3f78b5'); } [[-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(([a, b]) => tree(cx + a, cz + b, 1.1)); }
+        if (kind === 'stables') { quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, '#c9b58a'); quad(cx - 17, cz - 2, cx + 17, cz + 26, 0.34, '#e2cf9e'); box(34, 4.6, 10, cx, 0.3, cz - 26, '#a5432f'); gable(35, 11, 3.4, cx, 4.9, cz - 26, '#5b5f66');
+          for (let x = -17; x <= 17; x += 3.4) { box(0.2, 1.4, 0.2, cx + x, 0.3, cz - 2, '#f2efe6'); box(0.2, 1.4, 0.2, cx + x, 0.3, cz + 26, '#f2efe6'); } tree(cx + 32, cz + 30); }
+        if (kind === 'shops') { quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, '#bfae86'); ['#d9a05a', '#7a9a5a', '#f0ece2', '#5b8fb0'].forEach((c, q) => { const z = cz - 27 + q * 18, h = 6 + (q % 2); box(12, h, 16, cx - 29, 0.3, z, c); box(0.5, h + 2.2, 16, cx - 35.2, 0.3, z, c); });
+          [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => cyl(cx + 12 + a, cz + 8 + b, 0.18, 0.3, 9.3, '#6b4a32', 5)); cyl(cx + 12, cz + 8, 3, 9.3, 13.3, '#9a6a3e', 12); cone(cx + 12, cz + 8, 3.3, 13.3, 1.6, '#5b5f66', 12); tree(cx + 30, cz - 30); }
+        if (kind === 'market') { quad(cx - 16, cz - 12, cx + 16, cz + 12, 0.31, '#c9b58a'); disc(cx + 20, cz + 22, 8, 0.34, '#5ab4d0'); [-10, -3.4, 3.4, 10].forEach(x => [-6, 6].forEach(z => cyl(cx + x, cz + z, 0.25, 0.3, 4.9, '#6b4a32', 5))); gable(24, 14, 3.6, cx, 4.9, cz, '#8a4a35');
+          for (let q = 0; q < 6; q++) { const r = 2.3 - q * 0.22; cyl(cx - 26, cz - 26, r, q * 2.2, (q + 1) * 2.2, q % 2 ? '#f1ece0' : '#e8e1d1'); } cone(cx - 26, cz - 26, 1.4, 13.2, 1.8, '#8a4a35');
+          for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + 0.4; box(0.6, 5.4, 0.15, cx - 26 + Math.cos(a) * 1.6, 12.2 + Math.sin(a) * 1.6 - 2.7, cz - 23.5, '#f4efe2'); } tree(cx + 32, cz + 8); }
+        if (kind === 'pond') { disc(cx, cz + 4, 18, 0.33, '#bfb39a', 26); disc(cx, cz + 4, 16, 0.36, '#5ab4d0', 26); box(2.4, 0.3, 11, cx, 0.4, cz + 16, '#8a6440'); box(14, 5, 10, cx - 25, 0.3, cz - 28, '#f0d8b0'); gable(14.6, 10.6, 3, cx - 25, 5.3, cz - 28, '#8a4a35');
+          [[-22, 18], [22, 16], [18, -8], [-30, 34]].forEach(([x, z]) => tree(cx + x, cz + z, 1.2)); } } });
+    const strip = (pts, w, col) => { for (let q = 0; q < pts.length - 1; q++) { const [x1, z1] = pts[q], [x2, z2] = pts[q + 1], L = Math.hypot(x2 - x1, z2 - z1), nx = (z2 - z1) / L * w, nz = -(x2 - x1) / L * w;
+      tri([x1 + nx, 0.32, z1 + nz], [x2 + nx, 0.32, z2 + nz], [x2 - nx, 0.32, z2 - nz], col); tri([x1 + nx, 0.32, z1 + nz], [x2 - nx, 0.32, z2 - nz], [x1 - nx, 0.32, z1 - nz], col); } };
+    { const [R, H, Wb] = VIN_RANCH.towns, T = B.TP; strip([[R.x + (R.i0 - 0.5) * T, R.z], [-950, 2240], [H.x + (H.i1 + 0.5) * T, H.z + T / 2]], 2.8, '#b8a070'); strip([[R.x + (R.i1 + 0.5) * T, R.z], [-200, 2250], [Wb.x + (Wb.i0 - 0.5) * T, Wb.z - T / 2]], 2.8, '#b8a070'); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
+    const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; scene.add(town); }
   // low hills (flat-shaded, green, pine forest on top)
   const hillMats = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), lo = new THREE.Color('#86ad5c'), hi = new THREE.Color('#5e8f45'), top = new THREE.Color('#9db86a');
   HILLS.forEach(([hx, hz, r, hh]) => { const g = new THREE.PlaneGeometry(r * 2.1, r * 2.1 / 1.3, 36, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position, col = [];
@@ -5343,6 +5386,7 @@ renderer.domElement.addEventListener('pointerup', e => { if (WALK.on || DRV.on) 
 // ---------- camera ----------
 let fly = null, touring = false;
 function flyTo(t, off, ms = 1200) { fly = { t0: performance.now(), ms, fT: controls.target.clone(), tT: t, fP: camera.position.clone(), tP: t.clone().add(off) }; }
+window.VIN_FLY = (x, z, ox, oy, oz, ms = 1200) => flyTo(new THREE.Vector3(x, 0, z), new THREE.Vector3(ox, oy, oz), ms);   // 29 Nov: lets tests (and later the bus menu) fly the 3D map to a place
 const viewAll = () => flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(150, 300, 330), 1400);
 const viewWhole = () => { const n = wrap.clientWidth < wrap.clientHeight; flyTo(new THREE.Vector3(170, 0, -40), n ? new THREE.Vector3(250, 900, 380) : new THREE.Vector3(290, 760, 560), 1600); };   // the whole country, sea to south district
 const flyFlag = () => flyTo(new THREE.Vector3(0, 6, 0), new THREE.Vector3(32, 22, 42));
