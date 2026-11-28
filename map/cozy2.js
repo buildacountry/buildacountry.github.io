@@ -1227,7 +1227,7 @@ const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(me
 // 29 Nov (Dev): ONE free plot in total (forest or ranch, later the new city). The plot next door is kept for that person for HOLD days,
 // so a second plot (bought later with coins) sits right beside the first. After that anyone can claim it.
 const HOLD = 30, freePlot = () => (FOR.mine && FOR.mine()) || (RAN.mine && RAN.mine()) || null;
-const nextDoor = (plots, p, ps) => { let best = null, bd = 1e9; plots.forEach(q => { if (q === p || q.user || q.held) return; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(a) < 0.5 && d < ps * 2.2 && d < bd) { bd = d; best = q; } }); return best; };
+const nextDoor = (plots, p, ps) => { if (p.twin) return p.twin.user || p.twin.held ? null : p.twin; let best = null, bd = 1e9; plots.forEach(q => { if (q === p || q.user || q.held) return; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(a) < 0.5 && d < ps * 2.2 && d < bd) { bd = d; best = q; } }); return best; };
 const holdOn = rec => rec && rec.next && rec.t && Date.now() - rec.t < HOLD * 864e5;
 const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), falling: [] };
 {
@@ -1440,18 +1440,22 @@ if (RA) {
   const toLocal = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry); return [dx * c - dz * s, dx * s + dz * c]; };
   const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
   const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; };
-  LANES.forEach(L2 => { let acc = 18; for (let q = 1; q < L2.length - 1; q++) { acc += Math.hypot(L2[q][0] - L2[q - 1][0], L2[q][1] - L2[q - 1][1]); if (acc < PS + 9) continue; acc = 0;
-    const [x, z] = L2[q], ax = L2[q + 1][0] - L2[q - 1][0], az = L2[q + 1][1] - L2[q - 1][1], L = Math.hypot(ax, az), nx = az / L, nz = -ax / L;
-    for (const sd of [1, -1]) { const p = { x: x + nx * sd * (8 + PH2), z: z + nz * sd * (8 + PH2), ry: Math.atan2(-nx * sd, -nz * sd) };
-      const pts = [[0, 0], [-PH2, -PH2], [PH2, -PH2], [-PH2, PH2], [PH2, PH2], [0, -PH2], [-PH2, 0], [PH2, 0]].map(([a, b]) => toWorld(p, a, b));
-      if (pts.some(([a, b]) => RA.d(a, b) > 0.93) || Math.hypot(p.x - HUB.x, p.z - HUB.z) < HUB.r + PH2 + 10) continue;
-      if (pts.some(([a, b]) => laneD(a, b) < 2.5) || laneD(p.x, p.z) < PH2 + 3) continue;
-      if (RAN.plots.some(o => Math.hypot(o.x - p.x, o.z - p.z) < PS * 1.3)) continue;
-      p.id = 'R' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); } } });
+  // 29 Nov (Dev chose "pairs everywhere"): ranch plots come in side-by-side twins 2 m apart, so the plot next door is always there for a second plot
+  LANES.forEach(L2 => { let acc = 30; for (let q = 1; q < L2.length - 1; q++) { acc += Math.hypot(L2[q][0] - L2[q - 1][0], L2[q][1] - L2[q - 1][1]); if (acc < PS * 2 + 16) continue;
+    const [x, z] = L2[q], ax = L2[q + 1][0] - L2[q - 1][0], az = L2[q + 1][1] - L2[q - 1][1], L = Math.hypot(ax, az), nx = az / L, nz = -ax / L, tx = ax / L, tz = az / L; let put = false;
+    for (const sd of [1, -1]) { const pair = [-1, 1].map(o => ({ x: x + nx * sd * (8 + PH2) + tx * o * (PH2 + 1), z: z + nz * sd * (8 + PH2) + tz * o * (PH2 + 1), ry: Math.atan2(-nx * sd, -nz * sd) }));
+      if (!pair.every(p => { const pts = [[0, 0], [-PH2, -PH2], [PH2, -PH2], [-PH2, PH2], [PH2, PH2], [0, -PH2], [-PH2, 0], [PH2, 0]].map(([a, b]) => toWorld(p, a, b));
+        if (pts.some(([a, b]) => RA.d(a, b) > 0.93) || Math.hypot(p.x - HUB.x, p.z - HUB.z) < HUB.r + PH2 + 10) return false;
+        if (pts.some(([a, b]) => laneD(a, b) < 2.5) || laneD(p.x, p.z) < PH2 + 3) return false;
+        return !RAN.plots.some(o => Math.hypot(o.x - p.x, o.z - p.z) < PS * 1.15); })) continue;
+      pair[0].twin = pair[1]; pair[1].twin = pair[0]; put = true;
+      pair.forEach(p => { p.id = 'R' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); }
+    if (put) acc = 0; } });
   RAN.ps = PS; const PG = new Map(); RAN.plots.forEach(p => { const k = skey(Math.floor(p.x / 48), Math.floor(p.z / 48)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 48), j0 = Math.floor(z / 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   const anyPlot = (x, z, m) => plotsNear(x, z).some(p => inPlot(p, x, z, m));
-  const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id) { const p = RAN.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; RAN.claimed.push(p); const n = holdOn(mineRec) && RAN.plots.find(q => q.id === mineRec.next); if (n) n.held = mineRec.user; } }
+  const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id && mineRec.v === 2) {   // v2 = twin plots (29 Nov), older test claims reset
+  const p = RAN.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; RAN.claimed.push(p); const n = holdOn(mineRec) && RAN.plots.find(q => q.id === mineRec.next); if (n) n.held = mineRec.user; } }
   // trees: lone field trees in the meadow, a soft tree line round the edge, never on a lane or a plot
   const CT = 9, tcache = new Map();
   const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 30000) tcache.clear();
@@ -1569,7 +1573,7 @@ if (RA) {
   sails.position.set(HUB.x + 9, 12.2, HUB.z - 8 + 2.5); S3.add(sails);
   // claiming: grass clippings fly up as the meadow is cut, then a lawn
   const puffMat = new T.MeshBasicMaterial({ color: 0xb9d77e, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
-  RAN.claim = (p, user) => { if (RAN.claimed.includes(p)) return; p.user = user; RAN.claimed.push(p); tcache.clear(); const nx = nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 1, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
+  RAN.claim = (p, user) => { if (RAN.claimed.includes(p)) return; p.user = user; RAN.claimed.push(p); tcache.clear(); const nx = nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 2, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
     for (let q = 0; q < 14; q++) { const [x, z] = toWorld(p, (hsh(q, 1, 31) - 0.5) * (PS - 6), (hsh(q, 2, 31) - 0.5) * (PS - 6)), g = new T.Group(); for (let i = 0; i < 5; i++) { const b = new T.Mesh(puffG, puffMat.clone()); b.position.set((hsh(i, q, 3) - 0.5) * 3, 0.3 + hsh(i, q, 4), (hsh(i, q, 5) - 0.5) * 3); b.scale.setScalar(0.25); g.add(b); } g.position.set(x, 0, z); g.visible = false; S3.add(g); RAN.fx.push({ g, t: -q * 0.12 }); } };
   RAN.step = dt => { if (!RM && Math.hypot(sails.position.x - px, sails.position.z - pz) < 400) sails.rotation.z -= dt * 0.5;
     for (let q = RAN.fx.length - 1; q >= 0; q--) { const f = RAN.fx[q]; f.t += dt; if (f.t < 0) continue; f.g.visible = true; const k = f.t / 0.9; f.g.children.forEach(b => { b.scale.setScalar(0.25 + k * 0.9); b.material.opacity = 0.85 * (1 - k); b.position.y += dt * 1.2; });
