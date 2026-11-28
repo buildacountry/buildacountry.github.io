@@ -117,7 +117,8 @@ try { peopleObjs.forEach(x => skip.add(x.im || x)); } catch (e) {}   // shop own
 const hidW = []; skip.forEach(o => { if (o && o.isObject3D && o.visible) { o.visible = false; hidW.push(o); } });   // 27 Nov: the game does not draw these, so they are not walls either (a bus waiting at the Market stop when the game loaded left an invisible wall on the pavement)
 try { const t0 = performance.now(); buildWalkGrid({ step: 0.85, slopes: true }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
 hidW.forEach(o => { o.visible = true; });
-const G2 = WALK.grid2, blocked2 = (x, z) => { if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return true; if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
+let forestFree = null;   // 28 Nov: Vinland Forest (6i) has its own walking rule, outside the built land
+const G2 = WALK.grid2, blocked2 = (x, z) => { if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !(forestFree && forestFree(x, z)); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
 const walkFree = (x, z) => !blocked2(x - RAD, z - RAD) && !blocked2(x + RAD, z - RAD) && !blocked2(x - RAD, z + RAD) && !blocked2(x + RAD, z + RAD) && !blocked2(x, z);   // you (the player) walk by grid2; trees, flowers and walkers keep the old grid   // the map's own "where can you walk" rule, built before we take its meshes away
 renderer.render = () => {};   // the map stops drawing: everything below is drawn by the cozy screen
 renderer.domElement.style.visibility = 'hidden';
@@ -383,7 +384,7 @@ function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, o
   tris.forEach((a, t) => { PA.set(a[4] - a[1], a[5] - a[2], a[6] - a[3]); PB.set(a[7] - a[1], a[8] - a[2], a[9] - a[3]); NA.crossVectors(PA, PB).normalize();
     for (let j = 0; j < 3; j++) { const d = (t * 3 + j) * 3; P[d] = Math.round((a[1 + j * 3] - ox) * 100); P[d + 1] = Math.round(a[2 + j * 3] * 100); P[d + 2] = Math.round((a[3 + j * 3] - oz) * 100); N[d] = NA.x * 127; N[d + 1] = NA.y * 127; N[d + 2] = NA.z * 127; C[d] = a[10]; C[d + 1] = a[11]; C[d + 2] = a[12]; } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.computeBoundingSphere();
-  const m = new T.Mesh(g, MS[B_MAIN]); m.position.set(ox, 0, oz); m.scale.setScalar(0.01); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); S3.add(m); natTiles.set(k, m); }
+  const m = new T.Mesh(g, (CZ.natMat && CZ.natMat(k)) || MS[B_MAIN]); m.position.set(ox, 0, oz); m.scale.setScalar(0.01); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); S3.add(m); natTiles.set(k, m); }
 function streamNature(px, pz, all) { let n = 0; const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
   for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all || n++ < 1)) buildNature(k); }
   for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } }
@@ -477,6 +478,7 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
         for (let f = 0; f < 10; f++) { const a = f / 10 * 6.283; tryPut('flowers', cx + Math.cos(a) * 1.3, cz + Math.sin(a) * 1.3, 0.75, a); }
       } }
     CZ.groves.set(k, groves); };
+  CZ.shp = { tri, box, ball, cone, cyl, disc, emit };   // 28 Nov: the forest (6i) uses the same recipes
 }
 
 // ---------- 5. day and night (the style guide's table) ----------
@@ -754,7 +756,7 @@ function drawMap(force) { const W = mapC.clientWidth || 92, dpr = Math.min(2, de
 // --- where you are: the same names as the map (places, markets, the beach); nothing new is named here
 const MKT = [['m', 'Market'], ['se', 'New Market'], ['beach', 'Beach shops']].map(([kk, t]) => { const l = MDX.slots.filter(q => q[2] === kk); return l.length ? { t, l, x: l[0][0], z: l[0][1] } : null; }).filter(Boolean);   // shop spots (Market 1-24 ring round the plaza, New Market, Beach shops); the bus stops at spot 1
 const placeAt = (x, z) => MDX.places.find(q => q[0] && x > q[1] && x < q[1] + q[3] && z > q[2] && z < q[2] + q[4]);
-function whereNow() { const q = placeAt(px, pz); if (q) return q[0]; if (pz < COAST.beach0 + 8) return 'Vinland Beach';
+function whereNow() { if (FOR.inside(px, pz)) return Math.hypot(px + 2600, pz - 2200) < 330 ? 'Forest Lake' : Math.hypot(px - FOR.hub.x, pz - FOR.hub.z) < 40 ? 'Forest Square' : 'Vinland Forest'; const q = placeAt(px, pz); if (q) return q[0]; if (pz < COAST.beach0 + 8) return 'Vinland Beach';
   for (const m of MKT) if (m.l.some(q => Math.hypot(q[0] - px, q[1] - pz) < 14)) return m.t; if (((px > 395 && px < 545) || (Math.abs(px) < 12 && pz > -582 && pz < -286)) && decked(px, pz)) return 'On a bridge'; /* only over the river or the canal */ return ''; }
 let where = '';
 // --- today's tasks: 4 a day from a small list, each one something you can really do in the game today. Ticked here, saved on this phone.
@@ -794,6 +796,7 @@ function nearPerson() { let best = null, bd = 5; for (const [sp, c] of placed) {
   for (const w of walkersK) { if (!w.c) continue; const p = w.c.root.position, d = Math.hypot(p.x - px, p.z - pz); if (d < bd) { bd = d; best = { name: w.user, c: null }; } } return best; }
 let act = ['wave', 'Wave', ''], actK = '', actT = 0;
 function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (sitting) return ['stand', 'Stand up', ''];
+  const fa = forestAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   if (nearMyHome()) return ['edit', 'Build', 'my dream home'];   /* 28 Nov: Dream Home v1 */
   const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; const p = nearPerson(); return p ? ['wave', 'Wave', 'to @' + p.name, p] : ['wave', 'Wave', '']; }
 function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
@@ -801,6 +804,7 @@ function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.bi
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
 function doAct() { if (DR.on) return; act = pickAct(); const [kind, , , o] = act;
   if (kind === 'edit') { openEditor(); actT = 0; return; }
+  if (forestDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
       wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back 👋'); } } }
@@ -824,14 +828,14 @@ function openMenu(focus) { menuEl.hidden = false; $('czFindMsg').textContent = '
 const closeMenu = () => { menuEl.hidden = true; $('czFindI').blur(); };
 $('czMe').onclick = () => openMenu(!meName); $('czMenuX').onclick = closeMenu; menuEl.addEventListener('pointerdown', e => { if (e.target === menuEl) closeMenu(); });
 function busTo(x, z, label, then) { closeMenu(); if (driving) leaveCar(); if (sitting) standUp(); const fd = $('czFade'); fd.classList.add('on');
-  setTimeout(() => { const f = findFree(x, z); px = f[0]; pz = f[1]; footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); refreshPeople(); first = true; mapK = '';
+  setTimeout(() => { const f = findFree(x, z); px = f[0]; pz = f[1]; footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); refreshPeople(); first = true; mapK = '';
     setTimeout(() => { fd.classList.remove('on'); toast(label); if (then) then(); }, 120); }, RM ? 0 : 360); }
 const roadNear = (x, z) => { let best = [x, z], bd = 1e9; for (const r of MDX.roads) { const qx = Math.max(r[2] - r[0] / 2, Math.min(r[2] + r[0] / 2, x)), qz = Math.max(r[3] - r[1] / 2, Math.min(r[3] + r[1] / 2, z)), d = Math.hypot(qx - x, qz - z); if (d < bd) { bd = d; best = [qx, qz]; } } return best; };
 const STOPS = [["Citizens' Plaza", "Citizens' Plaza"], ['Market', 'Market'], ['New Market', 'New Market'], ['Beach shops', 'Beach shops'], ['Mall', 'Mall'], ['Hospital', 'Hospital'], ['School', 'School'], ['Parliament', 'Parliament'], ['Vinland National Stadium', 'Stadium'], ['Beach Resort', 'Beach Resort']]
   .map(([n, t]) => { const q = MDX.places.find(q => q[0] === n); if (q) return { t, x: q[1] + q[3] / 2, z: q[2] + q[4] / 2, place: n }; const m = MKT.find(m => m.t === n); return m ? { t, x: m.x, z: m.z } : null; }).filter(Boolean);
 function renderBus() { const box = $('czBus'); box.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome }] : []).concat(STOPS);
   list.forEach(s => { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = s.t;
-    bt.onclick = () => { if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); };
+    bt.onclick = () => { if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); };
     box.appendChild(bt); }); }
 $('czFind').onsubmit = e => { e.preventDefault(); const raw = $('czFindI').value.trim().replace(/^@/, ''), h = homeOf(raw), msg = $('czFindMsg');
   if (!raw) { msg.textContent = 'Type an Instagram name, like your own.'; return; }
@@ -1043,9 +1047,167 @@ $('czDream').onclick = () => { closeMenu(); openEditor(); };
 edCss.textContent += '#czDream { width: 100%; min-height: 44px; margin: 10px 0 2px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 0 3px 0 var(--goldD); color: var(--ink); font: 800 14px/1.2 Poppins, system-ui, sans-serif; cursor: pointer; }';
 const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(meHome.x - px, meHome.z - pz) < 11;
 
+// ---------- 6i. VINLAND FOREST (Dev, 28 Nov: the new land. Claim a plot and the trees there make way) ----------
+// One big wild forest west of town (index.html VIN_FOREST, soft wobbly edge). Dirt trails wind through it; plots sit along the trails.
+// A free plot is still full of trees (corner stakes + a little sign). Claim it and the trees fall away, leaving a lawn to build on.
+// Near you: full trees (built with the nature squares). Further away: cheap tree tops, so the forest still looks thick to the horizon.
+// Test link only. Claims are saved on this phone for now (online claims wait for Dev's OK, like Dream Home saving).
+const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), falling: [] };
+{
+  const hsh = (i, j, s) => { let h = (i * 374761393 + j * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const LAKE = [-2600, 2200, 260, Math.cos(0.4), Math.sin(0.4)];
+  const lakeIn = (x, z, m) => { const dx = x - LAKE[0], dz = z - LAKE[1], u = dx * LAKE[3] + dz * LAKE[4], v = -dx * LAKE[4] + dz * LAKE[3]; return (u / (LAKE[2] + m)) ** 2 + (v / (LAKE[2] * 0.7 + m)) ** 2 < 1; };
+  const HUB = FOR.hub = { x: -2750, z: 1700, r: 26 };
+  const crs = pts => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4));
+    for (let s = 0; s < n; s++) { const t = s / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } } out.push(pts[pts.length - 1].slice()); return out; };
+  const TRAILS = [[[-1850, 675], [-2000, 800], [-2200, 960], [-2420, 1150], [-2600, 1420], [-2750, 1700]],   // the old country road in from town, now a forest trail to Forest Square
+    [[-2750, 1700], [-2900, 1900], [-2930, 2150], [-2800, 2420], [-2550, 2470], [-2330, 2340], [-2220, 2150], [-2350, 1950], [-2550, 1820], [-2750, 1700]],   // round the lake: lakeside cabins
+    [[-2750, 1700], [-2950, 1400], [-3050, 1050], [-3000, 700], [-2850, 400], [-2700, 100], [-2650, -200], [-2500, -450]],   // the long trail south
+    [[-2420, 1150], [-2350, 850], [-2400, 550], [-2550, 300], [-2700, 100]], [[-3050, 1050], [-3250, 1150], [-3300, 1450], [-3200, 1800]]].map(crs);
+  FOR.trails = TRAILS;
+  const SEG = new Map(), sc = 16, skey = (i, j) => i * 100003 + j;
+  TRAILS.forEach(T2 => { for (let q = 0; q < T2.length - 1; q++) { const [x1, z1] = T2[q], [x2, z2] = T2[q + 1], s = [x1, z1, x2, z2];
+    for (let i = Math.floor((Math.min(x1, x2) - 8) / sc); i <= Math.floor((Math.max(x1, x2) + 8) / sc); i++) for (let j = Math.floor((Math.min(z1, z2) - 8) / sc); j <= Math.floor((Math.max(z1, z2) + 8) / sc); j++) { const k = skey(i, j); (SEG.get(k) || SEG.set(k, []).get(k)).push(s); } } });
+  const trailD = (x, z) => { let b = 99; for (const [x1, z1, x2, z2] of SEG.get(skey(Math.floor(x / sc), Math.floor(z / sc))) || []) { const ux = x2 - x1, uz = z2 - z1, L = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - x1) * ux + (z - z1) * uz) / L)); b = Math.min(b, Math.hypot(x1 + ux * t - x, z1 + uz * t - z)); } return b; };
+  FOR.trailD = trailD;
+  // plots: 16 x 16 m, along both sides of every trail, facing it
+  const PS = FOR.PS = 16, PH2 = PS / 2;
+  const toLocal = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry); return [dx * c - dz * s, dx * s + dz * c]; };
+  const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
+  FOR.toLocal = toLocal; FOR.toWorld = toWorld;
+  const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; };
+  FOR.inPlot = inPlot;
+  TRAILS.forEach(T2 => { let acc = 14; for (let q = 1; q < T2.length - 1; q++) { acc += Math.hypot(T2[q][0] - T2[q - 1][0], T2[q][1] - T2[q - 1][1]); if (acc < 30) continue; acc = 0;
+    const [x, z] = T2[q], ax = T2[q + 1][0] - T2[q - 1][0], az = T2[q + 1][1] - T2[q - 1][1], L = Math.hypot(ax, az), nx = az / L, nz = -ax / L;
+    for (const sd of [1, -1]) { const p = { x: x + nx * sd * (6 + PH2), z: z + nz * sd * (6 + PH2), ry: Math.atan2(-nx * sd, -nz * sd) };   // front (+z) faces the trail
+      const pts = [[0, 0], [-PH2, -PH2], [PH2, -PH2], [-PH2, PH2], [PH2, PH2], [0, -PH2], [-PH2, 0], [PH2, 0]].map(([a, b]) => toWorld(p, a, b));
+      if (pts.some(([a, b]) => FO.d(a, b) > 0.93 || lakeIn(a, b, 14)) || Math.hypot(p.x - HUB.x, p.z - HUB.z) < HUB.r + 16) continue;
+      if (pts.slice(1, 5).concat(pts.slice(5)).some(([a, b]) => trailD(a, b) < 4.2) || trailD(p.x, p.z) < 6 + PH2 - 0.5) continue;
+      if (FOR.plots.some(o => Math.hypot(o.x - p.x, o.z - p.z) < PS + 5)) continue;
+      p.id = 'F' + (FOR.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.2, PH2 + 1.6); FOR.plots.push(p); } } });
+  const PG = new Map(); FOR.plots.forEach(p => { const k = skey(Math.floor(p.x / 32), Math.floor(p.z / 32)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
+  const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 32), j0 = Math.floor(z / 32); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
+  FOR.plotsNear = plotsNear;
+  const mineRec = LS.get('vin_fplot'); if (mineRec && mineRec.id) { const p = FOR.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; FOR.claimed.push(p); } }
+  // trees: one chance per 6.2 m cell; thinner near the edge so the forest fades out naturally
+  const CT = 6.2, tcache = new Map();
+  const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 40000) tcache.clear();
+    let t = null; const r1 = hsh(i, j, 1), x = (i + 0.15 + 0.7 * hsh(i, j, 2)) * CT, z = (j + 0.15 + 0.7 * hsh(i, j, 3)) * CT, d = FO.d(x, z);
+    if (d < 1 && r1 < (d > 0.88 ? (1 - d) * 7 : 0.84) && trailD(x, z) > 5.2 && Math.hypot(x - HUB.x, z - HUB.z) > HUB.r + 3 && !lakeIn(x, z, 10) && !FOR.claimed.some(p => inPlot(p, x, z, 1.5))) {
+      const r3 = hsh(i, j, 4); t = [x, z, r3 < 0.5 ? 0 : r3 < 0.82 ? 1 : 2, 0.95 + hsh(i, j, 5) * 0.65, hsh(i, j, 6) * 6.283, hsh(i, j, 8) * 3 | 0]; }
+    tcache.set(key, t); return t; };
+  FOR.treeAt = treeAt; FOR.CT = CT;
+  const treesIn = (x0, z0, x1, z1, cb) => { for (let i = Math.floor(x0 / CT); i <= Math.floor(x1 / CT); i++) for (let j = Math.floor(z0 / CT); j <= Math.floor(z1 / CT); j++) { const t = treeAt(i, j); if (t && t[0] >= x0 && t[0] < x1 && t[1] >= z0 && t[1] < z1) cb(t); } };
+  FOR.inside = (x, z) => FO.d(x, z) < 1.02;
+  forestFree = (x, z) => { if (FO.d(x, z) > 0.995 || lakeIn(x, z, 0)) return false; const i = Math.floor(x / CT), j = Math.floor(z / CT);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = treeAt(i + a, j + b); if (t && Math.hypot(t[0] - x, t[1] - z) < 0.42 * t[3]) return false; } return true; };
+  // shapes (the nature recipes from 4b)
+  const { box, ball, cone, cyl, disc, tri, emit } = CZ.shp;
+  const GREENS = [[0x2c5f45, 0x336b4c, 0x3a7653, 0x41805a], [0x2f6640, 0x377247, 0x3f7d4e, 0x478856], [0x2a5a48, 0x316650, 0x387157, 0x3f7c5e]], LEAF = [0x4f8f3f, 0x5a9a44, 0x4a8a48];
+  const near = [0, 1, 2].map(v => [
+    (() => { const o = []; cyl(o, 0.22, 1.3, 0, 0, 0, 6, 0x5e4130); GREENS[v].forEach((c, q) => cone(o, 1.55 - q * 0.32, 1.7, 0, 1.0 + q * 0.95, 0, 7, c)); return o; })(),
+    (() => { const o = []; cyl(o, 0.25, 2.0, 0, 0, 0, 6, 0x664632); ball(o, 1.75, 0.85, 0, 3.0, 0, LEAF[v], 0.08); ball(o, 1.05, 0.85, 1.0, 2.7, 0.5, LEAF[(v + 1) % 3], 0.08); return o; })(),
+    (() => { const o = []; cyl(o, 0.36, 2.4, 0, 0, 0, 7, 0x5a3e2c); ball(o, 2.1, 0.8, 0, 3.6, 0, LEAF[v] - 0x080808, 0.08); ball(o, 1.4, 0.8, 1.4, 3.1, 0.3, LEAF[(v + 2) % 3], 0.08); ball(o, 1.3, 0.8, -1.2, 3.2, -0.6, LEAF[(v + 1) % 3], 0.08); return o; })()]);
+  const far = [0, 1, 2].map(v => [(() => { const o = []; cone(o, 1.6, 4.8, 0, 0.9, 0, 5, GREENS[v][1]); return o; })(), (() => { const o = []; ball(o, 1.8, 0.85, 0, 3.0, 0, LEAF[v], 0); return o; })(), (() => { const o = []; ball(o, 2.4, 0.8, 0, 3.5, 0, LEAF[v] - 0x080808, 0); return o; })()]);
+  FOR.nearShape = t => near[t[5]][t[2]];
+  const bush = (() => { const o = []; ball(o, 0.75, 0.7, 0, 0.42, 0, 0x3f7f3e, 0.08); ball(o, 0.5, 0.75, 0.55, 0.32, 0.2, 0x4b8c42, 0.08); return o; })();
+  const fern = (() => { const o = []; for (let q = 0; q < 5; q++) { const a = q * 1.256; const A = [Math.cos(a) * 0.75, 0.55, Math.sin(a) * 0.75], B = [Math.cos(a + 0.4) * 0.5, 0.25, Math.sin(a + 0.4) * 0.5]; tri(o, [0, 0, 0], A, B, 0x4f9a46); tri(o, [0, 0, 0], B, A, 0x4f9a46); } return o; })();
+  const mush = (() => { const o = []; cyl(o, 0.05, 0.18, 0, 0, 0, 5, 0xf2e8d4); cone(o, 0.16, 0.12, 0, 0.16, 0, 6, 0xd5432f); return o; })();
+  const stump = (() => { const o = []; cyl(o, 0.34, 0.38, 0, 0, 0, 7, 0x7a5638); disc(o, 0.3, 0, 0.385, 0, 0xd9b98a); return o; })();
+  const rock = (() => { const o = []; ball(o, 0.55, 0.55, 0, 0.12, 0, 0x9a968e, 0.14); return o; })();
+  const log = (() => { const o = []; const g = []; cyl(g, 0.28, 3.2, 0, 0, 0, 7, 0x7a5638); g.forEach(t => { const q = t.slice(); for (let j = 0; j < 9; j += 3) { const y = q[j + 1]; q[j + 1] = -q[j] + 0.28; q[j] = y - 1.6; } o.push(q); }); return o; })();
+  // ground: dirt trails, Forest Square, lawns on claimed plots
+  const DIRT = 0xb59a6c, DIRT2 = 0xa88d60;
+  const flat4 = (put, ax, az, bx, bz, cx, cz, dx, dz, y, col) => { const r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255; put(B_MAIN, ax, y, az, cx, y, cz, bx, y, bz, r, g, b, r, g, b, r, g, b, null); put(B_MAIN, ax, y, az, dx, y, dz, cx, y, cz, r, g, b, r, g, b, r, g, b, null); };
+  function groundIn(ox, oz, put) {
+    TRAILS.forEach(T2 => { for (let q = 0; q < T2.length - 1; q++) { const [x1, z1] = T2[q], [x2, z2] = T2[q + 1], mx = (x1 + x2) / 2, mz = (z1 + z2) / 2; if (mx < ox || mx >= ox + TILE || mz < oz || mz >= oz + TILE) continue;
+      const L = Math.hypot(x2 - x1, z2 - z1) || 1, nx = (z2 - z1) / L * 2.3, nz = -(x2 - x1) / L * 2.3, ex = (x2 - x1) / L * 0.6, ez = (z2 - z1) / L * 0.6;
+      flat4(put, x1 + nx - ex, z1 + nz - ez, x2 + nx + ex, z2 + nz + ez, x2 - nx + ex, z2 - nz + ez, x1 - nx - ex, z1 - nz - ez, 0.3, q % 7 ? DIRT : DIRT2); } });
+    if (HUB.x + HUB.r > ox && HUB.x - HUB.r < ox + TILE && HUB.z + HUB.r > oz && HUB.z - HUB.r < oz + TILE) { const n = 24;
+      for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283, r = HUB.r - 4; const c = DIRT >> 16 & 255, g = DIRT >> 8 & 255, b = DIRT & 255; put(B_MAIN, HUB.x, 0.31, HUB.z, HUB.x + Math.cos(a1) * r, 0.31, HUB.z + Math.sin(a1) * r, HUB.x + Math.cos(a0) * r, 0.31, HUB.z + Math.sin(a0) * r, c, g, b, c, g, b, c, g, b, null); } }
+    FOR.claimed.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const c = [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...c[0], ...c[1], ...c[2], ...c[3], 0.32, 0x86b850);
+      const f = [[-1.1, PH2], [1.1, PH2], [1.1, PH2 + 6], [-1.1, PH2 + 6]].map(([a, b]) => toWorld(p, a, b)); flat4(put, ...f[0], ...f[1], ...f[2], ...f[3], 0.31, DIRT); }); }   // a little dirt drive from the trail to the lawn
+  // plot markers: free = 4 stakes with red ribbon tops + a sign; claimed = 4 white posts + sign
+  function plotMarks(ox, oz, put) { FOR.plots.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const mine = FOR.claimed.includes(p);
+    [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].forEach(([a, b]) => { const [x, z] = toWorld(p, a, b), o = []; cyl(o, 0.07, 0.9, 0, 0, 0, 4, mine ? 0xf2efe6 : 0x8a6440); box(o, 0.2, 0.16, 0.2, 0, 0.86, 0, mine ? 0xf2efe6 : 0xd8432f); emit(put, o, x, z, 0, 1); });
+    const o = []; cyl(o, 0.07, 1.25, 0, 0, 0, 5, 0x7a5638); box(o, 0.95, 0.55, 0.08, 0, 1.0, 0, mine ? 0xf6d27a : 0xe9dcc0); emit(put, o, p.sign[0], p.sign[1], p.ry, 1);
+    if (mine) for (let q = 0; q < 26; q++) { const e = q % 4, u = (hsh(q, 3, 7) - 0.5) * (PS - 1.4), w = PH2 - 0.5 - hsh(q, 4, 7) * 0.9, [lx, lz] = e === 0 ? [u, -w] : e === 1 ? [w, u] : e === 2 ? [-w, u] : [u, w]; if (e === 3 && Math.abs(lx) < 1.8) continue;   // a soft wild edge round the new lawn (not in front of the drive)
+      const [x, z] = toWorld(p, lx, lz), r = hsh(q, 5, 7); emit(put, r < 0.45 ? fern : r < 0.75 ? bush : stump, x, z, r * 9, 0.7 + r * 0.4); } }); }
+  function hubThings(ox, oz, put) { if (HUB.x < ox || HUB.x >= ox + TILE || HUB.z < oz || HUB.z >= oz + TILE) return; const o = [];
+    for (let q = 0; q < 9; q++) { const a = q / 9 * 6.283; ball(o, 0.32, 0.6, Math.cos(a) * 1.15, 0.1, Math.sin(a) * 1.15, 0x8f8a82, 0.1); }
+    [0, 1.05, 2.1].forEach(a => { const c = Math.cos(a), s = Math.sin(a); box(o, 1.6 * Math.abs(c) + 0.22, 0.22, 1.6 * Math.abs(s) + 0.22, 0, 0.16, 0, 0x6b4a32); });
+    cone(o, 0.55, 1.1, 0, 0.25, 0, 6, 0xffa23a); cone(o, 0.3, 0.8, 0.1, 0.3, 0.05, 5, 0xffd24a);
+    [0, 1.57, 3.14, 4.71].forEach(a => { const g = []; log.forEach(t => { const q = t.slice(); for (let j = 0; j < 9; j += 3) { const x = q[j], z = q[j + 2]; q[j] = x * Math.cos(a + 1.57) - z * Math.sin(a + 1.57) + Math.cos(a) * 4.2; q[j + 2] = x * Math.sin(a + 1.57) + z * Math.cos(a + 1.57) + Math.sin(a) * 4.2; } g.push(q); }); o.push(...g); });
+    cyl(o, 0.1, 2.2, 7.5, 0, -6, 5, 0x6b4a32); cyl(o, 0.1, 2.2, 9.5, 0, -6, 5, 0x6b4a32); box(o, 2.6, 1.3, 0.12, 8.5, 1.3, -6, 0xe9dcc0); cone(o, 1.8, 0.6, 8.5, 2.2, -6, 4, 0x8a5a3a);
+    emit(put, o, HUB.x, HUB.z, 0, 1); }
+  // near: everything; far: tree tops + ground only
+  function fill(k, ox, oz, put, lod) { const x1 = ox + TILE, z1 = oz + TILE;
+    let any = false; for (let a = 0; a <= 4 && !any; a++) for (let b = 0; b <= 4; b++) if (FO.d(ox + a * TILE / 4, oz + b * TILE / 4) < 1.03) { any = true; break; } if (!any) return false; FOR.ftiles.add(k);
+    let n = 0; treesIn(ox, oz, x1, z1, t => { n++; emit(put, (lod ? far : near)[t[5]][t[2]], t[0], t[1], t[4], t[3]); });
+    groundIn(ox, oz, put);
+    if (!lod) { plotMarks(ox, oz, put); hubThings(ox, oz, put);
+      for (let i = Math.floor(ox / CT); i < Math.ceil(x1 / CT); i++) for (let j = Math.floor(oz / CT); j < Math.ceil(z1 / CT); j++) { const r = hsh(i, j, 9), x = (i + hsh(i, j, 10)) * CT, z = (j + hsh(i, j, 11)) * CT; if (r > 0.42 || FO.d(x, z) > 0.97 || lakeIn(x, z, 4) || Math.hypot(x - HUB.x, z - HUB.z) < HUB.r - 3 || FOR.claimed.some(p => inPlot(p, x, z, 0.5))) continue;
+        const td = trailD(x, z); if (td < 2.9) continue; emit(put, r < 0.2 ? bush : r < 0.36 ? fern : r < 0.39 ? rock : r < 0.41 ? mush : log, x, z, hsh(i, j, 12) * 6.283, 0.8 + hsh(i, j, 13) * 0.5); } }
+    return n > 0; }
+  FOR.fill = fill;
+  // trees between the camera and you are cut away (a soft tube from the camera to you), so you never get lost behind a trunk
+  const uP = { value: new T.Vector3() }, uC = { value: new T.Vector3() }, FMAT = MAT({ vertexColors: true }), base = FMAT.onBeforeCompile;
+  FMAT.onBeforeCompile = sh => { base(sh); sh.uniforms.uP = uP; sh.uniforms.uC = uC;
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform vec3 uP;\nuniform vec3 uC;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 ab = uP - uC; float t = clamp(dot(vWP - uC, ab) / dot(ab, ab), 0.0, 1.0); if (t < 0.97 && vWP.y > 0.45 && distance(vWP, uC + ab * t) < 1.2 + 3.0 * t) discard; }'); };
+  FOR.ftiles = new Set(); FOR.mat = FMAT;
+  CZ.natMat = k => FOR.ftiles.has(k) ? FMAT : null;
+  FOR.cut = () => { uP.value.set(px, 1.6 + Math.max(0, footY - GND), pz); uC.value.copy(CAM.position); };
+  const prevNature = CZ.nature; CZ.nature = (k, ox, oz, put) => { fill(k, ox, oz, put, 0); prevNature(k, ox, oz, put); };
+  // far tree tops: their own squares, shown only where the full near square is not built yet
+  const triMesh = (tris, ox, oz) => { const n = tris.length * 3, P = new Int16Array(n * 3), N = new Int8Array(n * 3), C = new Uint8Array(n * 3);
+    tris.forEach((a, t) => { PA.set(a[4] - a[1], a[5] - a[2], a[6] - a[3]); PB.set(a[7] - a[1], a[8] - a[2], a[9] - a[3]); NA.crossVectors(PA, PB).normalize();
+      for (let j = 0; j < 3; j++) { const d = (t * 3 + j) * 3; P[d] = Math.round((a[1 + j * 3] - ox) * 100); P[d + 1] = Math.round(a[2 + j * 3] * 100); P[d + 2] = Math.round((a[3 + j * 3] - oz) * 100); N[d] = NA.x * 127; N[d + 1] = NA.y * 127; N[d + 2] = NA.z * 127; C[d] = a[10]; C[d + 1] = a[11]; C[d + 2] = a[12]; } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.computeBoundingSphere();
+    const m = new T.Mesh(g, FOR.mat); m.position.set(ox, 0, oz); m.scale.setScalar(0.01); m.matrixAutoUpdate = false; m.updateMatrix(); return m; };
+  FOR.triMesh = triMesh;
+  const FFAR = Math.max(FAR, 300);
+  FOR.stream = (px, pz, all) => { let n = 0; const r = Math.ceil(FFAR / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE);
+    if (FO.d(px, pz) > 1 + (FFAR + 200) / FO.a && !FOR.far.size) return;
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const k = kOf(cx + i, cz + j); if (FOR.far.has(k)) continue; const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > FFAR) continue;
+      if (!all && n++ >= 1) continue; const tris = []; FOR.far.set(k, fill(k, x0, z0, (...a) => tris.push(a), 1) && tris.length ? (() => { const m = triMesh(tris, x0, z0); m.receiveShadow = true; S3.add(m); return m; })() : null); }
+    for (const [k, m] of FOR.far) { const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE));
+      if (d > FFAR + 140) { if (m) { S3.remove(m); m.geometry.dispose(); } FOR.far.delete(k); continue; } if (m) m.visible = !natTiles.get(k); } };
+  const redo = p => { const ks = new Set(); [[-12, -12], [12, -12], [12, 12], [-12, 12]].forEach(([a, b]) => ks.add(tkey(p.x + a, p.z + b)));
+    ks.forEach(k => { const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); const f = FOR.far.get(k); if (f) { S3.remove(f); f.geometry.dispose(); } FOR.far.delete(k); }); FOR.stream(px, pz, true); };
+  // claiming: the trees on the plot fall over one by one, puff, and are gone
+  const puffMat = new T.MeshBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
+  FOR.claim = (p, user) => { if (FOR.claimed.includes(p)) return; const fall = []; treesIn(p.x - 14, p.z - 14, p.x + 14, p.z + 14, t => { if (inPlot(p, t[0], t[1], 1.5)) fall.push(t); });
+    p.user = user; FOR.claimed.push(p); tcache.clear(); LS.set('vin_fplot', { id: p.id, user, t: Date.now() }); redo(p);
+    fall.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz)).forEach((t, q) => { const tris = []; emit((...a) => tris.push(a), near[t[5]][t[2]], 0, 0, t[4], t[3]); const m = triMesh(tris, 0, 0); m.matrixAutoUpdate = true; m.position.set(t[0], 0, t[1]); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(t[0] - p.x, t[1] - p.z) + (hsh(q, 1, 2) - 0.5); m.castShadow = true; S3.add(m); FOR.falling.push({ m, t: -0.25 - q * 0.14, s: t[3], puff: null }); });
+    return fall.length; };
+  FOR.step = dt => { for (let q = FOR.falling.length - 1; q >= 0; q--) { const f = FOR.falling[q]; f.t += dt; if (f.t < 0) continue;
+    if (f.t < 0.75) { const k = f.t / 0.75; f.m.rotation.x = k * k * 1.5; }
+    else if (!f.puff) { f.puff = new T.Group(); const s = f.s, a = f.m.rotation.y; for (let i = 0; i < 7; i++) { const b = new T.Mesh(puffG, puffMat.clone()); b.position.set(Math.sin(a) * (1.5 + i * 0.5) * s + (hsh(i, q, 3) - 0.5) * 1.6, 0.4 + hsh(i, q, 4) * 0.8, Math.cos(a) * (1.5 + i * 0.5) * s + (hsh(i, q, 5) - 0.5) * 1.6); b.scale.setScalar(0.3); f.puff.add(b); } f.puff.position.copy(f.m.position); S3.add(f.puff); }
+    else { const k = (f.t - 0.75) / 0.45; f.m.scale.setScalar(0.01 * Math.max(0.001, 1 - k)); f.puff.children.forEach(b => { b.scale.setScalar(0.3 + k * 0.9); b.material.opacity = 0.85 * (1 - k); b.position.y += dt * 0.8; });
+      if (k >= 1) { S3.remove(f.m); f.m.geometry.dispose(); S3.remove(f.puff); f.puff.children.forEach(b => b.material.dispose()); FOR.falling.splice(q, 1); } } } };
+  FOR.reset = () => { const p = FOR.claimed.pop(); try { localStorage.removeItem('vin_fplot'); } catch (e) {} if (p) { delete p.user; tcache.clear(); redo(p); } };
+  FOR.mine = () => FOR.claimed.find(p => p.user && meName && p.user.toLowerCase() === String(meName).toLowerCase()) || null;
+  FOR.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of plotsNear(x, z)) { const d = inPlot(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4.5 && d < bd) { bd = d; best = p; } } return best; };
+  console.log('cozy: forest', FOR.plots.length, 'plots');
+  STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true });
+}
+function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
+  if (p.user) return mine === p ? ['fplot', 'My plot', p.id + ' · build here soon', p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
+  if (!meName) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
+  if (mine) return ['fhave', 'Plot ' + p.id, 'free · you have ' + mine.id, p];
+  return ['claim', 'Claim', 'plot ' + p.id + ' · free', p]; }
+function forestDo(kind, p) {
+  if (kind === 'claim') { const n = FOR.claim(p, meName); me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Building here comes next 🏡'), 2600); return true; }
+  if (kind === 'fwho') { openMenu(true); return true; }
+  if (kind === 'fhave') { toast('One free plot each for now. Yours is ' + FOR.mine().id); return true; }
+  if (kind === 'fplot') { toast('Your plot ' + p.id + '. The forest building kit comes next 🌲'); return true; }
+  if (kind === 'look') { toast('This plot belongs to @' + p.user); return true; }
+  return false; }
+
 // ---------- 7. first squares, then the loop ----------
 lt.textContent = 'building the streets around you';
-await wait(20); stream(px, pz, true); streamNature(px, pz, true);
+await wait(20); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true);
 const clock = new T.Clock(), camPos = new T.Vector3(), camLook = new T.Vector3(); let frames = 0, fpsT = 0, first = true, hidden = false;
 let stuckT = 0, boxK = '', boxV = false, boxT = 0, footY = GND, carY = GND;   // footY / carY: the floor you (or the car) stand on, smoothed
 function boxedIn(x, z) {   // 27 Nov: true when there is no way out within 2.5 m (0.25 m steps, same rules as walking)
@@ -1072,7 +1234,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (DR.on) { /* building: you stand still, the camera looks down on your plot */ }
   else if (driving) stepCar(dt, ix, iz);
   else if (mag > 0.1 && !sitting) { me.busy = 0; const run = running || keys.shift, a = Math.atan2(ix, iz) + yaw + Math.PI, s = (run ? 9 : 4.6) * mag, nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
-    const okAt = jumpT > 0 && jumpD < 1.6 ? (x, z) => x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1 : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree;   // no walking on water (if you are somehow in it, you can walk out)
+    const okAt = jumpT > 0 && jumpD < 1.6 ? (x, z) => (x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1) || (forestFree && forestFree(x, z)) : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree;   // no walking on water (if you are somehow in it, you can walk out)
     const st = s * dt, ax = Math.abs(nx - px), az = Math.abs(nz - pz); let go = okAt(nx, nz) ? [nx, nz] : null;
     if (!go) { const sx = ax > 0.02 * st && okAt(nx, pz), sz = az > 0.02 * st && okAt(px, nz);   // slide along the wall
       go = sx && ax >= 0.4 * st ? [nx, pz] : sz && az >= 0.4 * st ? [px, nz] : sidestep(a, st, okAt) || (sx ? [nx, pz] : sz ? [px, nz] : null); }   // 27 Nov: walking straight into a lamp post, a bin or a corner: step round it
@@ -1080,7 +1242,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     else if ((stuckT += dt) > 0.5 && boxedIn(px, pz) && (walkFree(nx, nz) || !walkFree(px, pz))) { px = nx; pz = nz; }   // 27 Nov: never stuck. Pushing for half a second with no way out from here: he walks out
     let d = a - me.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); me.root.rotation.y += d * Math.min(1, dt * 12); me.play(run ? 'sprint' : 'walk'); } else if (!sitting && !(me.busy > 0)) me.play('idle');
   if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + jumpY(), pz); me.step(dt); }
-  stream(px, pz, false); streamNature(px, pz, false);
+  stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt);
   const DC = DR.on ? dreamCam() : null, cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
   const dist = DC ? DC.dist : (innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
@@ -1090,7 +1252,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
-  R3.render(S3, CAM);
+  FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
 $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
@@ -1103,5 +1265,5 @@ CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], p
   const topShapes = {}; for (const i of list) { const id = PL.s[i]; topShapes[id] = (topShapes[id] || 0) + shapes[id].n / 3; }
   const top = Object.entries(topShapes).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, t]) => id + ':' + Math.round(t) + 't/' + shapes[id].n / 3 + 'per r' + shapes[id].r.toFixed(1));
   return JSON.stringify({ placeTris: Math.round(pl), pieceTris: Math.round(pc), places: list.length, bySize, piecesByBucket: byB, top }); };
-CZ.api = { dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edRot: n => { DR.rot = n; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
+CZ.api = { forest: { n: () => FOR.plots.length, plots: () => FOR.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z), +p.ry.toFixed(2), p.user || '']), go: id => { const p = id ? FOR.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(FOR.hub.x, FOR.hub.z + 20, 'Vinland Forest'); }, claim: () => doAct(), reset: () => FOR.reset(), mine: () => (FOR.mine() || {}).id || null, falling: () => FOR.falling.length, look: (y, p) => { yaw = y; if (p != null) pitch = p; }, ry: id => (FOR.plots.find(q => q.id === id) || {}).ry, at: () => [Math.round(px), Math.round(pz)] }, dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edRot: n => { DR.rot = n; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
