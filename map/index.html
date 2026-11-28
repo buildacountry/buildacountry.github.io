@@ -905,7 +905,8 @@ VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / F.a, v = (z - 
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = X0 + (i + 0.5) / N * W, z = Z0 + (j + 0.5) / N * D, d = Fo.d(x, z); if (d > 1.04) continue;
       if (lakes.some(([lx, lz, r]) => { const dx = x - lx, dz = z - lz, u = dx * cs + dz * sn, v = -dx * sn + dz * cs; return (u / (r + 25)) ** 2 + (v / (r * 0.7 + 25)) ** 2 < 1; })) continue;
       const k = Math.min(1, (1.04 - d) / 0.06), nn = Math.sin(x * 0.013 + Math.sin(z * 0.009) * 2) * Math.sin(z * 0.011) * 0.5 + 0.5, o = ((j - j0) * wl + (i - i0)) * 4;
-      A[o] += (74 + nn * 18 - A[o]) * k; A[o + 1] += (120 + nn * 22 - A[o + 1]) * k; A[o + 2] += (58 + nn * 10 - A[o + 2]) * k; }
+      A[o] += (74 + nn * 18 - A[o]) * k; A[o + 1] += (120 + nn * 22 - A[o + 1]) * k; A[o + 2] += (58 + nn * 10 - A[o + 2]) * k;
+      if (d < 1 && !lakes.some(([lx, lz, r]) => { const dx = x - lx, dz = z - lz, u = dx * cs + dz * sn, v = -dx * sn + dz * cs; return (u / (r + 40)) ** 2 + (v / (r * 0.7 + 40)) ** 2 < 1; })) A[o + 3] = 0; }   // the game draws its own forest floor here (with trails on it), so this sheet stays out of its way
     c.putImageData(im, i0, j0); }
   // the river's corridor: cleared along its bends (the real river is drawn there)
   for (let z = 1000; z < 9000; z += 20) { const x = 430 + RIVER_MX(z), w = 110 + RIVER_WD(z); c.clearRect(px(x - w), pz(z), px(x + w) - px(x - w), pz(z + 22) - pz(z)); }
