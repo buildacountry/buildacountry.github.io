@@ -1063,7 +1063,9 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   const TRAILS = [[[-1850, 675], [-2000, 800], [-2200, 960], [-2420, 1150], [-2600, 1420], [-2750, 1700]],   // the old country road in from town, now a forest trail to Forest Square
     [[-2750, 1700], [-2900, 1900], [-2930, 2150], [-2800, 2420], [-2550, 2470], [-2330, 2340], [-2220, 2150], [-2350, 1950], [-2550, 1820], [-2750, 1700]],   // round the lake: lakeside cabins
     [[-2750, 1700], [-2950, 1400], [-3050, 1050], [-3000, 700], [-2850, 400], [-2700, 100], [-2650, -200], [-2500, -450]],   // the long trail south
-    [[-2420, 1150], [-2350, 850], [-2400, 550], [-2550, 300], [-2700, 100]], [[-3050, 1050], [-3250, 1150], [-3300, 1450], [-3200, 1800]]].map(crs);
+    [[-2420, 1150], [-2350, 850], [-2400, 550], [-2550, 300], [-2700, 100]], [[-3050, 1050], [-3250, 1150], [-3300, 1450], [-3200, 1800]],
+    [[-2200, 960], [-2150, 600], [-2100, 250], [-2250, 0], [-2450, -150], [-2650, -200]], [[-3200, 1800], [-3150, 2150], [-2930, 2150]],   // (28 Nov) more trails, so the bigger plots still give lots of homes
+    [[-2850, 400], [-3150, 300], [-3300, 0], [-3200, -350], [-2900, -500], [-2650, -200]], [[-2420, 1150], [-2150, 1350], [-2100, 1700], [-2220, 2150]], [[-3050, 1050], [-3300, 800], [-3330, 450], [-3150, 300]]].map(crs);
   FOR.trails = TRAILS;
   const SEG = new Map(), sc = 16, skey = (i, j) => i * 100003 + j;
   TRAILS.forEach(T2 => { for (let q = 0; q < T2.length - 1; q++) { const [x1, z1] = T2[q], [x2, z2] = T2[q + 1], s = [x1, z1, x2, z2];
@@ -1071,24 +1073,24 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   const trailD = (x, z) => { let b = 99; for (const [x1, z1, x2, z2] of SEG.get(skey(Math.floor(x / sc), Math.floor(z / sc))) || []) { const ux = x2 - x1, uz = z2 - z1, L = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - x1) * ux + (z - z1) * uz) / L)); b = Math.min(b, Math.hypot(x1 + ux * t - x, z1 + uz * t - z)); } return b; };
   FOR.trailD = trailD;
   // plots: 16 x 16 m, along both sides of every trail, facing it
-  const PS = FOR.PS = 16, PH2 = PS / 2;
+  const PS = FOR.PS = 30, PH2 = PS / 2;   // Dev, 28 Nov: "make it big for plots" (30 x 30 m, about 9 home plots)
   const toLocal = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry); return [dx * c - dz * s, dx * s + dz * c]; };
   const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
   FOR.toLocal = toLocal; FOR.toWorld = toWorld;
   const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; };
   FOR.inPlot = inPlot;
-  TRAILS.forEach(T2 => { let acc = 14; for (let q = 1; q < T2.length - 1; q++) { acc += Math.hypot(T2[q][0] - T2[q - 1][0], T2[q][1] - T2[q - 1][1]); if (acc < 30) continue; acc = 0;
+  TRAILS.forEach(T2 => { let acc = 14; for (let q = 1; q < T2.length - 1; q++) { acc += Math.hypot(T2[q][0] - T2[q - 1][0], T2[q][1] - T2[q - 1][1]); if (acc < PS + 8) continue; acc = 0;
     const [x, z] = T2[q], ax = T2[q + 1][0] - T2[q - 1][0], az = T2[q + 1][1] - T2[q - 1][1], L = Math.hypot(ax, az), nx = az / L, nz = -ax / L;
     for (const sd of [1, -1]) { const p = { x: x + nx * sd * (6 + PH2), z: z + nz * sd * (6 + PH2), ry: Math.atan2(-nx * sd, -nz * sd) };   // front (+z) faces the trail
       const pts = [[0, 0], [-PH2, -PH2], [PH2, -PH2], [-PH2, PH2], [PH2, PH2], [0, -PH2], [-PH2, 0], [PH2, 0]].map(([a, b]) => toWorld(p, a, b));
-      if (pts.some(([a, b]) => FO.d(a, b) > 0.93 || lakeIn(a, b, 14)) || Math.hypot(p.x - HUB.x, p.z - HUB.z) < HUB.r + 16) continue;
+      if (pts.some(([a, b]) => FO.d(a, b) > 0.93 || lakeIn(a, b, 14)) || Math.hypot(p.x - HUB.x, p.z - HUB.z) < HUB.r + PH2 + 8) continue;
       if (pts.slice(1, 5).concat(pts.slice(5)).some(([a, b]) => trailD(a, b) < 4.2) || trailD(p.x, p.z) < 6 + PH2 - 0.5) continue;
-      if (FOR.plots.some(o => Math.hypot(o.x - p.x, o.z - p.z) < PS + 5)) continue;
+      if (FOR.plots.some(o => Math.hypot(o.x - p.x, o.z - p.z) < PS * 1.3)) continue;
       p.id = 'F' + (FOR.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.2, PH2 + 1.6); FOR.plots.push(p); } } });
   const PG = new Map(); FOR.plots.forEach(p => { const k = skey(Math.floor(p.x / 32), Math.floor(p.z / 32)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 32), j0 = Math.floor(z / 32); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   FOR.plotsNear = plotsNear;
-  const mineRec = LS.get('vin_fplot'); if (mineRec && mineRec.id) { const p = FOR.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; FOR.claimed.push(p); } }
+  const mineRec = LS.get('vin_fplot'); if (mineRec && mineRec.id && mineRec.v === 2) { const p = FOR.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; FOR.claimed.push(p); } }
   // trees: one chance per 6.2 m cell; thinner near the edge so the forest fades out naturally
   const CT = 6.2, tcache = new Map();
   const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 40000) tcache.clear();
@@ -1131,7 +1133,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   function plotMarks(ox, oz, put) { FOR.plots.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const mine = FOR.claimed.includes(p);
     [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].forEach(([a, b]) => { const [x, z] = toWorld(p, a, b), o = []; cyl(o, 0.07, 0.9, 0, 0, 0, 4, mine ? 0xf2efe6 : 0x8a6440); box(o, 0.2, 0.16, 0.2, 0, 0.86, 0, mine ? 0xf2efe6 : 0xd8432f); emit(put, o, x, z, 0, 1); });
     const o = []; cyl(o, 0.07, 1.25, 0, 0, 0, 5, 0x7a5638); box(o, 0.95, 0.55, 0.08, 0, 1.0, 0, mine ? 0xf6d27a : 0xe9dcc0); emit(put, o, p.sign[0], p.sign[1], p.ry, 1);
-    if (mine) for (let q = 0; q < 26; q++) { const e = q % 4, u = (hsh(q, 3, 7) - 0.5) * (PS - 1.4), w = PH2 - 0.5 - hsh(q, 4, 7) * 0.9, [lx, lz] = e === 0 ? [u, -w] : e === 1 ? [w, u] : e === 2 ? [-w, u] : [u, w]; if (e === 3 && Math.abs(lx) < 1.8) continue;   // a soft wild edge round the new lawn (not in front of the drive)
+    if (mine) for (let q = 0; q < 46; q++) { const e = q % 4, u = (hsh(q, 3, 7) - 0.5) * (PS - 1.4), w = PH2 - 0.5 - hsh(q, 4, 7) * 0.9, [lx, lz] = e === 0 ? [u, -w] : e === 1 ? [w, u] : e === 2 ? [-w, u] : [u, w]; if (e === 3 && Math.abs(lx) < 1.8) continue;   // a soft wild edge round the new lawn (not in front of the drive)
       const [x, z] = toWorld(p, lx, lz), r = hsh(q, 5, 7); emit(put, r < 0.45 ? fern : r < 0.75 ? bush : stump, x, z, r * 9, 0.7 + r * 0.4); } }); }
   function hubThings(ox, oz, put) { if (HUB.x < ox || HUB.x >= ox + TILE || HUB.z < oz || HUB.z >= oz + TILE) return; const o = [];
     for (let q = 0; q < 9; q++) { const a = q / 9 * 6.283; ball(o, 0.32, 0.6, Math.cos(a) * 1.15, 0.1, Math.sin(a) * 1.15, 0x8f8a82, 0.1); }
@@ -1175,12 +1177,12 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
       if (!all && n++ >= 1) continue; const tris = []; FOR.far.set(k, fill(k, x0, z0, (...a) => tris.push(a), 1) && tris.length ? (() => { const m = triMesh(tris, x0, z0); m.receiveShadow = true; S3.add(m); return m; })() : null); }
     for (const [k, m] of FOR.far) { const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE));
       if (d > FFAR + 140) { if (m) { S3.remove(m); m.geometry.dispose(); } FOR.far.delete(k); continue; } if (m) m.visible = !natTiles.get(k); } };
-  const redo = p => { const ks = new Set(); [[-12, -12], [12, -12], [12, 12], [-12, 12]].forEach(([a, b]) => ks.add(tkey(p.x + a, p.z + b)));
+  const redo = p => { const ks = new Set(); [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].forEach(([a, b]) => ks.add(tkey(p.x + a * (PH2 + 8), p.z + b * (PH2 + 8))));
     ks.forEach(k => { const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); const f = FOR.far.get(k); if (f) { S3.remove(f); f.geometry.dispose(); } FOR.far.delete(k); }); FOR.stream(px, pz, true); };
   // claiming: the trees on the plot fall over one by one, puff, and are gone
   const puffMat = new T.MeshBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
-  FOR.claim = (p, user) => { if (FOR.claimed.includes(p)) return; const fall = []; treesIn(p.x - 14, p.z - 14, p.x + 14, p.z + 14, t => { if (inPlot(p, t[0], t[1], 1.5)) fall.push(t); });
-    p.user = user; FOR.claimed.push(p); tcache.clear(); LS.set('vin_fplot', { id: p.id, user, t: Date.now() }); redo(p);
+  FOR.claim = (p, user) => { if (FOR.claimed.includes(p)) return; const fall = []; treesIn(p.x - PH2 - 8, p.z - PH2 - 8, p.x + PH2 + 8, p.z + PH2 + 8, t => { if (inPlot(p, t[0], t[1], 1.5)) fall.push(t); });
+    p.user = user; FOR.claimed.push(p); tcache.clear(); LS.set('vin_fplot', { id: p.id, user, t: Date.now(), v: 2 }); redo(p);
     fall.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz)).forEach((t, q) => { const tris = []; emit((...a) => tris.push(a), near[t[5]][t[2]], 0, 0, t[4], t[3]); const m = triMesh(tris, 0, 0); m.matrixAutoUpdate = true; m.position.set(t[0], 0, t[1]); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(t[0] - p.x, t[1] - p.z) + (hsh(q, 1, 2) - 0.5); m.castShadow = true; S3.add(m); FOR.falling.push({ m, t: -0.25 - q * 0.14, s: t[3], puff: null }); });
     return fall.length; };
   FOR.step = dt => { for (let q = FOR.falling.length - 1; q >= 0; q--) { const f = FOR.falling[q]; f.t += dt; if (f.t < 0) continue;
