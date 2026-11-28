@@ -1192,7 +1192,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   FOR.mine = () => FOR.claimed.find(p => p.user && meName && p.user.toLowerCase() === String(meName).toLowerCase()) || null;
   FOR.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of plotsNear(x, z)) { const d = inPlot(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4.5 && d < bd) { bd = d; best = p; } } return best; };
   console.log('cozy: forest', FOR.plots.length, 'plots');
-  STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true });
+  STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus();   // the bus list was drawn before the forest existed
 }
 function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
   if (p.user) return mine === p ? ['fplot', 'My plot', p.id + ' · build here soon', p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
