@@ -886,6 +886,19 @@ function dreamMesh(rec) {
   const N = rec.n || 10, H2 = N / 2, CAB = rec.st === 'cabin', Y0 = 0.2, FH = 2.9, tx = i => -H2 + i, tz = j => -H2 + j;   // 28 Nov: any plot size (forest plots are 30 x 30), CAB = forest log cabin
   const shade = (c, k) => { const q = new T.Color(c); return '#' + q.setRGB(q.r * k, q.g * k, q.b * k).getHexString(); };
   const pyr = (cx, cy, cz, r, h, col) => { const A = [cx - r, cy, cz - r], B = [cx + r, cy, cz - r], C = [cx + r, cy, cz + r], D = [cx - r, cy, cz + r], Tp = [cx, cy + h, cz]; tri(P.d, P.dc, A, B, Tp, col); tri(P.d, P.dc, B, C, Tp, col); tri(P.d, P.dc, C, D, Tp, col); tri(P.d, P.dc, D, A, Tp, col); };
+  // 28 Nov (Dev, "Tiny Glade feel"): soft round shapes. puck = a flat round slab, bar = a slab from one point to another. Squares next to each other melt into one shape.
+  const hsh = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const puck = (cx, cz, r, y0, y1, col, n = 10, L = P.m, C = P.mc) => { const st = Math.PI * 2 / n, pt = (a, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    for (let k = 0; k < n; k++) { const a = k * st, b = a - st; tri(L, C, [cx, y1, cz], pt(a, y1), pt(b, y1), col); quad(L, C, pt(a, y0), pt(b, y0), pt(b, y1), pt(a, y1), col); } };
+  const bar = (ax, az, bx, bz, w, y0, y1, col, L = P.m, C = P.mc) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
+    const A = [ax + nx, 0, az + nz], B = [bx + nx, 0, bz + nz], Cq = [bx - nx, 0, bz - nz], D = [ax - nx, 0, az - nz], at = (p, y) => [p[0], y, p[2]];
+    const top = [A, B, Cq, D].map(p => at(p, y1)), bot = [A, B, Cq, D].map(p => at(p, y0)); const up = (nx * dz - nz * dx) < 0;
+    if (up) quad(L, C, top[0], top[1], top[2], top[3], col); else quad(L, C, top[3], top[2], top[1], top[0], col);
+    for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; if (up) quad(L, C, bot[k], bot[k2], top[k2], top[k], col); else quad(L, C, bot[k2], bot[k], top[k], top[k2], col); } };
+  const NB8 = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  const blob = (set, r, w, y0, y1, col, n) => set.forEach(sk => { const [i, j] = sk.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5; puck(cx, cz, r * (0.92 + 0.16 * hsh(i, j)), y0, y1, col, n);
+    NB8.forEach(([a, b]) => { if (!set.has((i + a) + ',' + (j + b))) return; if (a && b && (set.has((i + a) + ',' + j) || set.has(i + ',' + (j + b)))) { if (set.has((i + a) + ',' + j) && set.has(i + ',' + (j + b))) puck(cx + a * 0.5, cz + b * 0.5, r * 0.9, y0, y1, col, n); return; } bar(cx, cz, cx + a, cz + b, w, y0, y1, col); }); });
+  const AGE = rec.t0 ? Math.max(0, (Date.now() - rec.t0) / 864e5) : 0, GROW = Math.min(1, 0.4 + AGE / 5);   // little life grows in over ~3 days
   box(-H2, 0, -H2, H2, Y0, H2, CAB ? '#86b850' : '#8fc25a');   // lawn
   const inBlock = (x, z, skip) => rec.b.some((b, k) => k !== skip && x > tx(b[0]) + 0.02 && x < tx(b[2] + 1) - 0.02 && z > tz(b[1]) + 0.02 && z < tz(b[3] + 1) - 0.02);
   // door: on the front wall of the block whose front is nearest the gate, at the column nearest the middle
@@ -928,18 +941,27 @@ function dreamMesh(rec) {
     else { box(x - 0.8, Y0, z, x + 0.8, Y0 + 0.16, z + 0.7, '#d9c49a'); box(x - 0.85, Y0 + 2.45, z, x + 0.85, Y0 + 2.6, z + 0.9, rec.rc); box(x + 0.8, Y0 + 2.0, z + 0.1, x + 0.98, Y0 + 2.3, z + 0.28, '#ffd98a', P.w, null); } }
   // fence pieces: a post on each tile, rails to the fence tiles next to it (they join up by themselves)
   const fset = new Set(rec.f.map(([i, j]) => i + ',' + j)), FS = rec.fs || 'stone';
-  if (FS !== 'none') rec.f.forEach(([i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5, nb = [[1, 0], [0, 1]].filter(([a, b]) => fset.has((i + a) + ',' + (j + b)));
-    if (FS === 'stone') { box(cx - 0.3, Y0, cz - 0.3, cx + 0.3, Y0 + 0.75, cz + 0.3, '#d9c49a'); box(cx - 0.34, Y0 + 0.75, cz - 0.34, cx + 0.34, Y0 + 0.85, cz + 0.34, '#e8d5b0'); nb.forEach(([a, b]) => box(cx - 0.25 + (a ? 0.3 : 0), Y0, cz - 0.25 + (b ? 0.3 : 0), cx + 0.25 + a * 0.7, Y0 + 0.7, cz + 0.25 + b * 0.7, '#d9c49a')); }
-    else if (FS === 'hedge') { box(cx - 0.38, Y0, cz - 0.38, cx + 0.38, Y0 + 1.05, cz + 0.38, '#4f8a42'); nb.forEach(([a, b]) => box(cx - 0.36 + (a ? 0.3 : 0), Y0, cz - 0.36 + (b ? 0.3 : 0), cx + 0.36 + a * 0.7, Y0 + 1.0, cz + 0.36 + b * 0.7, '#4f8a42')); }
-    else if (FS === 'log') { box(cx - 0.15, Y0, cz - 0.15, cx + 0.15, Y0 + 1.05, cz + 0.15, '#6b4a32'); nb.forEach(([a, b]) => [0.32, 0.72].forEach(y => box(cx - 0.1 + (a ? 0.12 : 0), Y0 + y, cz - 0.1 + (b ? 0.12 : 0), cx + 0.1 + a * 1.0, Y0 + y + 0.2, cz + 0.1 + b * 1.0, '#8a5a3a'))); }
-    else { const col = FS === 'white' ? '#f6f3ea' : '#8a5a3a'; box(cx - 0.07, Y0, cz - 0.07, cx + 0.07, Y0 + 1.0, cz + 0.07, col); box(cx - 0.09, Y0 + 1.0, cz - 0.09, cx + 0.09, Y0 + 1.08, cz + 0.09, col);
-      nb.forEach(([a, b]) => { [0.35, 0.75].forEach(y => box(cx - 0.03 + (a ? 0.05 : 0), Y0 + y, cz - 0.03 + (b ? 0.05 : 0), cx + 0.03 + a * 1.0, Y0 + y + 0.08, cz + 0.03 + b * 1.0, col)); if (FS === 'white') [0.33, 0.66].forEach(t => box(cx + a * t - 0.04, Y0, cz + b * t - 0.04, cx + a * t + 0.04, Y0 + 0.85, cz + b * t + 0.04, col)); }); } });
+  if (FS !== 'none') rec.f.forEach(([i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5, fh = (a, b) => fset.has((i + a) + ',' + (j + b));
+    const nb = NB8.filter(([a, b]) => fh(a, b) && !(a && b && (fh(a, 0) || fh(0, b))));   // 28 Nov: fences bend: diagonal squares join too
+    const rails = (w, ys, col) => nb.forEach(([a, b]) => ys.forEach(([y, h]) => bar(cx, cz, cx + a, cz + b, w, Y0 + y, Y0 + y + h, col)));
+    if (FS === 'stone') { box(cx - 0.3, Y0, cz - 0.3, cx + 0.3, Y0 + 0.75, cz + 0.3, '#d9c49a'); box(cx - 0.34, Y0 + 0.75, cz - 0.34, cx + 0.34, Y0 + 0.85, cz + 0.34, '#e8d5b0'); rails(0.5, [[0, 0.7]], '#d9c49a'); }
+    else if (FS === 'hedge') { puck(cx, cz, 0.42, Y0, Y0 + 1.05, '#4f8a42', 8); rails(0.72, [[0, 1.0]], '#4f8a42'); }
+    else if (FS === 'log') { box(cx - 0.15, Y0, cz - 0.15, cx + 0.15, Y0 + 1.05, cz + 0.15, '#6b4a32'); rails(0.2, [[0.32, 0.2], [0.72, 0.2]], '#8a5a3a'); }
+    else { const col = FS === 'white' ? '#f6f3ea' : '#8a5a3a'; box(cx - 0.07, Y0, cz - 0.07, cx + 0.07, Y0 + 1.0, cz + 0.07, col); box(cx - 0.09, Y0 + 1.0, cz - 0.09, cx + 0.09, Y0 + 1.08, cz + 0.09, col); rails(0.06, [[0.35, 0.08], [0.75, 0.08]], col);
+      if (FS === 'white') nb.forEach(([a, b]) => [0.33, 0.66].forEach(t => box(cx + a * t - 0.04, Y0, cz + b * t - 0.04, cx + a * t + 0.04, Y0 + 0.85, cz + b * t + 0.04, col))); }
+    if (FS !== 'hedge') { const h1 = hsh(i, j, 1), h2 = hsh(i, j, 2);   // moss and wild flowers find the fence by themselves
+      if (h1 < 0.55 * GROW) puck(cx + (h2 - 0.5) * 0.4, cz + (h1 - 0.3) * 0.5, 0.2 + 0.12 * h2, Y0, Y0 + 0.12 + 0.1 * h1, h2 > 0.5 ? '#5f8f3e' : '#6f9e48', 6);
+      if (h2 < 0.3 * GROW) { const fx = cx + 0.28, fz = cz + 0.22; box(fx - 0.02, Y0, fz - 0.02, fx + 0.02, Y0 + 0.36, fz + 0.02, '#4f8a42'); box(fx - 0.08, Y0 + 0.34, fz - 0.08, fx + 0.08, Y0 + 0.44, fz + 0.08, ['#f2c14e', '#d88fb0', '#f6f3ea', '#a084c8'][Math.floor(h1 * 4)]); } } });
   // garden: path tiles, then the auto path from the door to the gate (Tiny Glade: it grows by itself)
   const taken = new Set(rec.g.filter(x => x[0] !== 'path').map(x => x[1] + ',' + x[2])), pathT = new Set(rec.g.filter(x => x[0] === 'path').map(x => x[1] + ',' + x[2]));
   if (door) { const di = Math.max(0, Math.min(N - 1, Math.floor(door.x + H2))); let j = Math.floor(door.z + H2); for (; j <= N - 1; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - H2 + 0.5, j - H2 + 0.5)) pathT.add(di + ',' + j);
     const gi = [H2 - 1, H2].sort((a, b) => Math.abs(a - di) - Math.abs(b - di))[0], lj = N - 1; for (let i = Math.min(di, gi); i <= Math.max(di, gi); i++) if (!fset.has(i + ',' + lj) && !taken.has(i + ',' + lj)) pathT.add(i + ',' + lj); }
-  pathT.forEach(s => { const [i, j] = s.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5, r = ((i * 7 + j * 13) % 5) * 0.03; box(cx - 0.42 + r, Y0, cz - 0.4, cx + 0.38 + r, Y0 + 0.05, cz + 0.42 - r, CAB ? '#c9ad7f' : '#e3d3b0'); });
+  blob(pathT, 0.56, 0.95, Y0, Y0 + 0.045, CAB ? '#c9ad7f' : '#e3d3b0', 9);   // 28 Nov: one soft winding path, not square tiles
+  pathT.forEach(sk => { const [i, j] = sk.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5, h1 = hsh(i, j, 3), h2 = hsh(i, j, 4);
+    if (h1 < 0.6) puck(cx + (h2 - 0.5) * 0.35, cz + (h1 - 0.3) * 0.35, 0.17 + 0.08 * h2, Y0, Y0 + 0.065, CAB ? '#a99f92' : '#cdbf9f', 6);   // stepping stones
+    if (h2 < 0.35) puck(cx + (h1 > 0.5 ? 0.55 : -0.55), cz + (h2 - 0.17) * 2, 0.07 + 0.05 * h1, Y0, Y0 + 0.08, '#9a958c', 5); });   // pebbles at the edge
   const sph = (cx, cy, cz, r, col) => { const g = new T.IcosahedronGeometry(r, 1), a = g.attributes.position.array; for (let k = 0; k < a.length; k += 9) tri(P.m, P.mc, [a[k] + cx, a[k + 1] + cy, a[k + 2] + cz], [a[k + 3] + cx, a[k + 4] + cy, a[k + 5] + cz], [a[k + 6] + cx, a[k + 7] + cy, a[k + 8] + cz], col); g.dispose(); };
+  const sph2 = (cx, cy, cz, r, col) => { const T6 = [cx, cy + r, cz], B6 = [cx, cy - r * 0.6, cz], R4 = [[r, 0], [0, r], [-r, 0], [0, -r]].map(([a, b]) => [cx + a, cy, cz + b]); for (let k = 0; k < 4; k++) { const a = R4[k], b = R4[(k + 1) % 4]; tri(P.m, P.mc, a, T6, b, col); tri(P.m, P.mc, b, B6, a, col); } };
   const cone = (cx, cy, cz, r, h, col) => { const n = 7; for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; tri(P.d, P.dc, [cx + Math.cos(a0) * r, cy, cz + Math.sin(a0) * r], [cx, cy + h, cz], [cx + Math.cos(a1) * r, cy, cz + Math.sin(a1) * r], col); } };
   const PONDS = new Set(rec.g.filter(g => g[0] === 'pond').map(g => g[1] + ',' + g[2])), pn = (i, j) => PONDS.has(i + ',' + j);   // 28 Nov: pond squares next to each other join into one pond
   rec.g.forEach(([t, i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5;
@@ -960,7 +982,19 @@ function dreamMesh(rec) {
       box(cx - 1.3, py + 0.25, cz - 1.5, cx + 1.3, py + 2.4, cz + 0.9, '#a0703f'); box(cx - 0.4, py + 0.25, cz + 0.9, cx + 0.4, py + 1.9, cz + 0.97, '#47684a'); box(cx + 0.6, py + 1.1, cz + 0.9, cx + 1.1, py + 1.6, cz + 0.97, '#3f5866', P.g, null); box(cx + 0.65, py + 1.0, cz + 0.97, cx + 1.05, py + 1.05, cz + 1.05, '#ffd98a', P.w, null);
       pyr(cx, py + 2.4, cz - 0.3, 1.9, 1.4, '#4a3b30'); sph(cx - 0.9, Y0 + 7.6, cz - 1.5, 2.0, '#4f8f3f'); sph(cx + 1.5, Y0 + 7.0, cz - 0.9, 1.5, '#5a9a44');
       box(cx - 0.5, Y0, cz + 2.1, cx - 0.42, py + 0.25, cz + 2.18, '#6b4a32'); box(cx + 0.42, Y0, cz + 2.1, cx + 0.5, py + 0.25, cz + 2.18, '#6b4a32'); for (let y = Y0 + 0.4; y < py; y += 0.45) box(cx - 0.45, y, cz + 2.1, cx + 0.45, y + 0.07, cz + 2.18, '#8a5a3a'); }
-    else if (t === 'pond') { const L = pn(i - 1, j), Rr = pn(i + 1, j), U = pn(i, j - 1), D = pn(i, j + 1); box(cx - (L ? 0.5 : 0.48), Y0, cz - (U ? 0.5 : 0.48), cx + (Rr ? 0.5 : 0.48), Y0 + 0.06, cz + (D ? 0.5 : 0.48), '#bfb39a'); box(cx - (L ? 0.5 : 0.38), Y0 + 0.02, cz - (U ? 0.5 : 0.38), cx + (Rr ? 0.5 : 0.38), Y0 + 0.07, cz + (D ? 0.5 : 0.38), '#5ab4d0'); } });
+    else if (t === 'pond') { const h1 = hsh(i, j, 5), h2 = hsh(i, j, 6);   // shape drawn below as one blob; here: reeds, stones and lily pads
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b], q) => { if (pn(i + a, j + b)) return; const hq = hsh(i, j, 10 + q), ex = cx + a * 0.66, ez = cz + b * 0.66;
+        if (hq < 0.3) puck(ex, ez, 0.14 + 0.1 * hsh(i, j, 20 + q), Y0, Y0 + 0.16 + 0.1 * hq, hq < 0.15 ? '#9a958c' : '#b0aa9e', 6);
+        else if (hq < 0.48 && !(a && b)) for (let r = 0; r < 4; r++) { const rx = ex + (hsh(i, j, 30 + r + q) - 0.5) * 0.35, rz = ez + (hsh(i, j, 40 + r + q) - 0.5) * 0.35, rh = 0.6 + 0.5 * hsh(i, j, 50 + r); box(rx - 0.025, Y0, rz - 0.025, rx + 0.025, Y0 + rh, rz + 0.025, '#6f9a45'); if (r % 2) box(rx - 0.045, Y0 + rh - 0.22, rz - 0.045, rx + 0.045, Y0 + rh - 0.04, rz + 0.045, '#7a4f34'); } });
+      if (h1 < 0.3 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => pn(i + a, j + b))) { puck(cx + (h2 - 0.5) * 0.4, cz + (h1 - 0.15) * 0.8, 0.17, Y0 + 0.08, Y0 + 0.1, '#5e9a4e', 7); if (h2 > 0.6) box(cx - 0.05 + (h2 - 0.5) * 0.4, Y0 + 0.1, cz - 0.05, cx + 0.05 + (h2 - 0.5) * 0.4, Y0 + 0.16, cz + 0.05, '#f6c6d8'); } } });
+  blob(PONDS, 0.74, 1.4, Y0, Y0 + 0.055, '#bfb39a', 12); blob(PONDS, 0.62, 1.18, Y0, Y0 + 0.085, '#5ab4d0', 12);   // 28 Nov: round pond with a sandy rim; squares melt together
+  // 28 Nov: little life that grows in over the first days: ivy up the walls, flowers along the walls
+  rec.b.forEach((b, k) => { const x0 = tx(b[0]), x1 = tx(b[2] + 1), z0 = tz(b[1]), z1 = tz(b[3] + 1), top = Y0 + Math.max(1, Math.min(2, b[4] || 1)) * FH;
+    [[x0, z0, -1, -1], [x1, z0, 1, -1], [x0, z1, -1, 1], [x1, z1, 1, 1]].forEach(([cx, cz, sx, sz], q) => { if (hsh(k, q, 60) > 0.55) return; const hh = (top - Y0) * GROW * (0.55 + 0.4 * hsh(k, q, 61));
+      for (let y = Y0; y < Y0 + hh; y += 0.32) { const w = 0.18 + 0.14 * hsh(k, q + y, 62), o = (hsh(k, q, y) - 0.5) * 0.3; box(cx + sx * 0.24 - w + o * (sz ? 1 : 0), y, cz + sz * 0.02 - 0.02, cx + sx * 0.24 + w + o * (sz ? 1 : 0), y + 0.3, cz + sz * 0.3, '#4f7f3a');
+        if (hsh(k, q + y, 63) > 0.5) box(cx + sx * 0.02 - 0.02, y + 0.05, cz + sz * 0.24 - w, cx + sx * 0.3, y + 0.28, cz + sz * 0.24 + w, '#5a8f40'); } });
+    const fz = z1 + 0.25, n = Math.floor((x1 - x0) / 0.9); for (let q = 0; q < n; q++) { const fx = x0 + 0.45 + q * 0.9; if (door && Math.abs(fx - door.x) < (CAB ? 2.1 : 1.0) && door.k === k) continue; if (hsh(k, q, 64) > GROW) continue; if (inBlock(fx, fz + 0.2, k)) continue;
+      sph2(fx, Y0 + 0.2, fz + 0.12, 0.26, hsh(k, q, 65) > 0.5 ? '#5b9548' : '#4f8a42'); box(fx - 0.06, Y0 + 0.36, fz + 0.06, fx + 0.06, Y0 + 0.48, fz + 0.18, ['#f2c14e', '#d88fb0', '#f6f3ea', '#c8603f'][Math.floor(hsh(k, q, 66) * 4)]); } });
   const grp = new T.Group(), mk = (L, C, mat) => { if (!L.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L, 3)); if (C) g.setAttribute('color', new T.BufferAttribute(new Uint8Array(C), 3, true)); g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
   mk(P.m, P.mc, MS[B_MAIN]); mk(P.d, P.dc, MS[B_MAIND]); mk(P.g, null, MS[B_GLASS]); mk(P.w, null, MS[B_LAMP]); return grp; }
 // --- put a dream home on the map: hide the old house (its copied pieces), rebuild that square, fix where you can walk ---
@@ -1004,7 +1038,7 @@ const edCss = document.createElement('style'); edCss.textContent = `
 #cozy.editing > :not(#czEd):not(canvas):not(#czTags):not(#czFade):not(#czFlash) { display: none !important; } #cozy.editing #czTags { display: none; }`;
 document.head.appendChild(edCss);
 const TOOLS = [['room', '🏠', 'Room'], ['fence', '🧱', 'Fence'], ['path', '🪨', 'Path'], ['tree', '🌳', 'Tree'], ['pine', '🌲', 'Pine'], ['bush', '🌿', 'Bush'], ['flowers', '🌷', 'Flowers'], ['lamp', '💡', 'Lamp'], ['pond', '💧', 'Pond'], ['erase', '🧽', 'Remove']];
-const HINTS = { room: 'Drag across the squares to add a room · tap a room to pick it', fence: 'Drag along the squares to build a fence · it joins up by itself', path: 'Tap or drag to lay stones', erase: 'Tap anything to remove it · drag a box to clear an area', pond: 'Drag a box to dig a pond', flowers: 'Drag a box for a flower bed · tap to plant one', bush: 'Drag a box for a row of bushes · tap to plant one' };
+const HINTS = { room: 'Drag across the squares to add a room · tap a room to pick it', fence: 'Draw the fence with your finger · it bends and joins up by itself · tap a post to remove it', path: 'Draw a path with your finger · it comes out soft and winding · tap to remove a bit', erase: 'Tap anything to remove it · drag a box to clear an area', pond: 'Drag a box to dig a pond', flowers: 'Drag a box for a flower bed · tap to plant one', bush: 'Drag a box for a row of bushes · tap to plant one' };
 const ed = document.createElement('div'); ed.id = 'czEd'; ed.hidden = true;
 ed.innerHTML = `<div id="czEdPad"></div><div id="czEdTop"><b>🏡 Your dream home</b><button type="button" id="czEdU" class="ur" aria-label="Undo" title="Undo">↶ Undo</button><button type="button" id="czEdRd" class="ur" aria-label="Redo" title="Redo">↷</button><button type="button" id="czEdX">Cancel</button><button type="button" id="czEdSave">Save</button></div>
 <div id="czEdTools">${TOOLS.map(([k, i, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === 'room'}" aria-label="${t}">${i}<small>${t}</small></button>`).join('')}</div>
@@ -1040,7 +1074,7 @@ function edTools(forest) { const E = $('czEdTools'), list = forest ? FTOOLS : TO
   E.querySelectorAll('button').forEach(b => b.onclick = () => { DR.tool = b.dataset.t; E.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); DR.sel = -1; edPanel(); }); DR.tool = 'room';
   $('czEdTop').querySelector('b').textContent = forest ? '🌲 Your forest home' : '🏡 Your dream home'; $('czEdReset').textContent = forest ? 'Start again' : 'Normal home'; }
 edTools(false);
-function edApply(a, b, done) { const R = DR.rec, t = DR.tool;
+function edApply(a, b, done, paint) { const R = DR.rec, t = DR.tool;
   if (t === 'room') { if (!done) return showGhost(a, b); showGhost(null); const tap = a[0] === b[0] && a[1] === b[1], k = blockAt(a[0], a[1]);
     const n = R.n || 10, maxR = n > 10 ? 4 : 3; if (tap && k >= 0) { DR.sel = k; edPanel(); return; } if (R.b.length >= maxR) { toast('Up to ' + maxR + ' rooms · remove one first'); return; }
     let i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.min(n - 2, Math.max(a[1], b[1])); if (i1 - i0 < 1) i1 = Math.min(n - 1, i0 + 1), i0 = i1 - 1; if (j1 - j0 < 1) j1 = Math.min(n - 2, j0 + 1), j0 = j1 - 1;
@@ -1053,9 +1087,9 @@ function edApply(a, b, done) { const R = DR.rec, t = DR.tool;
   else if (t === 'fence' || t === 'path') { let [i, j] = a; const [i2, j2] = b, straight = Math.abs(i2 - i) >= Math.abs(j2 - j); while (true) { cells.push([i, j]); if (straight ? i === i2 : j === j2) break; if (straight) i += Math.sign(i2 - i); else j += Math.sign(j2 - j); } if (!done) { showGhost(a, straight ? [i2, a[1]] : [a[0], j2]); return; } showGhost(null); } else { if (!done) return; cells.push(b); }
   let full = false; cells.forEach(([i, j]) => { const hasF = R.f.findIndex(f => f[0] === i && f[1] === j), hasG = R.g.findIndex(g => covers(g, i, j)), inB = blockAt(i, j);
     if (t === 'erase') { if (hasG >= 0) R.g.splice(hasG, 1); else if (hasF >= 0) R.f.splice(hasF, 1); else if (inB >= 0 && cells.length === 1) { if (R.b.length > 1) R.b.splice(inB, 1); else toast('A home needs at least one room'); } return; }
-    if (inB >= 0) return; if (t === 'fence') { if (hasF < 0) { if (hasG >= 0) R.g.splice(hasG, 1); R.f.push([i, j]); } return; }
+    if (inB >= 0) return; if (t === 'fence') { if (hasF < 0) { if (hasG >= 0) R.g.splice(hasG, 1); R.f.push([i, j]); } else if (cells.length === 1 && !paint) R.f.splice(hasF, 1); return; }
     if (hasF >= 0) R.f.splice(hasF, 1); const cur = R.g.findIndex(g => covers(g, i, j)); if (EBIG[t] && cur < 0) { const r = EBIG[t], n2 = R.n || 10; if (i - r < 0 || i + r > n2 - 1 || (r === 1 && (j < 1 || j > n2 - 2))) { toast('Too close to the edge'); return; } for (let a2 = -r; a2 <= r; a2++) for (let b2 = (t === 'treehouse' ? -1 : 0); b2 <= (t === 'treehouse' ? 1 : 0); b2++) if (blockAt(i + a2, j + b2) >= 0 || R.g.some(g => covers(g, i + a2, j + b2))) { toast('Needs more space here'); return; } }
-    if (cur >= 0 && R.g[cur][0] === t) { if (cells.length === 1) R.g.splice(cur, 1); return; } if (cur >= 0 && cells.length > 1) return; if (cur >= 0) R.g.splice(cur, 1); if (R.g.length < ((R.n || 10) > 10 ? 320 : 60)) R.g.push([t, i, j]); else if (!full) { full = true; toast('That is a full garden!'); } });
+    if (cur >= 0 && R.g[cur][0] === t) { if (cells.length === 1 && !paint) R.g.splice(cur, 1); return; } if (cur >= 0 && (cells.length > 1 || paint)) return; if (cur >= 0) R.g.splice(cur, 1); if (R.g.length < ((R.n || 10) > 10 ? 320 : 60)) R.g.push([t, i, j]); else if (!full) { full = true; toast('That is a full garden!'); } });
   DR.sel = -1; edPanel(); redraw(); }
 const EBIG = { treehouse: 1, hammock: 1 };
 const EAREA = { pond: 1, flowers: 1, bush: 1, erase: 1, tree: 2, pine: 2, oak: 3 };   // box-fill tools and their spacing   // 3 x 3 and 3 x 1 pieces
@@ -1073,13 +1107,18 @@ pad.addEventListener('wheel', e => { e.preventDefault(); edZoom(Math.exp(e.delta
 pad.addEventListener('pointerdown', e => { EP.set(e.pointerId, { x: e.clientX, y: e.clientY }); pad.setPointerCapture(e.pointerId);
   if (EP.size >= 2) { if (pdown) { pdown = null; showGhost(null); redraw(); } emode = 'two'; e2 = twoInfo(); return; }
   const t = e.button === 2 ? null : tileAt(e); if (!t) { emode = 'look'; return; }
-  emode = 'paint'; pdown = { id: e.pointerId, a: t, b: t }; edApply(t, t, false); });
+  emode = 'paint'; pdown = { id: e.pointerId, a: t, b: t, stroke: ESTROKE.has(DR.tool), moved: false }; if (!pdown.stroke) edApply(t, t, false); });
+// 28 Nov (Dev, Tiny Glade feel): paths and fences follow your finger freely, corners and bends included
+const ESTROKE = new Set(['path', 'fence']);
+const edLine = (a, b) => { const out = []; let [i, j] = a; const [i2, j2] = b; while (i !== i2 || j !== j2) { i += Math.sign(i2 - i); j += Math.sign(j2 - j); out.push([i, j]); } return out; };
 pad.addEventListener('pointermove', e => { const P = EP.get(e.pointerId); if (!P) return; const dx = e.clientX - P.x, dy = e.clientY - P.y; P.x = e.clientX; P.y = e.clientY;
   if (emode === 'look') { DR.yaw -= dx * 0.006; DR.pit = Math.max(0.35, Math.min(1.5, (DR.pit == null ? dreamCam().pitch : DR.pit) + dy * 0.004)); return; }
   if (emode === 'two') { const n = twoInfo(); edZoom(e2.d / n.d); let da = n.a - e2.a; da = Math.atan2(Math.sin(da), Math.cos(da)); DR.yaw -= da; edPan(n.mx - e2.mx, n.my - e2.my); e2 = n; return; }
-  if (!pdown || e.pointerId !== pdown.id) return; const t = tileAt(e); if (t && (t[0] !== pdown.b[0] || t[1] !== pdown.b[1])) { pdown.b = t; edApply(pdown.a, t, false); } });
+  if (!pdown || e.pointerId !== pdown.id) return; const t = tileAt(e); if (!t || (t[0] === pdown.b[0] && t[1] === pdown.b[1])) return;
+  if (pdown.stroke) { if (!pdown.moved) { pdown.moved = true; edApply(pdown.a, pdown.a, true, true); } edLine(pdown.b, t).forEach(c => edApply(c, c, true, true)); pdown.b = t; return; }
+  pdown.b = t; edApply(pdown.a, t, false); });
 const pup = e => { EP.delete(e.pointerId); if (emode === 'two') { if (EP.size < 2) emode = EP.size ? 'none' : null; return; } if (!EP.size) emode = null;
-  if (!pdown || e.pointerId !== pdown.id) return; const d = pdown; pdown = null; edApply(d.a, d.b, true); };
+  if (!pdown || e.pointerId !== pdown.id) return; const d = pdown; pdown = null; if (d.stroke) { if (!d.moved) edApply(d.a, d.a, true); return; } edApply(d.a, d.b, true); };
 pad.addEventListener('pointerup', pup); pad.addEventListener('pointercancel', e => { EP.delete(e.pointerId); if (!EP.size) emode = null; if (pdown) { pdown = null; showGhost(null); redraw(); } });
 let edBack = null;
 function openEditor(fp) { const h = fp || meHome; if (!h) { openMenu(true); toast('Find your home first'); return; } if (!fp && !canDream(h)) { toast('Dream homes are for houses first · flats and villas come next'); return; }
@@ -1095,7 +1134,7 @@ ed.addEventListener('pointerup', () => setTimeout(edSnap, 0)); ed.addEventListen
 addEventListener('keydown', e => { if (!DR.on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return; e.preventDefault(); edGo(e.shiftKey ? 1 : -1); });
 function closeEditor(save) { const h = DR.home; DR.on = false; if (fixedHour !== edHour) { fixedHour = edHour; tick(); } ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
   if (save && h.forest) { FOR.save(h, DR.rec); toast('Saved on this phone 🌲 Everyone sees it once online saving is on'); }
-  else if (save) { DR.saved = DR.rec; LS.set(dreamKey(h.user), DR.rec); const se = typeof socSess === 'function' ? socSess() : null;
+  else if (save) { if (!DR.rec.t0) DR.rec.t0 = Date.now(); DR.saved = DR.rec; LS.set(dreamKey(h.user), DR.rec); const se = typeof socSess === 'function' ? socSess() : null;
     if (se && String(se.user).toLowerCase() === h.user.toLowerCase()) socApi({ action: 'dream', token: se.token, rec: DR.rec }).then(r => toast(r && r.ok ? 'Saved! Everyone can see your dream home now 🏡' : 'Saved on this phone · could not reach the server, try again later')).catch(() => toast('Saved on this phone · no internet right now'));
     else toast(se ? 'Saved on this phone · you are logged in as @' + se.user + ', not @' + h.user : 'Saved on this phone 🏡 Log in on our website so everyone can see it'); }
   dreamPlace(h, h.forest ? FOR.designs.get(h.id) || null : DR.saved);
@@ -1173,8 +1212,15 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
     return { v: 1, n: PS, st: 'cabin', b: [[11, 11, 18, 17, 1]], r: 'gable', wc: '#a0703f', rc: '#4a3b30', dc: '#47684a', fs: 'log', f,
       g: [['oak', 3, 3], ['pine', 26, 4], ['pine', 23, 2], ['pine', 4, 23], ['oak', 25, 22], ['campfire', 21, 23], ['wood', 20, 15], ['flowers', 12, 21], ['flowers', 17, 21], ['lantern', 13, 26], ['bush', 9, 12], ['bush', 21, 12]] }; };
   const dOn = new Map();
-  FOR.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); };
-  FOR.save = (t, rec) => { const had = FOR.designs.has(t.id); FOR.designs.set(t.id, rec); LS.set('vin_fdream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); const p = FOR.plots.find(q => q.id === t.id); if (p && !had) redo(p); };
+  FOR.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; g.userData.birds = birds(g, t.id); S3.add(g); dOn.set(t.id, g); };
+  // 28 Nov: a few birds live around every forest home (they circle, glide and flap; only animated when you are near)
+  const BMAT = new T.MeshLambertMaterial({ color: '#3d3a40', side: T.DoubleSide }), BBODY = new T.BoxGeometry(0.14, 0.12, 0.4), BWING = new T.BufferGeometry();
+  BWING.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.12, 0, 0, 0.12, 0.42, 0, 0.02], 3)); BWING.computeVertexNormals();
+  function birds(g, id) { const out = []; let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+    for (let q = 0; q < 3; q++) { const b = new T.Group(), body = new T.Mesh(BBODY, BMAT), wl = new T.Mesh(BWING, BMAT), wr = new T.Mesh(BWING, BMAT); wr.scale.x = -1; body.userData.keep = wl.userData.keep = wr.userData.keep = 1; b.add(body, wl, wr); b.visible = false;
+      b.userData = { a: (h + q * 2.1) % 6.283, r: 5 + q * 2 + (h % 3), y: 7.5 + q * 1.3, sp: (0.35 + 0.1 * q) * (q % 2 ? -1 : 1), wl, wr, ph: q * 1.7 }; g.add(b); out.push(b); } return out; }
+  FOR.birdT = 0;
+  FOR.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); const had = FOR.designs.has(t.id); FOR.designs.set(t.id, rec); LS.set('vin_fdream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); const p = FOR.plots.find(q => q.id === t.id); if (p && !had) redo(p); };
   forestFree = (x, z) => { if (FO.d(x, z) > 0.995 || lakeIn(x, z, 0) || solidAt(x, z)) return false; const i = Math.floor(x / CT), j = Math.floor(z / CT);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = treeAt(i + a, j + b); if (t && Math.hypot(t[0] - x, t[1] - z) < 0.42 * t[3]) return false; } return true; };
   // shapes (the nature recipes from 4b)
@@ -1260,7 +1306,9 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
     p.user = user; FOR.claimed.push(p); tcache.clear(); LS.set('vin_fplot', { id: p.id, user, t: Date.now(), v: 2 }); redo(p);
     fall.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz)).forEach((t, q) => { const tris = []; emit((...a) => tris.push(a), near[t[5]][t[2]], 0, 0, t[4], t[3]); const m = triMesh(tris, 0, 0); m.matrixAutoUpdate = true; m.position.set(t[0], 0, t[1]); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(t[0] - p.x, t[1] - p.z) + (hsh(q, 1, 2) - 0.5); m.castShadow = true; S3.add(m); FOR.falling.push({ m, t: -0.25 - q * 0.14, s: t[3], puff: null }); });
     return fall.length; };
-  FOR.step = dt => { for (let q = FOR.falling.length - 1; q >= 0; q--) { const f = FOR.falling[q]; f.t += dt; if (f.t < 0) continue;
+  FOR.step = dt => { FOR.birdT += dt; const bt = FOR.birdT; dOn.forEach(g => { const near = !RM && Math.hypot(g.position.x - px, g.position.z - pz) < 90; (g.userData.birds || []).forEach(b => { b.visible = near; if (!near) return; const u = b.userData;
+      u.a += u.sp * dt; const glide = Math.sin(bt * 0.6 + u.ph) > 0.3; b.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(bt * 0.9 + u.ph) * 0.6, Math.sin(u.a) * u.r); b.rotation.y = -u.a + (u.sp > 0 ? Math.PI : 0); b.rotation.z = (u.sp > 0 ? -0.25 : 0.25);
+      const f = glide ? 0.15 : Math.sin(bt * 15 + u.ph) * 0.8; u.wl.rotation.z = f; u.wr.rotation.z = -f; }); }); for (let q = FOR.falling.length - 1; q >= 0; q--) { const f = FOR.falling[q]; f.t += dt; if (f.t < 0) continue;
     if (f.t < 0.75) { const k = f.t / 0.75; f.m.rotation.x = k * k * 1.5; }
     else if (!f.puff) { f.puff = new T.Group(); const s = f.s, a = f.m.rotation.y; for (let i = 0; i < 7; i++) { const b = new T.Mesh(puffG, puffMat.clone()); b.position.set(Math.sin(a) * (1.5 + i * 0.5) * s + (hsh(i, q, 3) - 0.5) * 1.6, 0.4 + hsh(i, q, 4) * 0.8, Math.cos(a) * (1.5 + i * 0.5) * s + (hsh(i, q, 5) - 0.5) * 1.6); b.scale.setScalar(0.3); f.puff.add(b); } f.puff.position.copy(f.m.position); S3.add(f.puff); }
     else { const k = (f.t - 0.75) / 0.45; f.m.scale.setScalar(0.01 * Math.max(0.001, 1 - k)); f.puff.children.forEach(b => { b.scale.setScalar(0.3 + k * 0.9); b.material.opacity = 0.85 * (1 - k); b.position.y += dt * 0.8; });
