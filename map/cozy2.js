@@ -243,9 +243,10 @@ const RIPPLE = `{ vec3 nw = (vec4(normal, 0.0) * viewMatrix).xyz; float fd = (1.
     vec2 gr = vec2(0.8, 0.6) * (0.65 * cos(a1)) + vec2(-0.5, 0.86) * (0.63 * cos(a2)) + vec2(0.2, -0.98) * (0.51 * cos(a3)) + vec2(-0.9, -0.44) * (0.3 * cos(a4));
     normal = normalize((viewMatrix * vec4(normalize(vec3(-gr.x * 0.08 * fd, 1.0, -gr.y * 0.08 * fd)), 0.0)).xyz);
     diffuseColor.rgb *= 1.0 + 0.09 * fd * (0.45 * sin(a1) + 0.3 * sin(a2) + 0.15 * sin(a3) + 0.1 * sin(a4)); } }`;
-const waterMat = m => { m.onBeforeCompile = s => { s.uniforms.uWT = WT;
+const SEA_R = { value: new T.Vector4(1e9, 1e9, 1e9, 1e9) };   // 29 Nov late: the old flat sea is not drawn where the swimmable sea patch (6o) is
+const waterMat = m => { m.onBeforeCompile = s => { s.uniforms.uWT = WT; s.uniforms.uSeaR = SEA_R;
   s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  s.fragmentShader = 'uniform float uWT;\nvarying vec3 vWP;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RIPPLE); }; return m; };
+  s.fragmentShader = 'uniform float uWT;\nuniform vec4 uSeaR;\nvarying vec3 vWP;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vWP.x > uSeaR.x && vWP.x < uSeaR.y && vWP.z > uSeaR.z && vWP.z < uSeaR.w) discard;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RIPPLE); }; return m; };
 // 29 Nov (Dev: "make it alive"): wind. Leaves, bushes and grass sway, a soft gust rolls across the land every few seconds,
 // and grass + bushes lean away when you walk through them. Only green things above the ground move (trunks, flowers, lawns stay put). GPU only, almost free.
 const UPL = { value: new T.Vector3(0, -99, 0) };
@@ -295,6 +296,12 @@ const MAT = o => srgbColors(PH ? new T.MeshLambertMaterial(o) : new T.MeshStanda
 const MS = { [B_MAIN]: MAT({ vertexColors: true }), [B_MAIND]: MAT({ vertexColors: true, side: T.DoubleSide }),
   [B_GLASS]: new T.MeshBasicMaterial({ color: lin('#2c3644') }), glassLow: new T.MeshBasicMaterial({ color: lin('#3f5866') }), [B_WARM]: new T.MeshBasicMaterial({ color: lin('#e8b45e') }), [B_LAMP]: new T.MeshBasicMaterial({ color: lin('#f6d27a') }),
   [B_WATER]: waterMat(PH ? new T.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46, transparent: true, opacity: 0.95 }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.95 })) };   // phones: the lighter shine (same look, less work per pixel)
+// 29 Nov late: inside the swimmable sea patch (6o) the flat ground sheet under the old sea is cut away too, so you see the new sea floor
+const seaCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); s.uniforms.uSeaR = SEA_R;
+  s.vertexShader = 'varying vec3 vSeaW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  s.fragmentShader = 'uniform vec4 uSeaR;\nvarying vec3 vSeaW;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vSeaW.y < 0.07 && vSeaW.x > uSeaR.x - 40.0 && vSeaW.x < uSeaR.y + 40.0 && vSeaW.z > uSeaR.z - 60.0 && vSeaW.z < uSeaR.w) discard;'); };
+  const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'seacut'; return m; };
+seaCut(MS[B_MAIN]); seaCut(MS[B_MAIND]);
 textures.forEach((t, i) => { const tx = new T.Texture(t.image); tx.needsUpdate = true; tx.encoding = T.sRGBEncoding; tx.flipY = t.flipY; tx.wrapS = t.wrapS; tx.wrapT = t.wrapT; tx.repeat.copy(t.repeat); tx.offset.copy(t.offset); tx.anisotropy = 4;
   const side = t.ds ? T.DoubleSide : T.FrontSide, m = t.basic ? new T.MeshBasicMaterial({ map: tx, transparent: t.tr, opacity: t.op, side, vertexColors: true }) : MAT({ map: tx, vertexColors: true, transparent: t.tr, opacity: t.op, side });
   if (t.basic) srgbColors(m); if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
@@ -925,7 +932,7 @@ let jumpT = 0, jumpD = 0, jumps = 0; const JUMP = 0.55;
 function jump() { if (driving || jumpT > 0) return; if (sitting) standUp(); jumpT = JUMP; jumpD = 0; jumps++; me.busy = 0; }
 // 29 Nov eve (physics pass 1): walking has weight. WK.v = your speed now (it builds up and eases off), WK.a = the way you are going; lean into turns, tip forward when you speed up, squash a little when you land
 const WK = { v: 0, a: 0, pv: 0, ry: 0, lean: 0, tilt: 0, sq: 0, base: null }; CZ.wk = WK;
-function land() { jumpT = 0; CZ.sfx && CZ.sfx('thud'); if (!(WK.sq > 0)) WK.base = me.root.scale.clone(); WK.sq = 1; CZ.buildFx && CZ.buildFx(px, pz, 'path'); if (!walkFree(px, pz) || wetAt(px, pz)) { const a = me.root.rotation.y, f = findFree(px + Math.sin(a) * 0.8, pz + Math.cos(a) * 0.8); px = f[0]; pz = f[1]; } }
+function land() { jumpT = 0; CZ.sfx && CZ.sfx('thud'); if (!(WK.sq > 0)) WK.base = me.root.scale.clone(); WK.sq = 1; CZ.buildFx && CZ.buildFx(px, pz, 'path'); if ((!walkFree(px, pz) || wetAt(px, pz)) && !SEA.inSea(px, pz)) { const a = me.root.rotation.y, f = findFree(px + Math.sin(a) * 0.8, pz + Math.cos(a) * 0.8); px = f[0]; pz = f[1]; } }
 const jumpY = () => { if (jumpT <= 0) return 0; const t = 1 - jumpT / JUMP; return 3.6 * t * (1 - t); };
 $('czJump').onclick = jump;
 function hudStep(dt) { mapT -= dt; if (mapT <= 0) { mapT = 0.12; drawMap(); }
@@ -2144,6 +2151,86 @@ const LEAVES = (() => { const N = PHONE ? 26 : 44, g = new T.PlaneGeometry(0.16,
       const k = l.st === 2 ? Math.min(1, l.t / 1.2) : 1; M.compose(v.set(l.x, l.y, l.z), q.setFromEuler(e), s.set(k, k, k)); im.setMatrixAt(i, M); }
     im.instanceMatrix.needsUpdate = true; } }; })();
 
+// ---------- 6o. THE SEA YOU CAN GO INTO (Dev, 29 Nov late: "why cant i go in water ... the far i go the deep i will go ... waves coming to the beach slow slow, low poly") ----------
+// Near the beach the old flat sea is swapped for a patch that follows you: a sandy sea floor that slopes away (waist deep at ~12 m, swimming from ~18 m,
+// several metres deep further out) with rocks, sea grass and little fish, under clear water that turns deeper blue the further out you go.
+// The surface is low-poly facets: slow swells roll in to the beach every few seconds and wash a little way up the sand. Out at the patch's far edge it melts into the old sea.
+// You can wade in (slower the deeper), then swim (head above water, a slow bob, rings and splashes); 100 m out is as far as you can go.
+const SEA = (() => { const SH = COAST.shore, OUT = 104, HX = PHONE ? 70 : 90, ZT = SH + 4, ZB = SH - OUT - 8, W0 = 0.06, NX = PHONE ? 56 : 72, NZ = PHONE ? 46 : 58;
+  const depth = (x, z) => { const s = SH - z; if (s <= 0) return 0; return s < 18 ? s * 0.068 : 1.22 + (s - 18) * 0.055; };   // metres of water at (x, z)
+  const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const seaX = x => x > BUILT.x0 - 400 && x < BUILT.x1 + 400;
+  const inSea = (x, z) => seaX(x) && z < SH + 6.5 && z > SH - OUT;   // where you may wade and swim (the sand strip at the water is open too)
+  const ok = (x, z) => inSea(x, z) && (z > SH - 0.5 || wetAt(x, z) || !ground.has(tkey(x, z)));
+  let cx = 1e9, on = false;
+  // the sea floor
+  const bedG = new T.BufferGeometry(), bedP = new Float32Array((NX + 1) * (NZ + 1) * 3), bedC = new Float32Array((NX + 1) * (NZ + 1) * 3), idx = [];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  bedG.setIndex(idx); bedG.setAttribute('position', new T.BufferAttribute(bedP, 3)); bedG.setAttribute('color', new T.BufferAttribute(bedC, 3));
+  const bed = new T.Mesh(bedG, new T.MeshLambertMaterial({ vertexColors: true })); bed.frustumCulled = false; bed.receiveShadow = !PH; bed.visible = false; S3.add(bed);
+  const SAND = new T.Color('#e2cf9c').convertSRGBToLinear(), DEEPS = new T.Color('#5f9f96').convertSRGBToLinear(), WEED = new T.Color('#5f8f52').convertSRGBToLinear(), tc = new T.Color();
+  // rocks + sea grass (fixed to the world, so they never jump when the patch moves)
+  const rockG = new T.DodecahedronGeometry(1, 0), rocks = new T.InstancedMesh(rockG, new T.MeshLambertMaterial({ color: 0x8d9a92 }), 120); rocks.count = 0; rocks.frustumCulled = false; S3.add(rocks);
+  const grassG = new T.ConeGeometry(0.05, 1, 3), weeds = new T.InstancedMesh(grassG, new T.MeshLambertMaterial({ color: 0x4f8a4a }), 400); weeds.count = 0; weeds.frustumCulled = false; S3.add(weeds);
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
+  function rebuild(x0) { cx = x0; let q = 0;
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = x0 - HX + i / NX * HX * 2, z = ZT - j / NZ * (ZT - ZB), d = depth(x, z), n = (hs(Math.round(x * 2), Math.round(z * 2), 1) - 0.5) * 0.12 * Math.min(1, d), y = W0 - d - Math.max(0, z - SH) * 0.02 + n;
+      bedP[q] = x; bedP[q + 1] = y; bedP[q + 2] = z; const w = 0.5 + 0.5 * Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) * Math.sin(z * 0.09);
+      tc.copy(SAND).lerp(DEEPS, Math.min(1, Math.pow(d / 4, 0.7))); if (d > 1.5 && w > 0.72) tc.lerp(WEED, Math.min(0.55, (w - 0.72) * 3)); tc.multiplyScalar(0.94 + hs(i, j, 5) * 0.1); bedC[q] = tc.r; bedC[q + 1] = tc.g; bedC[q + 2] = tc.b; q += 3; }
+    bedG.attributes.position.needsUpdate = true; bedG.attributes.color.needsUpdate = true; bedG.computeVertexNormals(); bedG.computeBoundingSphere();
+    let nr = 0, nw = 0; for (let gx = Math.floor((x0 - HX) / 6); gx <= Math.floor((x0 + HX) / 6); gx++) for (let gz = Math.floor((SH - OUT) / 6); gz <= Math.floor((SH - 6) / 6); gz++) {
+      const r = hs(gx, gz, 7), x = (gx + hs(gx, gz, 8)) * 6, z = (gz + hs(gx, gz, 9)) * 6, d = depth(x, z); if (Math.abs(x - x0) > HX - 2) continue;
+      if (r < 0.1 && d > 0.5 && nr < 120) { const s = 0.3 + hs(gx, gz, 10) * 0.9; E.set(hs(gx, gz, 11) * 3, hs(gx, gz, 12) * 6, 0); M.compose(V.set(x, W0 - d + s * 0.25, z), Q.setFromEuler(E), S.set(s * 1.3, s * 0.7, s)); rocks.setMatrixAt(nr++, M); }
+      else if (r > 0.62 && d > 1.2) for (let k = 0; k < 6 && nw < 400; k++) { const wx = x + (hs(gx, gz, 20 + k) - 0.5) * 3, wz = z + (hs(gz, gx, 30 + k) - 0.5) * 3, h = 0.35 + hs(gx, gz, 40 + k) * Math.min(1.2, d * 0.35);
+        E.set((hs(gx, gz, 50 + k) - 0.5) * 0.5, 0, (hs(gx, gz, 60 + k) - 0.5) * 0.5); M.compose(V.set(wx, W0 - depth(wx, wz) + h / 2, wz), Q.setFromEuler(E), S.set(1, h, 1)); weeds.setMatrixAt(nw++, M); } }
+    rocks.count = nr; weeds.count = nw; rocks.instanceMatrix.needsUpdate = true; weeds.instanceMatrix.needsUpdate = true;
+    SEAU.uRect.value.set(x0 - HX + 0.5, x0 + HX - 0.5, ZB + 0.5, ZT); surf.position.x = x0; }
+  // the water surface (its own little shader: facets from the screen-space slope, so it looks hand-cut low poly)
+  const SEAU = { uT: WT, uLit: SHU.uLit, uSun: { value: SUND }, uRect: SEA_R, uSh: { value: SH }, uOut: { value: OUT }, uHX: { value: HX }, uCx: { value: 0 }, uDeep: { value: new T.Color('#2f8fc0') }, uFar: { value: new T.Color('#4eb4d8') }, uSky: { value: S3.fog.color } };
+  const sg = new T.PlaneGeometry(HX * 2, ZT - ZB, NX, NZ).rotateX(-Math.PI / 2); sg.translate(0, 0, (ZT + ZB) / 2);
+  const smat = new T.ShaderMaterial({ uniforms: SEAU, transparent: true, depthWrite: false, extensions: { derivatives: true },
+    vertexShader: `uniform float uT; uniform float uSh; uniform float uOut; uniform float uHX; uniform vec4 uRect; varying vec3 vW; varying float vD; varying float vEdge; varying float vCrest;
+      float dep(float z) { float s = uSh - z; return s <= 0.0 ? 0.0 : (s < 18.0 ? s * 0.068 : 1.22 + (s - 18.0) * 0.055); }
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); float d = dep(w.z);
+        float e = min(min(w.x - uRect.x, uRect.y - w.x), w.z - uRect.z); vEdge = smoothstep(0.0, 14.0, e);   // melts into the old sea at the far edges
+        float ph = w.z * 0.62 - uT * 1.15 + sin(w.x * 0.045) * 0.9;   // swells ~10 m apart rolling in toward the beach, one every ~5 s
+        float sw = sin(ph), crest = smoothstep(0.55, 1.0, sw);
+        float amp = (0.06 + 0.2 * smoothstep(0.0, 4.0, d)) * vEdge;
+        float run = (1.0 - smoothstep(0.0, 3.0, uSh - w.z)) * smoothstep(-1.0, 0.0, uSh - w.z) * (0.5 + 0.5 * sin(w.z * 0.62 - uT * 1.15 + sin(w.x * 0.045) * 0.9 + 0.6));   // the wash up the sand
+        w.y += sw * amp + sin(w.x * 0.31 + uT * 0.9) * sin(w.z * 0.27 - uT * 0.7) * 0.035 * vEdge + run * 0.09;
+        w.y = mix(0.33, w.y, smoothstep(0.0, 14.0, w.z - uRect.z));   // meets the old sea's level out at the far edge
+        vW = w.xyz; vD = d; vCrest = crest * smoothstep(0.3, 2.5, d) * vEdge; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uLit; uniform vec3 uSun; uniform vec3 uDeep; uniform vec3 uFar; uniform vec3 uSky; uniform float uT; varying vec3 vW; varying float vD; varying float vEdge; varying float vCrest;
+      void main() { vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (n.y < 0.0) n = -n;
+        vec3 shallow = vec3(0.3, 0.84, 0.78), mid = vec3(0.07, 0.62, 0.7);
+        vec3 col = mix(shallow, mid, smoothstep(0.0, 1.6, vD)); col = mix(col, uDeep, smoothstep(1.4, 6.0, vD));
+        float lam = 0.72 + 0.4 * max(dot(n, normalize(uSun)), 0.0); col *= lam;
+        vec3 v = normalize(cameraPosition - vW), r = reflect(-normalize(uSun), n); float sp = pow(max(dot(r, v), 0.0), 90.0);
+        float glint = step(0.93, fract(sin(dot(floor(vW.xz * 1.7), vec2(12.9898, 78.233))) * 43758.5453)) * step(0.55, sp + 0.35 * fract(uT * 0.37 + vW.x * 0.11));
+        col += vec3(1.0) * (sp * 0.55 + glint * 0.45) * uLit + vec3(0.85, 0.97, 1.0) * vCrest * 0.3;
+        col = mix(uFar, col, vEdge); col = mix(col, uSky, 0.08);   // takes on the sky's colour a little (gold at sunset)
+        float a = mix(0.42, 0.9, smoothstep(0.0, 4.0, vD)); a = mix(1.0, a, vEdge); a = max(a, (sp * 0.6 + glint * 0.5) * uLit);
+        gl_FragColor = vec4(col * uLit, a); }` });
+  const surf = new T.Mesh(sg, smat); surf.frustumCulled = false; surf.renderOrder = 1; surf.visible = false; S3.add(surf);
+  // little fish: a few shoals that swim slow circles over the sea grass and dart off when you come close
+  const FN = PHONE ? 18 : 30, fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0.16, -0.05, 0, -0.02, 0.05, 0, -0.02, 0, 0, -0.02, -0.06, 0, -0.14, 0.06, 0, -0.14], 3)); fg.computeVertexNormals();
+  const fish = new T.InstancedMesh(fg, new T.MeshBasicMaterial({ side: T.DoubleSide }), FN), fcol = new Float32Array(FN * 3); fish.instanceColor = new T.InstancedBufferAttribute(fcol, 3); fish.frustumCulled = false; fish.count = FN; S3.add(fish);
+  const F = []; for (let i = 0; i < FN; i++) { const c = new T.Color(['#ff8a3d', '#ffb347', '#e6eef2', '#7fd0ff'][Math.floor(i / FN * 4)]).convertSRGBToLinear(); fcol.set([c.r, c.g, c.b], i * 3); F.push({ sh: Math.floor(i / 6), o: Math.random() * 6.28, r: 1 + Math.random() * 1.6, sp: 0.5 + Math.random() * 0.4, flee: 0 }); }
+  const shoal = [];
+  function stepFish(dt, t) { if (!shoal.length || Math.abs(shoal[0][0] - cx) > HX) { shoal.length = 0; for (let s = 0; s < Math.ceil(FN / 6); s++) { const x = cx + (hs(s, Math.round(cx / 50), 3) - 0.5) * HX * 1.2, z = SH - 14 - hs(s, Math.round(cx / 50), 4) * 50; shoal.push([x, z]); } }
+    for (let i = 0; i < FN; i++) { const f = F[i], c = shoal[f.sh % shoal.length]; f.o += dt * f.sp / f.r * (1 + f.flee * 3); const dd = Math.hypot(c[0] - px, c[1] - pz); f.flee = Math.max(0, f.flee - dt * 0.4); if (dd < 5) { f.flee = 1; c[0] += (c[0] - px) / dd * dt * 3; c[1] += (c[1] - pz) / dd * dt * 3; if (depth(c[0], c[1]) < 1) c[1] -= dt * 3; }
+      const x = c[0] + Math.cos(f.o) * f.r * (1 + (i % 3) * 0.4), z = c[1] + Math.sin(f.o) * f.r, y = W0 - Math.min(depth(x, z) * 0.55, 1.2) + Math.sin(t * 2 + i) * 0.05;
+      E.set(0, -f.o, Math.sin(t * 9 + i) * 0.25); M.compose(V.set(x, y, z), Q.setFromEuler(E), S.set(1.6, 1.6, 1.6)); fish.setMatrixAt(i, M); }
+    fish.instanceMatrix.needsUpdate = true; }
+  let ringT = 0, wasIn = false, stepT = 0;
+  return { inSea, ok, depth: (x, z) => inSea(x, z) ? depth(x, z) : 0, on: () => on, rect: SEAU.uRect,
+    step(dt) { const near = !DR.on && !RM && pz < SH + 150 && seaX(px); if (near !== on) { on = near; bed.visible = surf.visible = rocks.visible = weeds.visible = fish.visible = near; if (!near) SEAU.uRect.value.set(1e9, 1e9, 1e9, 1e9); }
+      if (!on) return; if (Math.abs(px - cx) > 22) rebuild(Math.round(px)); stepFish(dt, WT.value);
+      const d = driving ? 0 : SEA.depth(px, pz), wet = d > 0.05; if (wet && !wasIn && CZ.sfx) CZ.sfx('splash', 0.5, px, pz); wasIn = wet;
+      if (wet && CZ.waterFx) { if (WK.v > 0.4 && (ringT -= dt) <= 0) { ringT = d > 1.1 ? 0.45 : 0.3; CZ.waterFx.ring(px - Math.sin(WK.a) * 0.4, pz - Math.cos(WK.a) * 0.4, d > 1.1 ? 0.9 : 0.6, 1.5); }
+        if (d < 1.1 && WK.v > 0.6 && (stepT -= dt) <= 0) { stepT = WK.v > 6 ? 0.28 : 0.42; CZ.sfx && CZ.sfx('splash', 0.12 + Math.min(0.2, d * 0.2), px, pz); } } } }; })();
+CZ.sea = SEA;
+
 // ---------- 7. first squares, then the loop ----------
 lt.textContent = 'building the streets around you';
 landLoad(); setInterval(() => { try { landTick(); } catch (e) { console.warn('land', e); } }, 1500);
@@ -2179,18 +2266,18 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   else if (driving) { WK.v = 0; stepCar(dt, ix, iz); }
   else if (!sitting && (mag > 0.1 || WK.v > 0.05)) { const run = running || keys.shift, tgt = mag > 0.1 ? (run ? 9 : 4.6) * mag : 0; if (mag > 0.1) { me.busy = 0; WK.a = Math.atan2(ix, iz) + yaw + Math.PI; }
     { const dv = tgt - WK.v; WK.v += dv > 0 ? Math.min(dv, (run ? 15 : 12) * dt) : Math.max(dv, -(mag > 0.1 ? 12 : 15) * dt); }   // 0 to walking in about a third of a second, and a short glide when you let go
-    const a = WK.a, s = WK.v, nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
-    const okAt = jumpT > 0 && jumpD < 1.6 ? (x, z) => (x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1) || (forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree;   // no walking on water (if you are somehow in it, you can walk out)
+    const sd = SEA.depth(px, pz), a = WK.a, s = WK.v * (sd > 0 ? 1 - 0.5 * Math.min(1, sd / 1.2) : 1), nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
+    const okAt0 = jumpT > 0 && jumpD < 1.6 ? (x, z) => (x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1) || (forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree; const okAt = (x, z) => okAt0(x, z) || SEA.ok(x, z);   // 29 Nov late: you can walk into the sea and swim   // no walking on water (if you are somehow in it, you can walk out)
     const st = s * dt, ax = Math.abs(nx - px), az = Math.abs(nz - pz); let go = okAt(nx, nz) ? [nx, nz] : null;
     if (!go) { const sx = ax > 0.02 * st && okAt(nx, pz), sz = az > 0.02 * st && okAt(px, nz);   // slide along the wall
       go = sx && ax >= 0.4 * st ? [nx, pz] : sz && az >= 0.4 * st ? [px, nz] : sidestep(a, st, okAt) || (sx ? [nx, pz] : sz ? [px, nz] : null); }   // 27 Nov: walking straight into a lamp post, a bin or a corner: step round it
     if (go) { if (jumpT > 0) jumpD += Math.hypot(go[0] - px, go[1] - pz); px = go[0]; pz = go[1]; stuckT = 0; }
-    else if ((stuckT += dt) > 0.5 && boxedIn(px, pz) && (walkFree(nx, nz) || !walkFree(px, pz))) { px = nx; pz = nz; }   // 27 Nov: never stuck. Pushing for half a second with no way out from here: he walks out
+    else if ((stuckT += dt) > 0.5 && !SEA.inSea(px, pz) && boxedIn(px, pz) && (walkFree(nx, nz) || !walkFree(px, pz))) { px = nx; pz = nz; }   // 27 Nov: never stuck. Pushing for half a second with no way out from here: he walks out
     let d = a - me.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); me.root.rotation.y += d * Math.min(1, dt * 12); if (mag > 0.1 || !(me.busy > 0)) me.play(WK.v > 6.2 ? 'sprint' : WK.v > 0.9 ? 'walk' : 'idle'); } else { WK.v = 0; if (!sitting && !(me.busy > 0)) me.play('idle'); }
-  if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + jumpY(), pz); me.step(dt); 
+  if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); const sw = SEA.depth(px, pz); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + jumpY() - Math.min(sw, 1.18) + (sw > 1.1 ? Math.sin(WT.value * 2.2) * 0.05 : 0), pz); me.step(dt); 
     { let w = me.root.rotation.y - WK.ry; w = Math.atan2(Math.sin(w), Math.cos(w)); WK.ry = me.root.rotation.y; const turn = Math.abs(w) > 0.6 ? 0 : w / Math.max(dt, 1e-3), acc = (WK.v - WK.pv) / Math.max(dt, 1e-3); WK.pv = WK.v;
-      const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009));
-      WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tp - WK.tilt) * Math.min(1, dt * 6); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
+      const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009)); const tpS = sw > 1.1 ? (WK.v > 0.3 ? 0.5 : 0.12) : tp;   // swimming: lie forward in the water
+      WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
   const DC = DR.on ? dreamCam() : null, cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
@@ -2202,7 +2289,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
-  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt);
+  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt);
   FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
