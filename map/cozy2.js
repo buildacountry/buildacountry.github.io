@@ -272,11 +272,11 @@ const shoreMat = new T.ShaderMaterial({ uniforms: SHU, transparent: true, depthW
     void main(){ float d = vD, n = sin(vW.x * 0.9 + uT * 0.7) * sin(vW.y * 0.8 - uT * 0.5) + 0.5 * sin(vW.x * 2.3 - vW.y * 1.9 + uT * 1.3);
       float shallow = 1.0 - smoothstep(0.0, 4.2, d);
       float w1 = fract(uT * 0.16 + n * 0.05), w2 = fract(uT * 0.16 + 0.5 + n * 0.05);
-      float b1 = (1.0 - smoothstep(0.0, 0.3, abs(d - 0.3 - w1 * 2.6))) * (1.0 - w1), b2 = (1.0 - smoothstep(0.0, 0.3, abs(d - 0.3 - w2 * 2.6))) * (1.0 - w2);
-      float edge = 1.0 - smoothstep(0.15, 0.75 + 0.3 * n, d);
-      float foam = clamp(edge + (b1 + b2) * 0.65 * smoothstep(-0.2, 0.6, n + 0.4), 0.0, 1.0);
+      float b1 = (1.0 - smoothstep(0.0, 0.22, abs(d - 0.3 - w1 * 2.6))) * (1.0 - w1) * w1 * 4.0, b2 = (1.0 - smoothstep(0.0, 0.22, abs(d - 0.3 - w2 * 2.6))) * (1.0 - w2) * w2 * 4.0;   // 29 Nov eve: thinner lines that fade in and out
+      float edge = (1.0 - smoothstep(0.05, 0.4 + 0.2 * n, d)) * (0.55 + 0.25 * n);   // a lacy wet edge, not a white stripe
+      float foam = clamp(edge + (b1 + b2) * 0.4 * smoothstep(-0.2, 0.6, n + 0.4), 0.0, 1.0);
       vec3 col = mix(vec3(0.42, 0.86, 0.84), vec3(1.0), foam) * uLit;
-      gl_FragColor = vec4(col, shallow * 0.42 + foam * 0.8); }` });
+      gl_FragColor = vec4(col, shallow * 0.3 + foam * 0.55); }` });
 CZ.shore = (k, ox, oz, Gr, F) => { if (!Gr || !F) return; let any = false; for (let i = 0; i < Gr.length; i++) if (Gr[i] === 3) { any = true; break; } if (!any) return;
   const N = TILE, D = new Float32Array(N * N).fill(99), q = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i; if (Gr[c] !== 3) continue;
@@ -429,13 +429,21 @@ function buildTile(k, lod) {
 const tilesExtra = new Map();
 // nature is small, so it is only built close to you (the haze hides it further away)
 const NVIEW = PHONE ? 95 : 140, natTiles = new Map();
-function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE, tris = []; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); if (!tris.length) { natTiles.set(k, null); return; }
+function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE, tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1); let M = ready && CZ.topMask ? CZ.topMask(ox, oz) : null;   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
+  const sc = M ? natScore(ox, oz, M) : 0; if (M && sc < 0.35) M = null;   // almost no green where the map says green: the ground's picture had not loaded yet
+  const tr = (natTry.get(k) || 0) + 1; natTry.set(k, tr); if (tr <= 4) natCheck.set(k, [performance.now() + (M ? 2500 : 900), sc]); else natCheck.delete(k);   // look again soon: big painted pieces of the next squares may still be coming in
+  CZ.natMask = M; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; if (!tris.length) { natTiles.set(k, null); return; }
   const n = tris.length * 3, P = new Int16Array(n * 3), N = new Int8Array(n * 3), C = new Uint8Array(n * 3);
   tris.forEach((a, t) => { PA.set(a[4] - a[1], a[5] - a[2], a[6] - a[3]); PB.set(a[7] - a[1], a[8] - a[2], a[9] - a[3]); NA.crossVectors(PA, PB).normalize();
     for (let j = 0; j < 3; j++) { const d = (t * 3 + j) * 3; P[d] = Math.round((a[1 + j * 3] - ox) * 100); P[d + 1] = Math.round(a[2 + j * 3] * 100); P[d + 2] = Math.round((a[3 + j * 3] - oz) * 100); N[d] = NA.x * 127; N[d + 1] = NA.y * 127; N[d + 2] = NA.z * 127; C[d] = a[10]; C[d + 1] = a[11]; C[d + 2] = a[12]; } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.computeBoundingSphere();
   const m = new T.Mesh(g, (CZ.natMat && CZ.natMat(k)) || (MS.wind || (MS.wind = windify(MAT({ vertexColors: true }))))); m.position.set(ox, 0, oz); m.scale.setScalar(0.01); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); S3.add(m); natTiles.set(k, m); }
-function streamNature(px, pz, all) { let n = 0; const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
+const natCheck = new Map(), natTry = new Map(); let natRetryT = 0;
+function natScore(ox, oz, M) { let a = 0, b = 0; for (let i = 2; i < TILE; i += 4) for (let j = 2; j < TILE; j += 4) if (CZ.greenAt(ox + i, oz + j)) { a++; if (M(ox + i, oz + j)) b++; } return a > 20 ? b / a : 1; }
+function streamNature(px, pz, all) { let n = 0; const now = performance.now(); if (now > natRetryT) for (const [k, [t, sc]] of natCheck) { if (!natTiles.has(k)) { natCheck.delete(k); natTry.delete(k); continue; } if (now < t) continue;
+    natRetryT = now + 400; const tl = tiles.get(k), ox = kX(k) * TILE, oz = kZ(k) * TILE; if (!(tiles.has(k) && (!tl || tl.userData.lod <= 1))) { natCheck.set(k, [now + 900, sc]); break; }
+    const s2 = natScore(ox, oz, CZ.topMask(ox, oz)); if (Math.abs(s2 - sc) < 0.015) { natCheck.delete(k); natTry.delete(k); break; }   // same photo as before: done
+    const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); break; } const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
   for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all || n++ < 1)) buildNature(k); }
   for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } }
 const texGround = new Map();
@@ -468,7 +476,7 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
   const plotBoxes = (typeof PLOTS !== 'undefined' ? PLOTS : []).map(p => [p[0] - 7, p[1] - 7, p[0] + 7, p[1] + 7]), plotsAt = hash(16, plotBoxes, 1);
   const greenAt = (x, z) => { const k = tkey(x, z), Gr = ground.get(k); if (!Gr) return false; const i = Math.floor(x - kX(k) * TILE), j = Math.floor(z - kZ(k) * TILE); return Gr[j * TILE + i] < 2; };   // 0 = only the textured grass sheet underneath: grass
   CZ.greenAt = greenAt; CZ._hugeDbg = () => JSON.stringify(huge.map(p => { let mx = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (let i = 0; i < p.P.length; i += 3) { mx[0] = Math.min(mx[0], p.P[i]); mx[1] = Math.max(mx[1], p.P[i]); mx[2] = Math.min(mx[2], p.P[i + 1]); mx[3] = Math.max(mx[3], p.P[i + 1]); mx[4] = Math.min(mx[4], p.P[i + 2]); mx[5] = Math.max(mx[5], p.P[i + 2]); } return [p.b, p.P.length / 9, Array.from(p.C.slice(0, 3)), mx.map(Math.round)]; }).filter(h => h[3][2] > 0.1 || h[2][0] > 240)); CZ.pieceDbg = (x, z) => JSON.stringify((chunks.get(tkey(x, z)) || []).map(p => [p.b, p.P.length / 9, Array.from(p.C.slice(0, 9)), Array.from(p.P.slice(0, 3)).map(v => +v.toFixed(2))]).slice(0, 12)); CZ.groundStats = (x, z) => { const Gr = ground.get(tkey(x, z)); if (!Gr) return 'no ground'; let a = 0, b = 0, c = 0; Gr.forEach(v => v === 1 ? a++ : v === 2 ? b++ : c++); return { green: a, other: b, none: c }; };
-  const okSmall = (x, z) => greenAt(x, z) && freeAt(x, z) && !inBox(roadsAt(x, z), x, z, 1.6) && !inBox(pavedAt(x, z), x, z, 0.5) && !inBox(homesAt(x, z), x, z, 0.5);
+  const okSmall = (x, z) => greenAt(x, z) && (!CZ.natMask || CZ.natMask(x, z)) && freeAt(x, z) && !inBox(roadsAt(x, z), x, z, 1.6) && !inBox(pavedAt(x, z), x, z, 0.5) && !inBox(homesAt(x, z), x, z, 0.5);
   const okTree = (x, z) => okSmall(x, z) && !inBox(roadsAt(x, z), x, z, 4.5) && !inBox(plotsAt(x, z), x, z, 2.5) && freeAt(x + 1.5, z) && freeAt(x - 1.5, z) && freeAt(x, z + 1.5) && freeAt(x, z - 1.5);
   // little shapes, built in code (the style guide's recipes): lists of [9 numbers, colour]
   const tri = (out, a, b, c, col) => out.push([a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], col]);
@@ -1885,17 +1893,18 @@ function stepBfx(dt) { for (let q = BFX.length - 1; q >= 0; q--) { const f = BFX
     f.g.children.forEach(m => { const v = m.userData.v; m.position.x += v[0] * dt; m.position.y += v[1] * dt; m.position.z += v[2] * dt; v[1] -= 3 * dt; v[0] *= 0.92; v[2] *= 0.92; m.scale.setScalar(0.28 + k * 0.4); m.material.opacity = 0.85 * Math.max(0, 1 - k); });
     if (k >= 1) { S3.remove(f.g); f.g.children.forEach(m => m.material.dispose()); BFX.splice(q, 1); } } }
 
-// ---------- 6l. LUSH GRASS (Dev, 29 Nov: "grass like this all over the place", with his reference pictures) ----------
-// Thick grass on the free green land around you: clumps of thin blades, darker at the root and sunny at the tip, in soft patches of fresh,
-// dry-golden and cool green. It sways, a gust rolls through it now and then (the blades brighten as it passes), and it parts around you.
-// Only the circle around you is drawn (phones 30 m, laptops 46 m) and it fades out at the edge, so it costs little.
-// Not on roads, paths, plazas, gardens or homes; claimed forest/ranch plots are mown lawns; thinner in the forest; none while building.
-const GRASS = (() => { const R = PHONE ? 30 : 42, CELL = 6, DENS = PHONE ? 2.4 : 3.2, MAXN = Math.ceil(Math.PI * R * R * DENS * 1.2);
+// ---------- 6l. LUSH GRASS (Dev, 29 Nov: "grass like this all over the place"; redone the same evening after "what is this man") ----------
+// Soft, short tufts on the free green land around you. They take their colour from the ground right under them, so they melt into it
+// (no hard edge where two greens meet), with gentle fresh / golden / cool patches on top. They sway, a gust rolls through now and then, and they part around you.
+// WHERE: each time the grass refreshes, the game takes a tiny photo of the ground straight from above (only what lies flat on the ground: people,
+// cars and walls are cut away) and grass grows only where that photo is really green. So never on car parks, painted paths, sand or plazas.
+// COST: only a circle around you (phones 24 m, laptops 32 m), thinner towards the edge, 2 triangles per blade. About half of the first version.
+const GRASS = (() => { const R = PHONE ? 24 : 32, CELL = 6, DENS = PHONE ? 2.0 : 2.4, MAXN = Math.ceil(Math.PI * R * R * DENS * 0.8);
   const P = [], C = [], Nn = [], BL = 5;
-  for (let b = 0; b < BL; b++) { const a = b / BL * Math.PI * 2 + b * 0.7, r = 0.1 + (b % 3) * 0.07, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.48 + ((b * 37) % 10) / 10 * 0.32, w = 0.055, la = a + 1.3, lean = 0.12 + (b % 2) * 0.1;
-    const px2 = Math.cos(la) * w, pz2 = Math.sin(la) * w, tx = x + Math.cos(a) * lean, tz = z + Math.sin(a) * lean;
-    P.push(x - px2, 0, z - pz2, x + px2, 0, z + pz2, tx, h, tz);   // one thin triangle, seen from both sides
-    C.push(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 1, 1); for (let k = 0; k < 3; k++) Nn.push(0, 1, 0); }
+  for (let b = 0; b < BL; b++) { const a = b / BL * Math.PI * 2 + b * 0.7, r = 0.05 + (b % 3) * 0.06, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.28 + ((b * 37) % 10) / 10 * 0.24, w = 0.05, la = a + 1.3, lean = 0.07 + (b % 2) * 0.08;
+    const qx = Math.cos(la), qz = Math.sin(la), tx = x + Math.cos(a) * lean, tz = z + Math.sin(a) * lean, tw = 0.014;
+    P.push(x - qx * w, 0, z - qz * w, x + qx * w, 0, z + qz * w, tx + qx * tw, h, tz + qz * tw,   x - qx * w, 0, z - qz * w, tx + qx * tw, h, tz + qz * tw, tx - qx * tw, h, tz - qz * tw);   // a soft tapered blade with a blunt tip
+    C.push(0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 1.16, 1.16, 1.16, 0.7, 0.7, 0.7, 1.16, 1.16, 1.16, 1.16, 1.16, 1.16); for (let k = 0; k < 6; k++) Nn.push(0, 1, 0); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3));
   const uC = { value: new T.Vector3() }, uR = { value: R };
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
@@ -1906,18 +1915,40 @@ const GRASS = (() => { const R = PHONE ? 30 : 42, CELL = 6, DENS = PHONE ? 2.4 :
       gp = instanceMatrix * gp; o4 = instanceMatrix * o4;
       #endif
       gp = modelMatrix * gp; o4 = modelMatrix * o4;
-      float tip = clamp(position.y / 0.8, 0.0, 1.0); tip *= tip; vec2 w = o4.xz;
+      float tip = clamp(position.y / 0.52, 0.0, 1.0); tip *= tip; vec2 w = o4.xz;
       float gust = smoothstep(0.25, 1.0, sin(dot(w, vec2(0.045, 0.03)) - uWT * 0.9));
-      vec2 d = vec2(0.82, 0.57) * (sin(uWT * 2.3 + w.x * 0.6 + w.y * 0.45) * 0.07 + sin(uWT * 4.3 + w.y * 1.3 + w.x * 0.2) * 0.03 + gust * 0.26) * tip;
-      vec2 pv = w - uPl.xz; float pd = length(pv) + 1e-4, push = (1.0 - smoothstep(0.35, 1.5, pd)) * tip * step(abs(uPl.y - o4.y), 1.5);
-      d += pv / pd * push * 0.5; gp.xz += d; gp.y -= push * 0.28 + gust * 0.08 * tip;
-      float fe = 1.0 - smoothstep(uR * 0.72, uR - 3.0, length(w - uC.xz)); gp.y = o4.y + (gp.y - o4.y) * fe;
-      vSheen = gust * tip * 0.22 + tip * 0.05;
+      vec2 d = vec2(0.82, 0.57) * (sin(uWT * 2.1 + w.x * 0.6 + w.y * 0.45) * 0.045 + sin(uWT * 3.7 + w.y * 1.3 + w.x * 0.2) * 0.02 + gust * 0.14) * tip;
+      vec2 pv = w - uPl.xz; float pd = length(pv) + 1e-4, push = (1.0 - smoothstep(0.3, 1.2, pd)) * tip * step(abs(uPl.y - o4.y), 1.5);
+      d += pv / pd * push * 0.3; gp.xz += d; gp.y -= push * 0.16 + gust * 0.04 * tip;
+      float fe = 1.0 - smoothstep(uR * 0.6, uR - 2.0, length(w - uC.xz)); gp.y = o4.y + (gp.y - o4.y) * fe;
+      vSheen = gust * tip * 0.14 + tip * 0.03;
       vec4 mvPosition = viewMatrix * gp; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = 'varying float vSheen;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + vSheen;').split('( gl_FrontFacing )').join('( true )'); };   // both sides lit like the ground (normals point up)
-  mat.customProgramCacheKey = () => 'grass1';
+  mat.customProgramCacheKey = () => 'grass2';
   const mesh = new T.InstancedMesh(g, mat, MAXN); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = !PH; mesh.castShadow = false;
   const colA = new Float32Array(MAXN * 3); mesh.instanceColor = new T.InstancedBufferAttribute(colA, 3); S3.add(mesh);
+  // ground photo from above: 128 x 128 px over (2R + 8) m. The camera sits 1.5 m up and sees only the last 0.5 m above the ground (near plane), so walls,
+  // people and cars are cut away. sRGB like the screen, so the same shaders are reused (no extra compiling). A white card in one corner tells us the light.
+  const MS = 128, W = 2 * R + 8, PX = W / MS, rt = new T.WebGLRenderTarget(MS, MS); rt.texture.encoding = T.sRGBEncoding;
+  const ocam = new T.OrthographicCamera(-W / 2, W / 2, W / 2, -W / 2, 1, 30); ocam.up.set(0, 0, -1);
+  const card = new T.Mesh(new T.PlaneGeometry(PX * 5, PX * 5).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: 0xffffff })); card.visible = false; card.frustumCulled = false; S3.add(card);
+  const pix = new Uint8Array(MS * MS * 4), LIN = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  const alb = new Float32Array(MS * MS * 3), tmpB = new Float32Array(MS * MS * 3), green = new Uint8Array(MS * MS); let mx = 0, mz = 0;
+  function photo(x, z) { mx = x; mz = z; ocam.position.set(x, 1.5, z); ocam.lookAt(x, 0, z); ocam.updateMatrixWorld();
+    card.position.set(x - W / 2 + PX * 2.5, 0.42, z + W / 2 - PX * 2.5); card.visible = true; mesh.visible = false;
+    const au = R3.shadowMap.autoUpdate; R3.shadowMap.autoUpdate = false; const prev = R3.getRenderTarget();
+    R3.setRenderTarget(rt); R3.clear(); R3.render(S3, ocam); R3.readRenderTargetPixels(rt, 0, 0, MS, MS, pix); R3.setRenderTarget(prev);
+    R3.shadowMap.autoUpdate = au; card.visible = false; mesh.visible = true;
+    let Lr = 0, Lg = 0, Lb = 0; for (const [i, j] of [[2, 2], [2, 3], [3, 2], [3, 3]]) { const o = (j * MS + i) * 4; Lr += LIN[pix[o]]; Lg += LIN[pix[o + 1]]; Lb += LIN[pix[o + 2]]; }
+    Lr = Math.max(Lr / 4, 0.05); Lg = Math.max(Lg / 4, 0.05); Lb = Math.max(Lb / 4, 0.05);
+    for (let p = 0; p < MS * MS; p++) { const a = LIN[pix[p * 4]] / Lr, b2 = LIN[pix[p * 4 + 1]] / Lg, c = LIN[pix[p * 4 + 2]] / Lb; alb[p * 3] = a; alb[p * 3 + 1] = b2; alb[p * 3 + 2] = c;
+      green[p] = (b2 > a * 1.1 && b2 > c * 1.3 && b2 > 0.06 && b2 < 0.95) ? 1 : 0; }
+    // soft colour: a 17 x 17 px (about 8 m) box blur, so where two greens meet the grass changes colour gently
+    const B = 8; for (const [src, dst, dx, dy] of [[alb, tmpB, 1, 0], [tmpB, alb, 0, 1]]) for (let j = 0; j < MS; j++) for (let i = 0; i < MS; i++) { let r = 0, gg = 0, bb = 0, n = 0;
+      for (let k = -B; k <= B; k++) { const ii = i + k * dx, jj = j + k * dy; if (ii < 0 || jj < 0 || ii >= MS || jj >= MS) continue; const q = (jj * MS + ii); if (!green[q]) continue; r += src[q * 3]; gg += src[q * 3 + 1]; bb += src[q * 3 + 2]; n++; }
+      const o = (j * MS + i) * 3; if (n) { dst[o] = r / n; dst[o + 1] = gg / n; dst[o + 2] = bb / n; } else { dst[o] = src[o]; dst[o + 1] = src[o + 1]; dst[o + 2] = src[o + 2]; } } }
+  const at = (x, z) => { const i = Math.floor((x - mx + W / 2) / PX), j = Math.floor((mz + W / 2 - z) / PX); return (i < 2 || j < 2 || i >= MS - 2 || j >= MS - 2) ? -1 : j * MS + i; };
+  const isGreen = (x, z) => { const p = at(x, z); if (p < 0 || !green[p]) return false; return green[p - 2] && green[p + 2] && green[p - 2 * MS] && green[p + 2 * MS]; };   // about 1 m in from any edge
   // patch colours (linear): fresh, golden-dry, cool
   const lc = h => { const c = new T.Color(h); c.convertSRGBToLinear(); return c; }, FRESH = lc('#86c43c'), DRY = lc('#b8c255'), COOL = lc('#55a957'), tmp = new T.Color();
   const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
@@ -1928,27 +1959,42 @@ const GRASS = (() => { const R = PHONE ? 30 : 42, CELL = 6, DENS = PHONE ? 2.4 :
       if (RAN.townAt(x, z)) return !!(inP && !pl.user);   // in Ranch Town: the free plots are meadow, the streets and squares stay clear
       if ((RAN.laneD && RAN.laneD(x, z) < 3.2) || (RAN.solidB && RAN.solidB(x, z))) return false; if (pl && pl.user && RAN.inPlot && RAN.inPlot(pl, x, z, 1)) return false; return true; }
     const code = (x, z) => { const k = tkey(x, z), Gr = ground.get(k); if (!Gr) return 7; const i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), Tx = texGround.get(k); return Tx && Tx[i] ? 9 : Gr[i]; };
-    const gc = (x, z) => { const c = code(x, z); return c === 0 || c === 1; }; if (!gc(x, z) || !gc(x + 1.6, z) || !gc(x - 1.6, z) || !gc(x, z + 1.6) || !gc(x, z - 1.6)) return false;   // well inside real green ground, so it never creeps onto a path edge   // 1 = real green ground (0 = only the painted sheet: paths are painted there too)
-    if (Math.abs(x) < 6 && z > 22 && z < 52) return false;   // the walk in under the Welcome arch (painted on the land sheet, so the ground check can't see it)
+    const gc = (x, z) => { const c = code(x, z); return c === 0 || c === 1; }; if (!gc(x, z) || !gc(x + 1.6, z) || !gc(x - 1.6, z) || !gc(x, z + 1.6) || !gc(x, z - 1.6)) return false;   // not on water, paving or 'other' ground (the photo above then also checks the paint)
+    if (Math.abs(x) < 6 && z > 22 && z < 52) return false;   // the walk in under the Welcome arch
     for (const [w, d, rx, rz] of roadsNear(x, z)) if (Math.abs(x - rx) <= w / 2 + 2.6 && Math.abs(z - rz) <= d / 2 + 2.6) return false;   // a soft verge along roads and walks
     return !!(CZ.okGrass && CZ.okGrass(x, z)); };
   const RH = new Map(); ((window.VIN_MAPDATA || {}).roads || []).forEach(r => { const [w, d, x, z] = r; for (let i = Math.floor((x - w / 2 - 3) / 32); i <= Math.floor((x + w / 2 + 3) / 32); i++) for (let j = Math.floor((z - d / 2 - 3) / 32); j <= Math.floor((z + d / 2 + 3) / 32); j++) { const k = i + ',' + j; (RH.get(k) || RH.set(k, []).get(k)).push(r); } });
   const roadsNear = (x, z) => RH.get(Math.floor(x / 32) + ',' + Math.floor(z / 32)) || [];
-  const cells = new Map(); let cx0 = 1e9, cz0 = 1e9, was = null;
+  const cells = new Map(); let cx0 = 1e9, cz0 = 1e9;
   function cell(i, j) { const k = i + ',' + j; let c = cells.get(k); if (c) return c; const out = [], n = Math.round(CELL * CELL * DENS);
     for (let q = 0; q < n; q++) { const x = (i + hs(i, j, q)) * CELL, z = (j + hs(j, i, q + 77)) * CELL; if (!ok(x, z)) continue;
       const nn = noise(x, z), d = hs(x, z, 3); tmp.copy(FRESH).lerp(nn > 0.55 ? DRY : COOL, Math.abs(nn - 0.55) * 1.6).multiplyScalar(0.92 + d * 0.16);
-      out.push(x, z, hs(x, z, 5) * 6.283, 0.8 + hs(x, z, 6) * 0.5, tmp.r, tmp.g, tmp.b); }
+      out.push(x, z, hs(x, z, 5) * 6.283, 0.75 + hs(x, z, 6) * 0.55, tmp.r, tmp.g, tmp.b, hs(x, z, 11)); }
     c = new Float32Array(out); cells.set(k, c); if (cells.size > 900) { for (const kk of cells.keys()) { cells.delete(kk); if (cells.size < 600) break; } } return c; }
-  function rebuild(x, z) { cx0 = x; cz0 = z; uC.value.set(x, 0, z); const M = mesh.instanceMatrix.array; let n = 0; const r = Math.ceil(R / CELL);
-    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), Y = 0.16;
+  function rebuild(x, z) { cx0 = x; cz0 = z; photo(x, z); uC.value.set(x, 0, z); const M = mesh.instanceMatrix.array; let n = 0, nS = 0, nF = 0; const r = Math.ceil(R / CELL);
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), Y = 0.16, R0 = R * 0.4;
     for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const c = cell(i, j);
-      for (let q = 0; q < c.length && n < MAXN; q += 7) { const dx = c[q] - x, dz = c[q + 1] - z; if (dx * dx + dz * dz > R * R) continue; const co = Math.cos(c[q + 2]) * c[q + 3], si = Math.sin(c[q + 2]) * c[q + 3], b = n * 16;
-        M[b] = co; M[b + 1] = 0; M[b + 2] = -si; M[b + 3] = 0; M[b + 4] = 0; M[b + 5] = c[q + 3]; M[b + 6] = 0; M[b + 7] = 0; M[b + 8] = si; M[b + 9] = 0; M[b + 10] = co; M[b + 11] = 0; M[b + 12] = c[q]; M[b + 13] = Y; M[b + 14] = c[q + 1]; M[b + 15] = 1;
-        colA[n * 3] = c[q + 4]; colA[n * 3 + 1] = c[q + 5]; colA[n * 3 + 2] = c[q + 6]; n++; } }
-    mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
-  return { step: () => { mesh.visible = !DR.on && !RM; if (!mesh.visible) return; const x = driving ? CAR.x : px, z = driving ? CAR.z : pz; if (Math.hypot(x - cx0, z - cz0) > 3) rebuild(x, z); },
-    reset: () => { cells.clear(); cx0 = 1e9; }, n: () => mesh.count, max: MAXN }; })();
+      for (let q = 0; q < c.length && n < MAXN; q += 8) { const dx = c[q] - x, dz = c[q + 1] - z, dd = Math.sqrt(dx * dx + dz * dz); if (dd > R) continue;
+        if (dd > R0 && c[q + 7] > 1 - 0.65 * (dd - R0) / (R - R0)) continue;   // thinner towards the edge of the circle
+        nS++; const p = at(c[q], c[q + 1]); if (p < 0 || !isGreen(c[q], c[q + 1])) { nF++; continue; }
+        const s = c[q + 3], co = Math.cos(c[q + 2]) * s, si = Math.sin(c[q + 2]) * s, b = n * 16;
+        M[b] = co; M[b + 1] = 0; M[b + 2] = -si; M[b + 3] = 0; M[b + 4] = 0; M[b + 5] = s; M[b + 6] = 0; M[b + 7] = 0; M[b + 8] = si; M[b + 9] = 0; M[b + 10] = co; M[b + 11] = 0; M[b + 12] = c[q]; M[b + 13] = Y; M[b + 14] = c[q + 1]; M[b + 15] = 1;
+        const lum = c[q + 4] * 0.3 + c[q + 5] * 0.6 + c[q + 6] * 0.1, gl = alb[p * 3] * 0.3 + alb[p * 3 + 1] * 0.6 + alb[p * 3 + 2] * 0.1, k2 = gl / Math.max(lum, 1e-3);   // the ground's colour, with the patch's hue mixed in at the ground's brightness
+        colA[n * 3] = alb[p * 3] * 0.6 + c[q + 4] * k2 * 0.4; colA[n * 3 + 1] = alb[p * 3 + 1] * 0.6 + c[q + 5] * k2 * 0.4; colA[n * 3 + 2] = alb[p * 3 + 2] * 0.6 + c[q + 6] * k2 * 0.4; n++; } }
+    mesh.count = n; dbg = [nS, nF, n]; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
+  let dbg = null;
+  return { dbg: () => dbg, step: () => { mesh.visible = !DR.on && !RM; if (!mesh.visible) return; const x = driving ? CAR.x : px, z = driving ? CAR.z : pz; if (Math.hypot(x - cx0, z - cz0) > (driving ? 8 : 4)) rebuild(x, z); },
+    reset: () => { cells.clear(); cx0 = 1e9; }, n: () => mesh.count, max: MAXN, mesh, tris: () => mesh.count * BL * 2, rt, pix, green }; })();
+// 29 Nov eve: the same 'photo from above' for the small nature (trees, bushes, flowers) when a square is built, so none land on a car park
+// or a painted path either (Dev's phone showed a tree and flowers on the beach car park). 1 px = 1 m over the whole 128 m square.
+CZ.topMask = (() => { const MS = TILE + 16, rt = new T.WebGLRenderTarget(MS, MS); rt.texture.encoding = T.sRGBEncoding; const pix = new Uint8Array(MS * MS * 4), out = new Uint8Array(MS * MS);   // 8 m spare on each side: a grove may spill over the edge
+  const ocam = new T.OrthographicCamera(-MS / 2, MS / 2, MS / 2, -MS / 2, 1, 30); ocam.up.set(0, 0, -1);
+  return (ox, oz) => { const x = ox + TILE / 2, z = oz + TILE / 2, x0 = x - MS / 2, z0 = z - MS / 2; ocam.position.set(x, 1.5, z); ocam.lookAt(x, 0, z); ocam.updateMatrixWorld();
+    const au = R3.shadowMap.autoUpdate, prev = R3.getRenderTarget(), gv = CZ.grass && CZ.grass.mesh ? CZ.grass.mesh.visible : null; R3.shadowMap.autoUpdate = false; if (gv != null) CZ.grass.mesh.visible = false;
+    R3.setRenderTarget(rt); R3.clear(); R3.render(S3, ocam); R3.readRenderTargetPixels(rt, 0, 0, MS, MS, pix); R3.setRenderTarget(prev); R3.shadowMap.autoUpdate = au; if (gv != null) CZ.grass.mesh.visible = gv;
+    for (let p = 0; p < MS * MS; p++) { const r = pix[p * 4], g = pix[p * 4 + 1], b = pix[p * 4 + 2]; out[p] = (g > r * 1.06 && g > b * 1.2 && g > 30) ? 1 : 0; }   // sRGB: green ground, under any daylight
+    // row 0 of the photo is its far (+z) edge: (i, j) -> world (x0 + i, z0 + MS - 1 - j)
+    return (wx, wz) => { const i = Math.floor(wx - x0), j = MS - 1 - Math.floor(wz - z0); if (i < 0 || j < 0 || i >= MS || j >= MS) return true; return !!out[j * MS + i]; }; }; })();
 CZ.grass = GRASS; CZ.gcode = (x, z) => { const k = tkey(x, z), i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), G = ground.get(k), X = texGround.get(k); return (G ? G[i] : '-') + '' + (X ? X[i] : '-'); }; CZ.fget = (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2]] : null; };
 
 // ---------- 7. first squares, then the loop ----------
