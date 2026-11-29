@@ -694,7 +694,7 @@ const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game scre
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
 const carLib = await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);
-let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; let driving = false;
+let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
   const b = new T.Box3().setFromObject(car), sz = b.getSize(new T.Vector3()), long = Math.max(sz.x, sz.z), k = 4.4 / long; car.scale.setScalar(k);
@@ -728,6 +728,11 @@ function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6;
   if (ok(nx, nz, na)) { CAR.x = nx; CAR.z = nz; CAR.a = na; } else if (Math.abs(nx - CAR.x) > 1e-3 && ok(nx, CAR.z, CAR.a)) { CAR.x = nx; scrape(true); } else if (Math.abs(nz - CAR.z) > 1e-3 && ok(CAR.x, nz, CAR.a)) { CAR.z = nz; scrape(false); }
   else if (ok(CAR.x, CAR.z, na)) { CAR.a = na; CAR.v *= 0.5; } else CAR.v *= 0.3;
   carY += (floorAt(CAR.x, CAR.z, carY) - carY) * Math.min(1, dt * 8); car.position.set(CAR.x, 0.02 + Math.max(0, carY - GND), CAR.z); car.rotation.y = CAR.a + (car.userData.faceX ? Math.PI / 2 : 0);
+  { const S = SUS, acc = (CAR.v - S.pv) / Math.max(dt, 1e-3), da = CAR.a - S.pa, w = Math.abs(da) < 1 ? da / Math.max(dt, 1e-3) : 0, dy = carY - S.py; S.pv = CAR.v; S.pa = CAR.a; S.py = carY;   // 29 Nov eve: the body sits on springs: it dips when you brake, squats when you speed off, leans out in turns, bounces over kerbs
+    const tp = Math.max(-0.06, Math.min(0.06, -acc * 0.0055)), tr = Math.max(-0.055, Math.min(0.055, CAR.v * w * 0.0035));
+    S.vp += ((tp - S.p) * 70 - S.vp * 8) * dt; S.p += S.vp * dt; S.vr += ((tr - S.r) * 60 - S.vr * 7) * dt; S.r += S.vr * dt; if (Math.abs(dy) > 0.015) S.vy -= dy * 6; S.vy += (-S.y * 90 - S.vy * 9) * dt; S.y += S.vy * dt;
+    const hum = Math.sin(performance.now() * 0.031) * 0.004 * Math.min(1, Math.abs(CAR.v) / 10); car.rotation.order = 'YXZ'; car.position.y += S.y + hum;
+    if (car.userData.faceX) { car.rotation.z = S.p; car.rotation.x = -S.r; } else { car.rotation.x = S.p; car.rotation.z = S.r; } }
   px = CAR.x; pz = CAR.z; let d = CAR.a - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 2.5); }
 
 // ---------- 6f. flags, butterflies and fireflies (Dev, 27 Nov: "flags and butterflies, in parks and natural dense areas more") ----------
@@ -918,7 +923,9 @@ let hudT = 0, whereT = 0;
 // --- jump (Dev, 28 Nov: "add jump, it gets stuck sometimes"): a hop that clears benches and kerbs; if you land somewhere you can't stand, you step out to the nearest free spot
 let jumpT = 0, jumpD = 0, jumps = 0; const JUMP = 0.55;
 function jump() { if (driving || jumpT > 0) return; if (sitting) standUp(); jumpT = JUMP; jumpD = 0; jumps++; me.busy = 0; }
-function land() { jumpT = 0; CZ.sfx && CZ.sfx('thud'); if (!walkFree(px, pz) || wetAt(px, pz)) { const a = me.root.rotation.y, f = findFree(px + Math.sin(a) * 0.8, pz + Math.cos(a) * 0.8); px = f[0]; pz = f[1]; } }
+// 29 Nov eve (physics pass 1): walking has weight. WK.v = your speed now (it builds up and eases off), WK.a = the way you are going; lean into turns, tip forward when you speed up, squash a little when you land
+const WK = { v: 0, a: 0, pv: 0, ry: 0, lean: 0, tilt: 0, sq: 0, base: null }; CZ.wk = WK;
+function land() { jumpT = 0; CZ.sfx && CZ.sfx('thud'); if (!(WK.sq > 0)) WK.base = me.root.scale.clone(); WK.sq = 1; CZ.buildFx && CZ.buildFx(px, pz, 'path'); if (!walkFree(px, pz) || wetAt(px, pz)) { const a = me.root.rotation.y, f = findFree(px + Math.sin(a) * 0.8, pz + Math.cos(a) * 0.8); px = f[0]; pz = f[1]; } }
 const jumpY = () => { if (jumpT <= 0) return 0; const t = 1 - jumpT / JUMP; return 3.6 * t * (1 - t); };
 $('czJump').onclick = jump;
 function hudStep(dt) { mapT -= dt; if (mapT <= 0) { mapT = 0.12; drawMap(); }
@@ -1800,7 +1807,7 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     // a small soft room: the close, cosy ASMR space
     const L = Math.floor(ac.sampleRate * 0.7), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < L; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2) * 0.5; }
     verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.16; verb.connect(vg); vg.connect(out);
-    beds(); loadSteps(); }
+    beds(); loadSteps(); loadHits(); }
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { start(); if (ac && ac.state === 'suspended' && on && !document.hidden) ac.resume(); }, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (on) ac.resume(); });
   // building blocks: a voice goes source -> filter -> envelope -> pan -> out (+ a little room)
@@ -1845,6 +1852,14 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
   function loadSteps() { Object.keys(SAMP).forEach(m => { for (let i = 0; i < 5; i++) fetch('sfx/step_' + m + '_00' + i + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
     .then(buf => { SAMP[m].push(buf); if (SAMP.grass.length >= 2) STEPS_ON = true; }).catch(() => {}); }); }
   let lastS = null;
+  // 29 Nov eve (physics pass 1): knocks for things you kick or bump (Kenney impactSoft / impactPlank, CC0), and a splash made from filtered noise
+  const HIT = { ball: [], crate: [] };
+  function loadHits() { Object.keys(HIT).forEach(m => { for (let i = 0; i < 3; i++) fetch('sfx/hit_' + m + '_00' + i + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => HIT[m].push(buf)).catch(() => {}); }); }
+  function hit(kind, v, x, z) { if (!ac || !on) return; const list = HIT[kind] || HIT.ball, d = Math.hypot(x - px, z - pz); if (!list.length || d > 40) return; const vol = Math.min(1, v) * Math.max(0, 1 - d / 40); if (vol < 0.03) return;
+    const t = ac.currentTime, src = ac.createBufferSource(); src.buffer = list[Math.floor(Math.random() * list.length)]; src.playbackRate.value = rnd(0.88, 1.1) * (kind === 'ball' ? 1 + (1 - Math.min(1, v)) * 0.25 : 1); const g = ac.createGain(); g.gain.value = 0.55 * vol;
+    const sx = x - px, sz = z - pz, p = Math.max(-0.8, Math.min(0.8, (sx * Math.cos(yaw) - sz * Math.sin(yaw)) / 12)); src.connect(g); pan(g, -p, 0.15); src.start(t); }
+  function splash(v, x, z) { if (!ac || !on) return; const d = Math.hypot(x - px, z - pz); if (d > 40) return; const k = Math.min(1, v) * Math.max(0, 1 - d / 40), t = ac.currentTime; if (k < 0.04) return;
+    hiss(t, { f: 1800, f2: 500, type: 'lowpass', q: 0.8, a: 0.01, peak: 0.22 * k, dec: 0.35, wet: 0.25 }); crackle(t + 0.03, 10, 0.3, 3800, 0.07 * k, 0); tone(t, { f: 380, f2: 900, a: 0.004, peak: 0.05 * k, dec: 0.06, wet: 0.3 }); }
   function stepS(t, s, p, v) { const list = SAMP[SURF2[s] || 'grass']; if (!list.length) return; let b; do { b = list[Math.floor(Math.random() * list.length)]; } while (list.length > 1 && b === lastS); lastS = b;
     const src = ac.createBufferSource(); src.buffer = b; src.playbackRate.value = rnd(0.9, 1.08); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = s === 'leaf' ? 5200 : 7000; const g = ac.createGain(); g.gain.value = 0.42 * v; src.connect(f); f.connect(g); pan(g, p, 0.08); src.start(t); }
   const thud = () => { if (!ac || !on || !STEPS_ON) return; const t = ac.currentTime, s = surf(px, pz); stepS(t, s, -0.1, 1.2); stepS(t + 0.04, s, 0.1, 0.9); };
@@ -1878,9 +1893,9 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     eng.g.gain.setTargetAtTime(eg, t, 0.15); eng.o1.frequency.setTargetAtTime(38 + sp * 5.5, t, 0.12); eng.o2.frequency.setTargetAtTime(19 + sp * 2.75, t, 0.12); eng.fl.frequency.setTargetAtTime(220 + sp * 45, t, 0.15);
     if (driving && CAR_ON && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); } }
   function set(v) { on = v; LS.set('vin_snd', v ? 1 : 0); if (v) { start(); if (ac) ac.resume(); } else if (ac) ac.suspend(); }
-  return { build, fell, mow, thud, no, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
+  return { build, fell, mow, thud, no, hit, splash, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
 })();
-CZ.sfx = (k, a, b) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); else if (k === 'no') SFX.no(); } catch (e) {} };
+CZ.sfx = (k, a, b, c, d) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); else if (k === 'hit') SFX.hit(a, b, c, d); else if (k === 'splash') SFX.splash(a, b, c); else if (k === 'no') SFX.no(); } catch (e) {} };
 { const box = document.createElement('div'); box.id = 'czSnd'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Sound');
   const h = document.createElement('h3'); h.textContent = 'Sound'; const tm = $('czTimes'); tm.after(h); h.after(box);
   [['On', true], ['Off', false]].forEach(([t, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', SFX.on() === v); b.onclick = () => { SFX.set(v); box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }; box.appendChild(b); }); }
@@ -1997,6 +2012,138 @@ CZ.topMask = (() => { const MS = TILE + 16, rt = new T.WebGLRenderTarget(MS, MS)
     return (wx, wz) => { const i = Math.floor(wx - x0), j = MS - 1 - Math.floor(wz - z0); if (i < 0 || j < 0 || i >= MS || j >= MS) return true; return !!out[j * MS + i]; }; }; })();
 CZ.grass = GRASS; CZ.gcode = (x, z) => { const k = tkey(x, z), i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), G = ground.get(k), X = texGround.get(k); return (G ? G[i] : '-') + '' + (X ? X[i] : '-'); }; CZ.fget = (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2]] : null; };
 
+// ---------- 6m. PHYSICS PASS 1 (Dev, 29 Nov eve: "why cant u use physics man ... walking, water ... cool animations") ----------
+// A real physics engine (Rapier, Apache-2.0, in map/vendor, ~750 KB zipped) loads a few seconds after the game starts, so the first load stays as fast.
+// Footballs on lawns and in parks, beach balls on the sand, little stacks of wooden crates: kick them, run into them, knock them over; the car shoves them.
+// In water they float and bob, the waves slowly push them back to the beach, with a splash and rings. Only the ones near you exist; walk away and they go home.
+const PHYS = (() => {
+  let RP = null, world = null, pBody = null, cBody = null, state = 'off', wait = 0, tick = 0, lastP = null, lastC = null;
+  const GY = 0.12, CP = 40, RAD = PHONE ? 50 : 66, MAXP = PHONE ? 24 : 40, props = [], cellsOn = new Map(), masks = new Map();
+  const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  // looks: a low-poly football (dark patches where the 12 corners of an icosahedron point), a striped beach ball, a plank crate
+  const ballG = (() => { const g = new T.IcosahedronGeometry(1, 2), P = g.attributes.position, C = new Float32Array(P.count * 3), I = new T.IcosahedronGeometry(1, 0).attributes.position, cs = [];
+    for (let i = 0; i < I.count; i++) cs.push(new T.Vector3(I.getX(i), I.getY(i), I.getZ(i)).normalize()); const v = new T.Vector3();
+    for (let f = 0; f < P.count / 3; f++) { v.set(0, 0, 0); for (let k = 0; k < 3; k++) v.x += P.getX(f * 3 + k), v.y += P.getY(f * 3 + k), v.z += P.getZ(f * 3 + k); v.normalize();
+      const dark = cs.some(c => c.dot(v) > 0.93); for (let k = 0; k < 3; k++) C.set(dark ? [0.06, 0.06, 0.08] : [0.93, 0.93, 0.92], (f * 3 + k) * 3); }
+    g.setAttribute('color', new T.BufferAttribute(C, 3)); return g; })();
+  const beachG = (() => { const g = new T.SphereGeometry(1, 12, 8).toNonIndexed(), P = g.attributes.position, C = new Float32Array(P.count * 3), cols = [[0.93, 0.25, 0.22], [0.97, 0.97, 0.95], [0.2, 0.5, 0.95], [1, 0.8, 0.15], [0.97, 0.97, 0.95], [0.2, 0.75, 0.4]];
+    for (let f = 0; f < P.count / 3; f++) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) x += P.getX(f * 3 + k), y += P.getY(f * 3 + k), z += P.getZ(f * 3 + k);
+      const c = Math.abs(y / 3) > 0.86 ? [0.97, 0.97, 0.95] : cols[Math.floor(((Math.atan2(z, x) / 6.2832 + 1) % 1) * 6) % 6]; for (let k = 0; k < 3; k++) C.set(c, (f * 3 + k) * 3); }
+    g.setAttribute('color', new T.BufferAttribute(C, 3)); g.computeVertexNormals(); return g; })();
+  const crateT = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = '#b98a55'; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = '#a57744'; for (let i = 0; i < 4; i++) x.fillRect(8, 8 + i * 12, 48, 1.5); x.strokeStyle = '#7d5530'; x.lineWidth = 7; x.strokeRect(3.5, 3.5, 57, 57); x.lineWidth = 6; x.beginPath(); x.moveTo(6, 58); x.lineTo(58, 6); x.stroke();
+    const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; return t; })();
+  const KIND = { ball: { g: ballG, m: new T.MeshLambertMaterial({ vertexColors: true }), r: 0.22, snd: 'ball' }, beach: { g: beachG, m: new T.MeshLambertMaterial({ vertexColors: true }), r: 0.35, snd: 'ball' },
+    crate: { g: new T.BoxGeometry(1, 1, 1), m: new T.MeshLambertMaterial({ map: crateT }), r: 0.35, snd: 'crate' } };
+  for (const k in KIND) { const im = new T.InstancedMesh(KIND[k].g, KIND[k].m, MAXP); im.count = 0; im.frustumCulled = false; im.castShadow = !PH; im.receiveShadow = !PH; S3.add(im); KIND[k].im = im; }
+  // splash drops + water rings
+  const DROPS = 160, dP = new Float32Array(DROPS * 3).fill(-99), dV = new Float32Array(DROPS * 3), dG = new T.BufferGeometry(); dG.setAttribute('position', new T.BufferAttribute(dP, 3)); let dN = 0;
+  const drops = new T.Points(dG, new T.PointsMaterial({ color: 0xeaf8ff, size: PH ? 0.16 : 0.12, transparent: true, opacity: 0.85, depthWrite: false })); drops.frustumCulled = false; S3.add(drops);
+  const ringG = new T.RingGeometry(0.74, 1, 28).rotateX(-Math.PI / 2), rings = [];
+  for (let i = 0; i < 18; i++) { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.renderOrder = 3; S3.add(m); rings.push({ m, t: 9, life: 1 }); }
+  let ri = 0; const WY = 0.17;
+  function ring(x, z, s = 1, life = 1.3) { const r = rings[ri++ % rings.length]; r.m.position.set(x, WY, z); r.t = 0; r.life = life; r.s = s; r.m.visible = true; }
+  function splash(x, z, v) { const n = Math.min(24, 6 + Math.round(v * 4)); for (let i = 0; i < n; i++) { const q = (dN++ % DROPS) * 3, a = Math.random() * 6.283, h = 0.5 + Math.random() * 1.2;
+      dP[q] = x + Math.cos(a) * 0.15; dP[q + 1] = WY + 0.05; dP[q + 2] = z + Math.sin(a) * 0.15; dV[q] = Math.cos(a) * h * 0.9; dV[q + 1] = (1.5 + Math.random() * 2.2) * Math.min(1.6, 0.5 + v * 0.25); dV[q + 2] = Math.sin(a) * h * 0.9; }
+    ring(x, z, 0.6, 1.1); ring(x, z, 1.1, 1.6); CZ.sfx && CZ.sfx('splash', Math.min(1, v / 4), x, z); }
+  CZ.waterFx = { ring, splash };
+  // where things may lie: a photo from above per square (the same as the nature uses), so never on a car park
+  function greenHere(x, z) { const k = tkey(x, z); let m = masks.get(k); if (m === undefined) { const tl = tiles.get(k); if (!tiles.has(k) || (tl && tl.userData.lod > 1)) return null; m = CZ.topMask(kX(k) * TILE, kZ(k) * TILE); masks.set(k, m); if (masks.size > 24) masks.delete(masks.keys().next().value); } return m(x, z); }
+  function plan(ci, cj) { const out = [], r = hs(ci, cj, 99);
+    for (let t = 0; t < 8; t++) { const x = (ci + 0.12 + 0.76 * hs(ci, cj, t * 2 + 1)) * CP, z = (cj + 0.12 + 0.76 * hs(cj, ci, t * 2 + 2)) * CP;
+      if (Math.abs(x) > 7800 || wetAt(x, z) || !walkFree(x, z)) continue;
+      if (z > COAST.shore + 4 && z < COAST.beach0 - 3) { if (r < 0.55) out.push(['beach', x, z, 0]); return out; }   // the beach
+      if (!(CZ.okGrass && CZ.okGrass(x, z))) continue; const g = greenHere(x, z); if (g === null) return null; if (!g || !walkFree(x + 1.2, z) || !walkFree(x - 1.2, z)) continue;
+      if (r < 0.4) out.push(['ball', x, z, 0]); else if (r < 0.55) out.push(['crate', x - 0.38, z, 0], ['crate', x + 0.38, z, 0], ['crate', x, z, 1]); return out; }
+    return out; }
+  function addProp(kind, x, z, lvl) { if (props.length >= MAXP) return; const K = KIND[kind], y = GY + K.r + lvl * 0.71 + 0.005;
+    const b = world.createRigidBody(RP.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(kind === 'beach' ? 0.55 : kind === 'ball' ? 0.22 : 0.12).setAngularDamping(kind === 'crate' ? 0.25 : 0.7).setCcdEnabled(kind !== 'crate').setCanSleep(true));
+    world.createCollider(kind === 'crate' ? RP.ColliderDesc.cuboid(0.35, 0.35, 0.35).setDensity(40).setFriction(0.75).setRestitution(0.05) : RP.ColliderDesc.ball(K.r).setDensity(kind === 'beach' ? 0.9 : 10).setFriction(0.6).setRestitution(kind === 'beach' ? 0.78 : 0.62), b);
+    b.sleep(); const p = { kind, b, m: b.mass(), lx: x, lz: z, wet: false, kickT: 0, v: [0, 0, 0], ringT: 0, ph: Math.random() * 6.28 }; props.push(p); return p; }
+  function dropProp(p) { world.removeRigidBody(p.b); props.splice(props.indexOf(p), 1); }
+  function cells() { const x = driving ? CAR.x : px, z = driving ? CAR.z : pz, c0 = Math.floor(x / CP), c1 = Math.floor(z / CP), n = Math.ceil(RAD / CP); let made = 0;
+    for (const [k, list] of cellsOn) { const [i, j] = k.split(',').map(Number); if (Math.hypot((i + 0.5) * CP - x, (j + 0.5) * CP - z) > RAD + 30) { list.forEach(dropProp); cellsOn.delete(k); } }
+    for (let i = c0 - n; i <= c0 + n && made < 2; i++) for (let j = c1 - n; j <= c1 + n && made < 2; j++) { const k = i + ',' + j; if (cellsOn.has(k) || Math.hypot((i + 0.5) * CP - x, (j + 0.5) * CP - z) > RAD) continue;
+      const pl = plan(i, j); if (pl === null) continue; made++; cellsOn.set(k, pl.map(q => addProp(q[0], q[1], q[2], q[3])).filter(Boolean)); } }
+  function init(m) { RP = m; world = new RP.World({ x: 0, y: -9.81, z: 0 });
+    world.createCollider(RP.ColliderDesc.cuboid(9000, 1, 9000).setFriction(0.8).setRestitution(0.35), world.createRigidBody(RP.RigidBodyDesc.fixed().setTranslation(0, GY - 1, 0)));
+    pBody = world.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(px, -60, pz)); world.createCollider(RP.ColliderDesc.capsule(0.45, 0.3).setFriction(0.2), pBody);
+    state = 'on'; console.log('cozy: physics on (Rapier ' + (RP.version ? RP.version() : '') + ')'); }
+  function load() { state = 'loading'; import('./vendor/rapier.es.js').then(m => m.default.init().then(() => init(m.default))).catch(e => { state = 'failed'; console.warn('cozy: physics off', e); }); }
+  const q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3(), M4 = new T.Matrix4();
+  function kin(body, x, y, z, a, last) { const far = !last || Math.hypot(x - last[0], z - last[2]) > 4 || Math.abs(y - last[1]) > 4, rq = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) };
+    if (far) { body.setTranslation({ x, y, z }, true); body.setRotation(rq, true); } else { body.setNextKinematicTranslation({ x, y, z }); body.setNextKinematicRotation(rq); } return [x, y, z]; }
+  function step(dt) {
+    if (state === 'off') { if (!wait) wait = performance.now(); if (performance.now() - wait > 3000) load(); return; } if (state !== 'on') return;
+    if ((tick -= dt) <= 0) { tick = 0.5; cells(); }
+    // you (a capsule the engine cannot move) and the car (a box)
+    lastP = driving || DR.on ? kin(pBody, px, -60, pz, 0, lastP) : kin(pBody, px, GY + 0.75 + Math.max(0, footY - GND) + jumpY(), pz, me.root.rotation.y, lastP);
+    if (car && car.visible && car.userData.placed) { if (!cBody) { cBody = world.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(CAR.x, -60, CAR.z)); world.createCollider(RP.ColliderDesc.cuboid(CAR.W / 2, 0.65, CAR.L / 2).setFriction(0.3), cBody); }
+      lastC = kin(cBody, CAR.x, GY + 0.7 + Math.max(0, carY - GND), CAR.z, CAR.a, lastC); } else if (cBody) lastC = kin(cBody, CAR.x, -60, CAR.z, 0, lastC);
+    // kicks: walk or run into a ball and it flies off your foot
+    if (!driving && !DR.on) { const fx = Math.sin(WK.a), fz = Math.cos(WK.a);
+      for (const p of props) { if (p.kind === 'crate' || WK.v < 0.8 || p.kickT > 0) continue; const t = p.b.translation(), dx = t.x - px, dz = t.z - pz, d = Math.hypot(dx, dz), K = KIND[p.kind];
+        if (d > K.r + 0.5 || t.y > GY + 1.2 + Math.max(0, footY - GND) || (dx * fx + dz * fz) / (d || 1) < 0.35) continue;
+        const run = WK.v > 6, sp = p.kind === 'beach' ? 2.2 + WK.v * 1.1 : 1.4 + WK.v * (run ? 1.25 : 0.95), up = p.kind === 'beach' ? 2.6 + WK.v * 0.45 : 0.9 + WK.v * (run ? 0.5 : 0.3);
+        const ux = dx / (d || 1) * 0.45 + fx * 0.55, uz = dz / (d || 1) * 0.45 + fz * 0.55, un = Math.hypot(ux, uz) || 1;
+        p.b.wakeUp(); p.b.setLinvel({ x: ux / un * sp, y: up, z: uz / un * sp }, true); p.b.setAngvel({ x: uz / un * sp * 3, y: (Math.random() - 0.5) * 4, z: -ux / un * sp * 3 }, true); p.kickT = 0.35;
+        CZ.sfx && CZ.sfx('hit', 'ball', Math.min(1, 0.35 + WK.v / 9), t.x, t.z); } }
+    // the car: whatever it meets at speed gets knocked up and away (bumped, never stuck to the bumper)
+    if (driving && Math.abs(CAR.v) > 2.5) { const fx = Math.sin(CAR.a), fz = Math.cos(CAR.a), sg = Math.sign(CAR.v);
+      for (const p of props) { if (p.kickT > 0) continue; const t = p.b.translation(), dx = t.x - CAR.x, dz = t.z - CAR.z, along = dx * fx + dz * fz, side = dx * fz - dz * fx, K = KIND[p.kind];
+        if (along * sg < CAR.L / 2 - 0.4 || along * sg > CAR.L / 2 + K.r + 0.5 || Math.abs(side) > CAR.W / 2 + K.r + 0.1) continue; const v = Math.abs(CAR.v), sd = (side >= 0 ? 1 : -1) * (0.8 + Math.random() * 1.6);
+        p.b.wakeUp(); p.b.setLinvel({ x: fx * sg * v * 1.2 + fz * sd, y: 1.6 + v * (p.kind === 'crate' ? 0.16 : 0.3), z: fz * sg * v * 1.2 - fx * sd }, true); p.b.setAngvel({ x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 6, z: (Math.random() - 0.5) * 8 }, true); p.kickT = 0.5;
+        CZ.sfx && CZ.sfx('hit', KIND[p.kind].snd, Math.min(1, v / 10), t.x, t.z); } }
+    world.timestep = Math.min(dt, 1 / 30); world.step();
+    for (const p of props) { p.kickT -= dt; if (p.b.isSleeping()) continue; const t = p.b.translation(), lv = p.b.linvel();
+      // walls and houses: the map's own 'can you stand here' check; bounce back off them
+      const blk = (x, z) => z > COAST.shore + 8 && !walkFree(x, z) && !wetAt(x, z);   // (the strip of sand at the water's edge is open: balls may roll into the sea)
+      if (blk(t.x, t.z)) { const bx = blk(t.x, p.lz), bz = blk(p.lx, t.z);
+        p.b.setTranslation({ x: p.lx, y: t.y, z: p.lz }, true); p.b.setLinvel({ x: (bx || !bz ? -0.45 : 0.9) * lv.x, y: lv.y, z: (bz || !bx ? -0.45 : 0.9) * lv.z }, true);
+        const hv = Math.hypot(lv.x, lv.z); if (hv > 1.2) CZ.sfx && CZ.sfx('hit', KIND[p.kind].snd, hv / 7, t.x, t.z); continue; }
+      p.lx = t.x; p.lz = t.z;
+      const dv = Math.hypot(lv.x - p.v[0], lv.y - p.v[1], lv.z - p.v[2]); if (dv > 1.6 && p.kickT < 0.25) CZ.sfx && CZ.sfx('hit', KIND[p.kind].snd, dv / 8, t.x, t.z); p.v = [lv.x, lv.y, lv.z];
+      // water: it floats, drifts back to the beach, rocks, rings spread from it; a splash when it lands in
+      const wet = wetAt(t.x, t.z); if (wet && !p.wet) { splash(t.x, t.z, Math.hypot(lv.x, lv.y, lv.z)); p.b.setLinearDamping(1.6); p.b.setAngularDamping(1.8); } else if (!wet && p.wet) { p.b.setLinearDamping(p.kind === 'beach' ? 0.55 : 0.22); p.b.setAngularDamping(p.kind === 'crate' ? 0.25 : 0.7); }
+      p.wet = wet; if (wet) { p.b.applyImpulse({ x: 0, y: 0, z: 0.55 * p.m * dt * (t.z < COAST.shore + 2 ? 1 : 0.3) }, true); if ((p.ringT -= dt) <= 0) { p.ringT = 0.9 + Math.random() * 0.5; ring(t.x, t.z, KIND[p.kind].r * 3, 1.6); } } }
+    // draw
+    const cnt = { ball: 0, beach: 0, crate: 0 }, now = performance.now() / 1000;
+    for (const p of props) { const K = KIND[p.kind], t = p.b.translation(), r = p.b.rotation(); let y = t.y; q4.set(r.x, r.y, r.z, r.w);
+      if (p.wet) { y += Math.sin(now * 2.1 + p.ph) * 0.05 - K.r * 0.35; q4.multiply(new T.Quaternion().setFromAxisAngle(v3.set(1, 0, 0.6).normalize(), Math.sin(now * 1.7 + p.ph) * 0.12)); }   // rocking on the swell
+      M4.compose(v3.set(t.x, y, t.z), q4, s3.setScalar(p.kind === 'crate' ? 0.7 : K.r)); K.im.setMatrixAt(cnt[p.kind]++, M4); }
+    for (const k in KIND) { KIND[k].im.count = cnt[k]; KIND[k].im.instanceMatrix.needsUpdate = true; }
+    // drops and rings
+    let any = false; for (let i = 0; i < DROPS; i++) { const q = i * 3; if (dP[q + 1] < -50) continue; any = true; dV[q + 1] -= 9.8 * dt; dP[q] += dV[q] * dt; dP[q + 1] += dV[q + 1] * dt; dP[q + 2] += dV[q + 2] * dt; if (dP[q + 1] < WY) dP[q + 1] = -99; }
+    if (any) dG.attributes.position.needsUpdate = true;
+    for (const r of rings) { if (!r.m.visible) continue; r.t += dt; const k = r.t / r.life; if (k >= 1) { r.m.visible = false; continue; } r.m.scale.setScalar(r.s * (0.25 + k * 1.6)); r.m.material.opacity = 0.6 * (1 - k) * Math.min(1, k * 6); }
+  }
+  // you at the water's edge: little rings where your feet would meet the water
+  let edgeT = 0; function edge(dt) { if (driving || DR.on || WK.v < 0.6 || (edgeT -= dt) > 0) return; const a = WK.a;
+    for (const [dx, dz] of [[Math.sin(a) * 1.1, Math.cos(a) * 1.1], [Math.cos(a) * 0.9, -Math.sin(a) * 0.9], [-Math.cos(a) * 0.9, Math.sin(a) * 0.9]]) if (wetAt(px + dx, pz + dz)) { ring(px + dx * 1.2, pz + dz * 1.2, 0.5, 1.2); edgeT = WK.v > 6 ? 0.22 : 0.38; return; } }
+  return { step: dt => { step(dt); if (state === 'on') edge(dt); }, state: () => state, n: () => props.length, props: () => props.map(p => { const t = p.b.translation(); return [p.kind, +t.x.toFixed(2), +t.y.toFixed(2), +t.z.toFixed(2), p.b.isSleeping() ? 's' : 'a', p.wet ? 'w' : '']; }),
+    kick: (i, vx, vy, vz) => { const p = props[i]; if (p) { p.b.wakeUp(); p.b.setLinvel({ x: vx, y: vy, z: vz }, true); } }, put: (kind, x, z, l) => state === 'on' && addProp(kind, x, z, l || 0) && props.length - 1, splash, ring };
+})();
+CZ.phys = PHYS;
+
+// ---------- 6n. FALLING LEAVES (physics pass 1) ----------
+// Near the groves and in the forest a leaf lets go now and then and flutters down in the wind, lies on the grass a little, then fades.
+const LEAVES = (() => { const N = PHONE ? 26 : 44, g = new T.PlaneGeometry(0.16, 0.1); g.translate(0, 0, 0);
+  const im = new T.InstancedMesh(g, new T.MeshLambertMaterial({ side: T.DoubleSide }), N), col = new Float32Array(N * 3); im.instanceColor = new T.InstancedBufferAttribute(col, 3); im.frustumCulled = false; im.count = N; S3.add(im);
+  const L = [], PAL = ['#d9862b', '#e0b13a', '#b8452c', '#9cbd3c', '#c96a2e', '#e5c552'].map(h => new T.Color(h).convertSRGBToLinear()), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3();
+  for (let i = 0; i < N; i++) { L.push({ st: 0, t: Math.random() * 4 }); const c = PAL[i % PAL.length]; col.set([c.r, c.g, c.b], i * 3); }
+  function spot() { const x0 = px, z0 = pz; for (let t = 0; t < 6; t++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 20, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r;
+      if (FO && FO.d(x, z) < 1) return [x, z]; const gr = CZ.groves && CZ.groves.get(tkey(x, z)); if (gr && gr.length) { const g0 = gr[Math.floor(Math.random() * gr.length)]; if (Math.hypot(g0[0] - x0, g0[1] - z0) < 26) return [g0[0] + (Math.random() - 0.5) * 6, g0[1] + (Math.random() - 0.5) * 6]; } } return null; }
+  return { step: dt => { im.visible = !DR.on && !RM && !driving; if (!im.visible) return; const w = Math.sin(WT.value * 0.4) * 0.3 + 0.55;
+    for (let i = 0; i < N; i++) { const l = L[i]; l.t -= dt;
+      if (l.st === 0) { if (l.t > 0) { M.makeScale(0, 0, 0); im.setMatrixAt(i, M); continue; } const p = spot(); if (!p) { l.t = 1 + Math.random() * 2; continue; }
+        Object.assign(l, { st: 1, x: p[0], z: p[1], y: 3.2 + Math.random() * 2.8, ph: Math.random() * 6.28, sp: 0.5 + Math.random() * 0.35, rx: Math.random() * 6, ry: Math.random() * 6 }); }
+      if (l.st === 1) { l.ph += dt * 2.6; l.y -= l.sp * dt * (0.75 + 0.5 * Math.sin(l.ph * 2)); l.x += (Math.cos(l.ph) * 0.9 + 0.82 * w) * dt; l.z += (0.57 * w + Math.sin(l.ph * 0.7) * 0.3) * dt;
+        if (l.y <= 0.14 + Math.max(0, floorAt(l.x, l.z, l.y) - GND)) { l.st = 2; l.t = 4 + Math.random() * 3; l.y = 0.14 + Math.max(0, floorAt(l.x, l.z, l.y) - GND); }
+        e.set(Math.sin(l.ph) * 0.9 + l.rx, l.ry + l.ph * 0.3, Math.cos(l.ph * 1.3) * 0.7); }
+      else if (l.st === 2) { e.set(-Math.PI / 2, 0, l.ry); if (l.t <= 0) { l.st = 0; l.t = 0.5 + Math.random() * 3; } }
+      const k = l.st === 2 ? Math.min(1, l.t / 1.2) : 1; M.compose(v.set(l.x, l.y, l.z), q.setFromEuler(e), s.set(k, k, k)); im.setMatrixAt(i, M); }
+    im.instanceMatrix.needsUpdate = true; } }; })();
+
 // ---------- 7. first squares, then the loop ----------
 lt.textContent = 'building the streets around you';
 landLoad(); setInterval(() => { try { landTick(); } catch (e) { console.warn('land', e); } }, 1500);
@@ -2029,16 +2176,22 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (me.busy > 0) me.busy -= dt;
   if (jumpT > 0 && (jumpT -= dt) <= 0) land();
   if (DR.on) { /* building: you stand still, the camera looks down on your plot */ }
-  else if (driving) stepCar(dt, ix, iz);
-  else if (mag > 0.1 && !sitting) { me.busy = 0; const run = running || keys.shift, a = Math.atan2(ix, iz) + yaw + Math.PI, s = (run ? 9 : 4.6) * mag, nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
+  else if (driving) { WK.v = 0; stepCar(dt, ix, iz); }
+  else if (!sitting && (mag > 0.1 || WK.v > 0.05)) { const run = running || keys.shift, tgt = mag > 0.1 ? (run ? 9 : 4.6) * mag : 0; if (mag > 0.1) { me.busy = 0; WK.a = Math.atan2(ix, iz) + yaw + Math.PI; }
+    { const dv = tgt - WK.v; WK.v += dv > 0 ? Math.min(dv, (run ? 15 : 12) * dt) : Math.max(dv, -(mag > 0.1 ? 12 : 15) * dt); }   // 0 to walking in about a third of a second, and a short glide when you let go
+    const a = WK.a, s = WK.v, nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
     const okAt = jumpT > 0 && jumpD < 1.6 ? (x, z) => (x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1) || (forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree;   // no walking on water (if you are somehow in it, you can walk out)
     const st = s * dt, ax = Math.abs(nx - px), az = Math.abs(nz - pz); let go = okAt(nx, nz) ? [nx, nz] : null;
     if (!go) { const sx = ax > 0.02 * st && okAt(nx, pz), sz = az > 0.02 * st && okAt(px, nz);   // slide along the wall
       go = sx && ax >= 0.4 * st ? [nx, pz] : sz && az >= 0.4 * st ? [px, nz] : sidestep(a, st, okAt) || (sx ? [nx, pz] : sz ? [px, nz] : null); }   // 27 Nov: walking straight into a lamp post, a bin or a corner: step round it
     if (go) { if (jumpT > 0) jumpD += Math.hypot(go[0] - px, go[1] - pz); px = go[0]; pz = go[1]; stuckT = 0; }
     else if ((stuckT += dt) > 0.5 && boxedIn(px, pz) && (walkFree(nx, nz) || !walkFree(px, pz))) { px = nx; pz = nz; }   // 27 Nov: never stuck. Pushing for half a second with no way out from here: he walks out
-    let d = a - me.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); me.root.rotation.y += d * Math.min(1, dt * 12); me.play(run ? 'sprint' : 'walk'); } else if (!sitting && !(me.busy > 0)) me.play('idle');
-  if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + jumpY(), pz); me.step(dt); }
+    let d = a - me.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); me.root.rotation.y += d * Math.min(1, dt * 12); if (mag > 0.1 || !(me.busy > 0)) me.play(WK.v > 6.2 ? 'sprint' : WK.v > 0.9 ? 'walk' : 'idle'); } else { WK.v = 0; if (!sitting && !(me.busy > 0)) me.play('idle'); }
+  if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + jumpY(), pz); me.step(dt); 
+    { let w = me.root.rotation.y - WK.ry; w = Math.atan2(Math.sin(w), Math.cos(w)); WK.ry = me.root.rotation.y; const turn = Math.abs(w) > 0.6 ? 0 : w / Math.max(dt, 1e-3), acc = (WK.v - WK.pv) / Math.max(dt, 1e-3); WK.pv = WK.v;
+      const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009));
+      WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tp - WK.tilt) * Math.min(1, dt * 6); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
+      if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
   const DC = DR.on ? dreamCam() : null, cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
   const dist = DC ? DC.dist : (innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
@@ -2049,7 +2202,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
-  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step();
+  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt);
   FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
