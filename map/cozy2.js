@@ -300,9 +300,32 @@ const MS = { [B_MAIN]: MAT({ vertexColors: true }), [B_MAIND]: MAT({ vertexColor
 // 30 Nov: and the painted white/cyan shore bands at the waterline (the hard 'white line'), so sand runs straight into the new water
 const seaCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); s.uniforms.uSeaR = SEA_R;
   s.vertexShader = 'varying vec3 vSeaW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  s.fragmentShader = 'uniform vec4 uSeaR;\nvarying vec3 vSeaW;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vSeaW.x > uSeaR.x - 40.0 && vSeaW.x < uSeaR.y + 40.0 && vSeaW.z > uSeaR.z - 60.0 && (vSeaW.y < 0.07 && vSeaW.z < uSeaR.w || vSeaW.y < 0.2 && vSeaW.z < uSeaR.w - 2.5)) discard;'); };
+  s.fragmentShader = 'uniform vec4 uSeaR;\nvarying vec3 vSeaW;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vSeaW.x > uSeaR.x - 40.0 && vSeaW.x < uSeaR.y + 40.0 && vSeaW.z > uSeaR.z - 60.0 && vSeaW.y < 0.2 && vSeaW.z < uSeaR.w + 1.0) discard;'); };
   const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'seacut'; return m; };
 seaCut(MS[B_MAIN]); seaCut(MS[B_MAIND]);
+// 30 Nov (Dev: "make our country like natural formation ... it should not look like someone pasted that area from nowhere"), beach first.
+// A sand map of the coast strip (1 m a pixel; red = sand, green = grass, blue = sand tone; filled from top-down photos of each beach square in 6p)
+// lets the ground shader turn the ruler-straight sand/grass edges into a wavy, mixed edge, melt the two sand tones into one gradient,
+// and darken wet sand at the water. Only colours change: no plot, road or building moves.
+const BCH = (() => { const XA = BUILT.x0 - 900, ZA = COAST.shore - 4, W = Math.min(4096, Math.ceil(BUILT.x1 + 900 - XA)), H = 128, data = new Uint8Array(W * H * 4);
+  const tex = new T.DataTexture(data, W, H, T.RGBAFormat); tex.magFilter = tex.minFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  return { XA, ZA, W, H, data, tex, U: { uBT: { value: tex }, uBOn: { value: 1 }, uBWin: { value: new T.Vector4(XA, ZA, W, H) }, uBSh: { value: COAST.shore } } }; })();
+const beachify = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); Object.assign(s.uniforms, BCH.U);
+  s.fragmentShader = 'uniform sampler2D uBT;\nuniform float uBOn;\nuniform vec4 uBWin;\nuniform float uBSh;\nvec4 bTap(vec2 p) { return texture2D(uBT, (p - uBWin.xy) / uBWin.zw); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  if (uBOn > 0.5 && vSeaW.y < 0.25) { vec2 bp = vSeaW.xz, bu = (bp - uBWin.xy) / uBWin.zw;
+    if (bu.x > 0.002 && bu.x < 0.998 && bu.y > 0.01 && bu.y < 0.99) { vec3 sc = pow(max(diffuseColor.rgb, vec3(1e-4)), vec3(0.4545));
+      float isS = step(0.45, sc.r) * step(sc.b, sc.r * 0.85) * step(sc.r * 0.82, sc.g) * step(sc.g, sc.r * 0.99) * step(sc.b, sc.g) * step(sc.r * 0.5, sc.b), isG = step(sc.r * 1.06, sc.g) * step(sc.b * 1.2, sc.g);
+      float n1 = sin(bp.x * 0.115 + sin(bp.y * 0.19) * 1.8) * sin(bp.y * 0.13 + sin(bp.x * 0.07) * 2.1), n2 = sin(bp.x * 0.29 - bp.y * 0.23 + n1 * 2.0) * 0.6 + sin(bp.x * 0.71 + bp.y * 0.67) * 0.4;
+      vec2 wp = bp + vec2(n1, n2) * 2.4; vec4 t = (bTap(wp + vec2(1.3, 0.5)) + bTap(wp + vec2(-0.5, 1.3)) + bTap(wp + vec2(-1.3, -0.5)) + bTap(wp + vec2(0.5, -1.3))) * 0.25;
+      if (isS + isG > 0.5 && t.r + t.g > 0.12) { float sp = (sin(bp.x * 1.7 + sin(bp.y * 1.3) * 2.0) * sin(bp.y * 1.9 + sin(bp.x * 1.1) * 2.0)) * 0.5;
+        vec3 sandC = mix(vec3(0.76, 0.62, 0.34), vec3(0.87, 0.75, 0.46), clamp(t.b / max(t.r, 0.05), 0.0, 1.0)), g0 = isG > 0.5 ? diffuseColor.rgb : vec3(0.2, 0.36, 0.095);
+        float f = t.r / (t.r + t.g) + n1 * 0.13 + n2 * 0.05 + sp * 0.2, mS = smoothstep(0.3, 0.7, f);   // 0 = grass ... 1 = sand, with a wavy, speckled edge
+        vec3 col = mix(g0, sandC, mS); col = mix(col, mix(g0, sandC, 0.45) * vec3(1.05, 1.0, 0.8), (1.0 - abs(mS * 2.0 - 1.0)) * 0.55);   // sandy grass in between
+        if (isS > 0.5 && mS > 0.98) col = mix(diffuseColor.rgb, sandC, 0.8);
+        float wz = uBSh + 4.8 + n1 * 1.3 + n2 * 0.6; col = mix(col, col * vec3(0.74, 0.73, 0.7), (1.0 - smoothstep(wz - 1.4, wz + 0.9, bp.y)) * mS);   // wet sand by the water
+        diffuseColor.rgb = col; } } }`); };
+  const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'beach'; return m; };
+beachify(MS[B_MAIN]); beachify(MS[B_MAIND]);
 textures.forEach((t, i) => { const tx = new T.Texture(t.image); tx.needsUpdate = true; tx.encoding = T.sRGBEncoding; tx.flipY = t.flipY; tx.wrapS = t.wrapS; tx.wrapT = t.wrapT; tx.repeat.copy(t.repeat); tx.offset.copy(t.offset); tx.anisotropy = 4;
   const side = t.ds ? T.DoubleSide : T.FrontSide, m = t.basic ? new T.MeshBasicMaterial({ map: tx, transparent: t.tr, opacity: t.op, side, vertexColors: true }) : MAT({ map: tx, vertexColors: true, transparent: t.tr, opacity: t.op, side });
   if (t.basic) srgbColors(m); if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
@@ -2018,6 +2041,53 @@ CZ.topMask = (() => { const MS = TILE + 16, rt = new T.WebGLRenderTarget(MS, MS)
     for (let p = 0; p < MS * MS; p++) { const r = pix[p * 4], g = pix[p * 4 + 1], b = pix[p * 4 + 2]; out[p] = (g > r * 1.06 && g > b * 1.2 && g > 30) ? 1 : 0; }   // sRGB: green ground, under any daylight
     // row 0 of the photo is its far (+z) edge: (i, j) -> world (x0 + i, z0 + MS - 1 - j)
     return (wx, wz) => { const i = Math.floor(wx - x0), j = MS - 1 - Math.floor(wz - z0); if (i < 0 || j < 0 || i >= MS || j >= MS) return true; return !!out[j * MS + i]; }; }; })();
+// ---------- 6p. NATURAL BEACH EDGES (Dev, 30 Nov: "it should not look like someone pasted that area from nowhere") ----------
+// Fills the coast sand map (BCH) from a top-down photo of each beach square near you (taken 3 times as the square's pictures stream in),
+// and grows dune grass and a few low bushes on the sand next to grass (thick right at the edge, thinning out onto the sand), swaying in the wind.
+const BEACH = (() => { const { XA, ZA, W, H, data, tex, U } = BCH, PS = TILE + 16, rt = new T.WebGLRenderTarget(PS, PS); rt.texture.encoding = T.sRGBEncoding;
+  const pix = new Uint8Array(PS * PS * 4), ocam = new T.OrthographicCamera(-PS / 2, PS / 2, PS / 2, -PS / 2, 1, 30); ocam.up.set(0, 0, -1);
+  const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const shot = new Map(); let chkT = 0, dirty = false, lastX = 1e9, lastZ = 1e9, placeT = 0;
+  function photo(k) { const ox = kX(k) * TILE, oz = kZ(k) * TILE, cx = ox + TILE / 2, cz = oz + TILE / 2, x0 = cx - PS / 2, z0 = cz - PS / 2;
+    ocam.position.set(cx, 1.5, cz); ocam.lookAt(cx, 0, cz); ocam.updateMatrixWorld();
+    const au = R3.shadowMap.autoUpdate, prev = R3.getRenderTarget(), gm = CZ.grass && CZ.grass.mesh, gv = gm ? gm.visible : false; if (gm) gm.visible = false; U.uBOn.value = 0; R3.shadowMap.autoUpdate = false;
+    R3.setRenderTarget(rt); R3.clear(); R3.render(S3, ocam); R3.readRenderTargetPixels(rt, 0, 0, PS, PS, pix); R3.setRenderTarget(prev); R3.shadowMap.autoUpdate = au; U.uBOn.value = 1; if (gm) gm.visible = gv;
+    for (let j = 0; j < PS; j++) { const r0 = Math.floor(z0 + PS - 1 - j - ZA); if (r0 < 0 || r0 >= H) continue;   // row 0 of the photo is its far (+z) edge
+      for (let i = 0; i < PS; i++) { const c0 = Math.floor(x0 + i - XA); if (c0 < 0 || c0 >= W) continue; const p = (j * PS + i) * 4, r = pix[p], g = pix[p + 1], b = pix[p + 2], q = (r0 * W + c0) * 4;
+        const sd = r > 115 && b <= r * 0.85 && g >= r * 0.82 && g <= r * 0.99 && b <= g && b >= r * 0.5, gr = g > r * 1.06 && g > b * 1.2 && g > 30;
+        data[q] = sd ? 255 : 0; data[q + 1] = gr ? 255 : 0; data[q + 2] = sd ? Math.max(0, Math.min(255, (b / r - 0.66) / 0.12 * 255)) : 0; data[q + 3] = 255; } }
+    tex.needsUpdate = true; dirty = true; }
+  const cell = (x, z) => { const c = Math.floor(x - XA), r = Math.floor(z - ZA); return c < 0 || r < 0 || c >= W || r >= H ? -1 : (r * W + c) * 4; };
+  const sandAt = (x, z) => { const q = cell(x, z); return q >= 0 && data[q] > 0; }, grassAt = (x, z) => { const q = cell(x, z); return q >= 0 && data[q + 1] > 0; };
+  const DIRS = [[1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71], [0, -1], [0.71, -0.71]];
+  const grassDist = (x, z) => { for (let d = 1.5; d <= 7.5; d += 1.5) for (const [a, b] of DIRS) if (grassAt(x + a * d, z + b * d)) return d; return 99; };
+  // dune grass tuft: 7 thin blades leaning out (darker olive at the foot, pale straw-green at the tip; green enough for the wind to move it)
+  const tuftG = (() => { const P = [], C = [], c0 = new T.Color('#6f8a45'), c1 = new T.Color('#c2c98a'); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + 0.4 * Math.sin(i * 3.1), l = 0.12 + 0.1 * (i % 3), h = 0.55 + 0.35 * ((i * 7) % 5) / 4, w = 0.035;
+      const bx = Math.cos(a) * 0.05, bz = Math.sin(a) * 0.05, tx = Math.cos(a) * (l + 0.18), tz = Math.sin(a) * (l + 0.18), px2 = -Math.sin(a) * w, pz2 = Math.cos(a) * w;
+      P.push(bx - px2, 0, bz - pz2, bx + px2, 0, bz + pz2, tx, h, tz); C.push(c0.r, c0.g, c0.b, c0.r, c0.g, c0.b, c1.r, c1.g, c1.b); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; })();
+  const bushG = (() => { const g = new T.IcosahedronGeometry(0.5, 0).toNonIndexed(), n = g.attributes.position.count, C = [], c = new T.Color(); for (let i = 0; i < n; i++) { c.set(i % 6 < 3 ? '#5d7f40' : '#6f9149'); C.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); return g; })();
+  const MAXD = PHONE ? 500 : 1100, MAXB = PHONE ? 60 : 130, mat = windify(MAT({ vertexColors: true, side: T.DoubleSide }));
+  const dune = new T.InstancedMesh(tuftG, mat, MAXD), bush = new T.InstancedMesh(bushG, mat, MAXB); [dune, bush].forEach(m => { m.count = 0; m.frustumCulled = false; m.layers.set(1); m.receiveShadow = !PH; S3.add(m); });
+  CAM.layers.enable(1);   // the photo cameras (layer 0 only) never see them, so they are never mistaken for grass
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
+  function place() { const R = PHONE ? 42 : 58, st = 1.6; let nd = 0, nb = 0;
+    for (let gx = Math.floor((px - R) / st); gx <= Math.floor((px + R) / st); gx++) for (let gz = Math.floor((pz - R) / st); gz <= Math.floor((pz + R) / st); gz++) {
+      const x = (gx + hs(gx, gz, 1)) * st, z = (gz + hs(gx, gz, 2)) * st; if ((x - px) ** 2 + (z - pz) ** 2 > R * R || z < COAST.shore + 8 || !sandAt(x, z)) continue;
+      const dg = grassDist(x, z), pr = dg < 99 ? 0.8 * (1 - dg / 9) : 0.012; if (hs(gx, gz, 3) > pr || !walkFree(x, z)) continue;
+      const big = 0.75 + hs(gx, gz, 5) * 0.6; E.set(0, hs(gx, gz, 6) * 6.283, 0); Q.setFromEuler(E);
+      if (hs(gx, gz, 4) < 0.14 && dg < 4.6 && nb < MAXB) { M.compose(V.set(x, 0.02, z), Q, S.set(big * 1.4, big * 0.7, big * 1.2)); bush.setMatrixAt(nb++, M); }
+      else if (nd < MAXD) { M.compose(V.set(x, 0, z), Q, S.set(big, big * (dg < 99 ? 1 : 0.7), big)); dune.setMatrixAt(nd++, M); } }
+    dune.count = nd; bush.count = nb; dune.instanceMatrix.needsUpdate = bush.instanceMatrix.needsUpdate = true; lastX = px; lastZ = pz; dirty = false; }
+  return { sandAt, grassAt, dune, bush, photo, shots: () => shot.size,
+    step(dt) { const near = pz < ZA + H + 80 && px > XA && px < XA + W; dune.visible = bush.visible = near; if (!near || DR.on || RM) return; const now = performance.now();
+      if (now > chkT) { chkT = now + 400; let best = null, bd = 1e9;
+        for (let i = -2; i <= 2; i++) for (let j = -1; j <= 2; j++) { const ix = Math.floor(px / TILE) + i, iz = Math.floor(ZA / TILE) + j, oz = iz * TILE; if (oz > ZA + H || oz + TILE < ZA) continue;
+          const k = kOf(ix, iz), s0 = shot.get(k) || [0, 0], tl = tiles.get(k); if (s0[0] >= 3 || now < s0[1] || !ground.has(k) || !tiles.has(k) || (tl && tl.userData.lod > 1)) continue;
+          const d = Math.abs((ix + 0.5) * TILE - px); if (d < bd) { bd = d; best = k; } }
+        if (best != null) { const s0 = shot.get(best) || [0, 0]; photo(best); shot.set(best, [s0[0] + 1, now + [2500, 6000, 0][s0[0]]]); } }
+      if ((dirty && now > placeT) || Math.hypot(px - lastX, pz - lastZ) > 6) { placeT = now + 1200; place(); } } }; })();
+CZ.beach = BEACH;
 CZ.grass = GRASS; CZ.gcode = (x, z) => { const k = tkey(x, z), i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), G = ground.get(k), X = texGround.get(k); return (G ? G[i] : '-') + '' + (X ? X[i] : '-'); }; CZ.fget = (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2]] : null; };
 
 // ---------- 6m. PHYSICS PASS 1 (Dev, 29 Nov eve: "why cant u use physics man ... walking, water ... cool animations") ----------
@@ -2163,7 +2233,7 @@ const LEAVES = (() => { const N = PHONE ? 26 : 44, g = new T.PlaneGeometry(0.16,
 const SEA = (() => { const SH = COAST.shore, OUT = 104, SWIM = 200, HX = PHONE ? 70 : 90, ZT = SH + 4, ZB = SH - OUT - 8, W0 = 0.06, FX = 900, FZ = SH - 800;
   const axis = (near, st, far, g) => { const a = [0]; let v = 0, k = st; while (v < far - 0.01) { if (v >= near) k *= g; v = Math.min(far, v + k); a.push(v); } return a; };
   const AX = (() => { const h = axis(HX, PHONE ? 2.5 : 2.5, FX, 1.28); return h.slice(1).reverse().map(v => -v).concat(h); })();   // x offsets from you: 2.5 m apart near you, wider far away
-  const AZs = axis(0, 2, ZT - ZB, 1).map(v => ZT - v), AZb = [ZT + 3].concat(AZs), AZ = AZs.concat(axis(0, 2.5, ZB - FZ, 1.22).slice(1).map(v => ZB - v));   // z rows: 2 m apart over the sea floor (which tucks 3 m under the sand, so no crack), then wider out to the horizon
+  const AZs = axis(0, 2, ZT - ZB, 1).map(v => ZT - v), AZb = [ZT + 1.3, ZT + 1].concat(AZs), AZ = AZs.concat(axis(0, 2.5, ZB - FZ, 1.22).slice(1).map(v => ZB - v));   // z rows: 2 m apart over the sea floor (which tucks 3 m under the sand, so no crack), then wider out to the horizon
   const NX = AX.length - 1, NZ = AZb.length - 1;
   const depth = (x, z) => { const s = SH - z; if (s <= 0) return 0; return s < 18 ? s * 0.068 : 1.22 + (s - 18) * 0.055; };   // metres of water at (x, z)
   const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
@@ -2182,9 +2252,9 @@ const SEA = (() => { const SH = COAST.shore, OUT = 104, SWIM = 200, HX = PHONE ?
   const grassG = new T.ConeGeometry(0.05, 1, 3), weeds = new T.InstancedMesh(grassG, new T.MeshLambertMaterial({ color: 0x4f8a4a }), 400); weeds.count = 0; weeds.frustumCulled = false; S3.add(weeds);
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
   function rebuild(x0) { cx = x0; let q = 0;
-    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = x0 + AX[i], z = AZb[j], d = depth(x, z), n = (hs(Math.round(x * 2), Math.round(z * 2), 1) - 0.5) * 0.12 * Math.min(1, d), y = W0 - d - Math.max(0, z - SH) * 0.02 + n;
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = x0 + AX[i], z = AZb[j], d = depth(x, z), n = (hs(Math.round(x * 2), Math.round(z * 2), 1) - 0.5) * 0.12 * Math.min(1, d), y = z > ZT + 1.1 ? -0.4 : z > SH ? W0 + (0.105 - W0) * Math.min(1, (z - SH) / 2) : W0 - d + n;   /* 30 Nov: dry sand flush with the painted sand at the top edge (no dark seam), tucked under it beyond */
       bedP[q] = x; bedP[q + 1] = y; bedP[q + 2] = z; const w = 0.5 + 0.5 * Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) * Math.sin(z * 0.09);
-      tc.copy(SAND).lerp(DEEPS, Math.min(1, Math.pow(d / 4, 0.7))); if (d > 1.5 && w > 0.72) tc.lerp(WEED, Math.min(0.55, (w - 0.72) * 3)); tc.multiplyScalar(0.94 + hs(Math.round(x), j, 5) * 0.1); bedC[q] = tc.r; bedC[q + 1] = tc.g; bedC[q + 2] = tc.b; q += 3; }
+      tc.copy(SAND).lerp(DEEPS, Math.min(1, Math.pow(d / 4, 0.7))); if (z > SH - 6) tc.multiplyScalar(0.8 + 0.2 * Math.max(0, Math.min(1, (z - SH - 4.6 - Math.sin(x * 0.115) * 1.2) / 2)));   /* wet sand at the water (meets the ground's wet band) */ if (d > 1.5 && w > 0.72) tc.lerp(WEED, Math.min(0.55, (w - 0.72) * 3)); tc.multiplyScalar(0.94 + hs(Math.round(x), j, 5) * 0.1); bedC[q] = tc.r; bedC[q + 1] = tc.g; bedC[q + 2] = tc.b; q += 3; }
     bedG.attributes.position.needsUpdate = true; bedG.attributes.color.needsUpdate = true; bedG.computeVertexNormals(); bedG.computeBoundingSphere();
     let nr = 0, nw = 0; for (let gx = Math.floor((x0 - HX) / 6); gx <= Math.floor((x0 + HX) / 6); gx++) for (let gz = Math.floor((SH - OUT) / 6); gz <= Math.floor((SH - 6) / 6); gz++) {
       const r = hs(gx, gz, 7), x = (gx + hs(gx, gz, 8)) * 6, z = (gz + hs(gx, gz, 9)) * 6, d = depth(x, z); if (Math.abs(x - x0) > HX - 2) continue;
@@ -2210,6 +2280,7 @@ const SEA = (() => { const SH = COAST.shore, OUT = 104, SWIM = 200, HX = PHONE ?
         float amp = (0.08 + 0.27 * smoothstep(0.0, 4.0, d)) * near;
         float run = (1.0 - smoothstep(0.0, 3.0, uSh - w.z)) * smoothstep(-1.0, 0.0, uSh - w.z) * (0.5 + 0.5 * sin(ph + 0.6));   // the wash up the sand
         w.y += sw * amp + sin(w.x * 0.31 + uT * 1.5) * sin(w.z * 0.27 - uT * 1.2) * 0.04 * near + run * 0.12 * near;
+        w.y -= smoothstep(uSh + 1.5, uSh + 4.0, w.z) * 0.3;   // the top edge slips under the sand (no light seam)
         w.y = mix(0.33, w.y, vEdge);   // meets the old sea's level out at the far edge
         vW = w.xyz; vD = d; vCrest = crest * smoothstep(0.3, 2.5, d) * near; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform float uLit; uniform vec3 uSun; uniform vec3 uDeep; uniform vec3 uFar; uniform vec3 uSky; uniform vec2 uFog; uniform float uT; varying vec3 vW; varying float vD; varying float vEdge; varying float vCrest;
@@ -2305,7 +2376,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
-  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt);
+  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt); BEACH.step(dt);
   FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
