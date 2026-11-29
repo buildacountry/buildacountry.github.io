@@ -61,6 +61,17 @@ Warm, slightly dusty, never pure white, never pure black. Every colour has a lig
 - Rule of thumb on cheap Android: ≤ 150k triangles and ≤ 80 draws on screen.
 - Far squares already snap shapes to a grid in cozy2.js (`lowShape`); `lod: 1` pieces feed that.
 
+## 5b. Pass 2 pieces (29 Nov evening)
+| Piece | Near | Far |
+|---|---|---|
+| Town Hall + clock tower | 8,786 | 2,492 |
+| Stables | 4,908 | 1,324 |
+| Market stall | 1,096 | 360 |
+| Street lamp (with flower basket) / bench / bin / planter | 584 / 276 / 220 / 228 | 436 / 276 / 160 / 76 |
+| Bus shelter | 440 | 280 |
+| Fountain (animated spray) / willow | 1,258 / 569 | 1,018 / 269 |
+Tour notes: the next cheapest on the map are the park trees (big flat balls, used everywhere: swap for the new oak/pine, instanced), Haybrook's market barn (a flat roof on sticks), Willow Bend's café box and the beach flower beds.
+
 ## 6. Files and licences
 - Everything in `vkit/` is made in code by us. No outside art yet. Any CC0 asset later goes in `map/vkit/CREDITS.md` with source + licence.
 - Never copy another game's look, assets or names.

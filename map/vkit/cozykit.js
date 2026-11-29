@@ -396,9 +396,174 @@
     for (let i = 0; i < 16; i++) tuft(k, -len / 2 + k.R() * len, (k.R() - 0.5) * 0.4, 1);
     return wrap(k, { shadow: [len + 1, 1.2, 0.4] }); }
 
+  // ================= PASS 2 (29 Nov evening, Dev: "see other things in our country which you think are cheap") =================
+  // shared roof helpers
+  // gable roof, ridge along x: thick slabs, stepped shingle rows, ridge cap, trim bargeboards, gable walls
+  function gableRoof(k, o) { const { W, D, top, rh, ov = 0.5, roof, roof2, trim, wall } = o, FZ = D / 2, a = Math.atan2(rh, FZ), L = (FZ + ov) / Math.cos(a), RY = top + rh + 0.02;
+    [0, Math.PI].forEach(ry => { k.push().at(0, RY, 0, ry, a); k.add(cbox(W + 2 * ov, 0.24, L, 0.07), roof2, { at: [0, -0.24, L / 2] });
+      const n = k.lod ? 0 : Math.round(L / 0.45); for (let i = 0; i < n; i++) k.add(cbox(W + 2 * ov, 0.07, L / n + 0.06, 0.015), i % 2 ? roof : mix2(roof, roof2), { at: [0, 0, (i + 0.5) * L / n, 0, 0.07], jit: 0.04 }); k.pop(); });
+    k.add(cbox(W + 2 * ov + 0.1, 0.2, 0.5, 0.07), roof2, { at: [0, RY - 0.02, 0] });
+    if (wall) [-1, 1].forEach(s => k.add(prism([[-FZ, 0], [FZ, 0], [0, rh]], 0.14), wall, { at: [s * W / 2, top, 0, Math.PI / 2], grad: [0.92, 1.03] }));
+    if (trim) [-1, 1].forEach(s => [1, -1].forEach(zs => { k.push().at(s * (W / 2 + ov - 0.05), RY, 0, zs > 0 ? 0 : Math.PI, a); k.add(cbox(0.14, 0.34, L + 0.05, 0.03), trim, { at: [0, -0.44, L / 2] }); k.pop(); }));
+    return { a, L, RY }; }
+  // hip roof over a w x d rectangle: four slopes, a fascia band, closed underneath
+  function hipRoof(k, w, d, y, h, ov, col, col2, fascia) { const X = w / 2 + ov, Z = d / 2 + ov, r = Math.min(X, Z), S = new Soup([0, y + h * 0.3, 0]);
+    const A = [-X, y, -Z], B = [X, y, -Z], C = [X, y, Z], Dd = [-X, y, Z], R1 = X >= Z ? [-X + r, y + h, 0] : [0, y + h, -Z + r], R2 = X >= Z ? [X - r, y + h, 0] : [0, y + h, Z - r];
+    if (X >= Z) { S.quad(Dd, C, R2, R1); S.quad(A, B, R2, R1); S.tri(A, Dd, R1); S.tri(B, C, R2); } else { S.quad(A, Dd, R2, R1); S.quad(B, C, R2, R1); S.tri(A, B, R1); S.tri(Dd, C, R2); }
+    S.quad(A, B, C, Dd, [0, y + 5, 0]); k.add(S.p, col2, { to: col, worldGrad: [y, y + h], ao: false });
+    if (fascia) { k.add(cbox(2 * X + 0.1, 0.22, 0.14, 0), fascia, { at: [0, y - 0.2, Z] }); k.add(cbox(2 * X + 0.1, 0.22, 0.14, 0), fascia, { at: [0, y - 0.2, -Z] }); k.add(cbox(0.14, 0.22, 2 * Z, 0), fascia, { at: [X, y - 0.2, 0] }); k.add(cbox(0.14, 0.22, 2 * Z, 0), fascia, { at: [-X, y - 0.2, 0] }); } }
+  // striped canopy sloping down to the front, with a scalloped edge. Built from x0..x1 at height y, depth d, starting at z0.
+  function awning(k, x0, x1, y, z0, d, slope, c1, c2, n) { const W = x1 - x0, al = d / Math.cos(slope); n = n || Math.max(4, Math.round(W / 0.6));
+    k.push().at((x0 + x1) / 2, y, z0, 0, slope); for (let i = 0; i < n; i++) k.add(cbox(W / n, 0.07, al, 0.02), i % 2 ? c1 : c2, { at: [-W / 2 + (i + 0.5) * W / n, 0, al / 2], grad: [0.9, 1.04] }); k.pop();
+    const ez = z0 + d, ey = y - al * Math.sin(slope); if (!k.lod) for (let i = 0; i < n * 2; i++) k.add(prism([[-0.15, 0], [0.15, 0], [0.1, -0.15], [0, -0.22], [-0.1, -0.15]].map(([a, b]) => [a * W / n / 0.6, b]), 0.04), Math.floor(i / 2) % 2 ? c1 : c2, { at: [x0 + (i + 0.5) * W / (n * 2), ey + 0.03, ez], ao: false });
+    return { ez, ey }; }
+  // hay bale: chunky block with twine
+  function bale(k, x, y, z, ry) { k.add(cbox(1.1, 0.55, 0.62, 0.09), '#d6b35e', { at: [x, y, z, ry], to: '#ead08a', grad: [0.85, 1.05], jit: 0.06 }); if (!k.lod) [-0.25, 0.25].forEach(t => k.add(cbox(0.04, 0.57, 0.64, 0), '#a08040', { at: [x + Math.cos(ry) * t, y, z - Math.sin(ry) * t, ry] })); }
+
+  // ---------- street furniture (used all over the country) ----------
+  function streetLamp(o = {}) { const k = new Kit(o.seed || 81, o.lod), c = o.col || '#2f3b36';
+    k.add(lathe([[0.34, 0], [0.34, 0.18], [0.26, 0.24], [0.22, 0.5], [0.16, 0.62]], 8), c, { grad: [0.8, 1.05] });
+    k.add(lathe([[0.1, 0.6], [0.085, 3.3]], 8), c, { grad: [0.85, 1.1] }); k.add(lathe([[0.15, 0], [0.15, 0.08], [0.1, 0.12]], 8), c, { at: [0, 1.1, 0] }); k.add(lathe([[0.16, 0], [0.16, 0.1], [0.12, 0.16]], 8), c, { at: [0, 3.25, 0] });
+    k.add(lathe([[0.12, 0], [0.24, 0.08]], 6), c, { at: [0, 3.42, 0] });
+    k.add(lathe([[0.22, 0], [0.29, 0.62]], 6, { bottom: true }), PAL.warm, { at: [0, 3.5, 0], bucket: 'glow' });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; k.add(cbox(0.035, 0.64, 0.035, 0), c, { at: [Math.cos(a) * 0.26, 3.5, Math.sin(a) * 0.26, -a, 0, 0], ao: false }); }
+    k.add(lathe([[0.4, 0], [0.36, 0.06], [0.08, 0.32], [0.04, 0.42]], 6), c, { at: [0, 4.1, 0], ao: false }); k.add(blob(0.06, { detail: 0 }), PAL.brass, { at: [0, 4.56, 0], ao: false });
+    if (o.basket !== false) { k.add(cbox(0.5, 0.04, 0.04, 0), c, { at: [0.25, 2.75, 0] }); k.add(cbox(0.02, 0.25, 0.02, 0), c, { at: [0.5, 2.5, 0] }); k.add(lathe([[0.06, 0], [0.24, 0.12], [0.26, 0.2]], 8), '#7a5236', { at: [0.5, 2.3, 0] }); flowers(k, 0.5, 2.5, 0, 0.45, 6, [PAL.flowerPink, PAL.flowerWhite, PAL.plum]);
+      if (!k.lod) for (let i = 0; i < 5; i++) { const a = i * 1.3; k.add(blob(0.09, { detail: 0, sy: 2.2 }), PAL.leaf, { at: [0.5 + Math.cos(a) * 0.22, 2.2, Math.sin(a) * 0.22], ao: false }); } }
+    return wrap(k, { shadow: [1.2, 1.2, 0.5] }); }
+  function bench(o = {}) { const k = new Kit(o.seed || 82, o.lod), L = o.len || 2.0, iron = o.iron || '#2f3b36', wood = o.wood || PAL.woodLight;
+    [-1, 1].forEach(s => { const x = s * (L / 2 - 0.12); k.add(cbox(0.07, 0.46, 0.07, 0), iron, { at: [x, 0, 0.26] }); k.add(cbox(0.07, 0.46, 0.07, 0), iron, { at: [x, 0, -0.2] }); k.add(cbox(0.07, 0.07, 0.6, 0), iron, { at: [x, 0.39, 0.03] }); k.add(cbox(0.07, 0.62, 0.07, 0), iron, { at: [x, 0.4, -0.26, 0, -0.32] }); k.add(cbox(0.14, 0.04, 0.16, 0), iron, { at: [x, 0, 0.26] }); k.add(cbox(0.14, 0.04, 0.16, 0), iron, { at: [x, 0, -0.2] }); });   // cast-iron ends
+    [-1, 1].forEach(s => { k.add(cbox(0.07, 0.07, 0.62, 0), iron, { at: [s * (L / 2 - 0.12), 0.64, 0.02] }); k.add(cbox(0.07, 0.2, 0.07, 0), iron, { at: [s * (L / 2 - 0.12), 0.46, 0.3] }); });   // armrests
+    for (let i = 0; i < 4; i++) k.add(cbox(L, 0.05, 0.12, 0), wood, { at: [0, 0.46, 0.22 - i * 0.14], grad: [0.9, 1.06], jit: 0.06 });
+    for (let i = 0; i < 3; i++) k.add(cbox(L, 0.12, 0.04, 0), wood, { at: [0, 0.6 + i * 0.15, -0.26 - i * 0.045, 0, -0.32], grad: [0.9, 1.06], jit: 0.06 });
+    return wrap(k, { shadow: [L + 0.6, 1.2, 0.55] }); }
+  function planter(o = {}) { const k = new Kit(o.seed || 83, o.lod), w = o.w || 1.8;
+    k.add(cbox(w, 0.55, 0.7, 0.05), PAL.wood, { grad: [0.78, 1.02] }); if (!k.lod) [0.12, 0.3].forEach(y => k.add(cbox(w + 0.02, 0.04, 0.72, 0), PAL.wood2, { at: [0, y, 0] }));
+    k.add(cbox(w + 0.12, 0.06, 0.82, 0.02), PAL.woodLight, { at: [0, 0.55, 0] }); k.add(cbox(w - 0.1, 0.04, 0.6, 0), '#5a4130', { at: [0, 0.56, 0] });
+    flowers(k, -w / 4, 0.6, 0, w / 2 - 0.05, 6, [PAL.flowerPink, PAL.flowerWhite, PAL.plum]); flowers(k, w / 4, 0.6, 0, w / 2 - 0.05, 6, [PAL.flowerYellow, PAL.peach, PAL.flowerWhite]);
+    return wrap(k, { shadow: [w + 0.8, 1.4, 0.5] }); }
+  function bin(o = {}) { const k = new Kit(o.seed || 84, o.lod), c = o.col || '#4f6e5a';
+    k.add(lathe([[0.26, 0], [0.3, 0.06], [0.3, 0.8], [0.33, 0.84], [0.33, 0.9], [0.3, 0.92]], 10), c, { grad: [0.8, 1.06] }); if (!k.lod) [0.25, 0.55].forEach(y => k.add(lathe([[0.305, 0], [0.305, 0.05]], 10), mix2(c, PAL.ink), { at: [0, y, 0] }));
+    k.add(lathe([[0.32, 0], [0.24, 0.12], [0.06, 0.18], [0.0, 0.2]], 10), c, { at: [0, 0.92, 0] }); return wrap(k, { shadow: [1, 1, 0.5] }); }
+  function busShelter(o = {}) { const k = new Kit(o.seed || 85, o.lod), c = o.col || '#3f6b55', W = 4.2, D = 1.6, H = 2.6;
+    k.add(cbox(W + 0.6, 0.12, D + 0.6, 0.04), PAL.stone, { grad: [0.85, 1] });
+    [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]].forEach(([x, z]) => k.add(cbox(0.14, H, 0.14, 0.03), c, { at: [x, 0.12, z], grad: [0.85, 1.05] }));
+    k.add(cbox(W, H - 0.5, 0.05, 0), PAL.glass, { at: [0, 0.4, -D / 2], bucket: 'glass', to: PAL.glass2, ao: false }); [-1, 1].forEach(s => k.add(cbox(0.05, H - 0.5, D - 0.2, 0), PAL.glass, { at: [s * W / 2, 0.4, 0], bucket: 'glass', to: PAL.glass2, ao: false }));
+    [0.4, H - 0.12].forEach(y => k.add(cbox(W, 0.08, 0.1, 0), c, { at: [0, y, -D / 2] }));
+    k.add(prism([[-D / 2 - 0.4, 0], [D / 2 + 0.5, 0], [D / 2 + 0.5, 0.12], [0, 0.42], [-D / 2 - 0.4, 0.14]], W + 0.5), c, { at: [0, H + 0.12, 0, Math.PI / 2], grad: [0.85, 1.05] });
+    k.add(cbox(W + 0.5, 0.06, D + 0.8, 0), '#e9dcc0', { at: [0, H + 0.05, 0.05] });
+    k.add(cbox(W - 0.6, 0.06, 0.4, 0), PAL.woodLight, { at: [0, 0.55, -D / 2 + 0.3] }); [-1.4, 1.4].forEach(x => k.add(cbox(0.06, 0.45, 0.3, 0), c, { at: [x, 0.12, -D / 2 + 0.3] }));
+    k.add(cbox(0.08, 3.0, 0.08, 0), c, { at: [W / 2 + 0.5, 0, D / 2 + 0.3] }); k.add(lathe([[0.32, 0], [0.32, 0.06]], 12), PAL.trim, { at: [W / 2 + 0.5, 3.0, D / 2 + 0.3, 0, Math.PI / 2] }); k.add(lathe([[0.25, 0], [0.25, 0.08]], 12), '#3a78c2', { at: [W / 2 + 0.5, 3.0, D / 2 + 0.3, 0, Math.PI / 2] });
+    k.add(cbox(0.7, 0.9, 0.04, 0), PAL.cream, { at: [-W / 2 + 0.6, 1.0, -D / 2 + 0.06], ao: false });
+    k.shade(-W / 2, 0, -D / 2, W / 2, H, D / 2, 0.85); return wrap(k, { shadow: [W + 1.5, D + 1.5, 0.55] }); }
+  // market stall: posts with feet, plank counter, striped canopy with scallops, produce in crates, a chalk price sign
+  function marketStall(o = {}) { const k = new Kit(o.seed || 86, o.lod), c1 = o.c1 || PAL.barn, c2 = o.c2 || PAL.cream, W = 3.0, D = 1.8, R = k.R;
+    [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]].forEach(([x, z]) => { k.add(cbox(0.12, z < 0 ? 2.75 : 2.35, 0.12, 0.03), PAL.wood, { at: [x, 0, z], grad: [0.8, 1.02] }); k.add(cbox(0.24, 0.1, 0.24, 0.03), PAL.wood2, { at: [x, 0, z] }); });
+    k.add(cbox(W + 0.1, 0.1, D * 0.62, 0.03), PAL.woodLight, { at: [0, 0.9, D * 0.15] }); if (!k.lod) for (let i = 0; i < 5; i++) k.add(cbox((W + 0.1) / 5 - 0.03, 0.82, 0.05, 0), PAL.wood, { at: [-W / 2 + (i + 0.5) * W / 5, 0.08, D / 2 + 0.02], jit: 0.08, grad: [0.85, 1.02] }); else k.add(cbox(W, 0.82, 0.05, 0), PAL.wood, { at: [0, 0.08, D / 2 + 0.02] });
+    awning(k, -W / 2 - 0.15, W / 2 + 0.15, 2.85, -D / 2 - 0.1, D + 0.55, 0.25, c1, c2, 6);
+    const goods = o.goods || [PAL.apple, PAL.flowerYellow, '#7bb24a', PAL.peach];
+    goods.forEach((g, i) => { const x = -W / 2 + 0.45 + i * (W - 0.9) / (goods.length - 1); k.add(cbox(0.6, 0.18, 0.5, 0.03), PAL.woodLight, { at: [x, 1.0, D * 0.15, (R() - 0.5) * 0.2], grad: [0.82, 1] });
+      if (!k.lod) for (let q = 0; q < 9; q++) k.add(OCTA(0.08), g, { at: [x - 0.18 + (q % 3) * 0.18, 1.22 + (q === 4 ? 0.06 : 0), D * 0.15 - 0.14 + Math.floor(q / 3) * 0.14], ao: false, jit: 0.1 }); else k.add(cbox(0.5, 0.1, 0.4, 0), g, { at: [x, 1.18, D * 0.15] }); });
+    k.add(cbox(0.4, 0.3, 0.04, 0), '#2f3a35', { at: [W / 2 - 0.35, 1.0, D / 2 + 0.1, 0, -0.2] });
+    k.add(lathe([[0.18, 0], [0.24, 0.3], [0.26, 0.32]], 8), '#c49a6c', { at: [-W / 2 - 0.4, 0, D / 2 + 0.2] }); k.add(blob(0.2, { detail: 0, sy: 0.5 }), PAL.apple, { at: [-W / 2 - 0.4, 0.3, D / 2 + 0.2], ao: false });
+    k.shade(-W / 2, 0, -D / 2, W / 2, 2.4, D / 2 + 0.4, 0.85); return wrap(k, { shadow: [W + 1.2, D + 1.4, 0.55] }); }
+  // fountain: stone basins, water, a little spray (animated drops)
+  function fountain(o = {}) { const k = new Kit(o.seed || 87, o.lod), R0 = o.r || 4;
+    k.add(lathe([[R0, 0], [R0 + 0.05, 0.5], [R0 - 0.1, 0.62], [R0 - 0.45, 0.62], [R0 - 0.45, 0.2]], 24), PAL.stone, { grad: [0.8, 1.05] }); k.add(lathe([[R0 - 0.45, 0], [R0 - 0.45, 0.02]], 24), PAL.glass, { at: [0, 0.48, 0], to: '#8fc8d8', bucket: 'glass', ao: false });
+    k.add(lathe([[0.5, 0], [0.38, 0.4], [0.3, 1.2], [0.42, 1.5]], 10), PAL.stone, { at: [0, 0.4, 0], grad: [0.85, 1.05] });
+    k.add(lathe([[0.3, 0], [1.4, 0.35], [1.45, 0.5], [1.25, 0.5]], 14), PAL.stone, { at: [0, 1.9, 0], grad: [0.85, 1.05] }); k.add(lathe([[1.25, 0], [1.25, 0.02]], 14), PAL.glass, { at: [0, 2.32, 0], to: '#8fc8d8', bucket: 'glass', ao: false });
+    k.add(lathe([[0.18, 0], [0.12, 0.9], [0.3, 1.1], [0.0, 1.2]], 8), PAL.stone, { at: [0, 2.35, 0], grad: [0.85, 1.05] });
+    if (!k.lod) for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; k.add(blob(0.35, { detail: 0, sy: 0.5 }), PAL.leafDark, { at: [Math.cos(a) * (R0 + 0.5), 0.1, Math.sin(a) * (R0 + 0.5)], to: PAL.leaf }); if (i % 2) k.add(OCTA(0.08), PAL.flowerPink, { at: [Math.cos(a) * (R0 + 0.5), 0.32, Math.sin(a) * (R0 + 0.5)], ao: false }); }
+    const g = new T.Group(), geo = new T.IcosahedronGeometry(0.08, 0), mat = new T.MeshBasicMaterial({ color: 0xdff3fb, transparent: true, opacity: 0.85 }), drops = [];
+    for (let i = 0; i < 24; i++) { const m = new T.Mesh(geo, mat); g.add(m); drops.push(m); } g.position.set(0, 3.5, 0);
+    k.extra.push({ obj: g, tris: 24 * 20, tick: t => drops.forEach((m, i) => { const a = i / 24 * Math.PI * 2, u = (t * 0.7 + (i % 4) / 4) % 1, r = u * 1.15; m.position.set(Math.cos(a) * r, 0.5 * Math.sin(u * Math.PI) - u * 1.1, Math.sin(a) * r); }) });
+    return wrap(k, { shadow: [2 * R0 + 2, 2 * R0 + 2, 0.4] }); }
+  // weeping willow: a short trunk, a dome, long hanging curtains of leaves
+  function willow(o = {}) { const k = new Kit(o.seed || 88, o.lod), s = o.s || 1, R = k.R;
+    k.add(lathe([[0.7, 0], [0.45, 0.3], [0.36, 1.5], [0.3, 3.2]].map(([r, y]) => [r * s, y * s]), 7), PAL.bark2, { to: PAL.bark, grad: [0.75, 1] });
+    k.add(blob(2.6 * s, { detail: k.lod ? 0 : 1, lump: 0.12, sy: 0.6 }), '#4e7c3c', { at: [0, 4.6 * s, 0], to: '#a3c46a', worldGrad: [3.5 * s, 6.2 * s] });
+    const n = k.lod ? 10 : 22; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + R() * 0.2, r = (2.1 + R() * 0.4) * s, len = (2.4 + R() * 1.2) * s;
+      k.add(blob(0.55 * s, { detail: 0, lump: 0.2, sy: len / (0.55 * s) / 2, seed: i }), '#4a7a3a', { at: [Math.cos(a) * r, 4.4 * s - len / 2, Math.sin(a) * r, -a], to: '#97bd5e', worldGrad: [2 * s, 5 * s], jit: 0.05 }); }
+    return wrap(k, { shadow: [6 * s, 6 * s, 0.7], groundAO: 0.72, groundH: 0.5 }); }
+
+  // ---------- Ranch Town: Town Hall with clock tower ----------
+  function townHall(o = {}) { const k = new Kit(o.seed || 91, o.lod), wall = o.wall || '#efe2c6', wall2 = '#e0cfae', trim = PAL.trim, stone = '#c9bda6', roof = PAL.slate, roof2 = PAL.slate2, cu = '#5f9e8a', cu2 = '#4a8170';
+    const W = 26, D = 12, Y0 = 0.7, H = 7.4, FZ = D / 2;
+    ground(k, 9, 6, '#ddd0b4', '#cfc29f', 0.02, 24, 2, [0, 0.01, 9]);
+    k.add(cbox(W + 0.8, Y0, D + 0.8, 0.1), stone, { grad: [0.8, 1] });
+    k.add(cbox(W, H, D, 0.08), wall, { at: [0, Y0, 0], grad: [0.92, 1.04] });
+    if (!k.lod) for (let y = Y0 + 0.4; y < Y0 + H - 0.5; y += 0.7) [-1, 1].forEach(s => [[s * W / 2, FZ], [s * W / 2, -FZ]].forEach(([x, z]) => k.add(cbox(0.7, 0.32, 0.7, 0.04), (Math.round(y / 0.7) % 2) ? stone : '#d6cbb5', { at: [x - s * (Math.round(y / 0.7) % 2 ? 0.1 : 0), y, z] })));   // corner stones
+    k.add(cbox(W + 0.3, 0.3, D + 0.3, 0.06), trim, { at: [0, Y0 + 3.4, 0] }); k.add(cbox(W + 0.7, 0.42, D + 0.7, 0.08), trim, { at: [0, Y0 + H - 0.2, 0] }); k.add(cbox(W + 0.5, 0.16, D + 0.5, 0.04), trim, { at: [0, Y0 + H - 0.42, 0] });
+    if (!k.lod) for (let i = 0; i < 20; i++) k.add(cbox(0.18, 0.2, 0.2, 0), trim, { at: [-W / 2 + 0.4 + i * (W - 0.8) / 19, Y0 + H - 0.62, FZ + 0.18] });
+    hipRoof(k, W, D, Y0 + H + 0.2, 3.4, 0.6, roof, roof2, trim);
+    const archWin = (x, y, z, ry, w, h) => { windowAt(k, x, y, z, ry, { w, h, shutter: null }); k.push().at(x, y + h + 0.1, z, ry); k.add(prism([...Array(7)].map((_, i) => { const a = Math.PI - i / 6 * Math.PI; return [Math.cos(a) * (w / 2 + 0.12), Math.sin(a) * (w / 2 + 0.12) * 0.7]; }), 0.16), trim, { at: [0, 0.05, 0.08] }); k.pop(); };
+    [-11, -8, -4.6, 4.6, 8, 11].forEach(x => { archWin(x, Y0 + 0.9, FZ + 0.05, 0, 1.1, 1.7); archWin(x, Y0 + 4.2, FZ + 0.05, 0, 1.1, 1.6); if (!k.lod) archWin(x, Y0 + 0.9, -FZ - 0.05, Math.PI, 1.1, 1.7); });
+    [-1, 1].forEach(s => [-2.5, 2.5].forEach(z => { archWin(s * (W / 2 + 0.05), Y0 + 0.9, z, s * Math.PI / 2, 1.1, 1.7); archWin(s * (W / 2 + 0.05), Y0 + 4.2, z, s * Math.PI / 2, 1.1, 1.6); }));
+    // portico: steps, four columns, a pediment
+    const PW = 7.4, PZ = FZ + 2.4; for (let s = 0; s < 4; s++) k.add(cbox(PW + 2.2 - s * 0.3, (s + 1) * Y0 / 4 + 0.02, 3.6 - s * 0.6, 0.04), stone, { at: [0, 0, FZ + 1.8 + s * 0.3], grad: [0.85, 1.03] });
+    [-3.2, -1.1, 1.1, 3.2].forEach(x => { k.add(cbox(0.75, 0.3, 0.75, 0.05), trim, { at: [x, Y0, PZ] }); k.add(lathe([[0.3, 0], [0.27, 4.6]], 10), trim, { at: [x, Y0 + 0.3, PZ], grad: [0.88, 1.04] }); k.add(cbox(0.78, 0.3, 0.78, 0.05), trim, { at: [x, Y0 + 4.9, PZ] }); });
+    k.add(cbox(PW + 0.4, 0.6, 3.0, 0.06), trim, { at: [0, Y0 + 5.2, FZ + 1.2] }); k.add(prism([[-PW / 2 - 0.4, 0], [PW / 2 + 0.4, 0], [0, 1.9]], 3.2), wall, { at: [0, Y0 + 5.8, FZ + 1.2], grad: [0.95, 1.03] });
+    k.add(prism([[-PW / 2 - 0.6, 0], [PW / 2 + 0.6, 0], [PW / 2 + 0.6, 0.2], [0, 2.15], [-PW / 2 - 0.6, 0.2]], 0.3), trim, { at: [0, Y0 + 5.75, FZ + 2.8] }); k.add(prism([[-PW / 2 + 0.3, 0], [PW / 2 - 0.3, 0], [0, 1.4]], 0.06), wall2, { at: [0, Y0 + 6.0, FZ + 2.98] });
+    k.add(lathe([[0.45, 0], [0.45, 0.05]], 14), PAL.butter, { at: [0, Y0 + 6.55, FZ + 3.0, 0, Math.PI / 2] });
+    k.add(cbox(1.8, 3.0, 0.1, 0.02), '#6b3f2a', { at: [0, Y0, FZ + 0.06], grad: [0.85, 1.02] }); k.add(prism([...Array(7)].map((_, i) => { const a = Math.PI - i / 6 * Math.PI; return [Math.cos(a) * 0.9, Math.sin(a) * 0.6]; }), 0.06), PAL.glass, { at: [0, Y0 + 3.0, FZ + 0.06], bucket: 'glass', to: PAL.glass2, ao: false });
+    lantern(k, -1.4, Y0 + 2.4, FZ + 0.05, 0); lantern(k, 1.4, Y0 + 2.4, FZ + 0.05, 0);
+    k.shade(-PW / 2 - 0.5, Y0, FZ, PW / 2 + 0.5, Y0 + 5.2, PZ + 0.5, 0.8);
+    // clock tower rising from the middle
+    const TY = Y0 + H + 1.0, TS = 4.6;
+    const SH = 8.2; k.add(cbox(TS, SH, TS, 0.08), wall, { at: [0, TY - 1.5, -0.5], grad: [0.9, 1.05] }); k.add(cbox(TS + 0.5, 0.35, TS + 0.5, 0.06), trim, { at: [0, TY - 1.5 + SH, -0.5] }); k.add(cbox(TS + 0.3, 0.25, TS + 0.3, 0.05), trim, { at: [0, TY + 2.0, -0.5] });
+    [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(ry => { k.push().at(0, TY + 4.4, -0.5, ry).at(0, 0, TS / 2 + 0.05);
+      k.add(lathe([[1.15, 0], [1.15, 0.12], [1.0, 0.14]], 18), trim, { at: [0, 0, 0, 0, Math.PI / 2] }); k.add(lathe([[1.0, 0], [1.0, 0.02]], 18), '#fbf6ea', { at: [0, 0, 0.12, 0, Math.PI / 2], ao: false });
+      if (!k.lod) for (let h = 0; h < 12; h++) { const a = h / 12 * Math.PI * 2; k.add(cbox(0.07, h % 3 ? 0.1 : 0.2, 0.03, 0), PAL.ink, { at: [Math.sin(a) * 0.82, Math.cos(a) * 0.82 - 0.05, 0.16, 0, 0, -a], ao: false }); }
+      k.add(cbox(0.08, 0.55, 0.03, 0), PAL.ink, { at: [0, 0, 0.18], ao: false }); k.add(cbox(0.06, 0.75, 0.03, 0), PAL.ink, { at: [0, 0, 0.2, 0, 0, -2.1], ao: false }); k.pop(); });
+    // belfry: open arches, then a copper pyramid, a ball and a weathervane
+    const BY = TY - 1.5 + SH + 0.35; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.add(cbox(0.6, 2.4, 0.6, 0.05), wall, { at: [a * 1.8, BY, -0.5 + b * 1.8] }));
+    k.add(lathe([[0.45, 0], [0.55, 0.6], [0.2, 0.8]], 10), PAL.brass, { at: [0, BY + 0.9, -0.5], to: '#e8c76a' });
+    k.add(cbox(TS + 0.3, 0.4, TS + 0.3, 0.06), trim, { at: [0, BY + 2.4, -0.5] });
+    k.add(lathe([[3.4, 0], [0.12, 4.2]], 4), cu2, { at: [0, BY + 2.8, -0.5, Math.PI / 4], to: cu, worldGrad: [BY + 2.8, BY + 7] });
+    k.add(blob(0.22, { detail: 0 }), PAL.brass, { at: [0, BY + 7.1, -0.5], ao: false }); k.add(cbox(0.05, 1.0, 0.05, 0), PAL.ink, { at: [0, BY + 7.2, -0.5], ao: false }); k.add(prism([[0, 0], [0.9, 0.1], [0.9, 0.3], [0.2, 0.25]], 0.03), PAL.ink, { at: [0, BY + 7.9, -0.5], ao: false });
+    // flag, benches + planters along the front
+    k.add(lathe([[0.08, 0], [0.05, 9]], 6), '#d9dcd8', { at: [-W / 2 - 1, 0, FZ + 4] }); k.add(lathe([[0.4, 0], [0.4, 0.3]], 8), stone, { at: [-W / 2 - 1, 0, FZ + 4] });
+    k.add(cbox(2.4, 1.5, 0.04, 0), '#3f8f5a', { at: [-W / 2 + 0.25, 7.2, FZ + 4] }); k.add(cbox(0.6, 0.6, 0.05, 0), PAL.butter, { at: [-W / 2 + 0.3, 7.65, FZ + 4] });
+    if (!k.lod) [-8, 8].forEach(x => { k.add(cbox(3.4, 0.6, 1.0, 0.06), stone, { at: [x, 0, FZ + 2.2] }); flowers(k, x, 0.62, FZ + 2.2, 3.0, 12, [PAL.flowerPink, PAL.flowerWhite, PAL.flowerYellow, PAL.plum]); });
+    return wrap(k, { shadow: [W + 6, D + 10, 0.6, 0, 1.5] }); }
+
+  // ---------- Ranch Town: stables (red board-and-batten barn, stall doors with white X braces, hay loft, cupola) ----------
+  function stables(o = {}) { const k = new Kit(o.seed || 92, o.lod), red = o.red || '#b0463a', red2 = '#93392f', white = PAL.trim, roof = '#5f6b78', roof2 = '#4c5662';
+    const W = 30, D = 10, H = 4.4, Y0 = 0.3, FZ = D / 2;
+    ground(k, 18, 9, PAL.dirt, PAL.grass, 0.02, 20, 7, [0, 0.02, 3]);
+    k.add(cbox(W + 0.4, Y0, D + 0.4, 0.06), PAL.stone, { grad: [0.8, 1] }); k.add(cbox(W, H, D, 0.06), red2, { at: [0, Y0, 0] });
+    if (!k.lod) { for (let x = -W / 2 + 0.3; x < W / 2; x += 0.6) [FZ, -FZ].forEach(z => k.add(cbox(0.1, H, 0.06, 0), red, { at: [x, Y0, z], grad: [0.82, 1.03], jit: 0.04 })); for (let z = -FZ + 0.3; z < FZ; z += 0.6) [W / 2, -W / 2].forEach(x => k.add(cbox(0.06, H, 0.1, 0), red, { at: [x, Y0, z], grad: [0.82, 1.03], jit: 0.04 })); }
+    else k.add(cbox(W + 0.1, H, D + 0.1, 0), red, { at: [0, Y0, 0], grad: [0.85, 1.03] });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.add(cbox(0.3, H, 0.3, 0.04), white, { at: [a * W / 2, Y0, b * FZ] })); k.add(cbox(W + 0.3, 0.25, D + 0.3, 0.05), white, { at: [0, Y0 + H - 0.25, 0] });
+    gableRoof(k, { W, D, top: Y0 + H, rh: 3.0, ov: 0.6, roof, roof2, trim: white, wall: red });
+    // stall doors: dutch doors, white frame and X brace
+    const doorX = [-12, -7.2, -2.4, 2.4, 7.2, 12].filter((_, i) => i !== 2 && i !== 3);
+    const xDoor = (x, w, h, z) => { k.add(cbox(w, h, 0.1, 0.02), red2, { at: [x, Y0, z + 0.05], grad: [0.85, 1] }); [[0, h, w + 0.2, 0.14], [0, -0.07, w + 0.2, 0.14], [0, h / 2 - 0.06, w, 0.12]].forEach(([dx, y, ww, hh]) => k.add(cbox(ww, hh, 0.14, 0), white, { at: [x + dx, Y0 + y, z + 0.1] }));
+      [-1, 1].forEach(s => k.add(cbox(0.14, h, 0.14, 0), white, { at: [x + s * w / 2, Y0, z + 0.1] })); const dg = Math.atan2(h / 2, w), L = Math.hypot(w, h / 2);
+      [0, 1].forEach(q => [1, -1].forEach(s => k.add(cbox(L, 0.1, 0.1, 0), white, { at: [x, Y0 + q * h / 2 + h / 4 - 0.05, z + 0.12, 0, 0, s * dg] }))); };
+    doorX.forEach(x => xDoor(x, 2.2, 2.6, FZ));
+    xDoor(0, 3.6, 3.6, FZ);   // big middle door
+    // hay loft gable over the door, with a loft door, hay sticking out and a pulley beam
+    k.add(cbox(6, 2.4, 2.0, 0.05), red, { at: [0, Y0 + H, FZ - 0.8], grad: [0.88, 1.03] }); k.push().at(0, Y0 + H + 2.4, FZ - 0.8); k.add(prism([[-3.4, 0], [3.4, 0], [0, 2.0]], 2.4), roof2, { grad: [0.9, 1.05] }); k.pop();
+    k.add(prism([[-3.0, 0], [3.0, 0], [0, 1.7]], 0.1), red, { at: [0, Y0 + H + 2.4, FZ + 0.25] });
+    k.add(cbox(1.6, 1.6, 0.1, 0.02), red2, { at: [0, Y0 + H + 0.5, FZ + 0.25] }); [[0, 2.15], [0, 0.4]].forEach(([dx, y]) => k.add(cbox(1.9, 0.14, 0.14, 0), white, { at: [dx, Y0 + H + y, FZ + 0.3] })); [-0.85, 0.85].forEach(x => k.add(cbox(0.14, 1.8, 0.14, 0), white, { at: [x, Y0 + H + 0.4, FZ + 0.3] }));
+    if (!k.lod) for (let i = 0; i < 7; i++) k.add(blob(0.25, { detail: 0, lump: 0.3, sy: 0.5 }), '#e2c26e', { at: [-0.5 + i * 0.17, Y0 + H + 0.62, FZ + 0.45], ao: false, jit: 0.08 });
+    k.add(cbox(0.2, 0.2, 1.4, 0.03), PAL.wood, { at: [0, Y0 + H + 3.0, FZ + 0.8] }); k.add(cbox(0.03, 1.4, 0.03, 0), PAL.ink, { at: [0, Y0 + H + 1.6, FZ + 1.4], ao: false });
+    // windows high on the side, a cupola with a horse weathervane on the ridge
+    [-13.5, -9.6, 9.6, 13.5].forEach(x => windowAt(k, x, Y0 + 2.9, FZ + 0.05, 0, { w: 0.9, h: 0.7 }));
+    const CY = Y0 + H + 3.0; k.add(cbox(1.6, 1.5, 1.6, 0.04), white, { at: [6.5, CY - 0.2, 0] }); if (!k.lod) [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(ry => { k.push().at(6.5, CY + 0.2, 0, ry); for (let i = 0; i < 4; i++) k.add(cbox(1.2, 0.06, 0.05, 0), red2, { at: [0, i * 0.2, 0.82, 0, -0.4] }); k.pop(); });
+    k.add(lathe([[1.3, 0], [0.05, 1.1]], 4), roof2, { at: [6.5, CY + 1.3, 0, Math.PI / 4], to: roof }); k.add(cbox(0.04, 0.9, 0.04, 0), PAL.ink, { at: [6.5, CY + 2.3, 0], ao: false }); k.add(prism([[-0.4, 0], [0.3, 0], [0.45, 0.25], [0.35, 0.4], [-0.25, 0.3], [-0.45, 0.45], [-0.5, 0.2]], 0.03), PAL.ink, { at: [6.5, CY + 3.0, 0], ao: false });
+    // hay bales, a water trough, a cart wheel, a lantern by the big door
+    bale(k, -14.5, 0, FZ + 2.2, 0.1); bale(k, -13.3, 0, FZ + 2.3, -0.05); bale(k, -13.9, 0.55, FZ + 2.25, 0.3); bale(k, 14.5, 0, FZ + 2.6, 1.5);
+    k.add(cbox(2.2, 0.6, 0.8, 0.05), PAL.wood, { at: [9.5, 0, FZ + 1.8], grad: [0.8, 1] }); k.add(cbox(2.0, 0.04, 0.6, 0), PAL.glass, { at: [9.5, 0.55, FZ + 1.8], bucket: 'glass', to: '#8fc8d8', ao: false });
+    k.add(lathe([[0.7, 0], [0.7, 0.1]], 12), PAL.wood2, { at: [-9.4, 0.7, FZ + 0.35, 0, Math.PI / 2] }); k.add(lathe([[0.55, 0], [0.55, 0.12]], 12), '#5a4130', { at: [-9.4, 0.7, FZ + 0.33, 0, Math.PI / 2] });
+    lantern(k, -2.4, Y0 + 3.0, FZ + 0.1, 0); lantern(k, 2.4, Y0 + 3.0, FZ + 0.1, 0);
+    for (let i = 0; i < 16; i++) tuft(k, -W / 2 + k.R() * W, FZ + 0.3 + k.R() * 0.5, 1.1);
+    return wrap(k, { shadow: [W + 4, D + 6, 0.6, 0, 1] }); }
+
   // far versions (o.lod = 1): no bevels, no small details, same outline and colours
   const lodWrap = fn => (o = {}) => { const p = CHAMFER_MIN; if (o.lod) CHAMFER_MIN = 99; try { return fn(o); } finally { CHAMFER_MIN = p; } };
-  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
+  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
   root.VCK = Object.assign({ PAL, Kit, cbox, lathe, prism, blob, version: '29nov-a' }, ASSETS, {
     raw: (name, o) => { const g = ASSETS[name](o), k = g.userData.kit; return { main: k.B.main, glass: k.B.glass, glow: k.B.glow }; } });
 })(typeof window !== 'undefined' ? window : globalThis);
