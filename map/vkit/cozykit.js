@@ -561,9 +561,82 @@
     for (let i = 0; i < 16; i++) tuft(k, -W / 2 + k.R() * W, FZ + 0.3 + k.R() * 0.5, 1.1);
     return wrap(k, { shadow: [W + 4, D + 6, 0.6, 0, 1] }); }
 
+  // ================= PASS 3 (29 Nov night): Vinland Forces pieces. Friendly and proud, not grim: clean sand + olive, brass, flags, flowers by the gate. =================
+  const OL = '#6f7a4a', OL2 = '#56603a', SANDW = '#e6dcc2', SANDW2 = '#d4c7a6', STEEL = '#8d969b', STEEL2 = '#6e777c';
+  function sandbags(k, x, z, n, rows, ry) { k.push().at(x, 0, z, ry || 0); for (let r = 0; r < rows; r++) for (let i = 0; i < n - r; i++) k.add(blob(0.36, { detail: 0, lump: 0.08, sy: 0.45, flatBottom: 0.6 }), '#bda77a', { at: [(i - (n - r - 1) / 2) * 0.66, 0.14 + r * 0.3, 0, (k.R() - 0.5) * 0.3, 0, 0, new T.Vector3(1, 1, 0.7)], to: '#d6c49a', jit: 0.06 }); k.pop(); }
+  function flag(k, x, z, h, cols) { k.add(lathe([[0.1, 0], [0.06, h]], 6), '#d9dcd8', { at: [x, 0, z] }); k.add(lathe([[0.45, 0], [0.45, 0.3], [0.3, 0.4]], 8), PAL.stone, { at: [x, 0, z] }); k.add(blob(0.12, { detail: 0 }), PAL.brass, { at: [x, h, z], ao: false });
+    k.add(cbox(2.4, 1.6, 0.04, 0), cols[0], { at: [x + 1.25, h - 1.9, z], ao: false, jit: 0 }); k.add(cbox(0.7, 0.7, 0.06, 0), cols[1], { at: [x + 0.75, h - 1.3, z], ao: false, jit: 0 }); }   // the Vinland flag: green field, gold square (same as the Town Hall flag)
+  function forcesGate(o = {}) { const k = new Kit(o.seed || 101, o.lod), W = 16;
+    ground(k, 14, 9, '#8d8f8c', PAL.grass, 0.02, 24, 3, [0, 0.015, 2]); k.add(cbox(W, 0.04, 14, 0), '#7d8087', { at: [0, 0.02, 2] });
+    for (let z = -4; z <= 8; z += 3) k.add(cbox(0.2, 0.02, 1.6, 0), '#f2efe6', { at: [0, 0.06, z], ao: false });
+    [-1, 1].forEach(s => { const x = s * (W / 2 + 0.9); k.add(cbox(2.0, 0.5, 2.0, 0.08), PAL.stone2, { at: [x, 0, 0] }); k.add(cbox(1.6, 4.2, 1.6, 0.1), SANDW, { at: [x, 0.5, 0], grad: [0.88, 1.04] });
+      if (!k.lod) for (let y = 0.9; y < 4.4; y += 0.7) k.add(cbox(1.66, 0.06, 1.66, 0), SANDW2, { at: [x, y, 0] });
+      k.add(cbox(2.0, 0.35, 2.0, 0.08), PAL.trim, { at: [x, 4.7, 0] }); k.add(lathe([[0.55, 0], [0.5, 0.3], [0.2, 0.6], [0.0, 0.65]], 8), OL, { at: [x, 5.05, 0] }); k.add(blob(0.12, { detail: 0 }), PAL.brass, { at: [x, 5.75, 0], ao: false });
+      k.add(cbox(1.2, 0.8, 0.08, 0.02), PAL.brass, { at: [x, 2.4, 0.84], to: '#e8c76a' });   // brass crest plate
+      fence(x + s * 1.5, x + s * 9); });
+    function fence(a, b) { const L = Math.abs(b - a), cx = (a + b) / 2; k.add(cbox(L, 0.7, 0.5, 0.05), SANDW, { at: [cx, 0, 0], grad: [0.85, 1.02] }); k.add(cbox(L + 0.1, 0.12, 0.6, 0.03), PAL.trim, { at: [cx, 0.7, 0] });
+      if (!k.lod) for (let x = Math.min(a, b) + 0.3; x < Math.max(a, b); x += 0.3) k.add(cbox(0.04, 1.4, 0.04, 0), PAL.ink, { at: [x, 0.82, 0], ao: false }); k.add(cbox(L, 0.06, 0.06, 0), PAL.ink, { at: [cx, 2.1, 0], ao: false }); }
+    // sentry box on an island between the lanes
+    k.push().at(0, 0, 2.5); k.add(cbox(2.6, 0.25, 4.2, 0.06), PAL.stone, {}); [-1, 1].forEach(s => k.add(cbox(0.5, 0.6, 0.5, 0.05), '#f2c14e', { at: [0, 0.25, s * 1.85] }));
+    k.add(cbox(1.8, 2.5, 1.8, 0.06), SANDW, { at: [0, 0.25, 0], grad: [0.88, 1.04] }); [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(ry => windowAt(k, Math.sin(ry) * 0.93, 1.15, Math.cos(ry) * 0.93, ry, { w: 1.1, h: 0.9 }));
+    k.add(cbox(2.4, 0.2, 2.4, 0.06), PAL.trim, { at: [0, 2.75, 0] }); k.add(lathe([[1.7, 0], [0.1, 0.8]], 4), OL2, { at: [0, 2.95, 0, Math.PI / 4], to: OL }); lantern(k, 0.95, 2.1, 0, Math.PI / 2); k.pop();
+    // barrier arms, red and white, with a counterweight
+    [-1, 1].forEach(s => { k.push().at(s * 1.6, 0, 2.5 + s * 1.2, s > 0 ? 0 : Math.PI); k.add(cbox(0.5, 1.0, 0.5, 0.05), OL, { at: [0, 0, 0] }); k.add(cbox(0.7, 0.4, 0.5, 0.05), PAL.ink, { at: [-0.2, 1.0, 0] });
+      for (let i = 0; i < 7; i++) k.add(cbox(0.92, 0.14, 0.14, 0), i % 2 ? '#f6f3ea' : '#c9443a', { at: [0.7 + i * 0.92, 1.12, 0], ao: false }); k.pop(); });
+    flag(k, -W / 2 - 3.5, 3.5, 9, ['#3f8f5a', '#e9bd62']); flag(k, W / 2 + 3.5, 3.5, 9, [OL, '#e9bd62']);
+    if (!k.lod) { sandbags(k, -W / 2 - 1.8, 4.6, 4, 2, 0); sandbags(k, W / 2 + 1.8, 4.6, 4, 2, 0); [-1, 1].forEach(s => { k.add(cbox(2.2, 0.5, 0.9, 0.05), PAL.stone, { at: [s * (W / 2 + 6), 0, 1.2] }); flowers(k, s * (W / 2 + 6), 0.52, 1.2, 2.0, 9, [PAL.flowerYellow, PAL.flowerWhite, '#c9443a']); }); }
+    return wrap(k, { shadow: [W + 10, 10, 0.5, 0, 1.5] }); }
+  function barracks(o = {}) { const k = new Kit(o.seed || 102, o.lod), W = 30, D = 11, Y0 = 0.6, H = 6.6, FZ = D / 2;
+    ground(k, 17, 9, '#b9b39f', PAL.grass, 0.02, 24, 5, [0, 0.015, 3]);
+    k.add(cbox(W + 0.6, Y0, D + 0.6, 0.08), PAL.stone2, { grad: [0.8, 1] }); k.add(cbox(W, H, D, 0.08), SANDW, { at: [0, Y0, 0], grad: [0.9, 1.04] });
+    k.add(cbox(W + 0.2, 0.25, D + 0.2, 0.05), PAL.trim, { at: [0, Y0 + 3.2, 0] }); k.add(cbox(W + 0.4, 0.4, D + 0.4, 0.07), PAL.trim, { at: [0, Y0 + H - 0.3, 0] });
+    k.add(cbox(W + 0.05, 0.9, D + 0.05, 0), SANDW2, { at: [0, Y0, 0] });   // darker dado band
+    hipRoof(k, W, D, Y0 + H + 0.1, 2.8, 0.7, OL, OL2, PAL.trim);
+    for (let x = -13; x <= 13; x += 2.6) { if (Math.abs(x) < 2) continue; windowAt(k, x, Y0 + 1.2, FZ + 0.05, 0, { w: 1.0, h: 1.4, frame: PAL.trim }); windowAt(k, x, Y0 + 4.2, FZ + 0.05, 0, { w: 1.0, h: 1.3, frame: PAL.trim }); if (!k.lod) windowAt(k, x, Y0 + 1.2, -FZ - 0.05, Math.PI, { w: 1.0, h: 1.4 }); }
+    [-1, 1].forEach(s => [-2.5, 2.5].forEach(z => { windowAt(k, s * (W / 2 + 0.05), Y0 + 1.2, z, s * Math.PI / 2, { w: 1.0, h: 1.4 }); windowAt(k, s * (W / 2 + 0.05), Y0 + 4.2, z, s * Math.PI / 2, { w: 1.0, h: 1.3 }); }));
+    // entrance: steps, porch on two columns, a name board, double door
+    for (let s = 0; s < 3; s++) k.add(cbox(5.6 - s * 0.4, (s + 1) * Y0 / 3 + 0.02, 2.8 - s * 0.5, 0.04), PAL.stone, { at: [0, 0, FZ + 1.4 + s * 0.25] });
+    [-1.9, 1.9].forEach(x => k.add(lathe([[0.25, 0], [0.22, 3.0]], 10), PAL.trim, { at: [x, Y0, FZ + 2.3] }));
+    k.add(cbox(5.0, 0.4, 3.0, 0.06), PAL.trim, { at: [0, Y0 + 3.0, FZ + 1.2] }); k.add(cbox(5.2, 0.12, 3.2, 0.03), OL, { at: [0, Y0 + 3.4, FZ + 1.2] });
+    k.add(cbox(1.8, 2.5, 0.1, 0.02), OL2, { at: [0, Y0, FZ + 0.06], grad: [0.85, 1.05] }); k.add(cbox(0.06, 2.4, 0.04, 0), PAL.ink, { at: [0, Y0, FZ + 0.13], ao: false });
+    k.add(cbox(4.4, 0.7, 0.1, 0.02), OL2, { at: [0, Y0 + 3.6, FZ + 2.7] }); k.add(cbox(3.6, 0.12, 0.04, 0), PAL.brass, { at: [0, Y0 + 3.9, FZ + 2.77], ao: false });
+    lantern(k, -1.3, Y0 + 2.2, FZ + 0.05, 0); lantern(k, 1.3, Y0 + 2.2, FZ + 0.05, 0); k.shade(-2.6, Y0, FZ, 2.6, Y0 + 3.0, FZ + 2.8, 0.82);
+    // trimmed hedge + flower bed along the front, a notice board, bikes stand
+    if (!k.lod) { [-1, 1].forEach(s => { k.add(cbox(10.5, 0.8, 0.9, 0.12), PAL.leafDark, { at: [s * 8.6, 0, FZ + 1.4], to: PAL.leaf, grad: [0.85, 1.05] }); flowers(k, s * 8.6, 0.8, FZ + 1.45, 10, 14, [PAL.flowerYellow, PAL.flowerWhite]); });
+      k.push().at(-4.5, 0, FZ + 3.4); [-0.7, 0.7].forEach(x => k.add(cbox(0.1, 1.9, 0.1, 0), PAL.wood, { at: [x, 0, 0] })); k.add(cbox(1.7, 1.0, 0.08, 0.02), PAL.wood, { at: [0, 0.9, 0] }); k.add(cbox(1.5, 0.8, 0.04, 0), '#c9b080', { at: [0, 1.0, 0.05] }); [[-0.4, 1.4, PAL.cream], [0.3, 1.25, PAL.flowerYellow], [-0.2, 1.1, PAL.sky]].forEach(([x, y, c]) => k.add(cbox(0.4, 0.3, 0.02, 0), c, { at: [x, y, 0.08], ao: false })); k.pop(); }
+    return wrap(k, { shadow: [W + 5, D + 8, 0.55, 0, 1.5] }); }
+  function watchtower(o = {}) { const k = new Kit(o.seed || 103, o.lod), PH = 8, S = 1.8;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const lean = 0.06; k.add(cbox(0.3, PH + 0.3, 0.3, 0.05), PAL.wood, { at: [a * S, 0, b * S, 0, -b * lean, a * lean], grad: [0.8, 1.02] }); k.add(cbox(0.6, 0.35, 0.6, 0.05), PAL.stone, { at: [a * (S + 0.25), 0, b * (S + 0.25)] }); });
+    if (!k.lod) [2.2, 5.0].forEach(y => [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(ry => { k.push().at(0, y, 0, ry).at(0, 0, S + 0.12 - y * 0.06); const L = 2 * (S + 0.3 - y * 0.06); [1, -1].forEach(s => k.add(cbox(Math.hypot(L, 2.6) , 0.14, 0.12, 0), PAL.wood2, { at: [0, 1.3, 0, 0, 0, s * Math.atan2(2.6, L)] })); k.add(cbox(L, 0.16, 0.14, 0), PAL.wood2, { at: [0, 0, 0] }); k.pop(); }));
+    k.add(cbox(5.0, 0.3, 5.0, 0.06), PAL.woodLight, { at: [0, PH, 0] });
+    [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(ry => { k.push().at(0, PH + 0.3, 0, ry); k.add(cbox(4.6, 1.0, 0.1, 0.02), PAL.woodLight, { at: [0, 0, 2.4], grad: [0.85, 1.03] }); k.add(cbox(4.8, 0.12, 0.2, 0), PAL.wood2, { at: [0, 1.0, 2.4] }); k.pop(); });
+    k.add(cbox(3.0, 2.0, 3.0, 0.05), SANDW, { at: [0, PH + 0.3, -0.4], grad: [0.88, 1.04] }); [0, Math.PI / 2, -Math.PI / 2].forEach(ry => windowAt(k, Math.sin(ry) * 1.55, PH + 1.1, -0.4 + Math.cos(ry) * 1.55, ry, { w: 1.6, h: 0.8 }));
+    k.add(lathe([[3.8, 0], [3.6, 0.2], [0.1, 1.5]], 4), OL2, { at: [0, PH + 2.3, 0, Math.PI / 4], to: OL });
+    k.push().at(1.9, PH + 1.6, 1.9, Math.PI / 4); k.add(lathe([[0.25, 0], [0.32, 0.5], [0.28, 0.55]], 10), STEEL2, { at: [0, 0, 0, 0, Math.PI / 2 - 0.3] }); k.add(lathe([[0.28, 0], [0.28, 0.02]], 10), PAL.warm, { at: [0, 0.16, 0.52, 0, Math.PI / 2 - 0.3], bucket: 'glow' }); k.pop();
+    k.push().at(0, 0, S + 0.6, 0, -0.18); [-0.3, 0.3].forEach(x => k.add(cbox(0.08, PH + 0.6, 0.08, 0), PAL.wood2, { at: [x, 0, 0] })); if (!k.lod) for (let y = 0.4; y < PH; y += 0.4) k.add(cbox(0.6, 0.05, 0.05, 0), PAL.wood2, { at: [0, y, 0] }); k.pop();
+    flag(k, -1.6, -1.6, PH + 5, ['#3f8f5a', '#e9bd62']);
+    return wrap(k, { shadow: [6, 6, 0.5] }); }
+  // aircraft hangar: a barrel-vault roof with ribs, tall sliding doors with panels, a side door, a windsock
+  function hangarK(o = {}) { const k = new Kit(o.seed || 104, o.lod), W = 30, L = 32, Hc = 12, n = k.lod ? 10 : 18;
+    ground(k, 22, 22, '#9a9c98', PAL.grass, 0.02, 24, 4, [0, 0.015, 6]); k.add(cbox(W + 3, 0.35, L + 3, 0.06), '#b5b2a8', { grad: [0.85, 1] });
+    k.add(cbox(W, 1.6, L, 0.05), SANDW2, { at: [0, 0.35, 0] });   // low concrete wall
+    const arc = i => { const a = Math.PI * i / n; return [Math.cos(a) * W / 2, 1.95 + Math.sin(a) * (Hc - 1.95)]; };
+    const S = new Soup([0, 5, 0]); for (let i = 0; i < n; i++) { const [x0, y0] = arc(i), [x1, y1] = arc(i + 1); S.quad([x0, y0, -L / 2], [x1, y1, -L / 2], [x1, y1, L / 2], [x0, y0, L / 2]); }
+    k.add(S.p, STEEL2, { to: STEEL, worldGrad: [2, Hc], ao: false });
+    if (!k.lod) for (let r = 0; r <= 8; r++) { const z = -L / 2 + r * L / 8; for (let i = 0; i < n; i++) { const [x0, y0] = arc(i), [x1, y1] = arc(i + 1), mx = (x0 + x1) / 2, my = (y0 + y1) / 2; k.add(cbox(Math.hypot(x1 - x0, y1 - y0) + 0.05, 0.14, 0.22, 0), STEEL2, { at: [mx * 1.01, my * 1.0 + 0.02, z, 0, 0, Math.atan2(y1 - y0, x1 - x0)], ao: false }); } }
+    const F = new Soup([0, 5, -1]); for (let i = 0; i < n; i++) { const [x0, y0] = arc(i), [x1, y1] = arc(i + 1); F.tri([0, 1.95, 0], [x0, y0, 0], [x1, y1, 0], [0, 5, -1]); }
+    k.add(F.p, SANDW, { at: [0, 0, L / 2 - 0.05], grad: [0.9, 1.04] }); k.add(F.p, SANDW, { at: [0, 0, -L / 2 + 0.05, Math.PI], grad: [0.9, 1.04] });
+    k.add(cbox(W * 0.66, 8.5, 0.3, 0.04), STEEL, { at: [0, 0.35, L / 2 + 0.1], grad: [0.85, 1.04] });
+    if (!k.lod) for (let i = 0; i < 8; i++) { k.add(cbox(0.08, 8.4, 0.08, 0), STEEL2, { at: [-W * 0.33 + (i + 0.5) * W * 0.66 / 8, 0.4, L / 2 + 0.3], ao: false }); }
+    k.add(cbox(W * 0.66, 0.6, 0.6, 0.05), OL, { at: [0, 8.85, L / 2 + 0.2] }); k.add(cbox(W * 0.66, 1.0, 0.1, 0), '#fbf5e8', { at: [0, 9.6, L / 2 + 0.1] }); k.add(cbox(W * 0.5, 0.5, 0.06, 0), OL2, { at: [0, 9.85, L / 2 + 0.16], ao: false });
+    k.add(cbox(1.2, 2.4, 0.1, 0.02), OL2, { at: [W / 2 - 3, 0.35, L / 2 + 0.05] }); lantern(k, W / 2 - 1.9, 2.6, L / 2 + 0.05, 0);
+    k.add(cbox(0.12, 7, 0.12, 0), PAL.trim, { at: [W / 2 + 4, 0, L / 2 + 4] }); k.add(lathe([[0.45, 0], [0.18, 2.4]], 8), '#f08a3a', { at: [W / 2 + 4.4, 6.6, L / 2 + 4, 0, 0, -Math.PI / 2 + 0.3] }); [0.6, 1.4].forEach(t => k.add(lathe([[0.42 - t * 0.11, 0], [0.4 - t * 0.11, 0.3]], 8), '#f6f3ea', { at: [W / 2 + 4.4 + t * Math.cos(0.3), 6.6 + t * Math.sin(0.3), L / 2 + 4, 0, 0, -Math.PI / 2 + 0.3], ao: false }));
+    if (!k.lod) { k.add(cbox(1.6, 1.6, 1.0, 0.06), OL, { at: [-W / 2 - 1.5, 0.35, L / 2 - 3] }); k.add(lathe([[0.4, 0], [0.4, 1.0]], 10), '#c9443a', { at: [-W / 2 - 3.0, 0.35, L / 2 - 1.5] }); k.add(lathe([[0.4, 0], [0.4, 1.0]], 10), '#5f7e8a', { at: [-W / 2 - 3.0, 0.35, L / 2 - 0.5] }); }
+    return wrap(k, { shadow: [W + 8, L + 8, 0.5] }); }
+
   // far versions (o.lod = 1): no bevels, no small details, same outline and colours
   const lodWrap = fn => (o = {}) => { const p = CHAMFER_MIN; if (o.lod) CHAMFER_MIN = 99; try { return fn(o); } finally { CHAMFER_MIN = p; } };
-  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
+  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables, forcesGate, barracks, watchtower, hangar: hangarK }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
   root.VCK = Object.assign({ PAL, Kit, cbox, lathe, prism, blob, version: '29nov-a' }, ASSETS, {
     raw: (name, o) => { const g = ASSETS[name](o), k = g.userData.kit; return { main: k.B.main, glass: k.B.glass, glow: k.B.glow }; } });
 })(typeof window !== 'undefined' ? window : globalThis);

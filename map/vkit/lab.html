@@ -14,12 +14,12 @@
 </style></head>
 <body>
 <div class="lbl" id="l0">Now<small id="s0"></small></div><div class="lbl" id="l1">New<small id="s1"></small></div>
-<div id="bar"><a href="?s=home">Ranch home</a><a href="?s=shop">Shop</a><a href="?s=nature">Trees + fences</a><a href="?s=hall">Town Hall</a><a href="?s=stables">Stables</a><a href="?s=furniture">Street pieces</a><a href="?s=pond">Willow + fountain</a><a href="?s=street">Street (new only)</a></div>
+<div id="bar"><a href="?s=home">Ranch home</a><a href="?s=shop">Shop</a><a href="?s=nature">Trees + fences</a><a href="?s=hall">Town Hall</a><a href="?s=stables">Stables</a><a href="?s=furniture">Street pieces</a><a href="?s=pond">Willow + fountain</a><a href="?s=street">Street (new only)</a><a href="?s=forcesOld">Forces today</a><a href="?s=forces">Forces new</a></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="cozykit.js"></script>
 <script>
 /* Asset lab (29 Nov): the current pieces (copied from cozy2.js, same recipes) next to the new kit pieces, same light as the game on phones. */
-(() => {
+(async () => {
 const T = THREE, Q = new URLSearchParams(location.search), SC = Q.get('s') || 'home', SHADOWS = Q.get('shadow') === '1';
 document.querySelectorAll('#bar a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '?s=' + SC));
 const R3 = new T.WebGLRenderer({ antialias: true }); R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = T.sRGBEncoding; R3.shadowMap.enabled = SHADOWS; document.body.appendChild(R3.domElement);
@@ -109,6 +109,9 @@ if (SC === 'hall') { OLD.push(oldMesh(oldHall(), -16, -4)); NEW.push(place(VCK.t
 if (SC === 'stables') { OLD.push(oldMesh(oldStables(), -19, -3)); NEW.push(place(VCK.stables(), 19, -4)); cam = [0, 20, 58]; look = [0, 3.5, 0]; }
 if (SC === 'furniture') { OLD.push(oldMesh(oldFurniture(), -7, 0)); NEW.push(place(VCK.streetLamp(), 2.2, 0.5), place(VCK.bench(), 4.6, 1.2), place(VCK.bin(), 6.3, 1.4), place(VCK.marketStall(), 10.6, 0.6), place(VCK.planter(), 4.8, 3.6), place(VCK.busShelter(), 6.2, -4.2)); cam = [1, 7.5, 18.5]; look = [1.5, 1.5, 0]; }
 if (SC === 'pond') { OLD.push(oldMesh(oldWillow(), -9, -2)); NEW.push(place(VCK.willow(), 6, -3), place(VCK.fountain(), 14, 1)); cam = [2, 11, 28]; look = [2, 3, 0]; }
+if (SC === 'forces') { NEW.push(place(VCK.forcesGate(), -6, 10), place(VCK.barracks(), -10, -16), place(VCK.watchtower(), 14, 8), place(VCK.hangar(), 26, -20, -0.3)); document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Vinland Forces, new pieces<small id="s1"></small>'; cam = [4, 30, 62]; look = [4, 3, -4]; }
+if (SC === 'forcesOld') { document.getElementById('l1').hidden = true; document.getElementById('l0').innerHTML = 'Vinland Forces today<small id="s0"></small>'; const sc2 = document.createElement('script'); sc2.src = '../forces.js'; document.head.appendChild(sc2);
+  await new Promise(r => sc2.onload = r); const g = VinlandForces.forces({ fast: true }); g.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(q => q.color && q.color.convertSRGBToLinear()); }); g.position.set(2010 - 6, 0, 452 + 40); S.add(g); OLD.push({ userData: { tris: g.userData.tris, draws: 30 } }); cam = [4, 30, 62]; look = [4, 3, -4]; }
 if (SC === 'street') { document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Ranch Town, new pieces<small id="s1"></small>';
   NEW.push(place(VCK.generalStore(), -7, -8), place(VCK.ranchHome({ seed: 3 }), 8, -6), place(VCK.ranchHome({ seed: 5, wall: '#cfe0d8', wall2: '#b9cfc6', roof: '#7a3a30', roof2: '#5e2c25', shutter: '#4c6e8f', door: '#4c6e8f' }), 24, -6),
     place(VCK.ranchHome({ seed: 9, wall: '#f1d9a6', wall2: '#e0c48c', roof: '#5b6e5a', roof2: '#46574a', shutter: '#b4473a' }), -24, -6), place(VCK.oak({ s: 0.9 }), 0, 6), place(VCK.oak({ seed: 4, s: 1.05 }), 31, 4), place(VCK.pine({ s: 0.9 }), -15, 3), place(VCK.bush(), 3.5, 7.5), place(VCK.bush({ seed: 3 }), -2.5, 8), place(VCK.ranchFence({ len: 18 }), 16, 9.5));
