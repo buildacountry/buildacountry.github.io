@@ -1,0 +1,72 @@
+# Vinland look: premium low poly (style guide v1, 29 Nov 2026)
+
+Goal: cozy, handmade, lived-in. Low poly, but never "cheap low poly".
+Code: `map/vkit/cozykit.js` (the kit) and `map/vkit/lab.html` (before / after lab: `?s=home`, `?s=shop`, `?s=nature`, `?s=street`).
+
+## 1. Audit: what looks cheapest on the map today
+1. **Ranch Town service buildings** (General Store row, Town Hall, stables): plain boxes, one flat colour per face, grey slabs where signs should be, no trim, no depth.
+2. **Market stalls and benches**: boxes on sticks, no awning shape, flat goods.
+3. **Trees everywhere** (town, forest, ranch): one or two faceted 20-triangle balls on a stick; leaves are one flat green.
+4. **Fences and plot posts**: thin white lines or bare sticks, no caps, no grass at the foot.
+5. **Builder farmhouse**: box walls with painted lines, windows flush with the wall, flat roof slab with no thickness.
+Best today: the town homes (shutters, balconies, trims). They are the bar to beat.
+
+## 2. Palette
+Warm, slightly dusty, never pure white, never pure black. Every colour has a light and dark partner for gradients.
+| Use | Main | Dark partner |
+|---|---|---|
+| Walls (cream) | `#f3e7cf` | `#e6d5b4` |
+| Trim | `#fbf5e8` | (shade only) |
+| Ink (iron, cages) | `#3b2f2f` | |
+| Barn red / doors | `#b4473a` | `#8e3530` |
+| Butter (shops) | `#e9bd62` | `#d29d45` |
+| Sage (shutters) | `#7fa08a` | `#5f8270` |
+| Rust roof | `#9c4a38` | `#7f3b2e` |
+| Slate roof | `#5f6b78` | `#4c5662` |
+| Tin roof | `#9aa6ad` | `#7f8b93` |
+| Wood / light wood | `#9a6b47` / `#c49a6c` | `#7a5236` |
+| Stone | `#b9ae9c` | `#958a7a` |
+| Brick | `#b0573f` | `#8f4533` |
+| Glass (sky reflection, light at top) | `#5d8296` | `#9cc3d4` |
+| Leaves (dark → sunny top) | `#3d6b39` | `#88b452` |
+| Pine | `#2b5641` | `#7fae6a` |
+| Flowers | pink `#f08fb0`, yellow `#f7d25a`, white `#fbf6ec`, blue `#8fa8f0` | |
+
+## 3. Proportions
+- Chunky: roofs 0.2–0.26 m thick with 0.5 m overhangs; trims 0.1–0.3 m wide; porch posts 0.22 m with a base and a cap.
+- Doors 1.1 × 2.25 m; windows about 0.95 × 1.3 m, set inside a proud frame with a sill and a head trim.
+- Floors 2.75 m; a two-floor home is about 8.4 × 6.4 m plus a 2.4 m porch. Shops have a tall false front (7.3 m).
+- Fat silhouettes beat thin detail: if it can't be seen from the game camera, don't model it.
+
+## 4. Detail recipe (what makes it premium)
+1. **Bevels**: every chunky box has chamfered edges (`cbox`, 44 triangles). Pieces thinner than 11 cm stay plain boxes.
+2. **Baked shading in vertex colours** (no textures, one material):
+   - darker where things meet the ground (bottom 0.9 m),
+   - undersides darker, tops a touch brighter,
+   - shadow boxes under eaves, porches and awnings,
+   - top-to-bottom gradients on walls, boards and leaves; tiny colour wobble per piece.
+3. **Layering**: wall core + lap boards (each board darker at its lower edge), corner boards, floor band, eave band.
+4. **Life**: flower boxes, pots, rocking chair, mailbox, lantern, worn dirt by the steps, stepping stones, grass tufts at fence feet, chimney smoke.
+5. **Soft round shadow** under every piece (one shared texture), because phones have no real shadows.
+
+## 5. Budgets (triangles; "draws" = separate pieces the phone draws)
+| Piece | Near (0–60 m) | Far (`lod: 1`) |
+|---|---|---|
+| Home | ≤ 8,500 (now 8,386) | ≤ 3,000 (now 2,702) |
+| Shop | ≤ 6,000 (now 5,872) | ≤ 3,000 (now 2,716) |
+| Oak / pine / bush | ≤ 1,000 / 200 / 520 | 320 / 160 / 280 |
+| Fence (10 m) | ≤ 1,100 | ≤ 550 |
+- One piece = 1 mesh with up to 3 parts (lit, glass, glow) + 1 soft shadow + smoke if any.
+- In the game, pieces are merged into each square's existing batches (`VCK.raw()` gives main / glass / glow lists), so they add **no extra draws**; repeats (trees, fences) use instancing.
+- Rule of thumb on cheap Android: ≤ 150k triangles and ≤ 80 draws on screen.
+- Far squares already snap shapes to a grid in cozy2.js (`lowShape`); `lod: 1` pieces feed that.
+
+## 6. Files and licences
+- Everything in `vkit/` is made in code by us. No outside art yet. Any CC0 asset later goes in `map/vkit/CREDITS.md` with source + licence.
+- Never copy another game's look, assets or names.
+
+## 7. Next (after Dev OKs the direction)
+1. Ranch Town: Town Hall + clock tower, stables, Feed & Seed, Vet, Café, market stalls, benches, lamps; builder farmhouse uses the same recipe.
+2. Forest: log cabin, treehouse, campfire, pines and oaks swapped for the new trees.
+3. Dream Home builder pieces: walls, windows, doors, roofs, porch, fences, garden bits.
+4. New City: townhouses and modern homes with far versions from day one.
