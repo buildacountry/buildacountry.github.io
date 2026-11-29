@@ -263,6 +263,34 @@ const WIND = `#include <begin_vertex>
 let windN = 0; const windify = m => { const base = m.onBeforeCompile, id = 'wind' + (windN++);
   m.onBeforeCompile = sh => { if (base) base(sh); sh.uniforms.uWT = WT; sh.uniforms.uPl = UPL; sh.vertexShader = 'uniform float uWT;\nuniform vec3 uPl;\n' + sh.vertexShader.replace('#include <begin_vertex>', WIND); };
   m.customProgramCacheKey = () => id; return m; };
+// 29 Nov (Dev: "water like this", with a beach picture): along every shore a band of light shallow water, foam hugging the edge,
+// and soft foam lines that roll in and fade. Built from the 1 m ground grid of each near square; one small see-through mesh per square.
+const SHU = { uT: WT, uLit: { value: 1 } };
+const shoreMat = new T.ShaderMaterial({ uniforms: SHU, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+  vertexShader: 'attribute float sd; varying float vD; varying vec2 vW; void main(){ vD = sd; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform float uT; uniform float uLit; varying float vD; varying vec2 vW;
+    void main(){ float d = vD, n = sin(vW.x * 0.9 + uT * 0.7) * sin(vW.y * 0.8 - uT * 0.5) + 0.5 * sin(vW.x * 2.3 - vW.y * 1.9 + uT * 1.3);
+      float shallow = 1.0 - smoothstep(0.0, 4.2, d);
+      float w1 = fract(uT * 0.16 + n * 0.05), w2 = fract(uT * 0.16 + 0.5 + n * 0.05);
+      float b1 = (1.0 - smoothstep(0.0, 0.3, abs(d - 0.3 - w1 * 2.6))) * (1.0 - w1), b2 = (1.0 - smoothstep(0.0, 0.3, abs(d - 0.3 - w2 * 2.6))) * (1.0 - w2);
+      float edge = 1.0 - smoothstep(0.15, 0.75 + 0.3 * n, d);
+      float foam = clamp(edge + (b1 + b2) * 0.65 * smoothstep(-0.2, 0.6, n + 0.4), 0.0, 1.0);
+      vec3 col = mix(vec3(0.42, 0.86, 0.84), vec3(1.0), foam) * uLit;
+      gl_FragColor = vec4(col, shallow * 0.42 + foam * 0.8); }` });
+CZ.shore = (k, ox, oz, Gr, F) => { if (!Gr || !F) return; let any = false; for (let i = 0; i < Gr.length; i++) if (Gr[i] === 3) { any = true; break; } if (!any) return;
+  const N = TILE, D = new Float32Array(N * N).fill(99), q = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i; if (Gr[c] !== 3) continue;
+    if ((i > 0 && Gr[c - 1] !== 3 ) || (i < N - 1 && Gr[c + 1] !== 3 ) || (j > 0 && Gr[c - N] !== 3 ) || (j < N - 1 && Gr[c + N] !== 3 )) { D[c] = 0.5; q.push(c); } }
+  if (!q.length) return;
+  for (let h = 0; h < q.length; h++) { const c = q[h], i = c % N, j = (c / N) | 0, d = D[c] + 1; if (d > 5) continue;
+    for (const nc of [i > 0 ? c - 1 : -1, i < N - 1 ? c + 1 : -1, j > 0 ? c - N : -1, j < N - 1 ? c + N : -1]) if (nc >= 0 && Gr[nc] === 3 && D[nc] > d) { D[nc] = d; q.push(nc); } }
+  const P = [], S = [], at = (i, j) => { let m = 99; for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= N || b >= N) continue; const c = b * N + a; m = Math.min(m, Gr[c] === 3 ? D[c] : 0); } return m === 99 ? 5 : m; };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = j * N + i; if (Gr[c] !== 3 || D[c] > 4.6) continue;
+    const fc = ((j + FM) * FW + i + FM) * 3, y = (F[fc + 2] !== FNO ? F[fc + 2] / 100 : 0.05) + 0.03, x0 = ox + i, z0 = oz + j;
+    const d00 = at(i, j), d10 = at(i + 1, j), d01 = at(i, j + 1), d11 = at(i + 1, j + 1);
+    P.push(x0, y, z0, x0, y, z0 + 1, x0 + 1, y, z0, x0 + 1, y, z0, x0, y, z0 + 1, x0 + 1, y, z0 + 1); S.push(d00, d01, d10, d10, d01, d11); }
+  if (!P.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('sd', new T.Float32BufferAttribute(S, 1)); g.computeBoundingSphere();
+  const m = new T.Mesh(g, shoreMat); m.renderOrder = 2; m.userData.world = true; S3.add(m); (tilesExtra.get(k) || tilesExtra.set(k, []).get(k)).push(m); };
 const MAT = o => srgbColors(PH ? new T.MeshLambertMaterial(o) : new T.MeshStandardMaterial(Object.assign({ roughness: 0.86, metalness: 0, flatShading: true }, o)));
 const MS = { [B_MAIN]: MAT({ vertexColors: true }), [B_MAIND]: MAT({ vertexColors: true, side: T.DoubleSide }),
   [B_GLASS]: new T.MeshBasicMaterial({ color: lin('#2c3644') }), glassLow: new T.MeshBasicMaterial({ color: lin('#3f5866') }), [B_WARM]: new T.MeshBasicMaterial({ color: lin('#e8b45e') }), [B_LAMP]: new T.MeshBasicMaterial({ color: lin('#f6d27a') }),
@@ -363,7 +391,10 @@ function buildTile(k, lod) {
   const Gr = new Uint8Array(TILE * TILE), Hy = new Float32Array(TILE * TILE).fill(-9), F = L2 ? null : new Int16Array(FW * FW * 3).fill(FNO);
   if (!L2) for (const p of huge) { if (p.b === B_GLASS || p.b === B_WARM || p.b === B_LAMP) continue; const P = p.P; for (let t = 0; t < P.length / 3; t += 3) rasterFloor(F, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], p.b === B_WATER); }
   if (!L2) for (const p of huge) { if (p.b >= B_TEX) continue; const P = p.P, C = p.C; for (let t = 0; t < P.length / 3; t += 3) rasterGround(Gr, Hy, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], C[t * 3], C[t * 3 + 1], C[t * 3 + 2], p.b === B_WATER); }
-  const put0 = put; const putG = (b, ax, ay, az, bx, by, bz, cx, cy, cz, r1, g1, b1, ...rest) => { if (b !== B_GLASS && b !== B_WARM && b !== B_LAMP) rasterFloor(F, ox, oz, ax, ay, az, bx, by, bz, cx, cy, cz, b === B_WATER); if (b === B_MAIN || b === B_MAIND || b === B_WATER) rasterGround(Gr, Hy, ox, oz, ax, ay, az, bx, by, bz, cx, cy, cz, r1, g1, b1, b === B_WATER); put0(b, ax, ay, az, bx, by, bz, cx, cy, cz, r1, g1, b1, ...rest); };
+  const Tx = L2 ? null : new Uint8Array(TILE * TILE), HyT = L2 ? null : new Float32Array(TILE * TILE).fill(-9);   // 29 Nov: where paving with a picture on it lies (the grass keeps off it)
+  if (Tx) for (const p of huge) { if (p.b < B_TEX) continue; const P = p.P; for (let t = 0; t < P.length / 3; t += 3) { const q = t * 3, e = Math.max(Math.hypot(P[q] - P[q + 3], P[q + 2] - P[q + 5]), Math.hypot(P[q] - P[q + 6], P[q + 2] - P[q + 8]));
+    if (e < 300) rasterGround(Tx, HyT, ox, oz, P[q], P[q + 1], P[q + 2], P[q + 3], P[q + 4], P[q + 5], P[q + 6], P[q + 7], P[q + 8], 200, 200, 200, false); } }   // big painted paving (not the land sheet itself)
+  const put0 = put; const putG = (b, ax, ay, az, bx, by, bz, cx, cy, cz, r1, g1, b1, ...rest) => { if (b !== B_GLASS && b !== B_WARM && b !== B_LAMP) rasterFloor(F, ox, oz, ax, ay, az, bx, by, bz, cx, cy, cz, b === B_WATER); if (b >= B_TEX && Tx) rasterGround(Tx, HyT, ox, oz, ax, ay, az, bx, by, bz, cx, cy, cz, 200, 200, 200, false); if (b === B_MAIN || b === B_MAIND || b === B_WATER) rasterGround(Gr, Hy, ox, oz, ax, ay, az, bx, by, bz, cx, cy, cz, r1, g1, b1, b === B_WATER); put0(b, ax, ay, az, bx, by, bz, cx, cy, cz, r1, g1, b1, ...rest); };
   for (const i of list) { const sid = PL.s[i], b = PL.b[i], rgb = PL.c[i], S = shapeFor(i), q = i * 12, m = PL.m; MM.set(m[q], m[q + 3], m[q + 6], m[q + 9], m[q + 1], m[q + 4], m[q + 7], m[q + 10], m[q + 2], m[q + 5], m[q + 8], m[q + 11], 0, 0, 0, 1); const flip = MM.determinant() < 0, e = MM.elements;
     const lc = L2 && L2C[b], R = lc ? lc[0] : rgb >> 16 & 255, G = lc ? lc[1] : rgb >> 8 & 255, Bc = lc ? lc[2] : rgb & 255, putP = L2 ? put0 : putG, bb = bk(b);
     for (let t = 0; t < S.n; t += 3) { const ia = t, ib = flip ? t + 2 : t + 1, ic = flip ? t + 1 : t + 2, P = S.P;
@@ -390,8 +421,9 @@ function buildTile(k, lod) {
     if (O.far.length) { const F = new Float32Array(O.far.length * 9), FC = new Uint8Array(O.far.length * 9); O.far.forEach((f, q) => { F.set(f.slice(0, 9), q * 9); for (let j = 0; j < 3; j++) { FC[q * 9 + j * 3] = f[9]; FC[q * 9 + j * 3 + 1] = f[10]; FC[q * 9 + j * 3 + 2] = f[11]; } });
       const gf = new T.BufferGeometry(); gf.setAttribute('position', new T.BufferAttribute(F, 3)); gf.setAttribute('color', new T.BufferAttribute(FC, 3, true)); gf.computeVertexNormals(); const mf = new T.Mesh(gf, MS[b]); mf.receiveShadow = true; mf.userData.world = true; S3.add(mf); (tilesExtra.get(k) || tilesExtra.set(k, []).get(k)).push(mf); } }
   if (glow.size) { const gp = []; for (const [x, y, z] of glow.values()) gp.push((x - ox) * 100, y * 100, (z - oz) * 100); const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.computeBoundingSphere(); const pts = new T.Points(gg, glowMat); grp.add(pts); }
+  if (!lod && CZ.shore) CZ.shore(k, ox, oz, Gr, F);   // 29 Nov: foam + shallow water along the shores of this square
   grp.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); }); grp.updateMatrixWorld(true);
-  if (!L2) { ground.set(k, Gr); floors.set(k, F); } else floors.delete(k);
+  if (!L2) { ground.set(k, Gr); floors.set(k, F); texGround.set(k, Tx); } else { floors.delete(k); texGround.delete(k); }
   grp.userData.lod = lod; S3.add(grp); tiles.set(k, grp); built++;
 }
 const tilesExtra = new Map();
@@ -406,7 +438,8 @@ function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, o
 function streamNature(px, pz, all) { let n = 0; const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
   for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all || n++ < 1)) buildNature(k); }
   for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } }
-function dropTile(k) { ground.delete(k); floors.delete(k); const g = tiles.get(k); if (!g) return; S3.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tiles.delete(k); (tilesExtra.get(k) || []).forEach(m => { S3.remove(m); m.geometry.dispose(); }); tilesExtra.delete(k); }
+const texGround = new Map();
+function dropTile(k) { texGround.delete(k); ground.delete(k); floors.delete(k); const g = tiles.get(k); if (!g) return; S3.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tiles.delete(k); (tilesExtra.get(k) || []).forEach(m => { S3.remove(m); m.geometry.dispose(); }); tilesExtra.delete(k); }
 // giant triangles (the ground under everything, the sea): one mesh each, always drawn
 huge.forEach(p => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p.P, 3)); g.setAttribute('color', new T.BufferAttribute(p.C, 3, true)); if (p.U) g.setAttribute('uv', new T.BufferAttribute(p.U, 2)); g.computeVertexNormals(); const m = new T.Mesh(g, MS[p.b] || MS[B_MAIN]); m.receiveShadow = true; S3.add(m); });
 function wanted(px, pz) { const out = []; const r = Math.ceil(FAR / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE);
@@ -496,7 +529,8 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
         for (let f = 0; f < 10; f++) { const a = f / 10 * 6.283; tryPut('flowers', cx + Math.cos(a) * 1.3, cz + Math.sin(a) * 1.3, 0.75, a); }
       } }
     CZ.groves.set(k, groves); };
-  CZ.shp = { tri, box, ball, cone, cyl, disc, emit };   // 28 Nov: the forest (6i) uses the same recipes
+  CZ.shp = { tri, box, ball, cone, cyl, disc, emit };
+  CZ.okGrass = okSmall;   // 29 Nov: where the lush grass (6l) may grow in town: the same free grass as the small nature things   // 28 Nov: the forest (6i) uses the same recipes
 }
 
 // ---------- 5. day and night (the style guide's table) ----------
@@ -512,7 +546,7 @@ const mixHex = (a, b, t, out) => out.copy(lin(a)).lerp(lin(b), t);
 function applyTime(h) { let i = 0; while (i < TOD.length - 2 && TOD[i + 1][0] <= h) i++; const A = TOD[i], B = TOD[i + 1], t = Math.min(1, Math.max(0, (h - A[0]) / (B[0] - A[0])));
   mixHex(A[1], B[1], t, skyU.bot.value); mixHex(A[2], B[2], t, skyU.mid.value); mixHex(A[3], B[3], t, skyU.top.value);
   mixHex(A[4], B[4], t, sun.color); sun.intensity = (A[5] + (B[5] - A[5]) * t) * LIGHT; mixHex(A[6], B[6], t, hemi.color); mixHex(A[7], B[7], t, hemi.groundColor); hemi.intensity = (A[8] + (B[8] - A[8]) * t) * LIGHT;
-  night = A[9] + (B[9] - A[9]) * t; S3.fog.color.copy(skyU.bot.value).lerp(skyU.mid.value, 0.35);
+  night = A[9] + (B[9] - A[9]) * t; SHU.uLit.value = 1 - night * 0.65; S3.fog.color.copy(skyU.bot.value).lerp(skyU.mid.value, 0.35);
   MS[B_GLASS].color.copy(lin('#2c3644')).lerp(lin('#ffcc73'), night); MS[B_WARM].color.copy(lin('#e8b45e')).lerp(lin('#ffd890'), night); MS[B_LAMP].color.copy(lin('#f6d27a')).lerp(lin('#fff0c0'), night); MS[B_WATER].color.setRGB(1, 1, 1).lerp(WNIGHT, night);
   glowMat.opacity = 0.12 + 0.88 * night; stars.material.opacity = Math.max(0, night - 0.3) / 0.7;
   if (FARV) { glowMat.visible = night > 0.04; stars.visible = stars.material.opacity > 0; }   // test link: by day the window glow and stars are not drawn at all (one less draw per square)
@@ -646,7 +680,7 @@ let peopleT = 0, lifeT = 0;
 
 // ---------- 6e. driving (Dev, 27 Nov): your own car on the real roads, with the map's own road rule ----------
 const driveCss = document.createElement('style'); driveCss.textContent = `#czDrive { position: absolute; right: calc(24px + env(safe-area-inset-right)); bottom: 104px; height: 46px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #1c2238; font: 800 15px Poppins, system-ui, sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.2); z-index: 3; cursor: pointer; }
-#czDrive:active { transform: translateY(2px); } #czToast { position: absolute; left: 50%; top: calc(60px + env(safe-area-inset-top)); transform: translateX(-50%); background: rgba(20,26,44,.8); color: #fff; border-radius: 12px; padding: 6px 14px; font: 600 14px Poppins, system-ui, sans-serif; z-index: 4; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+#czDrive:active { transform: translateY(2px); } #czToast { position: absolute; left: 50%; top: calc(60px + env(safe-area-inset-top)); transform: translateX(-50%); background: rgba(20,26,44,.8); color: #fff; border-radius: 12px; padding: 6px 14px; font: 600 14px Poppins, system-ui, sans-serif; z-index: 8; max-width: min(460px, 56vw); opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
 #czToast.on { opacity: 1; }`; document.head.appendChild(driveCss);
 const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game screen (section 6g)
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
@@ -1101,7 +1135,7 @@ const edCss = document.createElement('style'); edCss.textContent = `
 #czEdPad { position: absolute; inset: 0; z-index: -1; touch-action: none; }
 #czEdTools.f4 { grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 7px; } #czEdTools.f4 button { width: 41px; height: 41px; font-size: 17px; } #czEdTools.f4 button small { font-size: 7.5px; }
 #czEdTools.f3 { grid-template-columns: 1fr 1fr 1fr; gap: 5px; } #czEdTools.f3 button { width: 44px; height: 44px; font-size: 18px; } #czEdTools.f3 button small { font-size: 8px; }
-#cozy.editing > :not(#czEd):not(canvas):not(#czTags):not(#czFade):not(#czFlash) { display: none !important; } #cozy.editing #czTags { display: none; }`;
+#cozy.editing > :not(#czEd):not(canvas):not(#czTags):not(#czFade):not(#czFlash):not(#czToast) { display: none !important; } #cozy.editing #czTags { display: none; }`;
 document.head.appendChild(edCss);
 const TOOLS = [['room', '🏠', 'Room'], ['fence', '🧱', 'Fence'], ['path', '🪨', 'Path'], ['tree', '🌳', 'Tree'], ['pine', '🌲', 'Pine'], ['bush', '🌿', 'Bush'], ['flowers', '🌷', 'Flowers'], ['lamp', '💡', 'Lamp'], ['pond', '💧', 'Pond'], ['erase', '🧽', 'Remove']];
 const HINTS = { room: 'Drag on grass to add a room · drag a room to move it · drag its edge to stretch it', fence: 'Draw the fence with your finger · it bends and joins up by itself · tap a post to remove it', path: 'Draw a path with your finger · it comes out soft and winding · tap to remove a bit', erase: 'Tap anything to remove it · drag a box to clear an area', pond: 'Drag a box to dig a pond', flowers: 'Drag a box for a flower bed · tap to plant one', bush: 'Drag a box for a row of bushes · tap to plant one' };
@@ -1126,7 +1160,7 @@ function showGhost(a, b) { if (!ghost) return; if (!a) { ghost.visible = false; 
   const m = GN(DR.home) / 2; ghost.visible = true; ghost.scale.set(i1 - i0 + 1, 1, j1 - j0 + 1); ghost.position.set(-m + (i0 + i1 + 1) / 2, 0.3, -m + (j0 + j1 + 1) / 2); }
 let rebuildT = 0; const redraw = () => { clearTimeout(rebuildT); rebuildT = setTimeout(() => { dreamPlace(DR.home, DR.rec); }, 40); };
 function edPanel() { const R = DR.rec, sel = R.b[DR.sel];
-  const maxR = (R.n || 10) > 10 ? 6 : 3; $('czEdSelH').textContent = sel ? 'Picked room' : 'Rooms: ' + R.b.length + ' of ' + maxR; const S = $('czEdSel'); S.textContent = '';
+  const maxR = DEV ? 12 : (R.n || 10) > 10 ? 6 : 3; $('czEdSelH').textContent = sel ? 'Picked room' : 'Rooms: ' + R.b.length + ' of ' + maxR; const S = $('czEdSel'); S.textContent = '';
   const btn = (E, t, f, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', on); b.onclick = () => { f(); edPanel(); redraw(); }; E.appendChild(b); };
   // 28 Nov (Dev): start from a ready shape, then stretch it
   const SH = $('czEdSh'), roomT = DR.tool === 'room'; SH.textContent = ''; $('czEdShH').style.display = SH.style.display = roomT ? '' : 'none';
@@ -1149,7 +1183,7 @@ function edTools(land) { const forest = !!land, E = $('czEdTools'), list = land 
 edTools(null);
 function edApply(a, b, done, paint) { const R = DR.rec, t = DR.tool; const was = done ? JSON.stringify([R.b, R.f, R.g]) : '';
   if (t === 'room') { if (!done) return showGhost(a, b); showGhost(null); const tap = a[0] === b[0] && a[1] === b[1], k = blockAt(a[0], a[1]);
-    const n = R.n || 10, maxR = n > 10 ? 6 : 3; if (tap && k >= 0) { DR.sel = k; edPanel(); return; } if (R.b.length >= maxR) { toast('Up to ' + maxR + ' rooms · remove one first'); return; }
+    const n = R.n || 10, maxR = DEV ? 12 : n > 10 ? 6 : 3; if (tap && k >= 0) { DR.sel = k; edPanel(); return; } if (R.b.length >= maxR) { nope('Up to ' + maxR + ' rooms on this plot · remove one first'); return; }
     let i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.min(n - 2, Math.max(a[1], b[1])); if (i1 - i0 < 1) i1 = Math.min(n - 1, i0 + 1), i0 = i1 - 1; if (j1 - j0 < 1) j1 = Math.min(n - 2, j0 + 1), j0 = j1 - 1;
     R.b.push([i0, j0, i1, j1, 1]); edFx('room', [[(i0 + i1) / 2, (j0 + j1) / 2]]); DR.sel = R.b.length - 1; R.f = R.f.filter(([i, j]) => !(i >= i0 && i <= i1 && j >= j0 && j <= j1)); R.g = R.g.filter(g => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (covers(g, i, j)) return false; return true; }); edPanel(); redraw(); return; }
   const cells = []; const AS = EAREA[t];
@@ -1160,9 +1194,9 @@ function edApply(a, b, done, paint) { const R = DR.rec, t = DR.tool; const was =
   else if (t === 'fence' || t === 'path') { let [i, j] = a; const [i2, j2] = b, straight = Math.abs(i2 - i) >= Math.abs(j2 - j); while (true) { cells.push([i, j]); if (straight ? i === i2 : j === j2) break; if (straight) i += Math.sign(i2 - i); else j += Math.sign(j2 - j); } if (!done) { showGhost(a, straight ? [i2, a[1]] : [a[0], j2]); return; } showGhost(null); } else { if (!done) return; cells.push(b); }
   let full = false; cells.forEach(([i, j]) => { const hasF = R.f.findIndex(f => f[0] === i && f[1] === j), hasG = R.g.findIndex(g => covers(g, i, j)), inB = blockAt(i, j);
     if (t === 'erase') { if (hasG >= 0) R.g.splice(hasG, 1); else if (hasF >= 0) R.f.splice(hasF, 1); else if (inB >= 0 && cells.length === 1) { if (R.b.length > 1) R.b.splice(inB, 1); else toast('A home needs at least one room'); } return; }
-    if (inB >= 0) return; if (t === 'fence') { if (hasF < 0) { if (hasG >= 0) R.g.splice(hasG, 1); R.f.push([i, j]); } else if (cells.length === 1 && !paint) R.f.splice(hasF, 1); return; }
-    if (hasF >= 0) R.f.splice(hasF, 1); const cur = R.g.findIndex(g => covers(g, i, j)); if (EBIG[t] && cur < 0) { const [ri, rj] = EBIG[t], n2 = R.n || 10; if (i - ri < 0 || i + ri > n2 - 1 || j - rj < 0 || j + rj > n2 - 2) { toast('Too close to the edge'); return; } for (let a2 = -ri; a2 <= ri; a2++) for (let b2 = -rj; b2 <= rj; b2++) if (blockAt(i + a2, j + b2) >= 0 || R.g.some(g => covers(g, i + a2, j + b2))) { toast('Needs more space here'); return; } }
-    if (cur >= 0 && R.g[cur][0] === t) { if (cells.length === 1 && !paint) R.g.splice(cur, 1); return; } if (cur >= 0 && (cells.length > 1 || paint)) return; if (cur >= 0) R.g.splice(cur, 1); if (R.g.length < ((R.n || 10) > 10 ? 320 : 60)) R.g.push([t, i, j]); else if (!full) { full = true; toast('That is a full garden!'); } });
+    if (inB >= 0) { if (cells.length === 1 && !paint) nope('That spot is inside the house · build on the grass around it'); return; } if (t === 'fence') { if (hasF < 0) { if (hasG >= 0) R.g.splice(hasG, 1); R.f.push([i, j]); } else if (cells.length === 1 && !paint) R.f.splice(hasF, 1); return; }
+    if (hasF >= 0) R.f.splice(hasF, 1); const cur = R.g.findIndex(g => covers(g, i, j)); if (EBIG[t] && cur < 0) { const [ri, rj] = EBIG[t], n2 = R.n || 10; if (i - ri < 0 || i + ri > n2 - 1 || j - rj < 0 || j + rj > n2 - 2) { nope('Too close to the edge · move it further in'); return; } for (let a2 = -ri; a2 <= ri; a2++) for (let b2 = -rj; b2 <= rj; b2++) if (blockAt(i + a2, j + b2) >= 0 || R.g.some(g => covers(g, i + a2, j + b2))) { nope('Needs more space here · something is in the way'); return; } }
+    if (cur >= 0 && R.g[cur][0] === t) { if (cells.length === 1 && !paint) { R.g.splice(cur, 1); toast('Removed · tap again to put it back'); } return; } if (cur >= 0 && (cells.length > 1 || paint)) return; if (cur >= 0) R.g.splice(cur, 1); const cap = DEV ? 5000 : (R.n || 10) > 10 ? 320 : 100; if (R.g.length < cap) R.g.push([t, i, j]); else if (!full) { full = true; nope('Garden full: ' + cap + ' pieces is the most for this plot · remove some to add more'); } });
   DR.sel = -1; edPanel(); redraw(); if (cells.length && JSON.stringify([R.b, R.f, R.g]) !== was) edFx(t, cells); }
 // 29 Nov: where a plot square is in the world, and the sound + dust puff when you place something there
 const cellW = (i, j) => { const h = DR.home, n = GN(h), c = Math.cos(h.ry), sn = Math.sin(h.ry), u = (i + 0.5 - n / 2) * GS(h), v = (j + 0.5 - n / 2) * GS(h); return [h.x + u * c + v * sn, h.z - u * sn + v * c]; };
@@ -1199,7 +1233,7 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 pad.addEventListener('wheel', e => { e.preventDefault(); edZoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
 pad.addEventListener('pointerdown', e => { EP.set(e.pointerId, { x: e.clientX, y: e.clientY }); pad.setPointerCapture(e.pointerId);
   if (EP.size >= 2) { if (pdown) { pdown = null; showGhost(null); redraw(); } emode = 'two'; e2 = twoInfo(); return; }
-  const t = e.button === 2 ? null : tileAt(e); if (!t) { emode = 'look'; return; }
+  const t = e.button === 2 ? null : tileAt(e); if (!t) { emode = 'look'; lookTap = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; return; }
   if (DR.tool === 'room') { const g = roomGrab(e, t); if (g) { emode = 'room'; pdown = { id: e.pointerId, a: t, b: t, grab: g, moved: false }; DR.sel = g.k; return; } }
   emode = 'paint'; pdown = { id: e.pointerId, a: t, b: t, stroke: ESTROKE.has(DR.tool), moved: false }; if (!pdown.stroke) edApply(t, t, false); });
 // 28 Nov (Dev, Tiny Glade feel): paths and fences follow your finger freely, corners and bends included
@@ -1212,7 +1246,8 @@ pad.addEventListener('pointermove', e => { const P = EP.get(e.pointerId); if (!P
   if (!pdown || e.pointerId !== pdown.id) return; const t = tileAt(e); if (!t || (t[0] === pdown.b[0] && t[1] === pdown.b[1])) return;
   if (pdown.stroke) { if (!pdown.moved) { pdown.moved = true; edApply(pdown.a, pdown.a, true, true); } edLine(pdown.b, t).forEach(c => edApply(c, c, true, true)); pdown.b = t; return; }
   pdown.b = t; edApply(pdown.a, t, false); });
-const pup = e => { EP.delete(e.pointerId); if (emode === 'two') { if (EP.size < 2) emode = EP.size ? 'none' : null; return; } if (!EP.size) emode = null;
+let lookTap = null; const nope = m => { toast(m); CZ.sfx && CZ.sfx('no'); };
+const pup = e => { if (lookTap && lookTap.id === e.pointerId) { if (Math.hypot(e.clientX - lookTap.sx, e.clientY - lookTap.sy) < 8 && e.button !== 2 && EP.size <= 1) nope('That is outside your plot · tap inside the grid to build'); lookTap = null; } EP.delete(e.pointerId); if (emode === 'two') { if (EP.size < 2) emode = EP.size ? 'none' : null; return; } if (!EP.size) emode = null;
   if (!pdown || e.pointerId !== pdown.id) return; const d = pdown; pdown = null; if (d.grab) { showGhost(null); if (d.moved) { edClearUnder(); const b = DR.rec.b[d.grab.k]; if (b) edFx('room', [[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]]); } edPanel(); redraw(); return; } if (d.stroke) { if (!d.moved) edApply(d.a, d.a, true); return; } edApply(d.a, d.b, true); };
 pad.addEventListener('pointerup', pup); pad.addEventListener('pointercancel', e => { EP.delete(e.pointerId); if (!EP.size) emode = null; if (pdown) { pdown = null; showGhost(null); redraw(); } });
 let edBack = null;
@@ -1258,8 +1293,11 @@ const holdOn = rec => rec && rec.next && rec.t && Date.now() - rec.t < HOLD * 86
 // LAND.st: 'wait' (asking) · 'on' (online) · 'off' (server does not know land yet = old phone-only test mode) · 'net' (no internet: no claims).
 // Everyone's claims come in one small list. Designs load per area when you go there, and are only drawn within ~260 m, so phones stay fast.
 const LAND = { st: 'wait', rows: [], got: new Set(), t: 0 };
+// 29 Nov (Dev): TEST MODE, add &dev to the test link. Your own sandbox on this phone: claim as many plots as you like, no build limits,
+// nothing goes online (so the real one-plot rule and limits stay for everyone else).
+const DEV = /[?&]dev\b/.test(location.search); if (DEV) LAND.st = 'off';
 const landSess = csess;
-const landMe = () => { const s = LAND.st === 'on' ? landSess() : null; return String(s ? s.user : LAND.st === 'on' ? '' : meName || '').toLowerCase(); };
+const landMe = () => { if (DEV) return String(meName || 'tester').toLowerCase(); const s = LAND.st === 'on' ? landSess() : null; return String(s ? s.user : LAND.st === 'on' ? '' : meName || '').toLowerCase(); };
 const nextList = (plots, p, ps) => p.twin ? [p.twin.id] : plots.filter(q => { if (q === p) return false; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < ps * 2.2; })
   .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).map(q => q.id);
 const landArea = id => /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;
@@ -1270,7 +1308,7 @@ function landApply(rows) { LAND.rows = rows; [FOR, RAN].forEach(A => { if (!A.pl
     const ch = A.plots.filter(p => was.get(p.id) !== (p.user || '') + '|' + (p.held || ''));
     A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p || !p.user) { A.designs.delete(id); if (A.placed(id)) A.place({ id }, null); } });   // a design only stays while its plot is claimed
     if (ch.length) A.redoMany(ch); }); }
-function landLoad() { LAND.t = Date.now();
+function landLoad() { LAND.t = Date.now(); if (DEV) { LAND.st = 'off'; return; }
   capi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { LAND.st = 'on'; landApply(r.plots); landDesigns(true); } else if (LAND.st !== 'on') LAND.st = r && (r.error === 'bad request' || r.error === 'no session') ? 'off' : 'net'; })   // the server answers but does not know 'land' yet
     .catch(() => { if (LAND.st !== 'on') LAND.st = 'net'; }); }
 // designs: once per area when you are near it (and again with each refresh), then drawn by distance in landTick
@@ -1465,16 +1503,16 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus();   // the bus list was drawn before the forest existed
 }
 function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
-  if (p.user) return mine === p ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
-  if (p.held) return landMe() && p.held.toLowerCase() === landMe() ? ['fnext', 'Plot ' + p.id, 'next door · kept for you', p] : ['fheld', 'Plot ' + p.id, 'kept for @' + p.held, p];
+  if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
+  if (p.held && !DEV) return landMe() && p.held.toLowerCase() === landMe() ? ['fnext', 'Plot ' + p.id, 'next door · kept for you', p] : ['fheld', 'Plot ' + p.id, 'kept for @' + p.held, p];
   if (LAND.st === 'wait' || LAND.st === 'net') return ['lwait', 'Plot ' + p.id, LAND.st === 'wait' ? 'free · checking…' : 'free · no internet', p];
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = mine || freePlot(); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && (mine || freePlot()); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
   return ['claim', 'Claim', 'plot ' + p.id + ' · free' + (nextDoor(FOR.plots, p, FOR.ps) ? ' · room for 2' : ' · single'), p]; }
 function forestDo(kind, p) {
   if (kind === 'claim') { const go = n => { me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Tap Build to make your forest home 🪵'), 2600); };
-    if (LAND.st === 'on') landClaim(FOR, p, () => go(1)); else go(FOR.claim(p, meName)); return true; }
+    if (LAND.st === 'on') landClaim(FOR, p, () => go(1)); else go(FOR.claim(p, meName || landMe())); return true; }
   if (kind === 'lwho') { landLogin(); return true; }
   if (kind === 'lwait') { toast(LAND.st === 'net' ? 'No internet right now, so claims are paused' : 'Checking who owns what… one second'); if (LAND.st === 'net') landLoad(); return true; }
   if (kind === 'fwho') { openMenu(true); return true; }
@@ -1518,7 +1556,7 @@ if (RA) {
   const PS = RAN.PS = 40, PH2 = PS / 2;
   const toLocal = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry); return [dx * c - dz * s, dx * s + dz * c]; };
   const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
-  const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; };
+  const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; }; RAN.inPlot = inPlot;
   // plots: each block has a north row facing the street above and a south row facing the street below; the two plots in a row are twins
   TOWNS.forEach(t => { for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
     if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => RA.d(a, b) > 0.95)) continue;
@@ -1725,16 +1763,16 @@ if (RA) {
   STOPS.push({ t: 'Ranch Town', x: RT.x - 26, z: RT.z + 44, raw: true }, { t: 'Haybrook', x: HB.x, z: HB.z - TP / 2 + 2, raw: true }, { t: 'Willow Bend', x: WB.x, z: WB.z - TP / 2 + 2, raw: true }); renderBus();
 } else { RAN.inside = RAN.near = () => false; RAN.stream = RAN.step = () => {}; }
 function ranchAct() { if (!RAN.inside(px, pz) || driving) return null; const p = RAN.plotHere(px, pz); if (!p) return null; const mine = RAN.mine();
-  if (p.user) return mine === p ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
-  if (p.held) return landMe() && p.held.toLowerCase() === landMe() ? ['rnext', p.addr, 'next door · kept for you', p] : ['rheld', p.addr, 'kept for @' + p.held, p];
+  if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
+  if (p.held && !DEV) return landMe() && p.held.toLowerCase() === landMe() ? ['rnext', p.addr, 'next door · kept for you', p] : ['rheld', p.addr, 'kept for @' + p.held, p];
   if (LAND.st === 'wait' || LAND.st === 'net') return ['lwait', p.addr, LAND.st === 'wait' ? 'free · checking…' : 'free · no internet', p];
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = mine || freePlot(); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && (mine || freePlot()); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['rclaim', 'Claim', p.where + ' · free', p]; }
 function ranchDo(kind, p) {
   if (kind === 'rclaim') { const go = () => { me.once('interact-right'); toast(p.where + ' is yours! 🐄 Cutting the meadow…'); setTimeout(() => toast('Your ranch plot is ready. Tap Build to make your ranch 🌾'), 2600); };
-    if (LAND.st === 'on') landClaim(RAN, p, go); else { RAN.claim(p, meName); go(); } return true; }
+    if (LAND.st === 'on') landClaim(RAN, p, go); else { RAN.claim(p, meName || landMe()); go(); } return true; }
   if (kind === 'rhave') { toast('One free plot each, in the forest or the ranches. Yours is ' + freePlot().id); return true; }
   if (kind === 'rnext' || kind === 'rheld') return forestDo(kind, p);
   if (kind === 'rplot') { openEditor(RAN.target(p)); return true; }
@@ -1754,7 +1792,7 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     // a small soft room: the close, cosy ASMR space
     const L = Math.floor(ac.sampleRate * 0.7), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < L; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2) * 0.5; }
     verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.16; verb.connect(vg); vg.connect(out);
-    beds(); }
+    beds(); loadSteps(); }
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { start(); if (ac && ac.state === 'suspended' && on && !document.hidden) ac.resume(); }, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (on) ac.resume(); });
   // building blocks: a voice goes source -> filter -> envelope -> pan -> out (+ a little room)
@@ -1792,7 +1830,16 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
   function fell(n) { if (!ac || !on) return; const now = ac.currentTime; for (let q = 0; q < Math.min(n, 12); q++) { const t = now + 0.25 + q * 0.14, p = rnd(-0.5, 0.5);
       hiss(t, { f: 700, f2: 300, q: 4, a: 0.2, peak: 0.05, dec: 0.4, p, wet: 0.3 }); tone(t + 0.62, { f: 70, f2: 48, a: 0.005, peak: 0.3, dec: 0.35, p, wet: 0.4 }); rustle(t + 0.66, 0.8, p); } }
   function mow(n) { if (!ac || !on) return; const now = ac.currentTime; for (let q = 0; q < n; q++) hiss(now + q * 0.07, { f: 5200, q: 0.7, a: 0.03, peak: 0.07, dec: 0.12, p: rnd(-0.6, 0.6), wet: 0.1 }); }
-  const thud = () => { if (!ac || !on) return; const t = ac.currentTime, s = surf(px, pz); STEP[s](t, 0, 1.4); STEP[s](t + 0.03, 0, 0.8); };
+  const no = () => { if (!ac || !on) return; const t = ac.currentTime; tone(t, { f: 180, f2: 150, a: 0.004, peak: 0.12, dec: 0.09, wet: 0.2 }); tone(t + 0.09, { f: 150, f2: 120, a: 0.004, peak: 0.1, dec: 0.1, wet: 0.2 }); };
+  // 29 Nov (Dev: the made-in-code footsteps "so bad"): real recorded footsteps, Kenney's Impact Sounds (CC0), 20 tiny mono files in map/sfx (~100 KB),
+  // loaded after your first tap. Grass and forest leaves = grass, dirt and sand = soft crunch (snow), stone = concrete, decks = wood. The car stays quiet until a good engine sound is found.
+  const CAR_ON = false, SAMP = { grass: [], wood: [], concrete: [], snow: [] }, SURF2 = { grass: 'grass', leaf: 'grass', dirt: 'snow', sand: 'snow', stone: 'concrete', wood: 'wood' }; let STEPS_ON = false;
+  function loadSteps() { Object.keys(SAMP).forEach(m => { for (let i = 0; i < 5; i++) fetch('sfx/step_' + m + '_00' + i + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
+    .then(buf => { SAMP[m].push(buf); if (SAMP.grass.length >= 2) STEPS_ON = true; }).catch(() => {}); }); }
+  let lastS = null;
+  function stepS(t, s, p, v) { const list = SAMP[SURF2[s] || 'grass']; if (!list.length) return; let b; do { b = list[Math.floor(Math.random() * list.length)]; } while (list.length > 1 && b === lastS); lastS = b;
+    const src = ac.createBufferSource(); src.buffer = b; src.playbackRate.value = rnd(0.9, 1.08); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = s === 'leaf' ? 5200 : 7000; const g = ac.createGain(); g.gain.value = 0.42 * v; src.connect(f); f.connect(g); pan(g, p, 0.08); src.start(t); }
+  const thud = () => { if (!ac || !on || !STEPS_ON) return; const t = ac.currentTime, s = surf(px, pz); stepS(t, s, -0.1, 1.2); stepS(t + 0.04, s, 0.1, 0.9); };
   // the world underneath: wind (always), birds by day, crickets at night, water when you are near it, the car's engine
   let wind = null, water = null, eng = null, birdT = 2, crickT = 0;
   function loop(f, type, q) { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); g.gain.value = 0.0001; s.connect(fl); fl.connect(g); g.connect(out); s.start(); return { g, fl }; }
@@ -1810,7 +1857,7 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
   function tick(dt) { if (!ac || !on) return; const t = ac.currentTime;
     // footsteps by distance walked (a step every ~0.8 m walking, ~1.2 m running)
     if (lx === null) { lx = px; lz = pz; } const mv = Math.hypot(px - lx, pz - lz); lx = px; lz = pz;
-    if (!driving && !DR.on && !sitting && !(jumpT > 0) && mv < 2) { walked += mv; const run = mv / Math.max(dt, 1e-3) > 6.5, stride = run ? 1.25 : 0.8; if (walked > stride) { walked = 0; foot = -foot; STEP[surf(px, pz)](t + 0.005, foot * 0.12, run ? 1.15 : 0.9); } } else walked = 0;
+    if (STEPS_ON && !driving && !DR.on && !sitting && !(jumpT > 0) && mv < 2) { walked += mv; const run = mv / Math.max(dt, 1e-3) > 6.5, stride = run ? 1.25 : 0.8; if (walked > stride) { walked = 0; foot = -foot; stepS(t + 0.005, surf(px, pz), foot * 0.12, run ? 1.1 : 0.85); } } else walked = 0;
     // the world's hum
     const day = night < 0.5, open = FO && FO.d(px, pz) < 1 ? 0.7 : 1; if ((wetT -= dt) <= 0) { wetT = 0.5; wetV = nearWater(px, pz); }
     const ws = 0.03 + 0.025 * Math.max(0, Math.sin(lifeT * 0.23) * Math.sin(lifeT * 0.11 + 1)), wz = DR.on ? 0.6 : 1;
@@ -1819,13 +1866,13 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     if ((birdT -= dt) <= 0) { birdT = rnd(1.5, 6) / (FO && FO.d(px, pz) < 1 ? 2 : 1); if (day) chirp(t + 0.05, rnd(-0.8, 0.8)); }
     if (!day && (crickT -= dt) <= 0) { crickT = rnd(0.35, 1.1); cricket(t + 0.02, rnd(-0.7, 0.7)); }
     // the car: a soft little engine that rises with speed, tyres hiss on the road
-    const sp = driving ? Math.abs(CAR.v) : 0, eg = driving ? 0.035 + sp * 0.003 : 0.0001;
+    const sp = driving && CAR_ON ? Math.abs(CAR.v) : 0, eg = driving && CAR_ON ? 0.035 + sp * 0.003 : 0.0001;
     eng.g.gain.setTargetAtTime(eg, t, 0.15); eng.o1.frequency.setTargetAtTime(38 + sp * 5.5, t, 0.12); eng.o2.frequency.setTargetAtTime(19 + sp * 2.75, t, 0.12); eng.fl.frequency.setTargetAtTime(220 + sp * 45, t, 0.15);
-    if (driving && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); } }
+    if (driving && CAR_ON && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); } }
   function set(v) { on = v; LS.set('vin_snd', v ? 1 : 0); if (v) { start(); if (ac) ac.resume(); } else if (ac) ac.suspend(); }
-  return { build, fell, mow, thud, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz) }) };
+  return { build, fell, mow, thud, no, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
 })();
-CZ.sfx = (k, a, b) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); } catch (e) {} };
+CZ.sfx = (k, a, b) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); else if (k === 'no') SFX.no(); } catch (e) {} };
 { const box = document.createElement('div'); box.id = 'czSnd'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Sound');
   const h = document.createElement('h3'); h.textContent = 'Sound'; const tm = $('czTimes'); tm.after(h); h.after(box);
   [['On', true], ['Off', false]].forEach(([t, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', SFX.on() === v); b.onclick = () => { SFX.set(v); box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }; box.appendChild(b); }); }
@@ -1837,6 +1884,72 @@ const BFX = []; { const dustM = new T.MeshBasicMaterial({ color: 0xf1e6cf, trans
 function stepBfx(dt) { for (let q = BFX.length - 1; q >= 0; q--) { const f = BFX[q]; f.t += dt; const k = f.t / 0.55;
     f.g.children.forEach(m => { const v = m.userData.v; m.position.x += v[0] * dt; m.position.y += v[1] * dt; m.position.z += v[2] * dt; v[1] -= 3 * dt; v[0] *= 0.92; v[2] *= 0.92; m.scale.setScalar(0.28 + k * 0.4); m.material.opacity = 0.85 * Math.max(0, 1 - k); });
     if (k >= 1) { S3.remove(f.g); f.g.children.forEach(m => m.material.dispose()); BFX.splice(q, 1); } } }
+
+// ---------- 6l. LUSH GRASS (Dev, 29 Nov: "grass like this all over the place", with his reference pictures) ----------
+// Thick grass on the free green land around you: clumps of thin blades, darker at the root and sunny at the tip, in soft patches of fresh,
+// dry-golden and cool green. It sways, a gust rolls through it now and then (the blades brighten as it passes), and it parts around you.
+// Only the circle around you is drawn (phones 30 m, laptops 46 m) and it fades out at the edge, so it costs little.
+// Not on roads, paths, plazas, gardens or homes; claimed forest/ranch plots are mown lawns; thinner in the forest; none while building.
+const GRASS = (() => { const R = PHONE ? 30 : 42, CELL = 6, DENS = PHONE ? 2.4 : 3.2, MAXN = Math.ceil(Math.PI * R * R * DENS * 1.2);
+  const P = [], C = [], Nn = [], BL = 5;
+  for (let b = 0; b < BL; b++) { const a = b / BL * Math.PI * 2 + b * 0.7, r = 0.1 + (b % 3) * 0.07, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.48 + ((b * 37) % 10) / 10 * 0.32, w = 0.055, la = a + 1.3, lean = 0.12 + (b % 2) * 0.1;
+    const px2 = Math.cos(la) * w, pz2 = Math.sin(la) * w, tx = x + Math.cos(a) * lean, tz = z + Math.sin(a) * lean;
+    P.push(x - px2, 0, z - pz2, x + px2, 0, z + pz2, tx, h, tz);   // one thin triangle, seen from both sides
+    C.push(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 1, 1); for (let k = 0; k < 3; k++) Nn.push(0, 1, 0); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3));
+  const uC = { value: new T.Vector3() }, uR = { value: R };
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  mat.onBeforeCompile = sh => { sh.uniforms.uWT = WT; sh.uniforms.uPl = UPL; sh.uniforms.uC = uC; sh.uniforms.uR = uR;
+    sh.vertexShader = 'uniform float uWT;\nuniform vec3 uPl;\nuniform vec3 uC;\nuniform float uR;\nvarying float vSheen;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 gp = vec4(transformed, 1.0); vec4 o4 = vec4(0.0, 0.0, 0.0, 1.0);
+      #ifdef USE_INSTANCING
+      gp = instanceMatrix * gp; o4 = instanceMatrix * o4;
+      #endif
+      gp = modelMatrix * gp; o4 = modelMatrix * o4;
+      float tip = clamp(position.y / 0.8, 0.0, 1.0); tip *= tip; vec2 w = o4.xz;
+      float gust = smoothstep(0.25, 1.0, sin(dot(w, vec2(0.045, 0.03)) - uWT * 0.9));
+      vec2 d = vec2(0.82, 0.57) * (sin(uWT * 2.3 + w.x * 0.6 + w.y * 0.45) * 0.07 + sin(uWT * 4.3 + w.y * 1.3 + w.x * 0.2) * 0.03 + gust * 0.26) * tip;
+      vec2 pv = w - uPl.xz; float pd = length(pv) + 1e-4, push = (1.0 - smoothstep(0.35, 1.5, pd)) * tip * step(abs(uPl.y - o4.y), 1.5);
+      d += pv / pd * push * 0.5; gp.xz += d; gp.y -= push * 0.28 + gust * 0.08 * tip;
+      float fe = 1.0 - smoothstep(uR * 0.72, uR - 3.0, length(w - uC.xz)); gp.y = o4.y + (gp.y - o4.y) * fe;
+      vSheen = gust * tip * 0.22 + tip * 0.05;
+      vec4 mvPosition = viewMatrix * gp; gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = 'varying float vSheen;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + vSheen;').split('( gl_FrontFacing )').join('( true )'); };   // both sides lit like the ground (normals point up)
+  mat.customProgramCacheKey = () => 'grass1';
+  const mesh = new T.InstancedMesh(g, mat, MAXN); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = !PH; mesh.castShadow = false;
+  const colA = new Float32Array(MAXN * 3); mesh.instanceColor = new T.InstancedBufferAttribute(colA, 3); S3.add(mesh);
+  // patch colours (linear): fresh, golden-dry, cool
+  const lc = h => { const c = new T.Color(h); c.convertSRGBToLinear(); return c; }, FRESH = lc('#86c43c'), DRY = lc('#b8c255'), COOL = lc('#55a957'), tmp = new T.Color();
+  const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.031 + Math.sin(z * 0.023) * 2.1) * Math.sin(z * 0.027 + Math.sin(x * 0.019) * 1.7);
+  const ok = (x, z) => { if (Math.abs(x) > 7800 || z < COAST.shore + 14) return false;
+    if (FO && FO.d(x, z) < 1) { if (FOR.trailD && FOR.trailD(x, z) < 2.6) return false; for (const p of FOR.plotsNear(x, z)) if (p.user && FOR.inPlot(p, x, z, 1)) return false; return hs(x, z, 9) < 0.45; }
+    if (RAN.inside(x, z)) { const pl = RAN.plotHere && RAN.plotHere(x, z), inP = pl && RAN.inPlot && RAN.inPlot(pl, x, z, -1.2);
+      if (RAN.townAt(x, z)) return !!(inP && !pl.user);   // in Ranch Town: the free plots are meadow, the streets and squares stay clear
+      if ((RAN.laneD && RAN.laneD(x, z) < 3.2) || (RAN.solidB && RAN.solidB(x, z))) return false; if (pl && pl.user && RAN.inPlot && RAN.inPlot(pl, x, z, 1)) return false; return true; }
+    const code = (x, z) => { const k = tkey(x, z), Gr = ground.get(k); if (!Gr) return 7; const i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), Tx = texGround.get(k); return Tx && Tx[i] ? 9 : Gr[i]; };
+    const gc = (x, z) => { const c = code(x, z); return c === 0 || c === 1; }; if (!gc(x, z) || !gc(x + 1.6, z) || !gc(x - 1.6, z) || !gc(x, z + 1.6) || !gc(x, z - 1.6)) return false;   // well inside real green ground, so it never creeps onto a path edge   // 1 = real green ground (0 = only the painted sheet: paths are painted there too)
+    if (Math.abs(x) < 6 && z > 22 && z < 52) return false;   // the walk in under the Welcome arch (painted on the land sheet, so the ground check can't see it)
+    for (const [w, d, rx, rz] of roadsNear(x, z)) if (Math.abs(x - rx) <= w / 2 + 2.6 && Math.abs(z - rz) <= d / 2 + 2.6) return false;   // a soft verge along roads and walks
+    return !!(CZ.okGrass && CZ.okGrass(x, z)); };
+  const RH = new Map(); ((window.VIN_MAPDATA || {}).roads || []).forEach(r => { const [w, d, x, z] = r; for (let i = Math.floor((x - w / 2 - 3) / 32); i <= Math.floor((x + w / 2 + 3) / 32); i++) for (let j = Math.floor((z - d / 2 - 3) / 32); j <= Math.floor((z + d / 2 + 3) / 32); j++) { const k = i + ',' + j; (RH.get(k) || RH.set(k, []).get(k)).push(r); } });
+  const roadsNear = (x, z) => RH.get(Math.floor(x / 32) + ',' + Math.floor(z / 32)) || [];
+  const cells = new Map(); let cx0 = 1e9, cz0 = 1e9, was = null;
+  function cell(i, j) { const k = i + ',' + j; let c = cells.get(k); if (c) return c; const out = [], n = Math.round(CELL * CELL * DENS);
+    for (let q = 0; q < n; q++) { const x = (i + hs(i, j, q)) * CELL, z = (j + hs(j, i, q + 77)) * CELL; if (!ok(x, z)) continue;
+      const nn = noise(x, z), d = hs(x, z, 3); tmp.copy(FRESH).lerp(nn > 0.55 ? DRY : COOL, Math.abs(nn - 0.55) * 1.6).multiplyScalar(0.92 + d * 0.16);
+      out.push(x, z, hs(x, z, 5) * 6.283, 0.8 + hs(x, z, 6) * 0.5, tmp.r, tmp.g, tmp.b); }
+    c = new Float32Array(out); cells.set(k, c); if (cells.size > 900) { for (const kk of cells.keys()) { cells.delete(kk); if (cells.size < 600) break; } } return c; }
+  function rebuild(x, z) { cx0 = x; cz0 = z; uC.value.set(x, 0, z); const M = mesh.instanceMatrix.array; let n = 0; const r = Math.ceil(R / CELL);
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), Y = 0.16;
+    for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const c = cell(i, j);
+      for (let q = 0; q < c.length && n < MAXN; q += 7) { const dx = c[q] - x, dz = c[q + 1] - z; if (dx * dx + dz * dz > R * R) continue; const co = Math.cos(c[q + 2]) * c[q + 3], si = Math.sin(c[q + 2]) * c[q + 3], b = n * 16;
+        M[b] = co; M[b + 1] = 0; M[b + 2] = -si; M[b + 3] = 0; M[b + 4] = 0; M[b + 5] = c[q + 3]; M[b + 6] = 0; M[b + 7] = 0; M[b + 8] = si; M[b + 9] = 0; M[b + 10] = co; M[b + 11] = 0; M[b + 12] = c[q]; M[b + 13] = Y; M[b + 14] = c[q + 1]; M[b + 15] = 1;
+        colA[n * 3] = c[q + 4]; colA[n * 3 + 1] = c[q + 5]; colA[n * 3 + 2] = c[q + 6]; n++; } }
+    mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
+  return { step: () => { mesh.visible = !DR.on && !RM; if (!mesh.visible) return; const x = driving ? CAR.x : px, z = driving ? CAR.z : pz; if (Math.hypot(x - cx0, z - cz0) > 3) rebuild(x, z); },
+    reset: () => { cells.clear(); cx0 = 1e9; }, n: () => mesh.count, max: MAXN }; })();
+CZ.grass = GRASS; CZ.gcode = (x, z) => { const k = tkey(x, z), i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), G = ground.get(k), X = texGround.get(k); return (G ? G[i] : '-') + '' + (X ? X[i] : '-'); }; CZ.fget = (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2]] : null; };
 
 // ---------- 7. first squares, then the loop ----------
 lt.textContent = 'building the streets around you';
@@ -1890,12 +2003,12 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
-  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt);
+  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step();
   FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
 $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
-CZ.phase = 'running'; turnHint(); drawMap(true);
+CZ.phase = 'running'; turnHint(); drawMap(true); if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 frame();
 CZ.dbg = () => JSON.stringify({ kinds: (() => { const k = {}; homes.forEach(h => { const key = String(h.kind) + (h.flat ? '/flat' : '') + (h.fp ? '/fp' : '') + (h.villa ? '/villa' : ''); k[key] = (k[key] || 0) + 1; }); return k; })(), looks: Object.keys(window.VLOOKS || {}).length, labelled: labelled.length, chimneys: chimneys.length, nearCh: nearCh.length, smoke: smoke.count, RM, homesActive: homes.filter(h => h.status === 'active').length, withLp: homes.filter(h => h.lp && h.el).length, sample: homes.slice(0, 3).map(h => [h.status, !!h.lp, !!h.el, h.flat ? 1 : 0, h.kind, h.villa ? 1 : 0]) });
 CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], pieces = chunks.get(k) || []; const bySize = {}, byB = {}; let pl = 0, pc = 0;
