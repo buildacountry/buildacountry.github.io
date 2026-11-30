@@ -92,7 +92,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <button class="pill" id="czMe" type="button" aria-label="Menu"><span class="av">${IC.menu}</span><span id="czMeName">Find your home</span><kbd>M</kbd></button>
 <div class="pill" id="czClock"><span id="czIco">☀️</span><span id="czCt">…</span></div>
 <div id="czMap" aria-hidden="true"><canvas id="czMapC"></canvas><b id="czN">N</b><span id="czWhere"></span></div>
-<div id="czToday"><button type="button" id="czTodayH" aria-expanded="true"><span>Today</span><small id="czTodayN"></small><i aria-hidden="true">▾</i></button><ol id="czTasks"></ol></div>
+<div id="czToday"><button type="button" id="czTodayH" aria-expanded="true"><span><b id="czTodayU">Visitor</b></span><small id="czTodayN"></small><i aria-hidden="true">▾</i></button><ol id="czTasks"></ol></div>
 <div class="chip" id="czFps">…</div><div id="czStick"><div id="czKnob"></div></div><div class="pill" id="czKeys">WASD walk · drag to look</div>
 <button class="rb" id="czJump" type="button" aria-label="Jump">${IC.jump}<kbd>␣</kbd></button><button class="rb" id="czRun" type="button" aria-pressed="false" aria-label="Run">${IC.run}<kbd>⇧</kbd></button>
 <button class="rb" id="czCarB" type="button" aria-pressed="false" aria-label="Drive a car">${IC.car}<kbd>C</kbd></button>
@@ -100,15 +100,15 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <button id="czAct" type="button"><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
-  <div class="mh">Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
-  <button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button>
-  <h3 id="czFindT">Visit a home</h3>
+  <div class="grab" aria-hidden="true"></div><div class="mh">Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
+  <div class="mtabs" role="tablist"><button type="button" role="tab" data-t="me"><i>🏡</i>Me</button><button type="button" role="tab" data-t="go"><i>🚌</i>Go</button><button type="button" role="tab" data-t="set"><i>⚙️</i>Settings</button></div>
+  <section data-p="me"><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button><p class="soon">Passport, My look and Wallet move in here next.</p></section>
+  <section data-p="go"><h3 id="czFindT">Visit a home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
-  <button type="button" id="czDream" class="big">🎨 Style my home</button>
-  <h3>Free bus to</h3><div id="czBus"></div>
-  <h3>Time of day</h3>
-  <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div>
+  <h3>Free bus to</h3><div id="czBus"></div></section>
+  <section data-p="set"><h3>Time of day</h3>
+  <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div></section>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
@@ -934,7 +934,7 @@ if (TD.list.length < NTASK) { for (const id of Object.keys(TASKS)) if (TD.list.l
 const todayEl = $('czToday'), tasksEl = $('czTasks');
 function renderTasks(fresh) { tasksEl.textContent = ''; [...TD.list.filter(id => !TD.done.includes(id)), ...TD.list.filter(id => TD.done.includes(id))].forEach(id => { const t = TASKS[id]; if (!t) return; const li = document.createElement('li'), sp = document.createElement('span'); sp.textContent = t[0]; li.appendChild(sp);
   li.title = t[2] || ''; li.onclick = () => toast(t[2] || t[0]); if (TD.done.includes(id)) li.className = 'ok' + (id === fresh ? ' new' : ''); tasksEl.appendChild(li); });   /* not done first; tap a task for how to do it */
-  $('czTodayN').textContent = TD.done.length + ' of ' + TD.list.length + ' done'; }
+  $('czTodayN').textContent = TD.done.length + '/' + TD.list.length; }
 renderTasks();
 const setFold = f => { todayEl.classList.toggle('fold', f); $('czTodayH').setAttribute('aria-expanded', !f); };
 setFold(LS.get('vin_fold') ?? (TOUCH && innerHeight > innerWidth));
@@ -944,7 +944,8 @@ function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || 
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
 let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
-function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const li = $('czLogin'), lo = $('czOut'); if (li) li.hidden = !!SESS(); if (lo) { lo.hidden = !SESS(); lo.textContent = 'Log out' + (SESS() ? ' @' + SESS().user : ''); } } renderBus(); }
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = meHome ? '@' + meHome.user : se ? '@' + se.user : 'Visitor'; $('czGoHome').hidden = !meHome;
+    c.innerHTML = '<div class="fc" aria-hidden="true">' + (se ? '🙂' : '👋') + '</div><div><b></b><small></small></div>'; c.querySelector('b').textContent = se ? '@' + se.user : 'Visitor'; c.querySelector('small').textContent = meHome ? 'Citizen of Vinland' + (meHome.cn ? ' · № ' + meHome.cn : '') : se ? 'Home on the way' : 'Log in to find your home'; } { const li = $('czLogin'), lo = $('czOut'); if (li) li.hidden = !!SESS(); if (lo) { lo.hidden = !SESS(); lo.textContent = 'Log out' + (SESS() ? ' @' + SESS().user : ''); } } renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
 try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(), seen = new Set(benches.map(b => Math.round(b.x) + ',' + Math.round(b.z)));   /* 28 Nov (Dev: "I can't sit here", beach bench): every bench the map built, not only the street ones */
@@ -989,7 +990,9 @@ function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.
 $('czPhoto').onclick = photo;
 // --- menu: find a home, free bus, time of day
 const menuEl = $('czMenu'); let menuFor = '';
-function openMenu(focus) { menuEl.hidden = false; $('czFindMsg').textContent = ''; for (const k in keys) keys[k] = false; if (focus) setTimeout(() => $('czFindI').focus(), 60); else $('czMenuX').focus(); }
+let menuTab = 'me'; function menuShow(t) { menuTab = t; menuEl.querySelectorAll('.mtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); menuEl.querySelectorAll('section[data-p]').forEach(x => { x.hidden = x.dataset.p !== t; }); }
+menuEl.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => menuShow(b.dataset.t)); menuShow('me');
+function openMenu(focus) { menuShow(focus ? 'go' : menuTab); menuEl.hidden = false; $('czFindMsg').textContent = ''; for (const k in keys) keys[k] = false; if (focus) setTimeout(() => $('czFindI').focus(), 60); else $('czMenuX').focus(); }
 const closeMenu = () => { menuEl.hidden = true; $('czFindI').blur(); };
 $('czMe').onclick = () => openMenu(!meName); $('czMenuX').onclick = closeMenu; menuEl.addEventListener('pointerdown', e => { if (e.target === menuEl) closeMenu(); });
 function busTo(x, z, label, then) { closeMenu(); if (driving) leaveCar(); if (sitting) standUp(); const fd = $('czFade'); fd.classList.add('on');
@@ -1027,7 +1030,7 @@ $('czJump').onclick = jump;
 function hudStep(dt) { mapT -= dt; if (mapT <= 0) { mapT = 0.12; drawMap(); }
   whereT -= dt; if (whereT <= 0) { whereT = 0.5; const w = whereNow(); if (w !== where) { where = w; whereEl.textContent = w; } if (meHome && Math.hypot(meHome.x - px, meHome.z - pz) < 14) visitedHome = true; }
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; checkTasks(); }
-  actT -= dt; if (actT <= 0) { actT = 0.2; act = pickAct(); showAct(); } }
+  actT -= dt; if (actT <= 0) { actT = 0.2; act = pickAct(); showAct(); if (TOUCH) { const rn = roadNear(px, pz); driveBtn.classList.toggle('far', !driving && Math.hypot(rn[0] - px, rn[1] - pz) > 9); } } }   // 1 Dec: on phones the car button shows only near a road
 
 // ---------- 6h. DREAM HOME v1 (Dev chose it, 28 Nov poll winner): build your own home on your own plot ----------
 // Clash-of-Clans part (Dev): a 1 m grid on the 10 x 10 m plot. Drag room blocks (up to 3), drag fences (they join up), drop trees, flowers, lamps, paths.
@@ -2683,7 +2686,23 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 @keyframes czBig { 0% { opacity: 0; transform: translateY(14px) scale(.96); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes czUp { from { opacity: 0; transform: translate(var(--tx, 0), 18px); } to { opacity: 1; transform: translate(var(--tx, 0), 0); } } #czGuide { --tx: -50%; }
 #cozy .czHi { animation: czHi 1.1s ease-in-out infinite; } @keyframes czHi { 0%, 100% { box-shadow: 0 0 0 0 rgba(46,156,138,.0), var(--sh); } 50% { box-shadow: 0 0 0 10px rgba(46,156,138,.55), var(--sh); } }
-#czDream[hidden] { display: none; }
+#czDream[hidden], #czGoHome[hidden] { display: none; }
+/* 1 Dec step B: 4 corners. Top left = you + today; top right = menu + minimap; the clock moves into Settings */
+#czClock { display: none !important; }
+#czMe { left: auto !important; right: calc(122px + var(--r)); top: calc(18px + var(--t)) !important; width: 50px; height: 50px; padding: 0 !important; justify-content: center; border-radius: 50% !important; }
+#czMe .av { width: 36px; height: 36px; } #czMe #czMeName, #czMe kbd { display: none; }
+@media (orientation: portrait) { #czMe { right: calc(104px + var(--r)); top: calc(16px + var(--t)) !important; } }
+#czToday { top: calc(12px + var(--t)) !important; } #czTodayH span b { font-weight: 800; max-width: 118px; display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+#czMenu .mtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; } #czMenu .mtabs button { border: 0; border-radius: 14px; background: rgba(43,36,32,.06); color: var(--ink); padding: 8px 4px 7px; font: 700 12.5px Poppins, system-ui, sans-serif; cursor: pointer; display: grid; justify-items: center; gap: 2px; } #czMenu .mtabs i { font-style: normal; font-size: 20px; line-height: 1.1; }
+#czMenu .mtabs button[aria-selected=true] { background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; }
+#czMenu section[hidden] { display: none; } #czMenu .soon { margin: 14px 2px 0; font: 600 12px/1.4 Poppins, system-ui, sans-serif; opacity: .55; }
+#czMeCard { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.15); } #czMeCard .fc { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 20px Poppins, system-ui, sans-serif; }
+#czMeCard b { display: block; font: 800 16px Poppins, system-ui, sans-serif; overflow-wrap: anywhere; } #czMeCard small { display: block; font: 600 12px Poppins, system-ui, sans-serif; opacity: .6; }
+#czGoHome { width: 100%; min-height: 44px; margin: 10px 0 0; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.18); color: var(--ink); font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czMenu .grab { display: none; }
+@media (orientation: portrait) { #czMenu { align-items: flex-end; } #czMenu .sh { width: 100% !important; height: 78% !important; border-radius: 22px 22px 0 0; padding-top: 8px !important; box-shadow: 0 -6px 20px rgba(43,36,32,.25) !important; animation: czUp .3s ease-out; } #czMenu .grab { display: block; width: 44px; height: 5px; margin: 0 auto 6px; border-radius: 9px; background: rgba(43,36,32,.18); } }
+@media (orientation: landscape) { #czMenu { justify-content: flex-end; } #czMenu .sh { box-shadow: -4px 0 16px rgba(43,36,32,.25) !important; padding-left: 16px !important; padding-right: calc(16px + var(--r)) !important; } }
+#cozy.touch #czCarB.far { display: none; }
 #cozy.cine > :not(canvas):not(#czBig):not(#czFade) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #czWel .wc, #czGuide, #cozy .czHi { animation: none; } #czBig { animation: czBig 3.6s step-end forwards; } }`; document.head.appendChild(c); }
 const welEl = document.createElement('div'); welEl.id = 'czWel'; welEl.hidden = true;
@@ -2760,8 +2779,9 @@ function loggedIn() { const se = SESS(); if (!se) return; meName = String(se.use
   if (meHome) { welEl.hidden = true; welcomeHome(meHome); } else showWelcome('nohome'); }
 addEventListener('storage', e => { if (e.key === 'vin_session' && SESS() && !meHome) loggedIn(); });   // logged in on the website in another tab
 function logOut() { try { localStorage.removeItem('vin_session'); } catch (e) {} meName = null; LS.set('vin_me', null); showMe(); closeMenu(); toast('Logged out on this phone'); }
-{ const lo = document.createElement('button'); lo.type = 'button'; lo.id = 'czOut'; lo.className = 'lk2'; lo.hidden = true; lo.onclick = logOut; $('czMenu').querySelector('.sh').appendChild(lo); }
+{ const lo = document.createElement('button'); lo.type = 'button'; lo.id = 'czOut'; lo.className = 'lk2'; lo.hidden = true; lo.onclick = logOut; document.querySelector('#czMenu section[data-p=set]').appendChild(lo); }
 $('czLogin').onclick = () => { closeMenu(); showWelcome('login'); };
+$('czGoHome').onclick = () => { closeMenu(); if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); };
 CZ.login = { LG, show: showWelcome };   // test hook
 showMe();
 CZ.dreamable = () => homes.filter(canDream).slice(0, 3).map(h => h.user);
