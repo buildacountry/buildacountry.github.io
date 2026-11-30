@@ -1644,7 +1644,7 @@ if (RA) {
   const RT = TOWNS[0];
   const HUB = RAN.hub = { x: RT.x, z: RT.z, r: 41 };   // the first town's square
   const LANES = [], LW = [], LPAVE = [], lane = (pts, w, pave) => { LANES.push(crs(pts)); LW.push(w); LPAVE.push(!!pave); };
-  (RA.lanes || []).forEach(([pts, w]) => lane(pts, w));   // the country lanes (gentle bends, smoothed into curves)
+  (RA.lanes || []).forEach(([pts, w, , pv]) => lane(pts, w, pv));   // the country lanes (gentle bends, smoothed into curves)
   TOWNS.forEach(t => { const w = t.paved ? 4.6 : 3.4, e = TST / 2;
     for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * TP; lane([[t.xa - e, z], [t.xb + e, z]], w, t.paved); }
     for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * TP; lane([[x, t.za - e], [x, t.zb + e]], w, t.paved); } });
@@ -1659,14 +1659,17 @@ if (RA) {
   const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
   const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; }; RAN.inPlot = inPlot;
   // plots: each block has a north row facing the street above and a south row facing the street below; the two plots in a row are twins
-  TOWNS.forEach(t => { for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
+  // 1 Dec: a town opens its centre first and grows street by street inside its limit (t.lim). Ids and house numbers come from the block's place in the
+  // limit, so a plot keeps its id and address when new streets open round it.
+  let IDB = 0; TOWNS.forEach(t => { const lm = t.lim || t; t.idb = IDB; t.lc = lm.i1 - lm.i0 + 1; IDB += t.lc * (lm.j1 - lm.j0 + 1) * 4; });
+  TOWNS.forEach(t => { const lm = t.lim || t; for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
     if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => RA.d(a, b) > 0.95)) continue;
-    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t, st: j + v }));
-      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.id = 'RC' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
-  (RA.farms || []).forEach(f => { const p = { x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road }; p.where = p.addr; p.id = 'RC' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); });   // farm plots along the lanes
+    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t, st: j + v, col: (i - lm.i0) * 2 + u,
+        id: 'RC' + (t.idb + ((j - lm.j0) * t.lc + (i - lm.i0)) * 4 + v * 2 + u + 1) }));
+      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
+  let FID = IDB; (RA.farms || []).forEach(f => { const p = { x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road }; p.where = p.addr; p.id = 'RC' + (++FID); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); });   // farm plots along the lanes
   // addresses: numbered along each street from west to east, odd numbers on the north side, even on the south side
-  TOWNS.forEach(t => { for (let k = t.j0; k <= t.j1 + 1; k++) { const on = RAN.plots.filter(p => p.town === t && p.st === k).sort((a, b) => a.x - b.x); let o = 1, e = 2;
-    on.forEach(p => { const n = p.ry === 0 ? (o += 2) - 2 : (e += 2) - 2; p.addr = n + ' ' + t.ew[k - t.j0]; p.where = p.addr + ', ' + t.name; }); } });
+  RAN.plots.forEach(p => { if (!p.town) return; const t = p.town; p.addr = (p.ry === 0 ? 2 * p.col + 1 : 2 * p.col + 2) + ' ' + t.ew[p.st - (t.lim || t).j0]; p.where = p.addr + ', ' + t.name; });
   RAN.ps = PS; const PG = new Map(); RAN.plots.forEach(p => { const k = skey(Math.floor(p.x / 48), Math.floor(p.z / 48)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 48), j0 = Math.floor(z / 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   const anyPlot = (x, z, m) => plotsNear(x, z).some(p => inPlot(p, x, z, m));
@@ -1776,6 +1779,8 @@ if (RA) {
   function plotMarks(ox, oz, put) { RAN.plots.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const mine = RAN.claimed.includes(p), hold = !mine && p.held;
     [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].forEach(([a, b]) => { const [x, z] = toWorld(p, a, b), o = []; cyl(o, 0.09, 1.1, 0, 0, 0, 5, 0x8a6440); box(o, 0.24, 0.14, 0.24, 0, 1.06, 0, mine ? 0xf2efe6 : hold ? 0xf2b630 : 0x3a78c2); emit(put, o, x, z, 0, 1); });
     const o = []; cyl(o, 0.07, 1.25, -0.4, 0, 0, 5, 0x7a5638); cyl(o, 0.07, 1.25, 0.4, 0, 0, 5, 0x7a5638); box(o, 1.15, 0.6, 0.08, 0, 1.05, 0, mine ? 0xf6d27a : 0xe9dcc0); emit(put, o, p.sign[0], p.sign[1], p.ry, 1);
+    if (!mine && !p.farm) { const o = [], L = PS - 3, H = L / 2, g = 0x557f3c; box(o, L, 0.1, L, 0, 0, 0, 0x93bd5c);   // 1 Dec: a free town plot reads as a plot from far away: a mown lawn inside a low hedge, gap for the gate
+      box(o, L, 0.8, 0.9, 0, 0, -H, g); box(o, 0.9, 0.8, L, -H, 0, 0, g); box(o, 0.9, 0.8, L, H, 0, 0, g); box(o, H - 3, 0.8, 0.9, -(H + 3) / 2, 0, H, g); box(o, H - 3, 0.8, 0.9, (H + 3) / 2, 0, H, g); emit(put, o, p.x, p.z, p.ry, 1); }
     if (!mine) for (let q = 0; q < 70; q++) { const lx = (hsh(q, p.x | 0, 21) - 0.5) * (PS - 2), lz = (hsh(q, p.z | 0, 22) - 0.5) * (PS - 2), [x, z] = toWorld(p, lx, lz), r = hsh(q, 7, 23); emit(put, r < 0.8 ? tuft : r < 0.92 ? flower : flower2, x, z, r * 9, 0.8 + r * 0.6); } }); }   // a free plot: tall meadow grass and wild flowers
   // the town's service buildings (29 Nov, Dev: "have some service buildings, a town centre"). Look-only for now: jobs need Dev's word first.
   const gable = (o, w, d, h, x, y, z, col) => { const A = [x - w / 2, y, z - d / 2], B = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], R1 = [x - w / 2, y + h, z], R2 = [x + w / 2, y + h, z];
@@ -1857,7 +1862,7 @@ if (RA) {
     if (v.kind === 'shops') R(-35.5, -35, -23, 35); if (v.kind === 'market') { R(-28.4, -28.4, -23.6, -23.6); R(12, 14, 28, 30); } if (v.kind === 'pond') { R(-14, -10, 14, 18); R(-32, -33, -18, -23); } });
   RAN.solidB = (x, z) => SOLIDB.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]) && !(SVC.some(v => v.kind === 'pond' && Math.abs(x - v.x) < 1.2 && z - v.z > 10 && z - v.z < 22));   // (the jetty is walkable)
   function hubThings(ox, oz, put, lod) { SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; if (VK && VKB[v.kind]) { vkBlock(put, v, lod); return; } if (lod) return; const o = []; BUILD[v.kind](o); emit(put, o, v.x, v.z, 0, 1); });
-    if (VK) (RA.bridges || []).forEach(b => { if (b.x >= ox && b.x < ox + TILE && b.z >= oz && b.z < oz + TILE) vput(put, 'bridge', { len: Math.round(b.len) }, lod, b.x, b.z, Math.PI / 2); }); }
+    if (VK) (RA.bridges || []).forEach(b => { if (b.x >= ox && b.x < ox + TILE && b.z >= oz && b.z < oz + TILE) vput(put, 'bridge', b.road ? { len: Math.round(b.len), w: b.w, road: true } : { len: Math.round(b.len) }, lod, b.x, b.z, Math.PI / 2); }); }
   // 30 Nov: the farm fields (a patchwork, each field a little turned), with crop rows; orchards are rows of fruit trees; hay fields have bales
   const CROPC = { wheat: [0xe3c766, 0xcfae4c], mustard: [0xe9c43a, 0xd3a92a], green: [0x9cc65f, 0x86b04c], ploughed: [0xb8925e, 0x9c7a4a], hay: [0xd2b26e, 0xbf9c58], sunflower: [0x8fae4e, 0xf2c83a], orchard: [0x93b862, 0x86ab58], veg: [0x7eb04e, 0xa88a5c] };
   function fieldsIn(ox, oz, put, lod) { FLD.forEach(f => { if (f.x < ox || f.x >= ox + TILE || f.z < oz || f.z >= oz + TILE) return; const [c0, c1] = CROPC[f.crop], W2 = f.w / 2, D2 = f.d / 2;

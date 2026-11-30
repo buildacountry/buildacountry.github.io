@@ -722,8 +722,15 @@
     return wrap(k, { shadow: [12, 16, 0.45] }); }
 
   // a wooden bridge for the country lanes over the river: plank deck on stone piers, railings with posts
-  function bridge(o = {}) { const k = new Kit(o.seed || 115, o.lod), L = o.len || 120, W = 6.4, Y = 2.2, n = Math.max(2, Math.round(L / 18));
+  // (1 Dec) o.road: the town road bridges (Town Bridge, Mill Bridge) are wider, stone-arched, with a paved deck, kerbs and stone parapets
+  function bridge(o = {}) { const k = new Kit(o.seed || 115, o.lod), L = o.len || 120, W = o.w || 6.4, Y = 2.2, n = Math.max(2, Math.round(L / 18));
     for (let i = 0; i <= n; i++) { const z = -L / 2 + i * L / n; k.add(cbox(W + 1.2, Y + 0.85, 2.2, 0.1), PAL.stone2, { at: [0, -1.2, z], grad: [0.6, 1] }); }
+    if (o.road) { k.add(cbox(W + 0.8, 0.7, L, 0.06), PAL.stone2, { at: [0, Y - 0.7, 0], grad: [0.8, 1] }); k.add(cbox(W - 2.4, 0.06, L + 0.2, 0), '#7d8087', { at: [0, Y, 0] });
+      [-1, 1].forEach(s => { k.add(cbox(1.1, 0.18, L, 0.03), '#cfc6b2', { at: [s * (W / 2 - 0.65), Y, 0] }); k.add(cbox(0.5, 1.0, L, 0.06), PAL.stone2, { at: [s * (W / 2 + 0.15), Y, 0], grad: [0.85, 1.05] }); k.add(cbox(0.62, 0.14, L, 0.03), PAL.stone, { at: [s * (W / 2 + 0.15), Y + 1.0, 0] }); });
+      [-1, 1].forEach(e => [-1, 1].forEach(s => lantern(k, s * (W / 2 + 0.15), Y + 1.15, e * (L / 2 - 0.5), s * Math.PI / 2)));
+      if (!k.lod) for (let z = -L / 2 + 8; z < L / 2 - 4; z += 16) [-1, 1].forEach(s => lantern(k, s * (W / 2 + 0.15), Y + 1.15, z, s * Math.PI / 2));
+      [-1, 1].forEach(e => { const RL = 14, sl = Math.atan2(Y, RL); k.add(cbox(W, 0.3, Math.hypot(RL, Y) + 0.4, 0.04), '#7d8087', { at: [0, Y / 2 - 0.3, e * (L / 2 + RL / 2), 0, e * sl] }); });
+      return wrap(k, { shadow: [W + 2, L, 0.35] }); }
     k.add(cbox(W, 0.35, L, 0.05), PAL.wood2, { at: [0, Y - 0.35, 0] }); if (!k.lod) for (let i = 0; i < Math.floor(L / 0.6); i++) k.add(cbox(W - 0.1, 0.08, 0.55, 0), PAL.woodLight, { at: [0, Y, -L / 2 + 0.3 + i * 0.6], grad: [0.9, 1.02], jit: 0.05 });
     [-1, 1].forEach(s => { k.add(cbox(0.16, 0.16, L, 0.03), PAL.wood, { at: [s * (W / 2 - 0.1), Y + 1.0, 0] }); k.add(cbox(0.1, 0.1, L, 0), PAL.wood, { at: [s * (W / 2 - 0.1), Y + 0.5, 0] });
       for (let z = -L / 2; z <= L / 2 + 0.01; z += o.lod ? 6 : 2) k.add(cbox(0.2, 1.15, 0.2, 0.03), PAL.wood2, { at: [s * (W / 2 - 0.1), Y, z] }); });
