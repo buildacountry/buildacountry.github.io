@@ -2133,7 +2133,7 @@ const TER = (() => { const N = 64, ST = TILE / N, NV = N + 1, NONE = -32768, sq 
         const pos = [p, q, r].map(k => [(k % NV) * ST, H[k] + (H[k] > 0.04 ? 0.03 : 0), ((k / NV) | 0) * ST]);
         const ux = pos[1][0] - pos[0][0], uy = pos[1][1] - pos[0][1], uz = pos[1][2] - pos[0][2], vx = pos[2][0] - pos[0][0], vy = pos[2][1] - pos[0][1], vz = pos[2][2] - pos[0][2];
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, ny1 = Math.abs(ny) / Math.hypot(nx, ny, nz), hm = (hp + hq + hr) / 3, wl = (Wl[p] + Wl[q] + Wl[r]) / 3;
-        const rk = Math.min(1, Math.max(0, (0.86 - ny1) / 0.22) + Math.max(0, (hm - 9) / 6)), wet = wl === wl && wl > hm - 0.1 ? 1 : 0, jit = 0.92 + hs(ox + i, oz + j, p === a ? 1 : 2) * 0.14;
+        const rk = Math.min(1, Math.max(0, (0.62 - ny1) / 0.3) * 0.85 + Math.max(0, (hm - 40) / 25)), wet = wl === wl && wl > hm - 0.1 ? 1 : 0, jit = 0.92 + hs(ox + i, oz + j, p === a ? 1 : 2) * 0.14;
         const col = [0, 1, 2].map(t => ((wet ? MUD[t] * Math.max(0.6, 1 - (wl - hm) * 0.12) : G0[t] + (ROCK[t] - G0[t]) * rk) * jit) / 255);
         for (const v of pos) { P.push(v[0], v[1], v[2]); C.push(col[0], col[1], col[2]); } }
       for (const [p, q, r] of [[a, c, b], [b, c, d]]) { const ws = [Wl[p], Wl[q], Wl[r]]; if (ws.some(w => !(w === w))) continue; if (!(ws[0] - H[p] > 0.02 || ws[1] - H[q] > 0.02 || ws[2] - H[r] > 0.02)) continue;
@@ -2174,13 +2174,14 @@ const TER = (() => { const N = 64, ST = TILE / N, NV = N + 1, NONE = -32768, sq 
       const key = kk(ix, iz); if (!stroke.saved.has(key)) { const s0 = sq.get(key); stroke.saved.set(key, s0 ? { h: s0.h.slice(), w: s0.w.slice() } : null); }
       const s = get(ix, iz, true), ox = ix * TILE, oz = iz * TILE;
       for (let j = 0; j < NV; j++) for (let i = 0; i < NV; i++) { const vx = ox + i * ST, vz = oz + j * ST, d = Math.hypot(vx - x, vz - z); if (d >= R) continue; const f0 = 0.5 + 0.5 * Math.cos(Math.PI * d / R); todo.push([s, j * NV + i, vx, vz, f0]); } }
-    let ring = Infinity; if (tool === 'water') for (let a = 0; a < 24; a++) ring = Math.min(ring, hAt(x + Math.cos(a / 24 * 6.283) * R * 1.05, z + Math.sin(a / 24 * 6.283) * R * 1.05));
+    let ring = Infinity; if (tool === 'water' && stroke.lv == null) for (let a = 0; a < 24; a++) ring = Math.min(ring, hAt(x + Math.cos(a / 24 * 6.283) * R * 1.05, z + Math.sin(a / 24 * 6.283) * R * 1.05));
     for (const [s, i, vx, vz, f0] of todo) { const f = f0 * lockF(vx, vz); if (f <= 0) continue; const h = s.h[i];
-      if (tool === 'raise') s.h[i] = Math.min(30, h + k * f * dt * 3);
+      if (tool === 'raise') s.h[i] = Math.min(80, h + k * f * dt * 3);
       else if (tool === 'lower') s.h[i] = Math.max(-3, h - k * f * dt * 3);
       else if (tool === 'smooth') { const av = (hAt(vx + ST, vz) + hAt(vx - ST, vz) + hAt(vx, vz + ST) + hAt(vx, vz - ST)) / 4; s.h[i] = h + (av - h) * Math.min(1, f * dt * k * 6); }
       else if (tool === 'flatten') s.h[i] = h + (stroke.h0 - h) * Math.min(1, f * dt * k * 4);
-      else if (tool === 'water') { const lv = ring - 0.15; if (lv > h + 0.05 && f > 0.2) s.w[i] = s.w[i] === s.w[i] ? Math.max(s.w[i], lv) : lv; }
+      else if (tool === 'water') { if (stroke.lv == null) stroke.lv = ring - 0.15; const lv = stroke.lv, bot = lv - 0.3 - 2.6 * f;   // 30 Nov (Dev: 'water is not working'): the water brush digs its own lake (level fixed for the stroke) and fills it
+        if (f > 0.12 && h > bot && h - lv < 3) s.h[i] = Math.max(bot, h - k * f * dt * 3); if (s.h[i] < lv - 0.05 && f > 0.12) s.w[i] = s.w[i] === s.w[i] ? Math.max(s.w[i], lv) : lv; }
       else if (tool === 'dry' && f > 0.2) s.w[i] = NaN;
       s.dirty = true; } }
   if (ED) { const css = document.createElement('style'); css.textContent = '#czTer{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:300;background:rgba(255,253,246,.95);border-radius:14px;padding:8px 10px;font:600 13px system-ui;box-shadow:0 4px 18px rgba(0,0,0,.18);display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 32px)}#czTer button{border:0;border-radius:10px;padding:7px 10px;background:#eef0e6;font:inherit;cursor:pointer}#czTer button.on{background:#2f8f6f;color:#fff}#czTer input{width:80px}#czTerMsg{font-weight:500;color:#555;width:100%}';

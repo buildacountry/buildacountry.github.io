@@ -41,16 +41,18 @@ const G0 = [113, 152, 77], ROCK = [138, 128, 112], MUD = [150, 136, 98], SH = [7
 function build(s) { const ox = s.ix * TILE, oz = s.iz * TILE, P = [], C = [], WP = [], WC = []; let any = false;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * NV + i, b = a + 1, c = a + NV, d = c + 1, H = s.h, Wl = s.w;
     for (const [p, q, r] of [[a, c, b], [b, c, d]]) { const hp = H[p], hq = H[q], hr = H[r]; if (Math.abs(hp) < 0.04 && Math.abs(hq) < 0.04 && Math.abs(hr) < 0.04) continue; any = true;
-      const pos = [p, q, r].map(k => [(k % NV) * ST, Math.max(H[k], 0) + 0.06, ((k / NV) | 0) * ST]);
+      const pos = [p, q, r].map(k => [(k % NV) * ST, H[k] + 0.3, ((k / NV) | 0) * ST]);   // above the painted countryside sheet (y 0.22)
       const ux = pos[1][0] - pos[0][0], uy = H[q] - H[p], uz = pos[1][2] - pos[0][2], vx = pos[2][0] - pos[0][0], vy = H[r] - H[p], vz = pos[2][2] - pos[0][2];
+      // 30 Nov (Dev: 'top is brownish'): green hills, rock only on cliffs and very high tops
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, ny1 = Math.abs(ny) / Math.hypot(nx, ny, nz), hm = (hp + hq + hr) / 3;
-      const rk = Math.min(1, Math.max(0, (0.86 - ny1) / 0.22) + Math.max(0, (hm - 9) / 6)), dug = hm < -0.05 ? Math.min(1, -hm / 0.6) : 0, jit = 0.92 + hs(ox + i, oz + j, p === a ? 1 : 2) * 0.14;
+      const rk = Math.min(1, Math.max(0, (0.62 - ny1) / 0.3) * 0.85 + Math.max(0, (hm - 40) / 25)), dug = hm < -0.05 ? Math.min(1, -hm / 0.6) : 0, jit = 0.92 + hs(ox + i, oz + j, p === a ? 1 : 2) * 0.14;
       const col = [0, 1, 2].map(t => lin((G0[t] + (ROCK[t] - G0[t]) * rk + (MUD[t] - G0[t]) * dug) * jit));
       for (const v of pos) { P.push(v[0], v[1], v[2]); C.push(col[0], col[1], col[2]); } }
     for (const [p, q, r] of [[a, c, b], [b, c, d]]) { const ws = [Wl[p], Wl[q], Wl[r]]; if (ws.some(w => !(w === w))) continue; if (!(ws[0] - H[p] > 0.02 || ws[1] - H[q] > 0.02 || ws[2] - H[r] > 0.02)) continue;
-      for (const k of [p, q, r]) { const dd = Math.min(1, Math.max(0, (Wl[k] - H[k]) / 2.6)); WP.push((k % NV) * ST, Math.max(Wl[k], 0) + 0.1, ((k / NV) | 0) * ST); for (let t = 0; t < 3; t++) WC.push(lin(SH[t] + (DP[t] - SH[t]) * dd)); } } }
+      for (const k of [p, q, r]) { const dd = Math.min(1, Math.max(0, (Wl[k] - H[k]) / 2.6)); WP.push((k % NV) * ST, Math.max(Wl[k], 0) + 0.36, ((k / NV) | 0) * ST); for (let t = 0; t < 3; t++) WC.push(lin(SH[t] + (DP[t] - SH[t]) * dd)); } } }
   for (const m of [s.mesh, s.wmesh]) if (m) { scene.remove(m); m.geometry.dispose(); } s.mesh = s.wmesh = null;
   if (any) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+    { const A = g.attributes.position.array; for (let i = 1; i < A.length; i += 3) if (A[i] < 0.3) A[i] = 0.3 + A[i] * 0.004; }   // the map's ground is not cut: dug ground is drawn just on top, lit as a hollow (normals from the real depth)
     s.mesh = new THREE.Mesh(g, tmat); s.mesh.position.set(ox, 0, oz); s.mesh.receiveShadow = true; s.mesh.castShadow = true; scene.add(s.mesh); }
   if (WP.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(WC, 3)); g.computeVertexNormals();
     s.wmesh = new THREE.Mesh(g, wmat); s.wmesh.position.set(ox, 0, oz); s.wmesh.renderOrder = 2; scene.add(s.wmesh); }
@@ -66,19 +68,20 @@ function dump() { const out = { v: 1, made: new Date().toISOString(), sq: {} }; 
     const H = new Int16Array(NV * NV), Wl = new Int16Array(NV * NV); for (let i = 0; i < NV * NV; i++) { H[i] = Math.round(Math.max(-300, Math.min(320, s.h[i])) * 100); Wl[i] = s.w[i] === s.w[i] ? Math.round(s.w[i] * 100) : NONE; } out.sq[k] = { h: b64(H), w: b64(Wl) }; } return out; }
 
 // ---- brushes ----
-let tool = 'raise', size = 14, power = 1, paint = false, held = null, stroke = null; const undo = [];
+let tool = 'raise', size = 40, power = 1.5, paint = false, held = null, stroke = null; const undo = [];
 function brush(x, z, dt) { const R = size, k = power, todo = [];
   for (let ix = Math.floor((x - R) / TILE); ix <= Math.floor((x + R) / TILE); ix++) for (let iz = Math.floor((z - R) / TILE); iz <= Math.floor((z + R) / TILE); iz++) {
     const key = kk(ix, iz); if (!stroke.saved.has(key)) { const s0 = sq.get(key); stroke.saved.set(key, s0 ? { h: s0.h.slice(), w: s0.w.slice() } : null); }
     const s = get(ix, iz, true), ox = ix * TILE, oz = iz * TILE, L = lockOf(s);
     for (let j = 0; j < NV; j++) for (let i = 0; i < NV; i++) { const vx = ox + i * ST, vz = oz + j * ST, d = Math.hypot(vx - x, vz - z); if (d >= R) continue; const f = (0.5 + 0.5 * Math.cos(Math.PI * d / R)) * L[j * NV + i]; if (f > 0) todo.push([s, j * NV + i, vx, vz, f]); } }
-  let ring = Infinity; if (tool === 'water') for (let a = 0; a < 24; a++) ring = Math.min(ring, hAt(x + Math.cos(a / 24 * 6.283) * R * 1.05, z + Math.sin(a / 24 * 6.283) * R * 1.05));
+  let ring = Infinity; if (tool === 'water' && stroke.lv == null) for (let a = 0; a < 24; a++) ring = Math.min(ring, hAt(x + Math.cos(a / 24 * 6.283) * R * 1.05, z + Math.sin(a / 24 * 6.283) * R * 1.05));
   for (const [s, i, vx, vz, f] of todo) { const h = s.h[i];
-    if (tool === 'raise') s.h[i] = Math.min(30, h + k * f * dt * 3);
+    if (tool === 'raise') s.h[i] = Math.min(80, h + k * f * dt * 3);
     else if (tool === 'lower') s.h[i] = Math.max(-3, h - k * f * dt * 3);
     else if (tool === 'smooth') { const av = (hAt(vx + ST, vz) + hAt(vx - ST, vz) + hAt(vx, vz + ST) + hAt(vx, vz - ST)) / 4; s.h[i] = h + (av - h) * Math.min(1, f * dt * k * 6); }
     else if (tool === 'flatten') s.h[i] = h + (stroke.h0 - h) * Math.min(1, f * dt * k * 4);
-    else if (tool === 'water') { const lv = ring - 0.15; if (lv > h + 0.05 && f > 0.2) s.w[i] = s.w[i] === s.w[i] ? Math.max(s.w[i], lv) : lv; }
+    else if (tool === 'water') { if (stroke.lv == null) stroke.lv = ring - 0.15; const lv = stroke.lv, bot = lv - 0.3 - 2.6 * f;   // 30 Nov (Dev: 'water is not working'): the water brush digs its own lake (level fixed for the stroke) and fills it
+        if (f > 0.12 && h > bot && h - lv < 3) s.h[i] = Math.max(bot, h - k * f * dt * 3); if (s.h[i] < lv - 0.05 && f > 0.12) s.w[i] = s.w[i] === s.w[i] ? Math.max(s.w[i], lv) : lv; }
     else if (tool === 'dry' && f > 0.2) s.w[i] = NaN;
     s.dirty = true; } }
 
@@ -87,13 +90,13 @@ const RC = new THREE.Raycaster(), NDC = new THREE.Vector2(), PL = new THREE.Plan
 function pick(cx, cy) { const r = cv.getBoundingClientRect(); NDC.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); RC.setFromCamera(NDC, camera);
   const h = RC.intersectObjects([...sq.values()].map(s => s.mesh).filter(Boolean), false)[0]; if (h) return [h.point.x, h.point.z]; return RC.ray.intersectPlane(PL, HIT) ? [HIT.x, HIT.z] : null; }
 const ringM = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false })); ringM.renderOrder = 5; ringM.visible = false; scene.add(ringM);
-function showRing(x, z) { const ok = editable(x, z); ringM.material.color.set(ok ? 0xffffff : 0xff5a4a); ringM.position.set(x, hAt(x, z) + 0.3, z); ringM.scale.setScalar(size); ringM.visible = paint; kick(300); }
+function showRing(x, z) { const ok = editable(x, z); ringM.material.color.set(ok ? 0xffffff : 0xff5a4a); ringM.position.set(x, Math.max(0, hAt(x, z)) + 0.6, z); ringM.scale.setScalar(size); ringM.visible = paint; kick(300); }
 
 // ---- the panel ----
 const css = document.createElement('style'); css.textContent = '#vTer{position:fixed;right:16px;top:72px;width:520px;z-index:9000;background:rgba(255,253,246,.96);border-radius:14px;padding:8px 10px;font:600 13px system-ui,sans-serif;color:#1c2238;box-shadow:0 4px 18px rgba(0,0,0,.2);display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box}#vTer button{border:0;border-radius:10px;padding:7px 10px;background:#eef0e6;font:inherit;color:inherit;cursor:pointer}#vTer button.on{background:#2f8f6f;color:#fff}#vTer label{display:flex;gap:4px;align-items:center}#vTerMsg{flex-basis:100%;font-weight:500;font-size:12px;opacity:.8}';
 document.head.appendChild(css); const P = document.createElement('div'); P.id = 'vTer';
 P.innerHTML = '<button data-p="1">✋ Move map</button>' + [['raise', '⛰ Raise'], ['lower', '⛏ Lower'], ['smooth', '〰 Smooth'], ['flatten', '▭ Flatten'], ['water', '💧 Water'], ['dry', '☀ Dry']].map(([t, l]) => '<button data-t="' + t + '">' + l + '</button>').join('') +
-  '<label>Size <input id="vTerS" type="range" min="4" max="60" value="14"></label><label>Power <input id="vTerK" type="range" min="2" max="20" value="10"></label><button data-a="undo">↶ Undo</button><button data-a="save">💾 Save</button><div id="vTerMsg">Terrain tool. Pick a tool, then drag on empty land. ✋ Move map to look around (drag = turn, right-drag = move, wheel = zoom).</div>';
+  '<label>Size <input id="vTerS" type="range" min="5" max="300" value="40"></label><label>Power <input id="vTerK" type="range" min="2" max="60" value="15"></label><button data-a="undo">↶ Undo</button><button data-a="save">💾 Save</button><div id="vTerMsg">Terrain tool. Pick a tool, then drag on empty land. ✋ Move map to look around (drag = turn, right-drag = move, wheel = zoom).</div>';
 document.body.appendChild(P); const msg = P.querySelector('#vTerMsg');
 const sync = () => P.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!(b.dataset.t === tool && paint) || !!(b.dataset.p && !paint)));
 const setPaint = v => { paint = v; if (!paint) ringM.visible = false; sync(); kick(300); };
@@ -114,7 +117,7 @@ const end = e => { if (!held || e.pointerId !== held.id) return; held = null; co
 cv.addEventListener('pointerup', end, true); cv.addEventListener('pointercancel', end, true);
 let last = 0, buildT = 0;
 function loop(t) { if (!held) return; const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; const p = pick(held.x, held.y); if (p) { brush(p[0], p[1], dt); showRing(p[0], p[1]); }
-  if (t > buildT) { buildT = t + 90; rebuild(); } kick(400); requestAnimationFrame(loop); }
+  if (t > buildT) { buildT = t + 150; rebuild(); } kick(400); requestAnimationFrame(loop); }
 
 // ---- start: the shared file, then your own unsaved work on top ----
 fetch('terrain.json?v=' + Date.now(), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(J => { load(J);
