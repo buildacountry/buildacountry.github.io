@@ -2161,6 +2161,7 @@ const TER = (() => { const N = 64, ST = TILE / N, NV = N + 1, NONE = -32768, sq 
       const H = new Int16Array(NV * NV), Wl = new Int16Array(NV * NV); for (let i = 0; i < NV * NV; i++) { H[i] = Math.round(Math.max(-300, Math.min(320, s.h[i])) * 100); Wl[i] = s.w[i] === s.w[i] ? Math.round(s.w[i] * 100) : NONE; } out.sq[k] = { h: b64(H), w: b64(Wl) }; } return out; }
   fetch('terrain.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).then(J => { const n = load(J); if (n) console.log('cozy: terrain squares', n); }).catch(() => {});
   // the editor
+  const MV = { on: false, dist: 110, pit: 1.05 }, FOG0 = [S3.fog.near, S3.fog.far];
   const ED = QS.has('terrain'); let tool = 'raise', size = 14, power = 1, paint = false, held = null, stroke = null, undo = [], buildT = 0, cutT = 0, msg = null;
   const editable = (x, z) => z > COAST.shore + 12 && !!CZ.okLand && CZ.okLand(x, z) && !(FOR.plotHere && FOR.inside(x, z) && FOR.plotHere(x, z)) && !(RAN.plotHere && RAN.inside(x, z) && RAN.plotHere(x, z));
   const lockF = (x, z) => { if (!editable(x, z)) return 0; let k = 0; for (const [a, b] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) if (editable(x + a, z + b)) k++; return (k / 4) ** 2; };
@@ -2185,7 +2186,7 @@ const TER = (() => { const N = 64, ST = TILE / N, NV = N + 1, NONE = -32768, sq 
   if (ED) { const css = document.createElement('style'); css.textContent = '#czTer{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:300;background:rgba(255,253,246,.95);border-radius:14px;padding:8px 10px;font:600 13px system-ui;box-shadow:0 4px 18px rgba(0,0,0,.18);display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 32px)}#czTer button{border:0;border-radius:10px;padding:7px 10px;background:#eef0e6;font:inherit;cursor:pointer}#czTer button.on{background:#2f8f6f;color:#fff}#czTer input{width:80px}#czTerMsg{font-weight:500;color:#555;width:100%}';
     document.head.appendChild(css); const P = document.createElement('div'); P.id = 'czTer';
     P.innerHTML = '<button data-p="1">✋ Look</button>' + [['raise', '⛰ Raise'], ['lower', '⛏ Lower'], ['smooth', '〰 Smooth'], ['flatten', '▭ Flatten'], ['water', '💧 Water'], ['dry', '☀ Dry']].map(([t, l]) => '<button data-t="' + t + '">' + l + '</button>').join('') +
-      '<label>Size <input id="czTerS" type="range" min="4" max="40" value="14"></label><label>Power <input id="czTerK" type="range" min="2" max="20" value="10"></label><button data-a="undo">↶ Undo</button><button data-a="save">💾 Save</button><div id="czTerMsg">Terrain mode: only empty land changes. Pick a tool, tap ✋ to switch to painting, then drag on the ground.</div>';
+      '<button data-a="map">🗺 Map view</button>' + '<label>Size <input id="czTerS" type="range" min="4" max="40" value="14"></label><label>Power <input id="czTerK" type="range" min="2" max="20" value="10"></label><button data-a="undo">↶ Undo</button><button data-a="save">💾 Save</button><div id="czTerMsg">Terrain mode: only empty land changes. Pick a tool, tap ✋ to switch to painting, then drag on the ground.</div>';
     document.body.appendChild(P); msg = P.querySelector('#czTerMsg');
     const sync = () => P.querySelectorAll('button').forEach(b => b.classList.toggle('on', !!(b.dataset.t === tool || (b.dataset.p && paint)))); sync();
     P.querySelector('[data-p]').onclick = () => { paint = !paint; P.querySelector('[data-p]').textContent = paint ? '🖌 Painting' : '✋ Look'; sync(); };
@@ -2194,13 +2195,28 @@ const TER = (() => { const N = 64, ST = TILE / N, NV = N + 1, NONE = -32768, sq 
     P.querySelector('[data-a="undo"]').onclick = () => { const u = undo.pop(); if (!u) { msg.textContent = 'Nothing to undo.'; return; } for (const [key, v] of u) { const s = sq.get(key); if (!s) continue; if (v) { s.h.set(v.h); s.w.set(v.w); } else { s.h.fill(0); s.w.fill(NaN); } s.dirty = true; build(s); } natFix(); bakeCut(true); msg.textContent = 'Undone.'; };
     P.querySelector('[data-a="save"]').onclick = () => { const J = dump(), t = JSON.stringify(J); try { localStorage.setItem('vin_terrain_draft', t); } catch (e) {} const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = 'terrain.json'; a.click();
       msg.textContent = 'Saved terrain.json (' + Object.keys(J.sq).length + ' squares). Send it to Claude to put it on the map for everyone.'; };
+    // 30 Nov (Dev: "give me map view not game view"): a camera from above like a city builder. Drag = move the map, wheel / pinch = zoom, two fingers or right-drag = turn.
+    const mb = P.querySelector('[data-a="map"]'); mb.onclick = () => { MV.on = !MV.on; mb.classList.toggle('on', MV.on); if (MV.on) { MV.dist = 110; MV.pit = 1.05; } S3.fog.near = MV.on ? FOG0[0] + 260 : FOG0[0]; S3.fog.far = MV.on ? FOG0[1] + 300 : FOG0[1]; first = true;
+      msg.textContent = MV.on ? 'Map view: drag to move, scroll or pinch to zoom, right-drag or two fingers to turn. Tap ✋ to paint.' : 'Back to walking view.'; };
+    const pts = new Map(); let pinch = null;
+    const pan = (dx, dy) => { const k = MV.dist / innerHeight * 1.5, s = Math.sin(yaw), c = Math.cos(yaw); px -= (dx * -c + dy * s) * k; pz -= (dx * s + dy * c) * k; };
+    R3.domElement.addEventListener('pointerdown', e => { if (!MV.on || paint) return; e.stopImmediatePropagation(); e.preventDefault(); try { R3.domElement.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, [e.clientX, e.clientY, e.button]); pinch = null; }, true);
+    R3.domElement.addEventListener('pointermove', e => { if (!MV.on || paint || !pts.has(e.pointerId)) return; e.stopImmediatePropagation(); const o = pts.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1];
+      if (pts.size === 1) { if (o[2] === 2) { yaw -= dx * 0.006; MV.pit = Math.max(0.55, Math.min(1.45, MV.pit + dy * 0.004)); } else pan(dx, dy); }
+      else { const [a, b] = [...pts.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]), an0 = Math.atan2(b[1] - a[1], b[0] - a[0]); o[0] = e.clientX; o[1] = e.clientY; const [a2, b2] = [...pts.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]), an1 = Math.atan2(b2[1] - a2[1], b2[0] - a2[0]);
+        if (d1 > 10) MV.dist = Math.max(30, Math.min(240, MV.dist * d0 / d1)); yaw += an1 - an0; return; }
+      o[0] = e.clientX; o[1] = e.clientY; }, true);
+    const up = e => { if (pts.delete(e.pointerId)) e.stopImmediatePropagation(); }; R3.domElement.addEventListener('pointerup', up, true); R3.domElement.addEventListener('pointercancel', up, true);
+    R3.domElement.addEventListener('contextmenu', e => { if (MV.on) e.preventDefault(); });
+    R3.domElement.addEventListener('wheel', e => { if (!MV.on) return; e.preventDefault(); e.stopImmediatePropagation(); MV.dist = Math.max(30, Math.min(240, MV.dist * Math.exp(e.deltaY * 0.0012))); }, { passive: false, capture: true });
+    setTimeout(() => { if (!MV.on) mb.onclick(); }, 2500);   // terrain mode opens in map view
     try { const d = localStorage.getItem('vin_terrain_draft'); if (d) setTimeout(() => { load(JSON.parse(d)); msg.textContent = 'Your last saved draft is loaded.'; }, 4000); } catch (e) {}
-    R3.domElement.addEventListener('pointerdown', e => { if (!paint) return; e.stopImmediatePropagation(); e.preventDefault(); held = { id: e.pointerId, x: e.clientX, y: e.clientY }; R3.domElement.setPointerCapture(e.pointerId);
+    R3.domElement.addEventListener('pointerdown', e => { if (!paint) return; e.stopImmediatePropagation(); e.preventDefault(); held = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { R3.domElement.setPointerCapture(e.pointerId); } catch (_) {}
       const p = pick(e.clientX, e.clientY); stroke = { saved: new Map(), h0: p ? hAt(p[0], p[1]) : 0 }; }, true);
     R3.domElement.addEventListener('pointermove', e => { if (held && e.pointerId === held.id) { held.x = e.clientX; held.y = e.clientY; e.stopImmediatePropagation(); } }, true);
     const end = e => { if (!held || e.pointerId !== held.id) return; held = null; if (stroke && stroke.saved.size) { undo.push(stroke.saved); if (undo.length > 30) undo.shift(); } stroke = null; for (const s of sq.values()) if (s.dirty) build(s); natFix(); bakeCut(true); };
     R3.domElement.addEventListener('pointerup', end, true); R3.domElement.addEventListener('pointercancel', end, true); }
-  return { hAt, wDepth, load, dump, sq, editable, setTool: (t, sz, pw) => { tool = t; if (sz) size = sz; if (pw) power = pw; },
+  return { hAt, wDepth, load, dump, sq, editable, mapCam: () => MV.on ? MV : null, mapView: v => { if (ED && !!v !== MV.on) document.querySelector('#czTer [data-a="map"]').onclick(); }, setTool: (t, sz, pw) => { tool = t; if (sz) size = sz; if (pw) power = pw; },
     stroke: (x, z, secs) => { stroke = { saved: new Map(), h0: hAt(x, z) }; for (let t = 0; t < secs; t += 0.05) brush(x, z, 0.05); undo.push(stroke.saved); stroke = null; for (const s of sq.values()) if (s.dirty) build(s); natFix(); bakeCut(true); },
     step(dt) { const now = performance.now(); if (held && stroke) { const p = pick(held.x, held.y); if (p) brush(p[0], p[1], Math.min(dt, 0.05)); }
       if (now > buildT) { buildT = now + (held ? 120 : 400); for (const s of sq.values()) if (s.dirty) build(s); }
@@ -2485,8 +2501,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
-  const DC = DR.on ? dreamCam() : null, cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
-  const dist = DC ? DC.dist : (innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
+  const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
+  const dist = DC ? DC.dist : MC ? MC.dist : (innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
   if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * 5));
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz); CAM.lookAt(camLook);
