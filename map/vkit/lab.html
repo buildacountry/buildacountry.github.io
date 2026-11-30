@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vinland asset lab</title>
+<style>
+  :root { --ink: #3b2f2f; --card: rgba(251,245,232,.92); }
+  html, body { margin: 0; height: 100%; background: #cfe2ea; overflow: hidden; font-family: "Trebuchet MS", system-ui, sans-serif; color: var(--ink); }
+  canvas { display: block; }
+  .lbl { position: fixed; top: 14px; padding: 6px 14px; border-radius: 999px; background: var(--card); font-weight: 800; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .lbl small { font-weight: 600; opacity: .7; font-size: 12px; margin-left: 6px; }
+  #l0 { left: 16px; } #l1 { right: 16px; }
+  #bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--card); padding: 6px 12px; border-radius: 10px; font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 32px); }
+  #bar a { color: var(--ink); font-weight: 700; text-decoration: none; padding: 2px 8px; border-radius: 6px; }
+  #bar a.on { background: #e9bd62; }
+</style></head>
+<body>
+<div class="lbl" id="l0">Now<small id="s0"></small></div><div class="lbl" id="l1">New<small id="s1"></small></div>
+<div id="bar"><a href="?s=home">Ranch home</a><a href="?s=shop">Shop</a><a href="?s=nature">Trees + fences</a><a href="?s=hall">Town Hall</a><a href="?s=stables">Stables</a><a href="?s=furniture">Street pieces</a><a href="?s=pond">Willow + fountain</a><a href="?s=street">Street (new only)</a><a href="?s=forcesOld">Forces today</a><a href="?s=forces">Forces new</a><a href="?s=country">Country town</a><a href="?s=bridge">Bridge</a></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cozykit.js"></script>
+<script>
+/* Asset lab (29 Nov): the current pieces (copied from cozy2.js, same recipes) next to the new kit pieces, same light as the game on phones. */
+(async () => {
+const T = THREE, Q = new URLSearchParams(location.search), SC = Q.get('s') || 'home', SHADOWS = Q.get('shadow') === '1';
+document.querySelectorAll('#bar a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '?s=' + SC));
+const R3 = new T.WebGLRenderer({ antialias: true }); R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = T.sRGBEncoding; R3.shadowMap.enabled = SHADOWS; document.body.appendChild(R3.domElement);
+const S = new T.Scene(); S.background = new T.Color('#cfe2ea'); S.fog = new T.Fog('#cfe2ea', 70, 160);
+const hemi = new T.HemisphereLight(0xdcecff, 0x6f7a55, 0.64); S.add(hemi);   // same lights as the game (cozy2.js)
+const sun = new T.DirectionalLight(0xfff4e0, 1.4); sun.position.set(30, 40, 26); S.add(sun); S.add(sun.target);
+if (SHADOWS) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = -40; c.right = 40; c.top = 40; c.bottom = -40; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; }
+const srgb = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); }; return m; };
+// ground: the game's grass colour with a soft wobble
+{ const g = new T.PlaneGeometry(400, 400, 80, 80); g.rotateX(-Math.PI / 2); const p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), n = 0.94 + 0.06 * Math.sin(x * 0.13 + Math.sin(z * 0.11) * 2) * Math.sin(z * 0.09); c.push(0x86 / 255 * n, 0xab / 255 * n, 0x5c / 255 * n); }
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, srgb(new T.MeshLambertMaterial({ vertexColors: true }))); m.receiveShadow = true; S.add(m); }
+
+// ================= THE CURRENT PIECES (helpers copied from cozy2.js) =================
+const tri = (out, a, b, c, col) => out.push([a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], col]);
+const box = (out, w, h, d, x, y, z, col) => { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Zs = [z - d / 2, z + d / 2], v = (i, j, k) => [X[i], Y[j], Zs[k]];
+  const f = (a, b, c, d2) => { tri(out, a, b, c, col); tri(out, a, c, d2, col); };
+  f(v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)); f(v(1, 0, 0), v(0, 0, 0), v(0, 1, 0), v(1, 1, 0)); f(v(0, 1, 1), v(1, 1, 1), v(1, 1, 0), v(0, 1, 0)); f(v(1, 0, 1), v(1, 0, 0), v(1, 1, 0), v(1, 1, 1)); f(v(0, 0, 0), v(0, 0, 1), v(0, 1, 1), v(0, 1, 0)); };
+const ICO = (() => { const g = new T.IcosahedronGeometry(1, 0), p = g.attributes.position, out = []; for (let i = 0; i < p.count; i += 3) out.push([p.getX(i), p.getY(i), p.getZ(i), p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1), p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)]); return out; })();
+const ball = (out, r, sy, x, y, z, col, jit) => ICO.forEach(t => { const q = t.slice(); for (let j = 0; j < 9; j += 3) { const w = jit ? 1 + (Math.sin(q[j] * 12.9 + q[j + 2] * 7.1) * jit) : 1; q[j] = q[j] * r * w + x; q[j + 1] = q[j + 1] * r * sy * w + y; q[j + 2] = q[j + 2] * r * w + z; } out.push([...q, col]); });
+const cone = (out, r, h, x, y, z, sides, col) => { for (let i = 0; i < sides; i++) { const a0 = i / sides * Math.PI * 2, a1 = (i + 1) / sides * Math.PI * 2; tri(out, [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], [x, y + h, z], [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], col); tri(out, [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], [x, y, z], [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], col); } };
+const cyl = (out, r, h, x, y, z, sides, col) => { for (let i = 0; i < sides; i++) { const a0 = i / sides * Math.PI * 2, a1 = (i + 1) / sides * Math.PI * 2, A = [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], Bv = [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], A2 = [A[0], y + h, A[2]], B2 = [Bv[0], y + h, Bv[2]]; tri(out, A, A2, B2, col); tri(out, A, B2, Bv, col); } };
+const gable = (o, w, d, h, x, y, z, col) => { const A = [x - w / 2, y, z - d / 2], B = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], R1 = [x - w / 2, y + h, z], R2 = [x + w / 2, y + h, z];
+  tri(o, A, R1, R2, col); tri(o, A, R2, B, col); tri(o, D, C, R2, col); tri(o, D, R2, R1, col); tri(o, A, D, R1, col); tri(o, B, R2, C, col); };
+const tree = (o, x, z, k = 1) => { cyl(o, 0.35 * k, 2.6 * k, x, 0, z, 6, 0x664632); ball(o, 2.6 * k, 0.85, x, 4.2 * k, z, 0x5a9a44, 0.08); ball(o, 1.6 * k, 0.8, x + 1.4 * k, 3.6 * k, z + 0.6 * k, 0x64a24a, 0.08); };
+const lamp = (o, x, z) => { cyl(o, 0.08, 3.6, x, 0, z, 5, 0x3a3f46); box(o, 0.45, 0.5, 0.45, x, 3.5, z, 0xffe9a8); cone(o, 0.4, 0.3, x, 4, z, 4, 0x3a3f46); };
+// flat-colour list -> mesh (double-sided so wrong windings in the old pieces still show, like the game's merged tiles)
+function oldMesh(list, x, z, rot = 0) { const P = [], C = [], c = Math.cos(rot), s = Math.sin(rot);
+  for (const t of list) { const col = new T.Color(t[9]); for (let j = 0; j < 9; j += 3) { P.push(x + t[j] * c + t[j + 2] * s, t[j + 1], z - t[j] * s + t[j + 2] * c); C.push(col.r, col.g, col.b); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+  const m = new T.Mesh(g, srgb(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))); m.castShadow = m.receiveShadow = true; m.userData = { tris: P.length / 9, draws: 1 }; S.add(m); return m; }
+// Ranch Town General Store today (cozy2.js BUILD.shops, the first shop), moved to the origin and turned to face +z
+function oldShop() { const o = [], [c, c2, aw] = [0xd9a05a, 0xb8763a, 0x3f78b5], z = 0, h = 6;
+  box(o, 12, h, 16, -29, 0, z, c); box(o, 12.4, 0.4, 16.4, -29, h, z, c2); box(o, 0.5, h + 2.2, 16, -35.2, 0, z, c); box(o, 0.6, 0.3, 16.4, -35.2, h + 2.2, z, c2);
+  for (let k = 0; k < 4; k++) box(o, 2.4, 0.2, 3.5, -36.6, 3.1, z - 5.25 + k * 3.5, k % 2 ? aw : 0xf6f3ea); box(o, 0.15, 1.8, 3, -35.5, 1, z - 4.5, 0x3f5866); box(o, 0.15, 1.8, 3, -35.5, 1, z + 4.5, 0x3f5866);
+  box(o, 0.2, 2.6, 2, -35.5, 0, z, 0x6b4a32); box(o, 0.2, 1.2, 8, -35.6, h - 0.4, z, 0xf4efe2); o.forEach(t => { for (let j = 0; j < 9; j += 3) t[j] += 29; }); return o; }
+// the builder's starter farmhouse today (cozy2.js dreamMesh, farm style: box walls, painted clapboard lines, corner boards, plinth, windows, gable roof)
+function oldFarm() { const o = [], x0 = -4.2, x1 = 4.2, z0 = -3.2, z1 = 3.2, Y0 = 0.2, FH = 2.9, top = Y0 + 2 * FH, wc = 0xf3eee2, rc = 0x7a2e22, dc = 0x3e4a3d;
+  const B = (a, b, c, d, e, f, col) => box(o, d - a, e - b, f - c, (a + d) / 2, b, (c + f) / 2, col);
+  B(-5, 0, -5, 5, Y0, 5, 0x8fc25a); B(x0, Y0, z0, x1, top, z1, wc);
+  for (let y = Y0 + 0.5; y < top - 0.1; y += 0.3) { B(x0 - 0.03, y, z1, x1 + 0.03, y + 0.03, z1 + 0.03, 0xd6d1c7); B(x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 0.03, z0, 0xd6d1c7); B(x1, y, z0 - 0.03, x1 + 0.03, y + 0.03, z1 + 0.03, 0xd6d1c7); B(x0 - 0.03, y, z0 - 0.03, x0, y + 0.03, z1 + 0.03, 0xd6d1c7); }
+  [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(([cx, cz]) => B(cx - 0.12, Y0, cz - 0.12, cx + 0.12, top, cz + 0.12, 0xf6f3ea));
+  B(x0 - 0.12, Y0, z0 - 0.12, x1 + 0.12, Y0 + 0.35, z1 + 0.12, 0x9a5a42); B(x0 - 0.1, Y0 + FH - 0.08, z0 - 0.1, x1 + 0.1, Y0 + FH + 0.12, z1 + 0.1, 0xe8d5b0);
+  [-2.8, -0.9, 0.9, 2.8].forEach(wx => [0, 1].forEach(f => { if (f === 0 && Math.abs(wx) < 1) return; const yb = Y0 + f * FH + 1.0, yt = yb + 1.25;
+    B(wx - 0.55, yb - 0.12, z1, wx + 0.55, yt + 0.12, z1 + 0.06, 0xf6f3ea); B(wx - 0.45, yb, z1 + 0.06, wx + 0.45, yt, z1 + 0.12, 0x3f5866);
+    [-1, 1].forEach(sg => B(wx + sg * 0.77 - 0.24, yb, z1 + 0.06, wx + sg * 0.77 + 0.24, yt, z1 + 0.12, dc)); B(wx - 0.5, yb - 0.25, z1 + 0.15, wx + 0.5, yb - 0.05, z1 + 0.35, 0x7a4f34); B(wx - 0.45, yb - 0.08, z1 + 0.15, wx + 0.45, yb + 0.06, z1 + 0.35, f ? 0xd88fb0 : 0xf2c14e); }));
+  B(-0.5, Y0, z1, 0.5, Y0 + 2.2, z1 + 0.08, 0x8a5a3a);
+  B(x0 - 0.2, top - 0.05, z0 - 0.2, x1 + 0.2, top + 0.12, z1 + 0.2, 0xe8d5b0); gable(o, 9.1, 7.1, Math.min(4.6, 3.55 * 0.8), 0, top + 0.1, 0, rc);
+  B(2.4, top, -1.6, 3.2, top + 3.6, -0.8, 0x8f8a82);
+  B(-4.2, Y0, 3.2, 4.2, Y0 + 0.2, 5.0, 0xf6f3ea); [-4, -1, 1, 4].forEach(x => B(x - 0.1, Y0, 4.8, x + 0.1, Y0 + 2.6, 5.0, 0xf6f3ea)); B(-4.3, Y0 + 2.6, 3.2, 4.3, Y0 + 2.8, 5.1, 0xf6f3ea);
+  return o; }
+// stables fence + trees today (cozy2.js 6j)
+function oldNature() { const o = []; tree(o, -6, 0, 1.1);
+  [0x2f6b4f, 0x357656, 0x3d815e, 0x448a64].forEach((c, i) => { cone(o, (1.45 - i * 0.3) * 1.9, 1.5 * 1.9, 0, (0.9 + i * 0.85) * 1.9, -1, 7, c); }); cyl(o, 0.2 * 1.9, 1.1 * 1.9, 0, 0, -1, 6, 0x6b4a32);
+  ball(o, 0.7, 0.75, 4.5, 0.45, 0, 0x4f9a46, 0.06); ball(o, 0.45, 0.8, 5.0, 0.35, 0.2, 0x5fa848, 0.06); ball(o, 0.45, 0.6, 6.2, 0.15, 1, 0xa19c94, 0.12);
+  for (let x = -7; x <= 7; x += 3.4) cyl(o, 0.1, 1.4, x, 0, 5, 5, 0xf2efe6); [0.6, 1.15].forEach(y => box(o, 14, 0.12, 0.08, 0, y, 5, 0xf2efe6));
+  for (let x = -7; x <= 7; x += 1.6) cyl(o, 0.09, 1.1, x, 0, 8.5, 5, 0x8a6440);
+  return o; }
+
+
+// Ranch Town pieces today (cozy2.js 6j BUILD.square / stables / stall, bench, windows, lamp), each moved to the origin
+const gableO = gable, windows = (o, x0, x1, y, zf, col = 0x3f5866) => { for (let x = x0; x <= x1; x += 3.4) box(o, 1.5, 2, 0.16, x, y, zf, col); };
+const benchO = (o, x, z, alongX) => { const w = alongX ? 2.2 : 0.6, d = alongX ? 0.6 : 2.2; box(o, w, 0.12, d, x, 0.45, z, 0x8a6440); box(o, alongX ? 2.2 : 0.1, 0.5, alongX ? 0.1 : 2.2, x + (alongX ? 0 : 0.28), 0.55, z + (alongX ? 0.28 : 0), 0x8a6440); };
+const stallO = (o, x, z, c1, c2) => { [[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]].forEach(([a, b]) => cyl(o, 0.07, 2.4, x + a, 0, z + b, 4, 0x6b4a32)); box(o, 3, 0.9, 1.4, x, 0, z + 0.4, 0x8a6440);
+  for (let q = 0; q < 4; q++) box(o, 0.8, 0.12, 2.4, x - 1.2 + q * 0.8, 2.4, z, q % 2 ? c1 : c2); [[0xd0453a, -0.8], [0xf2c14e, 0], [0x5f9a3e, 0.8]].forEach(([c, a]) => box(o, 0.6, 0.3, 0.6, x + a, 0.9, z + 0.4, c)); };
+const coneO = cone;
+function oldHall() { const o = [], cone = coneO;
+  box(o, 27, 0.6, 13, 0, 0, -27, 0x9a958c); box(o, 26, 7, 12, 0, 0.6, -27, 0xeee4cc); gable(o, 27.4, 13.4, 4, 0, 7.6, -27, 0x8a4a35); box(o, 26.4, 0.4, 12.4, 0, 7.4, -27, 0xc9b896);
+  windows(o, -11, 11, 1.8, -20.9); windows(o, -11, 11, 4.8, -20.9); box(o, 3.2, 3.8, 0.25, 0, 0.6, -20.85, 0x6b4a32); box(o, 6, 0.3, 2, 0, 0, -20, 0xc9c0aa);
+  box(o, 5.4, 10, 5.4, 0, 8, -27, 0xeee4cc); box(o, 6, 0.5, 6, 0, 18, -27, 0x8a4a35); box(o, 2.8, 2.8, 0.12, 0, 13.4, -24.25, 0xfaf6ea); box(o, 0.22, 1.1, 0.14, 0, 14.8, -24.15, 0x222428); box(o, 1.0, 0.2, 0.14, 0.45, 14.7, -24.15, 0x222428);
+  box(o, 0.12, 2.8, 2.8, 2.75, 13.4, -27, 0xfaf6ea); box(o, 0.12, 2.8, 2.8, -2.75, 13.4, -27, 0xfaf6ea); cone(o, 4.2, 6.5, 0, 18.5, -27, 4, 0x5b5f66); cyl(o, 0.06, 1.6, 0, 25, -27, 4, 0x3a3f46);
+  cyl(o, 0.1, 10, -15, 0, -18, 6, 0xd9dcd8); box(o, 2.6, 1.6, 0.06, -13.65, 8.2, -18, 0x3f8f5a); o.forEach(t => { for (let j = 2; j < 9; j += 3) t[j] += 27; }); return o; }
+function oldStables() { const o = [];
+  box(o, 34, 4.6, 10, 0, 0, -26, 0xa5432f); gable(o, 35, 11, 3.4, 0, 4.6, -26, 0x5b5f66); box(o, 6, 3, 10.2, 0, 4.6, -26, 0xa5432f); gable(o, 6.4, 10.6, 2, 0, 7.6, -26, 0x5b5f66);
+  for (let q = 0; q < 6; q++) { const x = -14 + q * 5.6; box(o, 2.4, 2.6, 0.2, x, 0, -20.95, 0x6b4a32); box(o, 2.6, 0.18, 0.24, x, 1.3, -20.9, 0xf2efe6); box(o, 2.8, 0.2, 0.26, x, 2.6, -20.9, 0xf2efe6); }
+  box(o, 1.8, 1.6, 0.2, 0, 5, -20.95, 0x6b4a32); [[-14, -18], [-11.6, -18], [-12.8, -15.8]].forEach(([x, z]) => cyl(o, 0.75, 1.1, x, 0, z, 10, 0xd9b45a)); o.forEach(t => { for (let j = 2; j < 9; j += 3) t[j] += 26; }); return o; }
+function oldFurniture() { const o = []; lamp(o, -5, 0); benchO(o, -2, 0.5, true); stallO(o, 3, 0, 0xd0453a, 0xf6f3ea); return o; }
+function oldWillow() { const o = [], x = 0, z = 0; cyl(o, 0.45, 3, x, 0, z, 6, 0x5e4130); ball(o, 3.4, 0.7, x, 4.6, z, 0x7aa84a, 0.1); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; ball(o, 1.3, 1.5, x + Math.cos(a) * 2.8, 3.0, z + Math.sin(a) * 2.8, k % 2 ? 0x86b450 : 0x74a446, 0.1); } return o; }
+// ================= SCENES =================
+const sum = ms => ms.reduce((a, m) => [a[0] + (m.userData.tris || 0), a[1] + (m.userData.draws || 0)], [0, 0]);
+const place = (g, x, z, ry = 0) => { g.position.set(x, 0, z); g.rotation.y = ry; S.add(g); return g; };
+const fmt = ([t, d]) => ' ' + Math.round(t).toLocaleString('en-IN') + ' triangles · ' + d + ' draw' + (d > 1 ? 's' : '');
+const NEW = [], OLD = []; let cam = [0, 14, 30], look = [0, 3, 0];
+if (SC === 'home') { OLD.push(oldMesh(oldFarm(), -9, 0)); NEW.push(place(VCK.ranchHome(), 9.5, -1.5)); cam = [0, 13, 29]; look = [0, 3.2, 0]; }
+if (SC === 'shop') { OLD.push(oldMesh(oldShop(), -9.5, -2, Math.PI / 2)); NEW.push(place(VCK.generalStore(), 9.5, -2)); cam = [0, 11, 31]; look = [0, 3.6, 0]; }
+if (SC === 'nature') { OLD.push(oldMesh(oldNature(), -9, -3)); NEW.push(place(VCK.oak(), 5.5, -4), place(VCK.pine(), 12.5, -5), place(VCK.bush(), 8.8, 0.2), place(VCK.rock({ moss: true }), 13.5, -0.2), place(VCK.ranchFence({ len: 13 }), 9.5, 2), place(VCK.picketFence({ len: 10 }), 9.5, 5.5)); cam = [0, 10, 31]; look = [0, 2.6, 0]; }
+if (SC === 'hall') { OLD.push(oldMesh(oldHall(), -16, -4)); NEW.push(place(VCK.townHall(), 16, -6)); cam = [0, 22, 56]; look = [0, 7, 0]; }
+if (SC === 'stables') { OLD.push(oldMesh(oldStables(), -19, -3)); NEW.push(place(VCK.stables(), 19, -4)); cam = [0, 20, 58]; look = [0, 3.5, 0]; }
+if (SC === 'furniture') { OLD.push(oldMesh(oldFurniture(), -7, 0)); NEW.push(place(VCK.streetLamp(), 2.2, 0.5), place(VCK.bench(), 4.6, 1.2), place(VCK.bin(), 6.3, 1.4), place(VCK.marketStall(), 10.6, 0.6), place(VCK.planter(), 4.8, 3.6), place(VCK.busShelter(), 6.2, -4.2)); cam = [1, 7.5, 18.5]; look = [1.5, 1.5, 0]; }
+if (SC === 'pond') { OLD.push(oldMesh(oldWillow(), -9, -2)); NEW.push(place(VCK.willow(), 6, -3), place(VCK.fountain(), 14, 1)); cam = [2, 11, 28]; look = [2, 3, 0]; }
+if (SC === 'forces') { NEW.push(place(VCK.forcesGate(), -6, 10), place(VCK.barracks(), -10, -16), place(VCK.watchtower(), 14, 8), place(VCK.hangar(), 26, -20, -0.3)); document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Vinland Forces, new pieces<small id="s1"></small>'; cam = [4, 30, 62]; look = [4, 3, -4]; }
+if (SC === 'forcesOld') { document.getElementById('l1').hidden = true; document.getElementById('l0').innerHTML = 'Vinland Forces today<small id="s0"></small>'; const sc2 = document.createElement('script'); sc2.src = '../forces.js'; document.head.appendChild(sc2);
+  await new Promise(r => sc2.onload = r); const g = VinlandForces.forces({ fast: true }); g.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(q => q.color && q.color.convertSRGBToLinear()); }); g.position.set(2010 - 6, 0, 452 + 40); S.add(g); OLD.push({ userData: { tris: g.userData.tris, draws: 30 } }); cam = [4, 30, 62]; look = [4, 3, -4]; }
+if (SC === 'street') { document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Ranch Town, new pieces<small id="s1"></small>';
+  NEW.push(place(VCK.generalStore(), -7, -8), place(VCK.ranchHome({ seed: 3 }), 8, -6), place(VCK.ranchHome({ seed: 5, wall: '#cfe0d8', wall2: '#b9cfc6', roof: '#7a3a30', roof2: '#5e2c25', shutter: '#4c6e8f', door: '#4c6e8f' }), 24, -6),
+    place(VCK.ranchHome({ seed: 9, wall: '#f1d9a6', wall2: '#e0c48c', roof: '#5b6e5a', roof2: '#46574a', shutter: '#b4473a' }), -24, -6), place(VCK.oak({ s: 0.9 }), 0, 6), place(VCK.oak({ seed: 4, s: 1.05 }), 31, 4), place(VCK.pine({ s: 0.9 }), -15, 3), place(VCK.bush(), 3.5, 7.5), place(VCK.bush({ seed: 3 }), -2.5, 8), place(VCK.ranchFence({ len: 18 }), 16, 9.5));
+  cam = [-6, 17, 40]; look = [2, 2, -2]; }
+if (SC === 'country') { document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Countryside town pieces<small id="s1"></small>';
+  NEW.push(place(VCK.school(), -20, -6), place(VCK.fireStation(), 2, -8), place(VCK.waterTower(), 19, -12), place(VCK.fuelStop(), 22, 6), place(VCK.oak({ s: 0.9 }), -31, 4), place(VCK.pine(), 12, -2)); cam = [-2, 26, 56]; look = [0, 3, -3]; }
+if (SC === 'bridge') { document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Country bridge<small id="s1"></small>'; NEW.push(place(VCK.bridge({ len: 40 }), 0, 0, Math.PI / 2)); cam = [10, 14, 34]; look = [0, 1, 0]; }
+const so = sum(OLD), sn = sum(NEW); if (document.getElementById('s0')) document.getElementById('s0').textContent = OLD.length ? fmt(so) : ''; document.getElementById('s1').textContent = fmt(sn);
+window.LAB = { old: so, neu: sn, ready: false };
+const CAM = new T.PerspectiveCamera(innerWidth > innerHeight ? 40 : 62, innerWidth / innerHeight, 0.3, 400);
+const ang = +(Q.get('a') || 0); { const r = Math.hypot(cam[0] - look[0], cam[2] - look[2]), a0 = Math.atan2(cam[0] - look[0], cam[2] - look[2]) + ang; CAM.position.set(look[0] + Math.sin(a0) * r, cam[1], look[2] + Math.cos(a0) * r); }
+CAM.lookAt(...look); if (innerWidth < innerHeight) { CAM.position.multiplyScalar(1.25); CAM.lookAt(...look); }
+addEventListener('resize', () => { R3.setSize(innerWidth, innerHeight); CAM.aspect = innerWidth / innerHeight; CAM.updateProjectionMatrix(); });
+let t0 = performance.now(), drag = null; const base = CAM.position.clone();
+addEventListener('pointerdown', e => drag = { x: e.clientX, a: 0 }); addEventListener('pointerup', () => drag = null);
+let yawOff = 0; addEventListener('pointermove', e => { if (!drag) return; yawOff += (e.clientX - drag.x) * 0.005; drag.x = e.clientX; const r = Math.hypot(base.x - look[0], base.z - look[2]), a0 = Math.atan2(base.x - look[0], base.z - look[2]) + yawOff; CAM.position.set(look[0] + Math.sin(a0) * r, base.y, look[2] + Math.cos(a0) * r); CAM.lookAt(...look); });
+(function loop() { const t = (performance.now() - t0) / 1000; NEW.forEach(g => g.userData.tick && g.userData.tick(Q.get('t') ? +Q.get('t') : t)); R3.render(S, CAM); window.LAB.ready = true; requestAnimationFrame(loop); })();
+})();
+</script>
+</body></html>

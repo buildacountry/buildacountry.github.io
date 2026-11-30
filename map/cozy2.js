@@ -143,8 +143,8 @@ const chunks = new Map();   // tile -> list of world-space pieces {b, P(Float32)
 const huge = [];   // giant triangles (ground, sea): drawn always
 const hex = c => (Math.round(c.r * 255) << 16) | (Math.round(c.g * 255) << 8) | Math.round(c.b * 255);
 const bucketOf = (rgb, m) => m.map ? B_TEX + texId(m) : rgb === GLASS ? B_GLASS : rgb === WARM ? B_WARM : LAMPS.has(rgb) ? B_LAMP : WATERS.has(rgb) ? B_WATER : m.side === T.DoubleSide ? B_MAIND : B_MAIN;
-function texId(m) { const k = m.map.uuid + (m.transparent ? 't' : '') + (m.type === 'MeshBasicMaterial' ? 'b' : '') + (m.side === T.DoubleSide ? 'd' : ''); if (texOf.has(k)) return texOf.get(k);
-  const id = textures.length; textures.push({ image: m.map.image, flipY: m.map.flipY, wrapS: m.map.wrapS, wrapT: m.map.wrapT, repeat: m.map.repeat.clone(), offset: m.map.offset.clone(), tr: m.transparent, op: m.opacity, basic: m.type === 'MeshBasicMaterial', ds: m.side === T.DoubleSide }); texOf.set(k, id); return id; }
+function texId(m) { const k = m.map.uuid + (m.transparent ? 't' : '') + (m.type === 'MeshBasicMaterial' ? 'b' : '') + (m.side === T.DoubleSide ? 'd' : '') + (m.userData.cutout ? 'c' : ''); if (texOf.has(k)) return texOf.get(k);
+  const id = textures.length; textures.push({ image: m.map.image, flipY: m.map.flipY, wrapS: m.map.wrapS, wrapT: m.map.wrapT, repeat: m.map.repeat.clone(), offset: m.map.offset.clone(), tr: m.transparent, op: m.opacity, basic: m.type === 'MeshBasicMaterial', ds: m.side === T.DoubleSide, cut: !!m.userData.cutout }); texOf.set(k, id); return id; }
 function shapeId(g, gi, start, count, withUv) { const k = g.uuid + ':' + gi + ':' + (withUv ? 1 : 0); if (shapeOf.has(k)) return shapeOf.get(k);
   const pos = g.attributes.position, idx = g.index, col = g.attributes.color, uv = g.attributes.uv, P = new Float32Array(count * 3), C = col ? new Uint8Array(count * 3) : null, U = withUv && uv ? new Float32Array(count * 2) : null; const cs = colScale(col);
   for (let i = 0; i < count; i++) { const v = idx ? idx.getX(start + i) : start + i; P[i * 3] = pos.getX(v); P[i * 3 + 1] = pos.getY(v); P[i * 3 + 2] = pos.getZ(v);
@@ -334,9 +334,10 @@ const terCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r)
   s.fragmentShader = 'uniform sampler2D uTC;\nuniform vec4 uTWin;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n{ vec2 tu = (vSeaW.xz - uTWin.xy) / uTWin.zw; if (vSeaW.y < 0.3 && tu.x > 0.0 && tu.x < 1.0 && tu.y > 0.0 && tu.y < 1.0 && texture2D(uTC, tu).r > 0.5) discard; }'); };
   const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'tcut'; return m; };
 terCut(MS[B_MAIN]); terCut(MS[B_MAIND]);
+// (30 Nov) a cut-out sheet (the countryside land, t.cut) is solid where painted: no blending, no pull towards the camera, so it never draws over a road lying on it
 textures.forEach((t, i) => { const tx = new T.Texture(t.image); tx.needsUpdate = true; tx.encoding = T.sRGBEncoding; tx.flipY = t.flipY; tx.wrapS = t.wrapS; tx.wrapT = t.wrapT; tx.repeat.copy(t.repeat); tx.offset.copy(t.offset); tx.anisotropy = 4;
   const side = t.ds ? T.DoubleSide : T.FrontSide, m = t.basic ? new T.MeshBasicMaterial({ map: tx, transparent: t.tr, opacity: t.op, side, vertexColors: true }) : MAT({ map: tx, vertexColors: true, transparent: t.tr, opacity: t.op, side });
-  if (t.basic) srgbColors(m); if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
+  if (t.basic) srgbColors(m); if (t.cut) { m.transparent = false; m.alphaTest = 0.5; } else if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
 const skyU = { top: { value: lin('#76a9dc') }, mid: { value: lin('#b3d6ee') }, bot: { value: lin('#f1f4ee') } };
 const sky = new T.Mesh(new T.SphereGeometry(700, 32, 16), new T.ShaderMaterial({ uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -900,7 +901,7 @@ function drawMap(force) { const W = mapC.clientWidth || 92, dpr = Math.min(2, de
 // --- where you are: the same names as the map (places, markets, the beach); nothing new is named here
 const MKT = [['m', 'Market'], ['se', 'New Market'], ['beach', 'Beach shops']].map(([kk, t]) => { const l = MDX.slots.filter(q => q[2] === kk); return l.length ? { t, l, x: l[0][0], z: l[0][1] } : null; }).filter(Boolean);   // shop spots (Market 1-24 ring round the plaza, New Market, Beach shops); the bus stops at spot 1
 const placeAt = (x, z) => MDX.places.find(q => q[0] && x > q[1] && x < q[1] + q[3] && z > q[2] && z < q[2] + q[4]);
-function whereNow() { if (RAN.inside(px, pz)) { const t = RAN.townAt(px, pz); return t ? t.name : 'Vinland Ranches'; } if (FOR.inside(px, pz)) return Math.hypot(px + 2600, pz - 2200) < 330 ? 'Forest Lake' : Math.hypot(px - FOR.hub.x, pz - FOR.hub.z) < 40 ? 'Forest Square' : 'Vinland Forest'; const q = placeAt(px, pz); if (q) return q[0]; if (pz < COAST.beach0 + 8) return 'Vinland Beach';
+function whereNow() { if (RAN.inside(px, pz)) { const t = RAN.townAt(px, pz); return t ? t.name : (window.VIN_RANCH && VIN_RANCH.name) || 'Vinland Countryside'; } if (FOR.inside(px, pz)) return Math.hypot(px + 2600, pz - 2200) < 330 ? 'Forest Lake' : Math.hypot(px - FOR.hub.x, pz - FOR.hub.z) < 40 ? 'Forest Square' : 'Vinland Forest'; const q = placeAt(px, pz); if (q) return q[0]; if (pz < COAST.beach0 + 8) return 'Vinland Beach';
   for (const m of MKT) if (m.l.some(q => Math.hypot(q[0] - px, q[1] - pz) < 14)) return m.t; if (((px > 395 && px < 545) || (Math.abs(px) < 12 && pz > -582 && pz < -286)) && decked(px, pz)) return 'On a bridge'; /* only over the river or the canal */ return ''; }
 let where = '';
 // --- today's tasks: 4 a day from a small list, each one something you can really do in the game today. Ticked here, saved on this phone.
@@ -1658,11 +1659,11 @@ if (RA) {
   const blockAt = (t, i, j) => [t.x + i * TP - TBW / 2, t.z + j * TP - TBW / 2];   // a block's north-west corner
   const inTown = (x, z, m = 0) => TOWNS.find(t => x > t.xa - m && x < t.xb + m && z > t.za - m && z < t.zb + m) || null; RAN.townAt = (x, z) => inTown(x, z, 4);
   const SVC = []; TOWNS.forEach(t => Object.entries(t.svc).forEach(([k, kind]) => { const [i, j] = k.split(',').map(Number), [bx, bz] = blockAt(t, i, j); SVC.push({ t, kind, x: bx + TBW / 2, z: bz + TBW / 2 }); }));
-  const RT = TOWNS[0], HB = TOWNS[1], WB = TOWNS[2];
-  const HUB = RAN.hub = { x: RT.x, z: RT.z, r: 41 };   // the Town Square
+  TOWNS.forEach(t => { t.paved = true; });   // 30 Nov: the Countryside (index.html VIN_RANCH): 6 towns, farm lanes, fields, woods, bridges
+  const RT = TOWNS[0];
+  const HUB = RAN.hub = { x: RT.x, z: RT.z, r: 41 };   // the first town's square
   const LANES = [], LW = [], LPAVE = [], lane = (pts, w, pave) => { LANES.push(crs(pts)); LW.push(w); LPAVE.push(!!pave); };
-  lane([[-300, 1600], [-358, 1720], [-450, 1990], [RT.x, RT.za]], 3.4); lane([[RT.x, RT.zb], [-600, 2420], [-731, 2800], [-790, 2960]], 3.4);   // the old country road comes in at the top and leaves at the bottom
-  lane([[RT.xa, RT.z], [-950, 2240], [HB.xb, HB.z + TP / 2]], 2.8); lane([[RT.xb, RT.z], [-200, 2250], [WB.xa, WB.z - TP / 2]], 2.8);   // lanes out to the hamlets
+  (RA.lanes || []).forEach(([pts, w]) => lane(pts, w));   // the country lanes (gentle bends, smoothed into curves)
   TOWNS.forEach(t => { const w = t.paved ? 4.6 : 3.4, e = TST / 2;
     for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * TP; lane([[t.xa - e, z], [t.xb + e, z]], w, t.paved); }
     for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * TP; lane([[x, t.za - e], [x, t.zb + e]], w, t.paved); } });
@@ -1680,20 +1681,26 @@ if (RA) {
   TOWNS.forEach(t => { for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
     if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => RA.d(a, b) > 0.95)) continue;
     for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t, st: j + v }));
-      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.id = 'R' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
+      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.id = 'RC' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
+  (RA.farms || []).forEach(f => { const p = { x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road }; p.where = p.addr; p.id = 'RC' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); });   // farm plots along the lanes
   // addresses: numbered along each street from west to east, odd numbers on the north side, even on the south side
   TOWNS.forEach(t => { for (let k = t.j0; k <= t.j1 + 1; k++) { const on = RAN.plots.filter(p => p.town === t && p.st === k).sort((a, b) => a.x - b.x); let o = 1, e = 2;
     on.forEach(p => { const n = p.ry === 0 ? (o += 2) - 2 : (e += 2) - 2; p.addr = n + ' ' + t.ew[k - t.j0]; p.where = p.addr + ', ' + t.name; }); } });
   RAN.ps = PS; const PG = new Map(); RAN.plots.forEach(p => { const k = skey(Math.floor(p.x / 48), Math.floor(p.z / 48)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 48), j0 = Math.floor(z / 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   const anyPlot = (x, z, m) => plotsNear(x, z).some(p => inPlot(p, x, z, m));
-  const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id && mineRec.v === 3) {   // v3 = ranch town plots (29 Nov), older test claims reset
+  const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id && mineRec.v === 4) {   // v4 = the Countryside (30 Nov), older test claims reset
   const p = RAN.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; RAN.claimed.push(p); const n = holdOn(mineRec) && RAN.plots.find(q => q.id === mineRec.next); if (n) n.held = mineRec.user; } }
   // trees: lone field trees in the meadow, a soft tree line round the edge, never on a lane or a plot
+  const FLD = RA.fields || [], FGR = new Map(); FLD.forEach(f => { const c = Math.cos(f.ry), sn = Math.sin(f.ry); f.c = c; f.s = sn; for (let i = Math.floor((f.x - f.r) / 64); i <= Math.floor((f.x + f.r) / 64); i++) for (let j = Math.floor((f.z - f.r) / 64); j <= Math.floor((f.z + f.r) / 64); j++) { const k = skey(i, j); (FGR.get(k) || FGR.set(k, []).get(k)).push(f); } });
+  const fLocal = (f, x, z) => { const dx = x - f.x, dz = z - f.z; return [dx * f.c - dz * f.s, dx * f.s + dz * f.c]; };
+  const fieldAt = (x, z, m) => { for (const f of FGR.get(skey(Math.floor(x / 64), Math.floor(z / 64))) || []) { const [a, b] = fLocal(f, x, z); if (Math.abs(a) < f.w / 2 + m && Math.abs(b) < f.d / 2 + m) return f; } return null; };
+  const WOODS = RA.woods || [], inWood = (x, z) => WOODS.some(([a, b, r]) => { const d = Math.hypot(a - x, b - z) / r; return d < 1 + 0.18 * Math.sin(Math.atan2(z - b, x - a) * 5 + a); });
   const CT = 9, tcache = new Map();
   const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 30000) tcache.clear();
     let t = null; const x = (i + 0.2 + 0.6 * hsh(i, j, 2)) * CT, z = (j + 0.2 + 0.6 * hsh(i, j, 3)) * CT, d = RA.d(x, z), r1 = hsh(i, j, 1);
-    if (d < 1.02 && r1 < (d > 0.9 ? Math.min(0.75, (d - 0.9) * 7) : 0.035) && laneD(x, z) > 4 && !inTown(x, z, 8) && !anyPlot(x, z, 2)) { const r3 = hsh(i, j, 4); t = [x, z, r3 < 0.25 ? 0 : r3 < 0.7 ? 1 : 2, 0.9 + hsh(i, j, 5) * 0.6, hsh(i, j, 6) * 6.283, hsh(i, j, 8) * 3 | 0]; }
+    const fin = d < 1.02 && fieldAt(x, z, 3.5), edge = fin && !fieldAt(x, z, -1), wood = d < 0.95 && inWood(x, z);
+    if (d < 1.02 && r1 < (d > 0.9 ? Math.min(0.75, (d - 0.9) * 7) : wood ? 0.5 : edge ? 0.07 : fin ? 0 : 0.004) && laneD(x, z) > 4 && !inTown(x, z, 8) && !anyPlot(x, z, 2)) { const r3 = hsh(i, j, 4); t = [x, z, r3 < 0.25 ? 0 : r3 < 0.7 ? 1 : 2, 0.9 + hsh(i, j, 5) * 0.6, hsh(i, j, 6) * 6.283, hsh(i, j, 8) * 3 | 0]; }
     tcache.set(key, t); return t; };
   const treesIn = (x0, z0, x1, z1, cb) => { for (let i = Math.floor(x0 / CT); i <= Math.floor(x1 / CT); i++) for (let j = Math.floor(z0 / CT); j <= Math.floor(z1 / CT); j++) { const t = treeAt(i, j); if (t && t[0] >= x0 && t[0] < x1 && t[1] >= z0 && t[1] < z1) cb(t); } };
   RAN.inside = (x, z) => RA.d(x, z) < 1.0;
@@ -1709,7 +1716,7 @@ if (RA) {
       ['apple', 4, 30], ['apple', 4, 35], ['apple', 8, 33], ['scarecrow', 9, 6], ['windmill', 4, 18], ['flowers', 13, 25], ['flowers', 18, 25]];
     for (let i = 3; i <= 18; i++) for (let j = 2; j <= 5; j++) if (i !== 9 || j !== 6) g.push([i < 11 ? 'wheat' : 'corn', i, j]); for (let i = 12; i <= 18; i++) for (let j = 7; j <= 8; j++) g.push(['veg', i, j]);
     return { v: 1, n: N, st: 'farm', b: [[12, 13, 20, 19, 2, 0]], r: 'gable', wc: '#f3eee2', rc: '#5b5f66', dc: '#b5452f', fs: 'white', f, g }; };
-  RAN.tools = () => RTOOLS; RAN.title = '🐄 Your ranch'; RAN.savedMsg = 'Saved on this phone 🐄 Everyone sees it once online saving is on';
+  RAN.tools = () => RTOOLS; RAN.title = '🌾 Your country home'; RAN.savedMsg = 'Saved on this phone 🐄 Everyone sees it once online saving is on';
   // 29 Nov (Dev: "make animals look animal, not cardboard"): real animated farm animals. Quaternius farm pack (CC0), slimmed to Idle + WalkSlow.
   // Each one stands where it was placed, grazes (Idle), now and then ambles a few steps round its spot, and never leaves the plot.
   const ASIZE = { cow: 1.45, horse: 1.7, sheep: 0.85, pig: 0.8 }, AMAX = 24, herds = new Set(), aMats = new Map();
@@ -1760,6 +1767,7 @@ if (RA) {
   const tuft = (() => { const o = []; for (let q = 0; q < 4; q++) { const a = q * 1.57 + 0.3, A = [Math.cos(a) * 0.35, 0.75, Math.sin(a) * 0.35], B = [Math.cos(a + 0.6) * 0.25, 0, Math.sin(a + 0.6) * 0.25], C = [Math.cos(a - 0.6) * 0.25, 0, Math.sin(a - 0.6) * 0.25]; tri(o, B, A, C, 0x8fb85a); tri(o, C, A, B, 0x8fb85a); } return o; })();
   const flower = (() => { const o = []; cyl(o, 0.02, 0.32, 0, 0, 0, 3, 0x4f8a42); box(o, 0.14, 0.08, 0.14, 0, 0.32, 0, 0xf2d35e); return o; })(), flower2 = (() => { const o = []; cyl(o, 0.02, 0.28, 0, 0, 0, 3, 0x4f8a42); box(o, 0.13, 0.08, 0.13, 0, 0.28, 0, 0xf4f0ea); return o; })();
   const bale = (() => { const o = []; cyl(o, 0.75, 1.1, 0, 0, 0, 10, 0xd9b45a); return o; })();
+  const hedgeB = (() => { const o = []; ball(o, 1.3, 0.75, 0, 0.8, 0, 0x5a8f44, 0.1); ball(o, 0.9, 0.8, 0.9, 0.7, 0.3, 0x6a9e4c, 0.1); return o; })();
   const DIRT = 0xb8a070, DIRT2 = 0xae9566, MEAD = c => c;
   const flat4 = (put, ax, az, bx, bz, cx, cz, dx, dz, y, col) => { const r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255; put(B_MAIN, ax, y, az, cx, y, cz, bx, y, bz, r, g, b, r, g, b, r, g, b, null); put(B_MAIN, ax, y, az, dx, y, dz, cx, y, cz, r, g, b, r, g, b, r, g, b, null); };
   function groundIn(ox, oz, put) {
@@ -1773,6 +1781,9 @@ if (RA) {
     const fd = (x, z, r, y, col, n = 22) => { const c = col >> 16 & 255, g = col >> 8 & 255, b = col & 255; for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283; put(B_MAIN, x, y, z, x + Math.cos(a1) * r, y, z + Math.sin(a1) * r, x + Math.cos(a0) * r, y, z + Math.sin(a0) * r, c, g, b, c, g, b, c, g, b, null); } };
     const fr = (x0, z0, x1, z1, y, col) => flat4(put, x0, z0, x1, z0, x1, z1, x0, z1, y, col);
     SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; const { x, z } = v, H = TBW / 2;   // the ground of each town service block
+      if (VK && v.kind === 'square') { fr(x - H, z - H, x + H, z + H, 0.18, 0xd9ccb0); fr(x - H + 3, z - H + 3, x + H - 3, z + H - 3, 0.2, 0xe6dcc4); [[-1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => fr(x + a * 22 - 9, z + b * 22 - 9, x + a * 22 + 9, z + b * 22 + 9, 0.22, 0x93b862)); return; }
+      if (VK && (v.kind === 'shops' || v.kind === 'civic')) { fr(x - H, z - H, x + H, z + H, 0.18, 0x93b862); fr(x - H, z + H - 5, x + H, z + H, 0.2, 0xcfc6b2); fr(x - H, z - H, x + H, z - H + 5, 0.2, 0xcfc6b2); return; }
+      if (VK && v.kind === 'stables') { fr(x - H, z - H, x + H, z + H, 0.18, 0xc9b58a); fr(x - 17, z - 1, x + 17, z + 32, 0.2, 0xd8c79a); return; }
       if (v.kind === 'square') { fr(x - H, z - H, x + H, z + H, 0.18, 0xd9ccb0); fr(x - H + 3, z - H + 3, x + H - 3, z + H - 3, 0.21, 0xe3d8be); fd(x, z + 14, 10.5, 0.24, 0xb0aa9e); fd(x, z + 14, 9, 0.27, 0x5ab4d0);
         [[-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(([a, b]) => fd(x + a, z + b, 5, 0.24, 0x8fc25a, 10)); }
       if (v.kind === 'stables') { fr(x - H, z - H, x + H, z + H, 0.18, 0xc9b58a); fr(x - 17, z - 2, x + 17, z + 26, 0.21, 0xe2cf9e); }
@@ -1837,18 +1848,58 @@ if (RA) {
       box(o, 0.2, 2.4, 1.8, -25, 0, -22.95, 0x6b4a32); box(o, 2.6, 1.6, 0.16, -29.5, 1, -22.95, 0x3f5866); box(o, 2.6, 1.6, 0.16, -20.5, 1, -22.95, 0x3f5866);
       [[-24, -12], [-14, -16], [20, -24]].forEach(([x, z]) => { box(o, 2.4, 0.12, 1.1, x, 0.75, z, 0x8a6440); box(o, 2.4, 0.08, 0.35, x, 0.42, z - 0.85, 0x8a6440); box(o, 2.4, 0.08, 0.35, x, 0.42, z + 0.85, 0x8a6440); box(o, 0.12, 0.75, 0.9, x - 1, 0, z, 0x6b4a32); box(o, 0.12, 0.75, 0.9, x + 1, 0, z, 0x6b4a32); });
       [[-22, 18], [22, 16], [18, -8], [-30, 34]].forEach(([x, z], q) => { cyl(o, 0.45, 3, x, 0, z, 6, 0x5e4130); ball(o, 3.4, 0.7, x, 4.6, z, 0x7aa84a, 0.1); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; ball(o, 1.3, 1.5, x + Math.cos(a) * 2.8, 3.0, z + Math.sin(a) * 2.8, k % 2 ? 0x86b450 : 0x74a446, 0.1); } }); } };
+  // 30 Nov: the Countryside towns are built from the cozy kit (map/vkit/cozykit.js): bevelled, baked-shaded pieces merged into the same tiles (no extra draws).
+  // Each block is 82 x 82 m with streets all round; pieces face +z, so a north row is turned round (PI) to face its street.
+  const VK = window.VCK && window.VCK.raw ? window.VCK : null, VKC = new Map(), VY = 0.19;
+  const vput = (put, name, o, lod, x, z, rot) => { const key = name + JSON.stringify(o) + (lod ? 1 : 0); let r = VKC.get(key); if (!r) { r = VK.raw(name, Object.assign({}, o, { lod: lod ? 1 : 0 })); VKC.set(key, r); }
+    const c = Math.cos(rot), sn = Math.sin(rot);
+    [['main', B_MAIN], ['glass', lod ? B_MAIN : B_GLASS], ['glow', lod ? B_MAIN : B_LAMP]].forEach(([n, b]) => { const Pq = r[n].p, Cq = r[n].c;
+      for (let i = 0; i < Pq.length; i += 9) { const v = []; for (let j = 0; j < 9; j += 3) { const lx = Pq[i + j], lz = Pq[i + j + 2]; v.push(x + lx * c + lz * sn, Pq[i + j + 1] + VY, z - lx * sn + lz * c); }
+        const k = q => Math.min(255, Cq[i + q] * 255 | 0); put(b, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], k(0), k(1), k(2), k(3), k(4), k(5), k(6), k(7), k(8), null); } }); };
+  const STORES = { general: { body: '#e9bd62', body2: '#d29d45', awning: '#b4473a', sign: '#3f6b55' }, cafe: { body: '#f1b48a', body2: '#dc9a70', awning: '#7d5a78', sign: '#7d5a78' },
+    post: { body: '#cfe0e8', body2: '#b5cad4', awning: '#b4473a', sign: '#3f5f8a' }, feed: { body: '#9fbf8a', body2: '#82a370', awning: '#e9bd62', sign: '#7a5236' },
+    clinic: { body: '#f6f1e6', body2: '#e3dccb', awning: '#4f8a86', sign: '#b4473a' }, bakery: { body: '#f3d9b0', body2: '#e0c290', awning: '#e39aa8', sign: '#9c4a38' } };
+  const VKB = {   // [name, options, x, z, rot] per block kind (block-local metres)
+    square: v => [['townHall', {}, 0, -25, 0], ['fountain', {}, 0, 6, 0], ...[-6, 2, 10, 18].map((z, q) => ['marketStall', { seed: 86 + q, c1: ['#b4473a', '#3f78b5', '#e9bd62', '#5f9a48'][q] }, 30, z, -Math.PI / 2]),
+      ['bench', {}, -8, 6, Math.PI / 2], ['bench', {}, 8, 6, -Math.PI / 2], ['bench', {}, 0, 16, Math.PI], ...[[-14, -10], [14, -10], [-14, 22], [14, 22], [-34, 34], [34, -34]].map(([x, z]) => ['streetLamp', {}, x, z, 0]),
+      ['busShelter', {}, -24, 37, 0], ['bin', {}, -20, 37.5, 0], ...[[-33, -33], [33, 34], [-33, 12], [-20, 26]].map(([x, z], q) => ['oak', { seed: 3 + q, s: 0.95 + q * 0.06 }, x, z, q]), ['planter', {}, -5, 34, 0], ['planter', {}, 5, 34, 0]],
+    shops: v => [['generalStore', STORES.general, -25, 24, 0], ['generalStore', Object.assign({ seed: 12 }, STORES.cafe), 0, 24, 0], ['generalStore', Object.assign({ seed: 13 }, STORES.post), 25, 24, 0],
+      ['generalStore', Object.assign({ seed: 14 }, STORES.feed), -25, -24, Math.PI], ['generalStore', Object.assign({ seed: 15 }, STORES.clinic), 0, -24, Math.PI], ['generalStore', Object.assign({ seed: 16 }, STORES.bakery), 25, -24, Math.PI],
+      ['oak', { seed: 21 }, -12, 0, 0], ['bush', { seed: 2 }, 10, 3, 0], ['bush', { seed: 5 }, 14, -2, 1], ['pine', { seed: 7 }, 30, 0, 0], ['streetLamp', {}, -13, 36, 0], ['streetLamp', {}, 13, 36, 0], ['streetLamp', {}, -13, -36, 0], ['streetLamp', {}, 13, -36, 0]],
+    civic: v => [['school', {}, -18, 22, 0], ['fireStation', {}, 18, 21, 0], ['fuelStop', {}, 20, -25, Math.PI], ['waterTower', {}, -24, -22, 0.3], ['oak', { seed: 31 }, -4, -18, 0], ['pine', { seed: 33 }, -8, -30, 0], ['bush', { seed: 8 }, 2, -8, 0], ['bench', {}, -4, 2, 0]],
+    stables: v => [['stables', {}, 0, -20, 0], ...[[-17, 15.5, Math.PI / 2, 33], [17, 15.5, Math.PI / 2, 33], [0, -1, 0, 34], [0, 32, 0, 34]].map(([x, z, r, len]) => ['ranchFence', { len }, x, z, r]), ['oak', { seed: 41 }, 32, 30, 0], ['oak', { seed: 42 }, -32, 32, 1]] };
+  const vkBlock = (put, v, lod) => VKB[v.kind](v).forEach(([n, o, x, z, r]) => { if (lod && /bench|bin|planter|streetLamp|bush/.test(n)) return; vput(put, n, o, lod, v.x + x, v.z + z, r); });
   const SOLIDB = []; SVC.forEach(v => { const R = (a, b, c, d) => SOLIDB.push([v.x + a, v.z + b, v.x + c, v.z + d]);   // walls you cannot walk through
+    if (VK && VKB[v.kind]) { if (v.kind === 'square') { R(-13.5, -31.5, 13.5, -18.5); R(-4.6, 1.4, 4.6, 10.6); } if (v.kind === 'shops') [-25, 0, 25].forEach(x => { R(x - 5.4, 18.5, x + 5.4, 29.5); R(x - 5.4, -29.5, x + 5.4, -18.5); });
+      if (v.kind === 'civic') { R(-26.3, 17.3, -9.7, 26.8); R(8.8, 14.8, 27.2, 27.2); R(15, -34.5, 25, -29.6); } if (v.kind === 'stables') R(-15.3, -25.3, 15.3, -14.7); return; }
     if (v.kind === 'square') { R(-13.5, -33.5, 13.5, -20.5); R(-10, 4, 10, 24); } if (v.kind === 'stables') R(-17.5, -31, 17.5, -21);
     if (v.kind === 'shops') R(-35.5, -35, -23, 35); if (v.kind === 'market') { R(-28.4, -28.4, -23.6, -23.6); R(12, 14, 28, 30); } if (v.kind === 'pond') { R(-14, -10, 14, 18); R(-32, -33, -18, -23); } });
   RAN.solidB = (x, z) => SOLIDB.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]) && !(SVC.some(v => v.kind === 'pond' && Math.abs(x - v.x) < 1.2 && z - v.z > 10 && z - v.z < 22));   // (the jetty is walkable)
-  function hubThings(ox, oz, put) { SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; const o = []; BUILD[v.kind](o); emit(put, o, v.x, v.z, 0, 1); }); }
+  function hubThings(ox, oz, put, lod) { SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; if (VK && VKB[v.kind]) { vkBlock(put, v, lod); return; } if (lod) return; const o = []; BUILD[v.kind](o); emit(put, o, v.x, v.z, 0, 1); });
+    if (VK) (RA.bridges || []).forEach(b => { if (b.x >= ox && b.x < ox + TILE && b.z >= oz && b.z < oz + TILE) vput(put, 'bridge', { len: Math.round(b.len) }, lod, b.x, b.z, Math.PI / 2); }); }
+  // 30 Nov: the farm fields (a patchwork, each field a little turned), with crop rows; orchards are rows of fruit trees; hay fields have bales
+  const CROPC = { wheat: [0xe3c766, 0xcfae4c], mustard: [0xe9c43a, 0xd3a92a], green: [0x9cc65f, 0x86b04c], ploughed: [0xb8925e, 0x9c7a4a], hay: [0xd2b26e, 0xbf9c58], sunflower: [0x8fae4e, 0xf2c83a], orchard: [0x93b862, 0x86ab58], veg: [0x7eb04e, 0xa88a5c] };
+  function fieldsIn(ox, oz, put, lod) { FLD.forEach(f => { if (f.x < ox || f.x >= ox + TILE || f.z < oz || f.z >= oz + TILE) return; const [c0, c1] = CROPC[f.crop], W2 = f.w / 2, D2 = f.d / 2;
+    const at = (a, b) => [f.x + a * f.c + b * f.s, f.z - a * f.s + b * f.c], q4 = (a0, b0, a1, b1, y, col) => { const A = at(a0, b0), Bq = at(a1, b0), C = at(a1, b1), D = at(a0, b1); flat4(put, A[0], A[1], Bq[0], Bq[1], C[0], C[1], D[0], D[1], y, col); };
+    q4(-W2, -D2, W2, D2, 0.24, c0);   // well clear of the 0.14 grass under it (no shimmer far away) if (lod) return;
+    if (f.crop === 'orchard') { for (let a = -W2 + 5; a < W2 - 3; a += 8) for (let b = -D2 + 5; b < D2 - 3; b += 8) { const [x, z] = at(a, b); emit(put, near[(a * 7 + b) & 1 ? 1 : 2][1], x, z, a + b, 0.62); } return; }
+    q4(-W2 - 1.6, -D2 - 1.6, W2 + 1.6, D2 + 1.6, 0.2, 0x7fa850);   // a grassy headland round the field
+    for (let b = -D2 + 1.4; b < D2 - 1; b += 2.8) q4(-W2 + 1.2, b, W2 - 1.2, b + 0.9, 0.28, c1);   // crop rows
+    for (let e = 0; e < 4; e++) { const L2 = e % 2 ? f.d : f.w; for (let t = -L2 / 2; t < L2 / 2; t += 3.2) { if (hsh(e, t * 10 | 0, f.x | 0) < 0.35) continue; const a = e % 2 ? (e === 1 ? W2 + 2.2 : -W2 - 2.2) : t, b = e % 2 ? t : (e === 0 ? D2 + 2.2 : -D2 - 2.2), [x, z] = at(a, b); if (laneD(x, z) > 2.5) emit(put, hedgeB, x, z, t, 0.8 + hsh(e, t * 7 | 0, 5) * 0.5); } }   // hedgerows, with gaps
+    if (f.crop === 'hay') for (let q = 0; q < 8; q++) { const [x, z] = at((hsh(q, f.x | 0, 41) - 0.5) * (f.w - 10), (hsh(q, f.z | 0, 42) - 0.5) * (f.d - 10)); emit(put, bale, x, z, hsh(q, 3, 43) * 6, 1); }
+    if (f.crop === 'sunflower') for (let q = 0; q < 60; q++) { const [x, z] = at((hsh(q, f.x | 0, 44) - 0.5) * (f.w - 4), (hsh(q, f.z | 0, 45) - 0.5) * (f.d - 4)); emit(put, flower, x, z, 0, 3.2); } }); }
   function fill(k, ox, oz, put, lod) { const x1 = ox + TILE, z1 = oz + TILE;
     let any = false; for (let a = 0; a <= 4 && !any; a++) for (let b = 0; b <= 4; b++) if (RA.d(ox + a * TILE / 4, oz + b * TILE / 4) < 1.04) { any = true; break; } if (!any) return false;
     for (let x = ox; x < x1; x += 8) for (let z = oz; z < z1; z += 8) { const cx = x + 4, cz = z + 4; if (RA.d(cx, cz) > 1.05) continue;
       const nn = Math.sin(cx * 0.009 + Math.sin(cz * 0.007) * 2) * Math.sin(cz * 0.008) * 0.5 + 0.5; flat4(put, x, z, x + 8, z, x + 8, z + 8, x, z + 8, 0.14, (128 + nn * 16 | 0) << 16 | (172 + nn * 14 | 0) << 8 | (82 + nn * 10 | 0)); }
     let n = 0; treesIn(ox, oz, x1, z1, t => { n++; emit(put, (lod ? far : near)[t[5]][t[2]], t[0], t[1], t[4], t[3]); });
     groundIn(ox, oz, put);
-    if (!lod) { plotMarks(ox, oz, put); hubThings(ox, oz, put);
+    hubThings(ox, oz, put, lod); fieldsIn(ox, oz, put, lod);
+    TOWNS.forEach(t => { if (t.xb < ox - 10 || t.xa > ox + TILE + 10 || t.zb < oz - 10 || t.za > oz + TILE + 10) return; const e = TST / 2 - 0.6;   // street trees down every town street (30 Nov: a lived-in town even before people move in)
+      const tr = (x, z, q) => { if (x < ox || x >= ox + TILE || z < oz || z >= oz + TILE) return; emit(put, (lod ? far : near)[((q % 3) + 3) % 3][1], x, z, q, 0.75 + (((q % 4) + 4) % 4) * 0.06); };
+      for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * TP; for (let x = t.xa + 14, q = 0; x < t.xb - 10; x += 21, q++) { if (Math.abs(((((x - t.x) / TP + 0.5) % 1) + 1) % 1 - 0.5) * TP < 11) continue; tr(x, z - e, q + k); tr(x, z + e, q + k + 1); } }
+      for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * TP; for (let z = t.za + 14, q = 0; z < t.zb - 10; z += 21, q++) { if (Math.abs(((((z - t.z) / TP + 0.5) % 1) + 1) % 1 - 0.5) * TP < 11) continue; tr(x - e, z, q + k); tr(x + e, z, q + k + 2); } } });
+    if (!lod) { plotMarks(ox, oz, put);
       for (let i = Math.floor(ox / 5); i < Math.ceil(x1 / 5); i++) for (let j = Math.floor(oz / 5); j < Math.ceil(z1 / 5); j++) { const r = hsh(i, j, 9), x = (i + hsh(i, j, 10)) * 5, z = (j + hsh(i, j, 11)) * 5; if (r > 0.3 || RA.d(x, z) > 0.98 || laneD(x, z) < 1 || inTown(x, z, 2) || anyPlot(x, z, 0.5)) continue;
         emit(put, r < 0.2 ? tuft : r < 0.26 ? flower : flower2, x, z, hsh(i, j, 12) * 6.283, 0.8 + hsh(i, j, 13) * 0.5); } }
     return true; }
@@ -1864,22 +1915,22 @@ if (RA) {
     ks.forEach(k => { const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); const f = RAN.far.get(k); if (f) { S3.remove(f); f.geometry.dispose(); } RAN.far.delete(k); }); RAN.stream(px, pz, true); };
   // the windmill's sails at Ranch Crossing turn slowly
   const sails = new T.Group(); { const m = new T.MeshLambertMaterial({ color: 0xf4efe2 }), w = new T.MeshLambertMaterial({ color: 0x7a5638 }); for (let q = 0; q < 4; q++) { const arm = new T.Group(), bar = new T.Mesh(new T.BoxGeometry(0.22, 6.2, 0.18), w), cloth = new T.Mesh(new T.BoxGeometry(1.3, 4.6, 0.06), m); bar.position.y = 3.1; cloth.position.set(0.75, 3.7, 0); arm.add(bar, cloth); arm.rotation.z = q * Math.PI / 2; sails.add(arm); } }
-  sails.position.set(HB.x - 26, 12.2, HB.z - 26 + 2.5); S3.add(sails);   // the windmill now stands in Haybrook
+  const SAILS = SVC.filter(v => v.kind === 'market').map((v, q) => { const g = q ? sails.clone() : sails; g.position.set(v.x - 26, 12.2, v.z - 26 + 2.5); S3.add(g); return g; });   // a windmill in every market town
   RAN.redoMany = ps => { const ks = new Set(); ps.forEach(p => [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].forEach(([a, b]) => ks.add(tkey(p.x + a * (PH2 + 8), p.z + b * (PH2 + 8))))); tcache.clear();
     ks.forEach(k => { const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); natTiles.delete(k); buildNature(k); } const f = RAN.far.get(k); if (f) { S3.remove(f); f.geometry.dispose(); } RAN.far.delete(k); }); RAN.stream(px, pz, true); };
   // claiming: grass clippings fly up as the meadow is cut, then a lawn
   const puffMat = new T.MeshBasicMaterial({ color: 0xb9d77e, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
-  RAN.claim = (p, user, nxId) => { if (RAN.claimed.includes(p)) return; p.user = user; if ((meName && String(user).toLowerCase() === String(meName).toLowerCase())) CZ.sfx && CZ.sfx('mow', 14); RAN.claimed.push(p); tcache.clear(); const nx = nxId !== undefined ? (nxId && RAN.byId(nxId)) || null : nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 3, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
+  RAN.claim = (p, user, nxId) => { if (RAN.claimed.includes(p)) return; p.user = user; if ((meName && String(user).toLowerCase() === String(meName).toLowerCase())) CZ.sfx && CZ.sfx('mow', 14); RAN.claimed.push(p); tcache.clear(); const nx = nxId !== undefined ? (nxId && RAN.byId(nxId)) || null : nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 4, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
     for (let q = 0; q < 14; q++) { const [x, z] = toWorld(p, (hsh(q, 1, 31) - 0.5) * (PS - 6), (hsh(q, 2, 31) - 0.5) * (PS - 6)), g = new T.Group(); for (let i = 0; i < 5; i++) { const b = new T.Mesh(puffG, puffMat.clone()); b.position.set((hsh(i, q, 3) - 0.5) * 3, 0.3 + hsh(i, q, 4), (hsh(i, q, 5) - 0.5) * 3); b.scale.setScalar(0.25); g.add(b); } g.position.set(x, 0, z); g.visible = false; S3.add(g); RAN.fx.push({ g, t: -q * 0.12 }); } };
-  RAN.step = dt => { if (!RM && Math.hypot(sails.position.x - px, sails.position.z - pz) < 400) sails.rotation.z -= dt * 0.5;
+  RAN.step = dt => { if (!RM) SAILS.forEach(g => { if (Math.hypot(g.position.x - px, g.position.z - pz) < 400) g.rotation.z -= dt * 0.5; });
     for (let q = RAN.fx.length - 1; q >= 0; q--) { const f = RAN.fx[q]; f.t += dt; if (f.t < 0) continue; f.g.visible = true; const k = f.t / 0.9; f.g.children.forEach(b => { b.scale.setScalar(0.25 + k * 0.9); b.material.opacity = 0.85 * (1 - k); b.position.y += dt * 1.2; });
       if (k >= 1) { S3.remove(f.g); f.g.children.forEach(b => b.material.dispose()); RAN.fx.splice(q, 1); } } herdStep(dt); };
   RAN.reset = () => { const p = RAN.claimed.pop(); try { localStorage.removeItem('vin_rplot'); } catch (e) {} if (p) { const h = RAN.plots.find(q => q.held === p.user); delete p.user; tcache.clear(); redo(p); if (h) { delete h.held; redo(h); } } };
   RAN.mine = () => { const m = landMe(); return m ? RAN.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
   RAN.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of plotsNear(x, z)) { const d = inPlot(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 5 && d < bd) { bd = d; best = p; } } return best; };
   { const m = RAN.mine(), r = m ? LS.get('vin_rdream_' + String(m.user).toLowerCase()) : null; if (m && r && r.plot === m.id && Array.isArray(r.b)) { RAN.designs.set(m.id, r); RAN.place(RAN.target(m), r); } }
-  console.log('cozy: ranches', RAN.plots.length, 'plots');
-  STOPS.push({ t: 'Ranch Town', x: RT.x - 26, z: RT.z + 44, raw: true }, { t: 'Haybrook', x: HB.x, z: HB.z - TP / 2 + 2, raw: true }, { t: 'Willow Bend', x: WB.x, z: WB.z - TP / 2 + 2, raw: true }); renderBus();
+  console.log('cozy: countryside', RAN.plots.length, 'plots (' + RAN.plots.filter(p => p.farm).length + ' farms)');
+  STOPS.push(...TOWNS.map(t => ({ t: t.name, x: t.x - 26, z: t.z + 44, raw: true }))); renderBus();
 } else { RAN.inside = RAN.near = () => false; RAN.stream = RAN.step = () => {}; }
 function ranchAct() { if (!RAN.inside(px, pz) || driving) return null; const p = RAN.plotHere(px, pz); if (!p) return null; const mine = RAN.mine();
   if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
