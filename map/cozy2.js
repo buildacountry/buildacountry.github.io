@@ -41,7 +41,7 @@ const css = document.createElement('style'); css.textContent = `
 #czFps { bottom: calc(4px + var(--b)); left: 50%; transform: translateX(-50%); font-size: 10px; padding: 1px 8px !important; opacity: .7; white-space: nowrap; }
 #czStick { position: absolute; left: calc(40px + var(--l)); bottom: calc(26px + var(--b)); width: 112px; height: 112px; box-sizing: border-box; border-radius: 50%; background: rgba(43,36,32,.22); border: 3px solid rgba(251,246,236,.9); z-index: 3; touch-action: none; }
 #czKnob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(251,246,236,.95); box-shadow: 0 2px 6px rgba(43,36,32,.3); }
-#cozy:not(.touch) #czStick { display: none; } #cozy.touch #czKeys, #cozy.touch kbd { display: none; }
+#cozy:not(.touch) #czStick { display: none; } #czStick { opacity: .6; transition: opacity .15s; } #czStick.on { opacity: 1; } #cozy.touch #czKeys, #cozy.touch kbd { display: none; }
 #czKeys { left: calc(16px + var(--l)); bottom: calc(22px + var(--b)); height: 32px !important; font-size: 12px !important; font-weight: 600 !important; }
 #cozy .rb { position: absolute; z-index: 3; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; background: var(--cr); color: var(--ink); box-shadow: var(--sh); display: grid; place-items: center; cursor: pointer; }
 #cozy .rb[aria-pressed=true] { background: var(--gold); box-shadow: 0 3px 0 var(--goldD); }
@@ -209,7 +209,8 @@ CZ.phase = 'copied';
 // ---------- 3. our renderer, light, sky ----------
 const PH = PHONE;
 let LFOV = 50, LDIST = 22;   // landscape camera on the test link: wider view, a bit closer
-const camFov = () => innerWidth > innerHeight ? (FARV ? LFOV : 40) : 46;
+const MOB0 = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+const camFov = () => innerWidth > innerHeight ? (MOB0 ? 52 : FARV ? LFOV : 40) : MOB0 ? 62 : 46;   // 30 Nov: phones upright see wider (the camera is closer now)
 // haze by real distance, not by depth on screen: with a wide, low camera the edge of the built world would show at the sides
 // (worked out per pixel, because the ground and the sea are giant triangles and a per-corner distance would wash them out)
 if (FARV) { const SC = T.ShaderChunk, V = 'varying float fogDepth;', ch = {
@@ -633,18 +634,49 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
   c.play('idle'); return c; }
 const me = makeCitizen('female-b', true);
 let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
-{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); if (h) { px = h.x; pz = h.z + 9; } const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
+{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); if (h) { px = h.x; pz = h.z + 9; } else if (matchMedia('(any-pointer: coarse)').matches && !matchMedia("(any-pointer: fine)").matches) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);   // 28 Nov: typing a name in the menu does not walk you
-const stick = $('czStick'), knob = $('czKnob'), joy = { x: 0, y: 0, id: null };
-stick.addEventListener('pointerdown', e => { joy.id = e.pointerId; stick.setPointerCapture(e.pointerId); mj(e); });
+const stick = $('czStick'), knob = $('czKnob'), joy = { x: 0, y: 0, id: null, cx: 0, cy: 0, t: 0, moved: 0 };
+// 30 Nov (Dev: "on mobile ... the controls or the angle its very confusing"): phone controls like the big phone games.
+// Left half: put your thumb down anywhere and the stick appears there. Right half: drag to turn the camera, two fingers to zoom.
+// A quick tap (no drag) walks you to that spot. While you walk the camera slowly swings in behind you.
+const MOB = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // a phone or tablet (not a laptop with a touch screen)
+let CBH = null; const camBlockers = (x, z) => {   // standalone things in the scene (the welcome arch, signs, statues): found once, by 32 m cells
+  if (!CBH) { CBH = new Map(); const skip = new Set([...tiles.values(), ...natTiles.values()]), bx = new T.Box3(), sp = new T.Sphere();
+    for (const o of S3.children) { if (skip.has(o) || o.isLight || o.isCamera || o.isPoints || o.isSprite || o === me.root || !(o.isMesh || o.isGroup) || o.isInstancedMesh) continue; bx.setFromObject(o); if (bx.isEmpty()) continue; bx.getBoundingSphere(sp); if (sp.radius > 40 || sp.radius < 0.5 || bx.max.y < 2.5) continue;
+      const k = Math.floor(sp.center.x / 32) + ',' + Math.floor(sp.center.z / 32); (CBH.get(k) || CBH.set(k, []).get(k)).push(o); } }
+  const out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of CBH.get((Math.floor(x / 32) + i) + ',' + (Math.floor(z / 32) + j)) || []) out.push(o); return out; };
+const CCOL = { rc: new T.Raycaster(), o: new T.Vector3(), d: new T.Vector3(), n: 0, k: 1, s: 1 }, TMPV = new T.Vector3();
+const PT = { pts: new Map(), pinch: 0, zoom: 1, lookT: 0, tap: null, goal: null };
+function stickAt(x, y) { const r = stick.getBoundingClientRect(); stick.style.left = (x - r.width / 2) + 'px'; stick.style.top = (y - r.height / 2) + 'px'; stick.style.bottom = 'auto'; joy.cx = x; joy.cy = y; }
+function stickHome() { stick.style.left = stick.style.top = stick.style.bottom = ''; }
+function joyStart(e, floating) { joy.id = e.pointerId; joy.t = performance.now(); joy.moved = 0; joy.sx = e.clientX; joy.sy = e.clientY; try { (floating ? R3.domElement : stick).setPointerCapture(e.pointerId); } catch (_) {}
+  if (floating) stickAt(e.clientX, e.clientY); else { const r = stick.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; } stick.classList.add('on'); PT.goal = null; mj(e); }
+stick.addEventListener('pointerdown', e => joyStart(e, false));
 stick.addEventListener('pointermove', e => { if (e.pointerId === joy.id) mj(e); });
-const ej = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; }; stick.addEventListener('pointerup', ej); stick.addEventListener('pointercancel', ej);
-function mj(e) { const r = stick.getBoundingClientRect(); let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; const d = Math.hypot(dx, dy), m = r.width / 2 - 12; if (d > m) { dx *= m / d; dy *= m / d; } joy.x = dx / m; joy.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
-let dragged = false; if (FARV) addEventListener('resize', () => { if (!dragged) pitch = innerWidth > innerHeight ? 0.42 : 0.72; });   // test link: turning the phone sideways gives the look-ahead camera
-let look = null; R3.domElement.addEventListener('pointerdown', e => { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-addEventListener('pointermove', e => { if (!look || e.pointerId !== look.id) return; dragged = true; yaw -= (e.clientX - look.x) * 0.006; pitch = Math.min(1.15, Math.max(FARV ? 0.14 : 0.3, pitch + (e.clientY - look.y) * 0.004)); look.x = e.clientX; look.y = e.clientY; });
-addEventListener('pointerup', e => { if (look && e.pointerId === look.id) look = null; });
+const ej = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stickHome();
+  if (joy.moved < 12 && performance.now() - joy.t < 260) tapWalk(e.clientX, e.clientY); }; stick.addEventListener('pointerup', ej); stick.addEventListener('pointercancel', ej);
+function mj(e) { const r = stick.getBoundingClientRect(); let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; joy.moved = Math.max(joy.moved, Math.hypot(e.clientX - joy.sx, e.clientY - joy.sy)); const d = Math.hypot(dx, dy), m = r.width / 2 - 12; if (d > m) { dx *= m / d; dy *= m / d; } joy.x = dx / m; joy.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
+let dragged = false; if (FARV || MOB0) addEventListener('resize', () => { if (!dragged) pitch = MOB0 ? (innerWidth > innerHeight ? 0.36 : 0.5) : innerWidth > innerHeight ? 0.42 : 0.72; });   // test link: turning the phone sideways gives the look-ahead camera
+if (MOB) pitch = innerWidth > innerHeight ? 0.36 : 0.5;
+let look = null; R3.domElement.addEventListener('pointerdown', e => {
+  if (MOB && e.pointerType !== 'mouse' && !DR.on) { if (e.clientX < innerWidth * 0.45 && joy.id == null && !PT.pts.size) { joyStart(e, true); return; }
+    PT.pts.set(e.pointerId, [e.clientX, e.clientY]); if (PT.pts.size === 2) { const [a, b] = [...PT.pts.values()]; PT.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); look = null; PT.tap = null; return; }
+    PT.tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; }
+  look = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => { if (e.pointerId === joy.id && !stick.contains(e.target)) { mj(e); return; }
+  if (PT.pts.has(e.pointerId)) { PT.pts.set(e.pointerId, [e.clientX, e.clientY]); if (PT.pts.size === 2) { const [a, b] = [...PT.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (PT.pinch > 0 && d > 0) PT.zoom = Math.max(0.55, Math.min(2.2, PT.zoom * PT.pinch / d)); PT.pinch = d; return; } }
+  if (PT.tap && PT.tap.id === e.pointerId && Math.hypot(e.clientX - PT.tap.x, e.clientY - PT.tap.y) > 12) PT.tap = null;
+  if (!look || e.pointerId !== look.id) return; dragged = true; PT.lookT = performance.now(); yaw -= (e.clientX - look.x) * (MOB ? 0.008 : 0.006); pitch = Math.min(1.15, Math.max(FARV || MOB ? 0.14 : 0.3, pitch + (e.clientY - look.y) * 0.004)); look.x = e.clientX; look.y = e.clientY; });
+addEventListener('pointerup', e => { if (e.pointerId === joy.id && !stick.contains(e.target)) ej(e); if (PT.pts.delete(e.pointerId) && PT.pts.size < 2) PT.pinch = 0;
+  if (PT.tap && PT.tap.id === e.pointerId) { if (performance.now() - PT.tap.t < 260) tapWalk(e.clientX, e.clientY); PT.tap = null; } if (look && e.pointerId === look.id) look = null; });
+addEventListener('pointercancel', e => { if (e.pointerId === joy.id) ej(e); PT.pts.delete(e.pointerId); if (PT.pts.size < 2) PT.pinch = 0; PT.tap = null; if (look && e.pointerId === look.id) look = null; });
+// tap to walk: a small ring shows where you are going; any stick or key cancels it
+const goalRing = new T.Mesh(new T.RingGeometry(0.55, 0.8, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })); goalRing.visible = false; goalRing.renderOrder = 4; S3.add(goalRing);
+const tapRC = new T.Raycaster(), tapN = new T.Vector2(), tapPl = new T.Plane(new T.Vector3(0, 1, 0), -0.12), tapP = new T.Vector3();
+function tapWalk(cx, cy) { if (driving || DR.on || sitting) return; const r = R3.domElement.getBoundingClientRect(); tapN.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); tapRC.setFromCamera(tapN, CAM);
+  if (!tapRC.ray.intersectPlane(tapPl, tapP)) return; const d = Math.hypot(tapP.x - px, tapP.z - pz); if (d < 1.2 || d > 90) return; PT.goal = { x: tapP.x, z: tapP.z, best: d, t: 0 }; goalRing.position.set(tapP.x, 0.16 + (CZ.terrain ? CZ.terrain.hAt(tapP.x, tapP.z) : 0), tapP.z); goalRing.visible = true; }
 let running = false; $('czRun').onclick = () => { running = !running; $('czRun').setAttribute('aria-pressed', running); };
 
 // ---------- 6b. names over shops and homes near you (the same names the map shows) ----------
@@ -2480,7 +2512,12 @@ function sidestep(a, st, ok) {   // 27 Nov: blocked head-on by something small: 
 document.addEventListener('visibilitychange', () => { hidden = document.hidden; qT0 = 0; qSlow = 0; if (!hidden) { clock.getDelta(); requestAnimationFrame(frame); } });
 function frame() { if (hidden) return; requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
-  const ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0), mag = Math.min(1, Math.hypot(ix, iz));
+  let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
+  if (PT.goal) { if (Math.hypot(ix, iz) > 0.1 || driving || DR.on || sitting) PT.goal = null; else { const gx = PT.goal.x - px, gz = PT.goal.z - pz, gd = Math.hypot(gx, gz); PT.goal.t += dt; if (gd < PT.goal.best - 0.3) { PT.goal.best = gd; PT.goal.t = 0; }
+    if (gd < 0.9 || PT.goal.t > 1.2) PT.goal = null; else { const a = Math.atan2(gx, gz) - yaw - Math.PI, k = Math.min(1, gd / 2.5); ix = Math.sin(a) * k; iz = Math.cos(a) * k; } } }   // 30 Nov: tap to walk (gives up when blocked)
+  goalRing.visible = !!PT.goal; if (PT.goal) goalRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160);
+  const mag = Math.min(1, Math.hypot(ix, iz));
+  if (MOB && !driving && !DR.on && mag > 0.2 && performance.now() - PT.lookT > 900) { let dA = WK.a - yaw; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); if (Math.abs(dA) < 2.3) yaw += dA * Math.min(1, dt * 1.1) * mag; }   // 30 Nov: the camera swings in behind you as you walk (not while you turn it yourself, not when you walk back toward it)
   if (sitting && mag > 0.1 && menuEl.hidden) standUp();   // 28 Nov: push the stick to stand up from a bench
   if (me.busy > 0) me.busy -= dt;
   if (jumpT > 0 && (jumpT -= dt) <= 0) land();
@@ -2503,9 +2540,14 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
   const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
-  const dist = DC ? DC.dist : MC ? MC.dist : (innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
+  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
-  if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * 5));
+  if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
+    if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
+      const near = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kq = kOf(Math.floor(cx / TILE) + i, Math.floor(cz / TILE) + j), g = tiles.get(kq), nt = natTiles.get(kq); if (g && g.userData.lod === 0) near.push(g); if (nt) near.push(nt); } for (const o of camBlockers(cx, cz)) near.push(o);
+      const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5)); CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
+    CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
+  if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5)));
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz); CAM.lookAt(camLook);
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
