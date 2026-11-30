@@ -4237,7 +4237,7 @@ const DSQ = { x0: 930, x1: 1188, z0: -222, z1: 222, lane: 1075, BUILDINGS: false
     Object.keys(by).forEach(k => { if (!K[k]) return; const list = by[k];
       const baked = K.bake(K[k]({})), mats = list.map(([x, z, ry]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.17, z), new THREE.Quaternion().setFromAxisAngle(RYQ, ry), new THREE.Vector3(1, 1, 1)));
       const grp = K.instances(baked, mats); grp.children.forEach(ch => { if (ch.isMesh) { ch.userData.place = 'downtown'; pickables.push(ch); } }); scene.add(grp); (DTN.meshes = DTN.meshes || []).push(grp); });
-    if (NIGHT.on && K.setNight) (DTN.meshes || []).forEach(m => K.setNight(m, true)); };
+    try { if (NIGHT.on && K.setNight) (DTN.meshes || []).forEach(m => K.setNight(m, true)); } catch (e) {} };   // NIGHT may not exist yet when the kit is already loaded
   whenKit(() => { if (window.VinlandKit.dtResClad) return draw(); const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { draw(); if (window.RS && RS.redrawTowers) RS.redrawTowers(); }; document.head.appendChild(sc); });
 })();
 
