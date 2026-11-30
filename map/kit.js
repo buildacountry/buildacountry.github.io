@@ -14,6 +14,7 @@
   'use strict';
   const THREE = root.THREE;
   if (!THREE) { console.error('VinlandKit: load three.js r128 before kit.js'); return; }
+  if (root.VinlandKit && root.VinlandKit._h) return;   // loaded twice (two loaders): keep the first, it may already carry add-on pieces
 
   // ---------- colours (copied from the map so everything matches) ----------
   const PAL = {
@@ -3858,5 +3859,7 @@
    ['bmSchoolPrimary', 'gdSchool', 'Primary school (Garden District)', 'Education']]
     .forEach(([key, src, name, cat]) => { const e = KIT.list.find(x => x.key === src); if (e) def(Object.assign({}, e, { key, name, cat })); });
 
+  // helpers for add-on kits (downtown.js, 24 Nov): same shapes, same look
+  KIT._h = { B, P, ARCH, CYL, ICO, BALL, CAP, GABLE, HIP, TAPER, grp, win, door, rail, balcony, pot, tree, def, colours, choices, glowMat, mat, slot, toon, NE, FLAT, PAL, SETS };
   root.VinlandKit = KIT;
 })(typeof window !== 'undefined' ? window : this);

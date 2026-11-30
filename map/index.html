@@ -405,7 +405,7 @@ const WEAK = PHONE && ((navigator.deviceMemory && navigator.deviceMemory <= 3) |
 const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })();
 // Which view opens: the person's own choice wins; else laptop = 3D; phone = what the speed check found last time, or a first guess from the phone's memory / cores.
 const EDITING = /[?&]edit\b/.test(location.search) && !PHONE; window.VIN_EDIT = EDITING;   // the Vinland Builder: /map/?edit, laptop only
-function pickMode() { if (EDITING || (/[?&]life\b/.test(location.search) && (!PHONE || /[?&](game|phone)\b/.test(location.search))) || /[?&]cozy\b/.test(location.search)) return '3d';   // ?life = Life in Vinland (the game) always opens in 3D
+function pickMode() { if (EDITING || (/[?&]life\b/.test(location.search) && (!PHONE || /[?&](game|phone)\b/.test(location.search))) || /[?&](cozy|terrain)\b/.test(location.search)) return '3d';   // ?life = Life in Vinland (the game) always opens in 3D
   const v = qs.get('view'); if (v === '2d' || v === '3d') return v; if (!hasGL || !ST) return hasGL ? '3d' : '2d';
   if (PHONE) return '2d';   // 13 Nov (step 4): phones always open in Maps mode (instant, never lags). 3D is one tap away, for a look-around.
   const c = LS.get('vin_map_mode'); return c === '2d' ? '2d' : '3d'; }
@@ -715,7 +715,7 @@ const SKY = (() => { const g = new THREE.SphereGeometry(18000, 24, 12), p = g.at
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -1; scene.add(m); return m; })();   // the original haze colour. near = haze starts this far outside the built land (full at 16x); far = north edge of the built land
 // Haze that starts where the built land ends: every fragment measures how far it is outside the built box
 // (town, districts, Government Row, north districts, beach) and fades into the haze colour from there.
-window.BUILT = { x0: -1080, x1: 1200, z0: -850, z1: 1200 };   // z1 (18 Nov): the Suburb (to z 1175) + Power & Water, so they are not in the haze   // x0: the New District (16 Nov)   // x1: District 2 (Downtown) east of the river
+window.BUILT = { x0: -1080, x1: 1420, z0: -850, z1: 1200 };   // z1 (18 Nov): the Suburb (to z 1175) + Power & Water, so they are not in the haze   // x0: the New District (16 Nov)   // x1: District 2 (Downtown) east of the river
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float fogDepth; varying vec3 vFogWorld;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n fogDepth = - mvPosition.z;\n vec4 fw = vec4( transformed, 1.0 );\n #ifdef USE_INSTANCING\n fw = instanceMatrix * fw;\n #endif\n vFogWorld = ( modelMatrix * fw ).xyz;\n#endif';
 THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying float fogDepth; varying vec3 vFogWorld;\n uniform float fogNear; uniform float fogFar;\n uniform vec4 builtBox;\n#endif';
@@ -866,7 +866,7 @@ VIN_RANCH.towns = [
 (() => {
   const X0 = -8000, X1 = 8000, Z0 = -830, Z1 = 15000, W = X1 - X0, D = Z1 - Z0, N = 2048, px = x => (x - X0) / W * N, pz = z => (z - Z0) / D * N;
   const R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(2026);
-  const KEEP = [[-1160, 1500, -830, 1260], [480, 960, 1000, 1820]];   // built land, Power & Water: left clear (the river corridor follows its bends)
+  const KEEP = [[-1160, 1500, -830, 1260]];   // built land: left clear ((Dev, 30 Nov) Power & Water removed, its box [480, 960, 1000, 1820] is countryside again) (the river corridor follows its bends)
   const NAP = [0, 0, 0, 0];   // (Dev, 24 Nov) the old Nap Valley is gone: the west side is plain farmland until Nap Valley is planned again
   const inKeep = (x, z, m = 0) => (x > NAP[0] - m && x < NAP[1] + m && z > NAP[2] - m && z < NAP[3] + m) || KEEP.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m) || (z < 9000 && Math.abs(x - 430 - RIVER_MX(z)) < 110 + RIVER_WD(z) + m);
   const HILLS = [[4300, 4800, 1500, 220], [-1200, 9800, 3000, 380], [5200, 10200, 2100, 300], [-6200, 8200, 1400, 240]];   // x, z, radius, height ((Dev, 24 Nov) the west hills and the lone west mountain removed: plain land)
@@ -2488,6 +2488,13 @@ function rsDrawBlds(occupied) {
       [...grp.children].forEach(ch => { ch.userData.blds = bl; if (ch.isMesh) pickables.push(ch); scene.add(ch); RS.bldMeshes.push(ch); }); } }
   { const tl = RS.blds.filter(b => b.style === 'tower' && occupied.has(b.id));   // City Centre Towers: the kit's penthouse tower, one shared drawing for all
     if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    else if (tl.length && DTN.MOVE) { const K = window.VinlandKit; RS.redrawTowers = () => rsDrawBlds(occupied);
+      if (!K.dtResClad && !RS.dtLoading) { RS.dtLoading = true; const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { RS.dtLoading = false; rsDrawBlds(occupied); }; document.head.appendChild(sc); }
+      if (K.dtResClad) { const TY = ['dtResClad', 'dtResWood', 'dtResGlass']; RS.dtBaked = RS.dtBaked || TY.map(k => K.bake(K[k]({ floors: 12 })));
+        TY.forEach((k, t) => { const L = tl.filter(b => b.dt === t); if (!L.length) return;
+          const mats = L.map(b => new THREE.Matrix4().compose(new THREE.Vector3(b.x, 0.17, b.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.ry), new THREE.Vector3(1, 1, 1)));
+          const grp = K.instances(RS.dtBaked[t], mats); [...grp.children].forEach(ch => { ch.userData.blds = L; if (ch.isMesh) pickables.push(ch); scene.add(ch); RS.bldMeshes.push(ch); }); });
+        if (NIGHT.on && K.setNight) RS.bldMeshes.forEach(m => K.setNight(m, true)); } }
     else if (tl.length) { const K = window.VinlandKit; RS.towerBaked = RS.towerBaked || K.bake(K.make('penthouse', {})); const WL = K.SETS.walls;
       const mats = tl.map(b => new THREE.Matrix4().compose(new THREE.Vector3(b.x, 0, b.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.ry), new THREE.Vector3(1, 1, 1)));
       const grp = K.instances(RS.towerBaked, mats, i => ({ wall: WL[(tl[i].block + tl[i].col) % WL.length] }));
@@ -2589,6 +2596,7 @@ closeBtn.onclick = closeCard;
 infoBtn.onclick = () => { if (!selected) showKey('welcome'); openCard(); };
 function show(eye, title, body) { cardEye.textContent = eye; cardTitle.textContent = title; cardTitle.style.fontSize = title.length > 20 ? '1.05rem' : title.length > 14 ? '1.25rem' : ''; cardBody.innerHTML = body; openCard(); }
 const CONTENT = {
+  downtown: ['Downtown', 'New city streets, ready to build', `<p class="p">The new Downtown streets, east of the Tower. The land is ready but empty for now: homes and businesses go up here as people come.</p>`],
   welcome: ['Loading citizens…', 'A country being built by its people',
     `<p class="p">Every person who follows becomes a citizen, and their home appears on this map with their Instagram name on it.</p>`],
   flag: ['Day 0 · city centre', 'The first flag',
@@ -3577,7 +3585,7 @@ function canalHouse(ci = 0, gable = 0) {
 const RS_SHORE = -820, RIVER_END = 9000;   // (23 Nov) the river runs far out through the countryside
 //   // RIVER_END (Dev, 18 Nov): the river runs on south to the end of the map (it fades in the haze), no more dead end   // = COAST.shore (COAST is defined further down)
 const RS = { BOTTOM: -778, EXTRAS: false, SCALE: 0.8, riverE: 520, road: 552.5, lanes: [640], z0: -650, z1: 540, cross: [-470, -226, 0, 226, 470], bridges: [-226, 0, 226] };   // z 0 = Central Bridge (user, 11 Nov): Town Square's road straight over the river
-const PW = { x0: 545, x1: 905, z0: 1074, z1: 1420, dz: 350, gx: 785,   // (Dev 16:50: moved 350 m further south, half into the haze, away from the homes; drawPower builds at z-dz and shifts)
+const PW = { ON: false /* Dev, 30 Nov: Power & Water removed fully (land, lane, card, ticker) */, x0: 545, x1: 905, z0: 1074, z1: 1420, dz: 350, gx: 785,   // (Dev 16:50: moved 350 m further south, half into the haze, away from the homes; drawPower builds at z-dz and shifts)
   day: 18, asked: '@hritu_raj_hajong', water: '@perls877', power: '@ploib.1' };   // VINLAND POWER & WATER (Dev's cream box, 18 Nov): south of Riverside on the river
 RS.bridgeFrom = { '-226': 292.5, '0': 292.5, '226': 152.5 };   // where each bridge road starts on the town side
 RS.riverW = z => RS.riverE + RIVER_MX(z) - RIVER_WD(z) - (95 + 10 * Math.sin(z / 61) + 5 * Math.sin(z / 19 + 1) + 2 * Math.sin(z / 7.3));
@@ -3611,6 +3619,11 @@ RS.INLAND.rows.forEach(([r0, r1], ri) => RS.INLAND.blocks.forEach(([z0, z1], k) 
 // (z -320..-226 next to the stadium, z 226..310), across all three inland rows: 2 x 2 penthouse towers (kit 'penthouse', 12 floors)
 // per block, 12 homes each (one per floor, Dev). Every block has towers (Dev: no square), and a walkable park strip runs down the middle of each strip, between the two lines of towers.
 // Tier 4 = they sort after every existing building, so nobody's home number or flat changes; the new citizens fill them in order.
+const DTN = { ON: true, MOVE: false /* Dev, 24 Nov 6:40 PM: the 48 tower homes stay in their old lanes */, CROSS: [-690, -600, -535, -470, -400, -320, -226, 0, 226, 310, 390, 470, 530, 585], LANES: [1242, 1296, 1350, 1404], TOWERS: [[1096,-133,0,2],[1096,-208,Math.PI,2],[1131.5,-133,0,2],[1131.5,-208,Math.PI,2],[1167,-133,0,2],[1167,-208,Math.PI,2],[1096,133,Math.PI,2],[1096,208,0,2],[1131.5,133,Math.PI,2],[1131.5,208,0,2],[1167,133,Math.PI,2],[1167,208,0,2],[1204,-247.5,-Math.PI / 2,0],[1227.5,-247.5,Math.PI / 2,1],[1256.5,-247.5,-Math.PI / 2,2],[1314,-247.5,-Math.PI / 2,0],[1335.5,-247.5,Math.PI / 2,1],[1364.5,-247.5,-Math.PI / 2,2],[1388,-247.5,Math.PI / 2,0],[1204,255.5,-Math.PI / 2,1],[1227.5,255.5,Math.PI / 2,2],[1278,255.5,Math.PI / 2,0],[1314,255.5,-Math.PI / 2,1],[1335.5,255.5,Math.PI / 2,2],[1364.5,255.5,-Math.PI / 2,0],[1388,255.5,Math.PI / 2,1],[1204,-273.5,-Math.PI / 2,2],[1256.5,-273.5,-Math.PI / 2,0],[1278,-273.5,Math.PI / 2,1],[1314,-273.5,-Math.PI / 2,2],[1335.5,-273.5,Math.PI / 2,0],[1364.5,-273.5,-Math.PI / 2,1],[1388,-273.5,Math.PI / 2,2],[1227.5,281.5,Math.PI / 2,0],[1256.5,281.5,-Math.PI / 2,1],[1278,281.5,Math.PI / 2,2],[1314,281.5,-Math.PI / 2,0],[1335.5,281.5,Math.PI / 2,1],[1364.5,281.5,-Math.PI / 2,2],[1204,-299.5,-Math.PI / 2,0],[1227.5,-299.5,Math.PI / 2,1],[1256.5,-299.5,-Math.PI / 2,2],[1278,-299.5,Math.PI / 2,0],[1314,-299.5,-Math.PI / 2,1],[1335.5,-299.5,Math.PI / 2,2],[1388,-299.5,Math.PI / 2,0],[1204,337,-Math.PI / 2,1],[1227.5,337,Math.PI / 2,2]],
+  BLDS: [/* Dev, 24 Nov 6:27 PM: no buildings yet, homes go up as people come; business district to be planned */],
+  ROADS: [[1184,1192,-696,-654,'r'],[1184,1192,544,588,'r'],[1239.5,1244.5,-693,588,'r'],[1290,1302,-693,588,'a'],[1347.5,1352.5,-693,588,'r'],[1400,1408,-693,588,'r'],[1192,1408,-693,-687,'r'],[1192,1408,-603,-597,'r'],[1192,1408,-538,-532,'r'],[1192,1408,-473,-467,'r'],[1192,1408,-403,-397,'r'],[1192,1408,-323,-317,'r'],[1192,1408,-230,-222,'r'],[1192,1290,-6,6,'r'],[1192,1408,222,230,'r'],[1192,1408,307,313,'r'],[1192,1408,387,393,'r'],[1192,1408,467,473,'r'],[1192,1408,527,533,'r'],[1192,1408,582,588,'r'],[1184,1192,-6,6,'r']],
+  ZONES: [['To',1079,1184,-222,-119],['Co',1086,1177,-196,-145],['To',1079,1184,119,222],['Co',1086,1177,145,196],['Bu',1192,1239.5,-222,-6],['Bu',1244.5,1290,-222,-6],['Bu',1302,1347.5,-222,-6],['Bu',1352.5,1400,-222,-6],['Po',1355.5,1397,-155,-117],['Bu',1192,1239.5,6,222],['Bu',1244.5,1290,6,222],['Po',1247.5,1287,161,199],['Bu',1302,1347.5,6,222],['Po',1305,1344.5,161,199],['Bu',1352.5,1400,6,222],['Po',1355.5,1397,117,155],['Po',1355.5,1397,161,199],['Pl',1302,1347.5,-40,40],['Mi',1192,1239.5,-397,-323],['Mi',1244.5,1290,-397,-323],['Mi',1302,1347.5,-397,-323],['Mi',1352.5,1400,-397,-323],['Mi',1192,1239.5,-317,-230],['Mi',1244.5,1290,-317,-230],['Mi',1302,1347.5,-317,-230],['Mi',1352.5,1400,-317,-230],['Mi',1192,1239.5,230,307],['Mi',1244.5,1290,230,307],['Mi',1302,1347.5,230,307],['Mi',1352.5,1400,230,307],['Mi',1192,1239.5,313,387],['Mi',1244.5,1290,313,387],['Mi',1302,1347.5,313,387],['Mi',1352.5,1400,313,387],['Lo',1192,1239.5,-687,-603],['Lo',1244.5,1290,-687,-603],['Lo',1302,1347.5,-687,-603],['Lo',1352.5,1400,-687,-603],['Lo',1192,1239.5,-597,-538],['Lo',1244.5,1290,-597,-538],['Lo',1302,1347.5,-597,-538],['Lo',1352.5,1400,-597,-538],['Lo',1192,1239.5,-532,-473],['Pa',1196,1235.5,-528,-477],['Lo',1244.5,1290,-532,-473],['Lo',1302,1347.5,-532,-473],['Lo',1352.5,1400,-532,-473],['Lo',1192,1239.5,-467,-403],['Pa',1196,1235.5,-463,-407],['Lo',1244.5,1290,-467,-403],['Pa',1248.5,1286,-463,-407],['Lo',1302,1347.5,-467,-403],['Lo',1352.5,1400,-467,-403],['Lo',1192,1239.5,393,467],['Lo',1244.5,1290,393,467],['Lo',1302,1347.5,393,467],['Pa',1306,1343.5,397,463],['Lo',1352.5,1400,393,467],['Lo',1192,1239.5,473,527],['Lo',1244.5,1290,473,527],['Pa',1248.5,1286,477,523],['Lo',1302,1347.5,473,527],['Lo',1352.5,1400,473,527],['Lo',1192,1239.5,533,582],['Lo',1244.5,1290,533,582],['Lo',1302,1347.5,533,582],['Lo',1352.5,1400,533,582]] };
+// Downtown (24 Nov preview): the 48 City Centre towers move to the new tower blocks. Positions change AFTER the ids are given, so every flat keeps its number.
 RS.TOWER = { bands: [[-320, -226], [226, 310]], blocks: [[640, 712.5], [712.5, 785], [785, 857.5], [857.5, 930], [930, 1002.5], [1002.5, 1075]], park: -1 };
 RS.TOWER.bands.forEach(([z0, z1], si) => RS.TOWER.blocks.forEach(([x0, x1], k) => { if (k === RS.TOWER.park) return;
   const block = 100 + si * 10 + k, xs = [x0 + 2.5 + 15, x1 - 2.5 - 15], zs = [z0 + 2.5 + 16, z1 - 2.5 - 16];
@@ -3618,6 +3631,7 @@ RS.TOWER.bands.forEach(([z0, z1], si) => RS.TOWER.blocks.forEach(([x0, x1], k) =
 const RS_D = b => Math.min(Math.abs(b.z + 226), Math.abs(b.z - 226));
 RS.blds.sort((a, b) => ((a.tier || 0) - (b.tier || 0)) || (RS_D(a) - RS_D(b)) || a.col - b.col);
 RS.blds.forEach((b, i) => { b.id = i + 1; b.ci = i % 4; });
+if (DTN.MOVE) RS.blds.filter(b => b.tower).sort((a, b) => a.id - b.id).forEach((b, i) => { const t = DTN.TOWERS[i]; b.x = t[0]; b.z = t[1]; b.ry = t[2]; b.dt = t[3]; });
 // BEACH LANE (Dev, 13 Nov): the strip of 6 inland blocks right along the beach (the first block of every inland row, z < -595) = 24 Beach Flats
 // buildings, 4 flats each (2 floors x left/right) = 96 flats. The waterfront row is not touched. Same building ids, so nobody's flat changes. They go to the NEXT citizens (see RS.BEACH_FROM).
 RS.blds.forEach(b => { if (b.tier && b.tier <= 3 && b.z < -595) { b.style = 'beach'; b.per = 2; } });
@@ -3881,7 +3895,7 @@ const BD = { ON: false, X0: 1085, X1: 1545, Z0: -690, Z1: 580, AV: [1300, 1330],
     for (let z = -28; z <= 26; z += 6) { win(st, 9.05, 2.6, z, Math.PI / 2, 1.6, 3.0, { shutters: false }); win(st, -9.05, 2.6, z, -Math.PI / 2, 1.6, 3.0, { shutters: false }); } }
   window.RS_OBJ = bakeKeep(g, 'riverside');
   // empty building plots (a neat paved lot + lawn); the building itself appears when its first citizen moves in (see rsDrawBlds)
-  { const lg = new THREE.Group(); RS.blds.forEach(b => { const w = b.style === 'garden' ? 26 : b.style === 'tower' ? 27 : 28, d = b.style === 'garden' ? 22 : b.style === 'tower' ? 27 : 24, lot = new THREE.Group(); lot.position.set(b.x, 0, b.z); lot.rotation.y = b.ry; lg.add(lot);
+  { const lg = new THREE.Group(); RS.blds.forEach(b => { if (DTN.MOVE && b.tower) return; const w = b.style === 'garden' ? 26 : b.style === 'tower' ? 27 : 28, d = b.style === 'garden' ? 22 : b.style === 'tower' ? 27 : 24, lot = new THREE.Group(); lot.position.set(b.x, 0, b.z); lot.rotation.y = b.ry; lg.add(lot);
       B(lot, w, 0.12, d, '#e9dfc8', 0, 0.03, 0, { edge: false, shadow: false }); B(lot, w - 4, 0.13, d - 4, '#b5d08a', 0, 0.04, 0, { edge: false, shadow: false }); });
     RS.BIZLOTS.forEach(([bz, n, W, D, x, ry]) => { const lot = new THREE.Group(); lot.position.set(x, 0, bz); lot.rotation.y = ry; lg.add(lot);   // front = local +z
       B(lot, W, 0.2, D, '#d6ccb4', 0, 0.03, 0, { edge: false, shadow: false });
@@ -3974,7 +3988,7 @@ const RSX = { lanes: [785, 930, 1075], z0: -690, z1: 585, streets: [-600, -535, 
       pos.push(x + ox, y, z - oz, x - ox, y, z + oz); if (k) { const q = (k - 1) * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat(col)); m.receiveShadow = true; g.add(m); };
-  RS.TOWER.bands.forEach(([z0, z1], si) => { const zIn0 = z0 + 2.5 + 16 + 13.5, zIn1 = z1 - 2.5 - 16 - 13.5, cz = (zIn0 + zIn1) / 2, D = zIn1 - zIn0 + 2, A = Math.max(1.5, D / 2 - 6);
+  if (!DTN.MOVE) RS.TOWER.bands.forEach(([z0, z1], si) => { const zIn0 = z0 + 2.5 + 16 + 13.5, zIn1 = z1 - 2.5 - 16 - 13.5, cz = (zIn0 + zIn1) / 2, D = zIn1 - zIn0 + 2, A = Math.max(1.5, D / 2 - 6);
     const zf = x => cz + A * Math.sin((x + si * 37) / 13);
     RS.TOWER.blocks.forEach(([x0, x1], k) => { const xa = x0 + (k % 2 ? 2 : 2.5), xb = x1 - (k % 2 ? 2.5 : 2), w = xb - xa, cx = (xa + xb) / 2;
       B(g, w, 0.13, D, '#a9c97f', cx, 0.03, cz, N);                                        // lawn across the whole gap
@@ -3991,6 +4005,10 @@ const RSX = { lanes: [785, 930, 1075], z0: -690, z1: 585, streets: [-600, -535, 
 // water tower, 2 round treatment tanks, 4 filter beds, the control room). East: the solar farm (rows of panels facing the sun) and a
 // substation. No power lines: Dev, "it will be all underground". Tap anything in it for the card (who asked, who works there).
 (function drawPower() {
+  if (!PW.ON) {   // removed (Dev, 30 Nov): only the east-bank tree line south of Riverside stays
+    const bank = []; let sd = 31; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let z = 600; z < RIVER_END - 400; z += 7) { bank.push([RS.riverE + 8 + rr() * 14, z + rr() * 4, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); }
+    treeBelt(bank, scene); return; }
   // v2 (Dev, 18 Nov: "make it like a service area, it's small next to our city"): everything at city scale. Paved yards, a ring road,
   // a big pumping station, a 55 m water tower, a treatment works hall, a covered reservoir; big panels, battery storage, a tall substation.
   const g = new THREE.Group(), N = { edge: false, shadow: false }, CONC = '#d3cbb8', CONC2 = '#bdb5a3', BRICK = '#a8452f', STONE = '#ead9b8', SLATE = '#4a4f5a',
@@ -4173,6 +4191,56 @@ const DSQ = { x0: 930, x1: 1188, z0: -222, z1: 222, lane: 1075, BUILDINGS: false
   }
   window.DSQ_OBJ = bakeKeep(g, 'dsquare');
 })();
+// ================= DOWNTOWN (Dev's zone sketch, layout v3, 24 Nov): tower homes beside the Tower, the new strip on the city's own street lines =================
+// Ground, streets, pavements, greens and street furniture are drawn here (merged, one bake). The buildings come from the Downtown kit
+// (downtown.js on top of kit.js): one baked drawing per building type, instanced. The 48 City Centre towers moved here keep their order,
+// so every flat keeps its number (see RS.TOWER: DTN.TOWERS is applied after the ids are given).
+(function drawDowntown() { if (!DTN.ON) return;
+  const g = new THREE.Group(), N = { edge: false, shadow: false }, PAVE = '#d9d3c6', KERB = '#c4bdae', SQ = '#e6dac2', LAWN = '#a9c97f', PARK = '#4f5259';
+  const rd = (x0, x1, z0, z1) => { const w = x1 - x0, d = z1 - z0; ROADS.push([w, d, (x0 + x1) / 2, (z0 + z1) / 2]); B(g, w, 0.1, d, ROAD, (x0 + x1) / 2, 0.04, (z0 + z1) / 2, N); };
+  const slab = (x0, x1, z0, z1, col, h, y) => B(g, x1 - x0, h || 0.15, z1 - z0, col, (x0 + x1) / 2, y || 0.02, (z0 + z1) / 2, N);
+  // ---- streets (cars drive them: they go into ROADS)
+  DTN.ROADS.forEach(([x0, x1, z0, z1, k]) => { if (k === 'w') { slab(x0, x1, z0, z1, SQ, 0.16); return; } rd(x0, x1, z0, z1);
+    if (k === 'a') { for (let z = z0 + 6; z < z1 - 6; z += 9) B(g, 0.3, 0.02, 4.5, '#f1eee6', 1296, 0.15, z, N); } });          // the avenue's centre line
+  // zebra crossings where the cross streets meet the avenue and the back road, and across the cross streets at the avenue
+  const zebra = (x, z, along) => { for (let k = -2; k <= 2; k++) along === 'x' ? B(g, 0.7, 0.02, 4, '#f6f3ea', x + k * 1.4, 0.15, z, N) : B(g, 4, 0.02, 0.7, '#f6f3ea', x, 0.15, z + k * 1.4, N); };
+  const CROSS = DTN.CROSS;
+  CROSS.forEach(z => { zebra(1296, z - 7, 'x'); zebra(1296, z + 7, 'x'); zebra(1284, z, 'z'); zebra(1308, z, 'z'); });
+  // ---- blocks: a raised pavement slab (kerb) + what is on it
+  DTN.ZONES.forEach(([n, x0, x1, z0, z1]) => { const xa = Math.min(x0, x1), xb = Math.max(x0, x1), za = Math.min(z0, z1), zb = Math.max(z0, z1);
+    if (n === 'To' || n === 'Bu' || n === 'Mi' || n === 'Lo') { slab(xa, xb, za, zb, KERB, 0.15); slab(xa + 0.3, xb - 0.3, za + 0.3, zb - 0.3, PAVE, 0.16); }
+    if (n === 'Mi' || n === 'Lo' || n === 'Bu') slab(xa + 5, xb - 5, za + 5, zb - 5, LAWN, 0.18);                                            // low-rise blocks: pavement round a lawn
+    if (n === 'Bu') { if (!PHONE) for (let x = xa + 6; x < xb - 4; x += 11) { tree(g, x, 0.17, za + 2, 'canopy', 0.7); tree(g, x, 0.17, zb - 2, 'canopy', 0.7); } }   // the core: paved, street trees
+    if (n === 'Pa') { slab(xa, xb, za, zb, '#9cc06a', 0.2); B(g, 2.4, 0.02, zb - za, SQ, (xa + xb) / 2, 0.21, (za + zb) / 2, N); for (let x = xa + 5; x < xb - 3; x += PHONE ? 16 : 9) for (let z = za + 5; z < zb - 3; z += PHONE ? 18 : 11) if (Math.abs(x - (xa + xb) / 2) > 4) tree(g, x, 0.2, z, (x + z) % 3 < 1 ? 'pink' : 'canopy', 0.8); }
+    if (n === 'Pl') { slab(xa, xb, za, zb, SQ, 0.18); for (let x = xa + 6; x < xb; x += 6) B(g, 0.35, 0.02, zb - za, '#d4c4a6', x, 0.2, (za + zb) / 2, N); [-1, 1].forEach(s => { for (let x = xa + 5; x < xb - 3; x += 9) tree(g, x, 0.18, (za + zb) / 2 + s * 22, 'canopy', 0.8); }); }   // the main tower's plaza
+    if (n === 'Co') { slab(xa, xb, za, zb, LAWN, 0.2); }                                                                         // courtyard
+    if (n === 'Po') { slab(xa, xb, za, zb, '#9cc06a', 0.2); B(g, xb - xa - 6, 0.02, 2.2, SQ, (xa + xb) / 2, 0.21, (za + zb) / 2, N); B(g, 2.2, 0.02, zb - za - 6, SQ, (xa + xb) / 2, 0.21, (za + zb) / 2, N);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { tree(g, (xa + xb) / 2 + a * (xb - xa) / 4, 0.2, (za + zb) / 2 + b * (zb - za) / 4, a * b > 0 ? 'pink' : 'canopy', 1.0); bench(g, (xa + xb) / 2 + a * 4, (za + zb) / 2 + b * 2.4, b > 0 ? Math.PI : 0); }); }
+    if (n === 'Gr') { slab(xa, xb, za, zb, '#9cc06a', 0.2); tree(g, (xa + xb) / 2, 0.2, (za + zb) / 2, 'canopy', 1.0); tree(g, xa + 4, 0.2, za + 4, 'pink', 0.8); tree(g, xb - 4, 0.2, zb - 4, 'canopy', 0.8); } });
+  // ---- street lamps + trees along every new street (both pavements), fewer on phones
+  const step = PHONE ? 44 : 26;
+  const nearX = z => CROSS.some(c => Math.abs(c - z) < 10);
+  [[1290, 1302]].forEach(([a, b]) => { for (let z = -686; z < 582; z += step) { if (nearX(z)) continue; lamp(g, a - 1.4, z); lamp(g, b + 1.4, z + step / 2); if (!PHONE && !nearX(z + step / 4)) { tree(g, a - 1.6, 0.17, z + step / 4, 'canopy', 0.6); tree(g, b + 1.6, 0.17, z + step / 4, 'canopy', 0.6); } } });
+  [[1188, 5.5], [1242, 3.8], [1242, -3.8], [1350, 3.8], [1350, -3.8], [1404, -5.5]].forEach(([x, o]) => { for (let z = -686; z < 582; z += step * 1.4) { if (nearX(z)) continue; lamp(g, x + o, z); } });
+  CROSS.forEach(z => { const h = z === 0 ? 7.2 : Math.abs(z) === 226 ? 5.2 : 4.2; for (let x = 1200; x < 1400; x += step) { if (DTN.LANES.some(l => Math.abs(x - l) < 10)) continue; lamp(g, x, z + h); } });
+  [-1, 1].forEach(s => { for (let x = 1086; x < 1180; x += 18) lamp(g, x, s * 121.5); });
+  // small tower blocks: a tree ring round the courtyard
+  [-1, 1].forEach(s => { for (let x = 1090; x < 1176; x += 9) { tree(g, x, 0.2, s * 147, 'canopy', 0.75); tree(g, x, 0.2, s * 194, x % 18 < 9 ? 'pink' : 'canopy', 0.75); } });
+  DTN.OBJ = bakeKeep(g, 'downtown');
+  // ---- buildings + street pieces from the kit
+  const RYQ = new THREE.Vector3(0, 1, 0);
+  const draw = () => { const K = window.VinlandKit; if (!K || !K.dtResClad) return;
+    const by = {}; DTN.BLDS.forEach(([k, x, z, ry]) => (by[k] = by[k] || []).push([x, z, ry]));
+    // street pieces placed by rule (not in the layout list): traffic lights at avenue crossings, bus shelters, info pillars, carts, kiosks
+    const extra = (k, x, z, ry) => (by[k] = by[k] || []).push([x, z, ry]);
+    CROSS.forEach(z => { extra('trafficLight', 1287.5, z - 5.5, 0); extra('trafficLight', 1304.5, z + 5.5, Math.PI); });
+    Object.keys(by).forEach(k => { if (!K[k]) return; const list = by[k];
+      const baked = K.bake(K[k]({})), mats = list.map(([x, z, ry]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.17, z), new THREE.Quaternion().setFromAxisAngle(RYQ, ry), new THREE.Vector3(1, 1, 1)));
+      const grp = K.instances(baked, mats); grp.children.forEach(ch => { if (ch.isMesh) { ch.userData.place = 'downtown'; pickables.push(ch); } }); scene.add(grp); (DTN.meshes = DTN.meshes || []).push(grp); });
+    try { if (NIGHT.on && K.setNight) (DTN.meshes || []).forEach(m => K.setNight(m, true)); } catch (e) {} };   // NIGHT may not exist yet when the kit is already loaded
+  whenKit(() => { if (window.VinlandKit.dtResClad) return draw(); const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { draw(); if (window.RS && RS.redrawTowers) RS.redrawTowers(); }; document.head.appendChild(sc); });
+})();
+
 
 function dsquareFrame(now) {
   if (!DSQ.BUILDINGS || !DSQ.ticker) return; const t = controls.target; if (Math.abs(t.x - 1060) > 450 || Math.abs(t.z) > 520 || camera.position.y > 900) return;
@@ -4187,7 +4255,7 @@ function dsquareFrame(now) {
     x.fillStyle = fg; x.textAlign = 'center'; let f1 = 60; x.font = `bold ${f1}px Poppins, sans-serif`; while (x.measureText(a).width > W * 0.9 && f1 > 20) { f1 -= 2; x.font = `bold ${f1}px Poppins, sans-serif`; } x.fillText(a, W / 2, H * 0.48);
     let fs = 30; x.font = `600 ${fs}px Poppins, sans-serif`; while (x.measureText(b).width > W * 0.9 && fs > 14) { fs -= 2; x.font = `600 ${fs}px Poppins, sans-serif`; } x.fillText(b, W / 2, H * 0.76); sc.t.needsUpdate = true; });
   const tx = DSQ.ticker.cv.getContext('2d'); tx.fillStyle = '#111'; tx.fillRect(0, 0, 2048, 64); tx.fillStyle = '#ffcf4a'; tx.font = 'bold 34px Poppins, sans-serif'; tx.textAlign = 'left';
-  tx.fillText(('VINLAND NEWS  •  ' + fmt(n) + ' CITIZENS' + (newest ? '  •  NEWEST: ' + newest : '') + '  •  POWER & WATER IS OPEN  •  ').repeat(2), 10, 44); DSQ.ticker.t.needsUpdate = true; }
+  tx.fillText(('VINLAND NEWS  •  ' + fmt(n) + ' CITIZENS' + (newest ? '  •  NEWEST: ' + newest : '') + '' + (PW.ON ? '  •  POWER & WATER IS OPEN' : '') + '  •  ').repeat(2), 10, 44); DSQ.ticker.t.needsUpdate = true; }
 function dsquareCard() {
   return ['Downtown · around the Vinland Tower', 'Downtown Square',
     `<p class="p">The civic heart of the new Downtown: the Vinland Tower in the middle, two fountains, and a promenade to Central Boulevard.</p>
@@ -5491,6 +5559,7 @@ const LAYOUT_CSV_URL = '';
 const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 const NOTICES_FALLBACK = `date,notice
+30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
 18 Nov,"Vice Arena is open: a neon gaming arcade in the Business District, right behind the Dance Studio, for the GTA 6 launch. Asked for by @t4nze."
 20 Nov,"Coral Bay is here: 6 beachfront mansions on the strip by The Club, with a public promenade and Coral Bay Marina at the river mouth. Coral Bay #1 is home to @pies_bandyta_2.0."
 18 Nov,"Vinland Power & Water is open, south of Riverside on the river: the waterworks, the VINLAND water tower and the solar farm. Power and clean water for every home, cables under the ground. Tap it on the map."
@@ -5537,7 +5606,7 @@ const DEMANDS_FALLBACK = `emoji,demand,count,likes,asked_by,status
 🌾,Farm,3,1,@just_lovinarts +2,Waiting (new land)
 🎨,Arts centre,2,1,@izabella_maria20 +1,"Built (Day 11, dance studio in the Business District)"
 👟,Shoe / sports store,3,0,@chayce_nathe +2,Opened as a shop
-⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Built (Day 18, south of Riverside on the river)"
+⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Being rebuilt (taken down 30 Nov, new spot to come)"
 🏎️,Race track,1,6,@no.sh_ig,Unlocks at 10k
 🚒,Fire station,2,0,@bhaskar_26.01 +1,"Built (Day 8, next to the Police HQ)"
 🗡️,Adventurer's guild,1,1,@vaibhav.4t,Waiting
@@ -6247,7 +6316,7 @@ function nightFrame(now) {
       pos.needsUpdate = true; f.p.material.opacity = lt < 0.9 ? 0.6 : Math.max(0, 1 - burst / 2.6); f.p.material.size = lt < 0.9 ? 2.2 : 3.2; }); }
 }
 const nightBtn = document.getElementById('nightBtn');
-function setNight(on) { buildNight(); NIGHT.on = on; try { if (window.VinlandKit && VinlandKit.setNight) DT.groups.forEach(g => VinlandKit.setNight(g, on)); } catch (e) {} nightBtn.setAttribute('aria-pressed', String(on)); nightBtn.textContent = on ? '☀️ Day' : (FESTIVAL === 'diwali' ? '🪔 Night' : '🌙 Night'); try { localStorage.setItem('night', on ? '1' : '0'); } catch (e) {} track(on ? 'night-on' : 'night-off'); }
+function setNight(on) { buildNight(); NIGHT.on = on; try { if (window.VinlandKit && VinlandKit.setNight) DT.groups.concat(DTN.meshes || [], RS.bldMeshes || []).forEach(g => VinlandKit.setNight(g, on)); } catch (e) {} nightBtn.setAttribute('aria-pressed', String(on)); nightBtn.textContent = on ? '☀️ Day' : (FESTIVAL === 'diwali' ? '🪔 Night' : '🌙 Night'); try { localStorage.setItem('night', on ? '1' : '0'); } catch (e) {} track(on ? 'night-on' : 'night-off'); }
 nightBtn.textContent = FESTIVAL === 'diwali' ? '🪔 Night' : '🌙 Night';
 nightBtn.onclick = () => setNight(!NIGHT.on);
 
@@ -7034,6 +7103,8 @@ function shiftScene() { const S5 = window.VSOC; if (!S5) return; const list = (S
       if (window.VPLAY) { window.VPLAY.start(); return; } pb.disabled = true;
       fetch('play.js?v=16nov').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { run(t + '\n//# sourceURL=play.js'); pb.disabled = false; if (window.VPLAY) window.VPLAY.start(); }).catch(() => { pb.disabled = false; if (BOOT && BOOT.toast) BOOT.toast('Play could not load. Check your internet and try again.', 3600); }); }; } }
 // THE VINLAND BUILDER (14 Nov): /map/?edit on a laptop. builder.js is downloaded only then, and runs inside the map like play.js. Visitors never load it.
+// TERRAIN TOOL (30 Nov): /map/?terrain (not with ?cozy, the game has its own). terrain_ed.js is downloaded only then and runs inside the map like builder.js.
+if (/[?&]terrain\b/.test(location.search) && !/[?&]cozy\b/.test(location.search)) { const runT = code => eval(code); setTimeout(() => fetch('terrain_ed.js?v=' + Date.now(), { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => runT(t + '\n//# sourceURL=terrain_ed.js')).catch(e => { console.error(e); if (BOOT && BOOT.toast) BOOT.toast('The terrain tool could not load.', 5000); }), 300); }
 if (window.VIN_EDIT) { const runB = code => eval(code); setTimeout(() => fetch('builder.js?v=1', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => runB(t + '\n//# sourceURL=builder.js')).catch(() => { if (BOOT && BOOT.toast) BOOT.toast('The Builder could not load (builder.js is missing).', 5000); }), 300); }
 window.VIN3D_API = { wake: () => kick(900), looks: () => { try { homeLooks(); PARTY.key = ''; SHIFT.key = ''; shiftScene(); partyScene(); if (typeof buildPeople === 'function' && Object.keys(window.VLOOKS || {}).length) buildPeople(); } catch (e) {} }, party: () => { try { shiftScene(); } catch (e) {} try { partyScene(); if (selected && selected.status === 'active' && !PARTY.carded) { PARTY.carded = true; selectHome(selected); } } catch (e) {} },   // the open home card gets its Knock / party lines once the social state arrives
   select: q => { q = String(q).replace(/^@/, '').toLowerCase(); const h = /^\d+$/.test(q) ? homes.find(x => x.n === +q) : homes.find(x => x.status !== 'hidden' && x.user.toLowerCase() === q); if (h) { if (narrow) setMin(false); selectHome(h); kick(2500); } return !!h; } };
