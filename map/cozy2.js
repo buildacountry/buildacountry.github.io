@@ -143,8 +143,8 @@ const chunks = new Map();   // tile -> list of world-space pieces {b, P(Float32)
 const huge = [];   // giant triangles (ground, sea): drawn always
 const hex = c => (Math.round(c.r * 255) << 16) | (Math.round(c.g * 255) << 8) | Math.round(c.b * 255);
 const bucketOf = (rgb, m) => m.map ? B_TEX + texId(m) : rgb === GLASS ? B_GLASS : rgb === WARM ? B_WARM : LAMPS.has(rgb) ? B_LAMP : WATERS.has(rgb) ? B_WATER : m.side === T.DoubleSide ? B_MAIND : B_MAIN;
-function texId(m) { const k = m.map.uuid + (m.transparent ? 't' : '') + (m.type === 'MeshBasicMaterial' ? 'b' : '') + (m.side === T.DoubleSide ? 'd' : ''); if (texOf.has(k)) return texOf.get(k);
-  const id = textures.length; textures.push({ image: m.map.image, flipY: m.map.flipY, wrapS: m.map.wrapS, wrapT: m.map.wrapT, repeat: m.map.repeat.clone(), offset: m.map.offset.clone(), tr: m.transparent, op: m.opacity, basic: m.type === 'MeshBasicMaterial', ds: m.side === T.DoubleSide }); texOf.set(k, id); return id; }
+function texId(m) { const k = m.map.uuid + (m.transparent ? 't' : '') + (m.type === 'MeshBasicMaterial' ? 'b' : '') + (m.side === T.DoubleSide ? 'd' : '') + (m.userData.cutout ? 'c' : ''); if (texOf.has(k)) return texOf.get(k);
+  const id = textures.length; textures.push({ image: m.map.image, flipY: m.map.flipY, wrapS: m.map.wrapS, wrapT: m.map.wrapT, repeat: m.map.repeat.clone(), offset: m.map.offset.clone(), tr: m.transparent, op: m.opacity, basic: m.type === 'MeshBasicMaterial', ds: m.side === T.DoubleSide, cut: !!m.userData.cutout }); texOf.set(k, id); return id; }
 function shapeId(g, gi, start, count, withUv) { const k = g.uuid + ':' + gi + ':' + (withUv ? 1 : 0); if (shapeOf.has(k)) return shapeOf.get(k);
   const pos = g.attributes.position, idx = g.index, col = g.attributes.color, uv = g.attributes.uv, P = new Float32Array(count * 3), C = col ? new Uint8Array(count * 3) : null, U = withUv && uv ? new Float32Array(count * 2) : null; const cs = colScale(col);
   for (let i = 0; i < count; i++) { const v = idx ? idx.getX(start + i) : start + i; P[i * 3] = pos.getX(v); P[i * 3 + 1] = pos.getY(v); P[i * 3 + 2] = pos.getZ(v);
@@ -333,9 +333,10 @@ const terCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r)
   s.fragmentShader = 'uniform sampler2D uTC;\nuniform vec4 uTWin;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n{ vec2 tu = (vSeaW.xz - uTWin.xy) / uTWin.zw; if (vSeaW.y < 0.3 && tu.x > 0.0 && tu.x < 1.0 && tu.y > 0.0 && tu.y < 1.0 && texture2D(uTC, tu).r > 0.5) discard; }'); };
   const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'tcut'; return m; };
 terCut(MS[B_MAIN]); terCut(MS[B_MAIND]);
+// (30 Nov) a cut-out sheet (the countryside land, t.cut) is solid where painted: no blending, no pull towards the camera, so it never draws over a road lying on it
 textures.forEach((t, i) => { const tx = new T.Texture(t.image); tx.needsUpdate = true; tx.encoding = T.sRGBEncoding; tx.flipY = t.flipY; tx.wrapS = t.wrapS; tx.wrapT = t.wrapT; tx.repeat.copy(t.repeat); tx.offset.copy(t.offset); tx.anisotropy = 4;
   const side = t.ds ? T.DoubleSide : T.FrontSide, m = t.basic ? new T.MeshBasicMaterial({ map: tx, transparent: t.tr, opacity: t.op, side, vertexColors: true }) : MAT({ map: tx, vertexColors: true, transparent: t.tr, opacity: t.op, side });
-  if (t.basic) srgbColors(m); if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
+  if (t.basic) srgbColors(m); if (t.cut) { m.transparent = false; m.alphaTest = 0.5; } else if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
 const skyU = { top: { value: lin('#76a9dc') }, mid: { value: lin('#b3d6ee') }, bot: { value: lin('#f1f4ee') } };
 const sky = new T.Mesh(new T.SphereGeometry(700, 32, 16), new T.ShaderMaterial({ uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -1823,10 +1824,10 @@ if (RA) {
   const CROPC = { wheat: [0xe3c766, 0xcfae4c], mustard: [0xe9c43a, 0xd3a92a], green: [0x9cc65f, 0x86b04c], ploughed: [0xb8925e, 0x9c7a4a], hay: [0xd2b26e, 0xbf9c58], sunflower: [0x8fae4e, 0xf2c83a], orchard: [0x93b862, 0x86ab58], veg: [0x7eb04e, 0xa88a5c] };
   function fieldsIn(ox, oz, put, lod) { FLD.forEach(f => { if (f.x < ox || f.x >= ox + TILE || f.z < oz || f.z >= oz + TILE) return; const [c0, c1] = CROPC[f.crop], W2 = f.w / 2, D2 = f.d / 2;
     const at = (a, b) => [f.x + a * f.c + b * f.s, f.z - a * f.s + b * f.c], q4 = (a0, b0, a1, b1, y, col) => { const A = at(a0, b0), Bq = at(a1, b0), C = at(a1, b1), D = at(a0, b1); flat4(put, A[0], A[1], Bq[0], Bq[1], C[0], C[1], D[0], D[1], y, col); };
-    q4(-W2, -D2, W2, D2, 0.155, c0); if (lod) return;
+    q4(-W2, -D2, W2, D2, 0.24, c0);   // well clear of the 0.14 grass under it (no shimmer far away) if (lod) return;
     if (f.crop === 'orchard') { for (let a = -W2 + 5; a < W2 - 3; a += 8) for (let b = -D2 + 5; b < D2 - 3; b += 8) { const [x, z] = at(a, b); emit(put, near[(a * 7 + b) & 1 ? 1 : 2][1], x, z, a + b, 0.62); } return; }
-    q4(-W2 - 1.6, -D2 - 1.6, W2 + 1.6, D2 + 1.6, 0.15, 0x7fa850);   // a grassy headland round the field
-    for (let b = -D2 + 1.4; b < D2 - 1; b += 2.8) q4(-W2 + 1.2, b, W2 - 1.2, b + 0.9, 0.16, c1);   // crop rows
+    q4(-W2 - 1.6, -D2 - 1.6, W2 + 1.6, D2 + 1.6, 0.2, 0x7fa850);   // a grassy headland round the field
+    for (let b = -D2 + 1.4; b < D2 - 1; b += 2.8) q4(-W2 + 1.2, b, W2 - 1.2, b + 0.9, 0.28, c1);   // crop rows
     for (let e = 0; e < 4; e++) { const L2 = e % 2 ? f.d : f.w; for (let t = -L2 / 2; t < L2 / 2; t += 3.2) { if (hsh(e, t * 10 | 0, f.x | 0) < 0.35) continue; const a = e % 2 ? (e === 1 ? W2 + 2.2 : -W2 - 2.2) : t, b = e % 2 ? t : (e === 0 ? D2 + 2.2 : -D2 - 2.2), [x, z] = at(a, b); if (laneD(x, z) > 2.5) emit(put, hedgeB, x, z, t, 0.8 + hsh(e, t * 7 | 0, 5) * 0.5); } }   // hedgerows, with gaps
     if (f.crop === 'hay') for (let q = 0; q < 8; q++) { const [x, z] = at((hsh(q, f.x | 0, 41) - 0.5) * (f.w - 10), (hsh(q, f.z | 0, 42) - 0.5) * (f.d - 10)); emit(put, bale, x, z, hsh(q, 3, 43) * 6, 1); }
     if (f.crop === 'sunflower') for (let q = 0; q < 60; q++) { const [x, z] = at((hsh(q, f.x | 0, 44) - 0.5) * (f.w - 4), (hsh(q, f.z | 0, 45) - 0.5) * (f.d - 4)); emit(put, flower, x, z, 0, 3.2); } }); }

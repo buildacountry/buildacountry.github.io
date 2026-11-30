@@ -903,19 +903,49 @@ VIN_RANCH.towns = [
       for (let s = 0; s < sl; s += 10) { acc -= 10; if (acc > 0) continue; acc = 95 + R() * 70;
         [-1, 1].forEach(side => { const nx = -uz * side, nz = ux * side, off = w + 4 + PH, x = x1 + ux * s + nx * off, z = z1 + uz * s + nz * off;
           if (!free(x, z, PH * 1.42, PH - 1) || [[-PH, -PH], [PH, -PH], [-PH, PH], [PH, PH]].some(([a, b]) => P.d(x + a, z + b) > 0.95)) return;
-          const ry = Math.atan2(-nx, -nz); const f = { x, z, ry, road: name, n: ++n }; F.push(f);
-          // fields behind: each one ~ 60-90 m deep, stepping back from the farm, slightly turned so the patchwork looks hand-drawn
-          let back = PH + 6; for (let k = 0; k < 1 + (R() * 3 | 0); k++) { const fw = 70 + R() * 40, fd = 55 + R() * 40, ang = ry + (R() - 0.5) * 0.18, [cx, cz] = rot(x, z, ry, (R() - 0.5) * 30, -(back + fd / 2)), r = Math.hypot(fw, fd) / 2;
-            if (P.d(cx, cz) > 0.93 || inTown(cx, cz, r * 0.7 + 10) || laneD(cx, cz) < r * 0.72 || F.some(o => o !== f && Math.hypot(o.x - cx, o.z - cz) < r * 0.7 + 34) || FL.some(o => Math.hypot(o.x - cx, o.z - cz) < (r + o.r) * 0.7)) break; FL.push({ x: cx, z: cz, w: fw, d: fd, ry: ang, r, crop: CROPS[(R() * CROPS.length) | 0], farm: f }); back += fd + 4; } }); } } });
-  // then the patchwork: more fields fill the open land, each turned like the nearest farm, so the farmland reads as one hand-made quilt
-  const fieldOk = (cx, cz, r, own) => P.d(cx, cz) < 0.92 && !inTown(cx, cz, r * 0.7 + 10) && laneD(cx, cz) > r * 0.72 && !F.some(o => o !== own && Math.hypot(o.x - cx, o.z - cz) < r * 0.7 + 34) && !FL.some(o => Math.hypot(o.x - cx, o.z - cz) < (r + o.r) * 0.7);
-  for (let i = 0; i < 6000; i++) { const cx = P.cx + (R() - 0.5) * 2 * P.a, cz = P.cz + (R() - 0.5) * 2 * P.b; let f = null, bd = 1e9; F.forEach(o => { const dd = Math.hypot(o.x - cx, o.z - cz); if (dd < bd) { bd = dd; f = o; } });
-    if (!f || bd > 420) continue; const fw = 80 + R() * 60, fd = 60 + R() * 50, r = Math.hypot(fw, fd) / 2; if (!fieldOk(cx, cz, r, f)) continue; FL.push({ x: cx, z: cz, w: fw, d: fd, ry: f.ry + (R() - 0.5) * 0.2, r, crop: CROPS[(R() * CROPS.length) | 0], farm: f }); }
+          const ry = Math.atan2(-nx, -nz); const f = { x, z, ry, road: name, n: ++n }; F.push(f); }); } } });
+  // 30 Nov (Dev: "make them systematically, not over other farm land, no bends"): the fields sit on one straight grid, east-west and north-south,
+  // with a farm track between them. A field only goes where it fits whole: off the lanes, the towns, the farm plots and the river. Neighbours share crops in strips.
+  const GX = 116, GZ = 136, TR = 7, X0 = P.cx - P.a, Z0 = P.cz - P.b, near = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 0.1; x += (x1 - x0) / 4) for (let z = z0; z <= z1 + 0.1; z += (z1 - z0) / 4) { if (P.d(x, z) > 0.93 || inTown(x, z, 10) || laneD(x, z) < 5) return true; } return F.some(o => o.x > x0 - 30 && o.x < x1 + 30 && o.z > z0 - 30 && o.z < z1 + 30); };
+  for (let i = 0; i * GX < 2 * P.a; i++) for (let j = 0; j * GZ < 2 * P.b; j++) { const x0 = X0 + i * GX + TR / 2, z0 = Z0 + j * GZ + TR / 2, strip = ((i / 2 | 0) * 7 + j * 3) % CROPS.length;
+    const parts = near(x0, z0, x0 + GX - TR, z0 + GZ - TR) ? [[x0, z0, x0 + GX - TR, z0 + GZ / 2 - TR], [x0, z0 + GZ / 2, x0 + GX - TR, z0 + GZ - TR]] : [[x0, z0, x0 + GX - TR, z0 + GZ - TR]];   // a field that does not fit whole tries as two halves
+    parts.forEach(([a, b, c, d], q) => { if (near(a, b, c, d)) return; const w = c - a, dd = d - b; FL.push({ x: (a + c) / 2, z: (b + d) / 2, w, d: dd, ry: 0, r: Math.hypot(w, dd) / 2, crop: CROPS[(strip + (R() < 0.25 ? 1 + q : 0)) % CROPS.length] }); }); }
   // woods: soft clumps of trees in the meadow the farms left free; a few big ones near the edges
   const W = P.woods = []; for (let i = 0; i < 900 && W.length < 26; i++) { const x = P.cx + (R() - 0.5) * 2 * P.a, z = P.cz + (R() - 0.5) * 2 * P.b, r = 22 + R() * (P.d(x, z) > 0.75 ? 70 : 35);
     if (P.d(x, z) > 0.94 || inTown(x, z, r + 20) || laneD(x, z) < r * 0.8 + 6 || F.some(f => Math.hypot(f.x - x, f.z - z) < r + 34) || FL.some(f => Math.hypot(f.x - x, f.z - z) < r + f.r * 0.8) || W.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 40)) continue; W.push([x, z, r]); }
   // farm plots get ids after the town plots (the game numbers them); addresses: "Farm 3, River Road"
   console.log('countryside:', P.towns.length, 'towns,', F.length, 'farms,', FL.length, 'fields,', W.length, 'woods,', L.length, 'lanes'); })();
+// 30 Nov (Dev's sketch, the black lines): THE VINLAND HIGHWAY past the north edge of the first city, with two big roundabouts as the gateways and a
+// cross road through each one (coast to the far countryside). East roundabout: into the New City. West roundabout: up into the Countryside.
+// Test link only (?hud). Drawn here as one mesh; the game copies it like every other map piece.
+const VIN_HWY = window.VIN_HWY = { z: 1255, x0: -1900, x1: 3500, hw: 11, ring: 46, isle: 27, cross: [-1150, 1600], cz0: -790, cz1: 4250, cw: 6 };
+if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 0.36;
+  const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
+  const quad1 = (x0, z0, x1, z1, y, col) => { tri([x0, y, z0], [x0, y, z1], [x1, y, z1], col); tri([x0, y, z0], [x1, y, z1], [x1, y, z0], col); };
+  const quad = (x0, z0, x1, z1, y, col) => { const nx = Math.ceil(Math.abs(x1 - x0) / 30), nz = Math.ceil(Math.abs(z1 - z0) / 30); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) quad1(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * (j + 1) / nz, y, col); };   // small pieces, so the game files them square by square
+  const box = (x0, z0, x1, z1, y0, y1, col) => { quad(x0, z0, x1, z1, y1, col); const s = (a, b, c, d) => { tri(a, b, c, col); tri(a, c, d, col); };
+    s([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); s([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); s([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); s([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); };
+  const ring = (x, z, r0, r1, y, col, n = 48) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283, A = [x + Math.cos(a0) * r0, y, z + Math.sin(a0) * r0], B = [x + Math.cos(a1) * r0, y, z + Math.sin(a1) * r0], C = [x + Math.cos(a1) * r1, y, z + Math.sin(a1) * r1], D = [x + Math.cos(a0) * r1, y, z + Math.sin(a0) * r1];
+    tri(A, B, C, col); tri(A, C, D, col); } };   // wound to face up
+  const ASP = '#6f7278', SHO = '#c9bfa8', WH = '#f2efe6', YE = '#e9bd62', R = H.ring + 2;
+  const inRing = x => H.cross.some(c => Math.abs(x - c) < R);
+  // the highway: gravel shoulders, two lanes each way, a double yellow line in the middle, dashed lane lines, white edge lines
+  const runs = []; { let a = H.x0; [...H.cross].sort((p, q) => p - q).forEach(c => { runs.push([a, c - R]); a = c + R; }); runs.push([a, H.x1]); }
+  runs.forEach(([a, b]) => { quad(a, H.z - H.hw - 2.5, b, H.z + H.hw + 2.5, Y - 0.02, SHO); quad(a, H.z - H.hw, b, H.z + H.hw, Y, ASP);
+    [-0.35, 0.35].forEach(o => quad(a, H.z + o - 0.12, b, H.z + o + 0.12, Y + 0.02, YE)); [-1, 1].forEach(s => quad(a, H.z + s * (H.hw - 0.7) - 0.15, b, H.z + s * (H.hw - 0.7) + 0.15, Y + 0.02, WH));
+    for (let x = a + 4; x < b - 6; x += 15) [-1, 1].forEach(s => quad(x, H.z + s * H.hw / 2 - 0.12, x + 6, H.z + s * H.hw / 2 + 0.12, Y + 0.02, WH)); });
+  // the cross roads (one lane each way)
+  H.cross.forEach(cx => { const rs = [[H.cz0, H.z - R], [H.z + R, H.cz1]]; rs.forEach(([a, b]) => { quad(cx - H.cw - 1.8, a, cx + H.cw + 1.8, b, Y - 0.02, SHO); quad(cx - H.cw, a, cx + H.cw, b, Y, ASP);
+      [-1, 1].forEach(s => quad(cx + s * (H.cw - 0.5) - 0.12, a, cx + s * (H.cw - 0.5) + 0.12, b, Y + 0.02, WH)); for (let z = a + 3; z < b - 5; z += 12) quad(cx - 0.12, z, cx + 0.12, z + 5, Y + 0.02, YE); }); });
+  // the roundabouts: asphalt ring, white edge lines, a raised green island with a kerb, a big tree ring and the Vinland flag in the middle
+  H.cross.forEach(cx => { const z = H.z; ring(cx, z, H.isle, H.ring, Y, ASP, 64); ring(cx, z, H.ring - 0.9, H.ring - 0.6, Y + 0.02, WH, 64); ring(cx, z, H.isle + 0.6, H.isle + 0.9, Y + 0.02, WH, 64);
+    ring(cx, z, H.ring, H.ring + 2.5, Y - 0.02, SHO, 64); ring(cx, z, H.isle - 1.2, H.isle, Y + 0.35, '#d9d4c6', 48); ring(cx, z, 0, H.isle - 1.2, Y + 0.3, '#86b45a', 48); ring(cx, z, 8, 11, Y + 0.32, '#e39aa8', 32); ring(cx, z, 11, 14, Y + 0.32, '#f7d25a', 32);
+    box(cx - 0.25, z - 0.25, cx + 0.25, z + 0.25, Y, Y + 14, '#d9dcd8'); box(cx + 0.25, z - 0.05, cx + 4.6, z + 0.05, Y + 11, Y + 13.8, '#3f8f5a'); box(cx + 0.6, z - 0.07, cx + 1.9, z + 0.07, Y + 11.7, Y + 13, '#e9bd62'); });
+  // where the highway crosses the river: a concrete bridge with parapets and piers
+  { const rx = RIVER_C(H.z), rh = RIVER_H(H.z) + 10, a = rx - rh, b = rx + rh; quad(a, H.z - H.hw - 1.5, b, H.z + H.hw + 1.5, Y + 0.01, '#8e8f92'); quad(a, H.z - H.hw, b, H.z + H.hw, Y + 0.03, ASP);
+    [-1, 1].forEach(s => box(a, H.z + s * (H.hw + 1.5) - 0.3, b, H.z + s * (H.hw + 1.5) + 0.3, Y, Y + 1.1, '#cfcac0')); for (let x = a + 12; x < b - 6; x += 22) box(x - 1, H.z - H.hw, x + 1, H.z + H.hw, -3, Y - 0.05, '#9a958c'); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
+  const hw = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); hw.receiveShadow = true; hw.userData.place = 'land'; scene.add(hw); }
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -988,7 +1018,7 @@ VIN_RANCH.towns = [
   KEEP.forEach(([a, b, d0, d1]) => c.clearRect(px(a), pz(d0), px(b) - px(a), pz(d1) - pz(d0)));
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
   const land = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.5 })); land.rotation.x = -Math.PI / 2; land.position.set((X0 + X1) / 2, 0.22, (Z0 + Z1) / 2);   // well above the base ground: no stripes from far away
-  land.receiveShadow = false; land.userData.place = 'land'; scene.add(land); pickables.push(land);
+  land.material.userData.cutout = true; land.receiveShadow = false; land.userData.place = 'land'; scene.add(land); pickables.push(land);
   // 29 Nov (Dev: "add it on the 3D map so people can see it"): Ranch Town on the map itself (streets, plots, Town Square, service buildings). The game draws its own, so only without ?cozy.
   if (NEWLAND && !COZYG) { const B = VIN_RANCH.block, Pp = [], Cc = [], cc = new THREE.Color(), PH = B.PS / 2;
     const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
