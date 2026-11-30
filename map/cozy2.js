@@ -1418,7 +1418,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   const CT = 6.2, tcache = new Map();
   const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 40000) tcache.clear();
     let t = null; const r1 = hsh(i, j, 1), x = (i + 0.15 + 0.7 * hsh(i, j, 2)) * CT, z = (j + 0.15 + 0.7 * hsh(i, j, 3)) * CT, d = FO.d(x, z);
-    if (d < 1 && r1 < (d > 0.88 ? (1 - d) * 7 : 0.84) && trailD(x, z) > 5.2 && Math.hypot(x - HUB.x, z - HUB.z) > HUB.r + 3 && !lakeIn(x, z, 10) && !FOR.claimed.some(p => inPlot(p, x, z, 1.5))) {
+    if ((d < 1 ? r1 < (d > 0.88 ? (1 - d) * 7 : 0.84) : d < 1.18 && r1 < 0.075 * (1.18 - d) / 0.18 && CZ.greenAt(x, z)) && trailD(x, z) > 5.2 && Math.hypot(x - HUB.x, z - HUB.z) > HUB.r + 3 && !lakeIn(x, z, 10) && !FOR.claimed.some(p => inPlot(p, x, z, 1.5))) {
       const r3 = hsh(i, j, 4); t = [x, z, r3 < 0.5 ? 0 : r3 < 0.82 ? 1 : 2, 0.95 + hsh(i, j, 5) * 0.65, hsh(i, j, 6) * 6.283, hsh(i, j, 8) * 3 | 0]; }
     tcache.set(key, t); return t; };
   FOR.treeAt = treeAt; FOR.CT = CT;
@@ -1489,13 +1489,18 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
     emit(put, o, HUB.x, HUB.z, 0, 1); }
   // near: everything; far: tree tops + ground only
   function fill(k, ox, oz, put, lod) { const x1 = ox + TILE, z1 = oz + TILE;
-    let any = false; for (let a = 0; a <= 4 && !any; a++) for (let b = 0; b <= 4; b++) if (FO.d(ox + a * TILE / 4, oz + b * TILE / 4) < 1.03) { any = true; break; } if (!any) return false; FOR.ftiles.add(k);
-    for (let x = ox; x < x1; x += 8) for (let z = oz; z < z1; z += 8) { const cx = x + 4, cz = z + 4; if (FO.d(cx, cz) > 1.06 || lakeIn(cx, cz, 30)) continue;   // the forest floor (the map's painted sheet is see-through here, see index.html)
-      const nn = Math.sin(cx * 0.013 + Math.sin(cz * 0.009) * 2) * Math.sin(cz * 0.011) * 0.5 + 0.5; flat4(put, x, z, x + 8, z, x + 8, z + 8, x, z + 8, 0.14, (74 + nn * 18 | 0) << 16 | (120 + nn * 22 | 0) << 8 | (58 + nn * 10 | 0)); }
+    let any = false; for (let a = 0; a <= 4 && !any; a++) for (let b = 0; b <= 4; b++) if (FO.d(ox + a * TILE / 4, oz + b * TILE / 4) < 1.2) { any = true; break; } if (!any) return false; FOR.ftiles.add(k);
+    for (let x = ox; x < x1; x += 8) for (let z = oz; z < z1; z += 8) { const cx = x + 4, cz = z + 4, dc = FO.d(cx, cz); if (dc > 1.12 || lakeIn(cx, cz, 30)) continue;   // the forest floor (the map's painted sheet is see-through here, see index.html)
+      const nn = Math.sin(cx * 0.013 + Math.sin(cz * 0.009) * 2) * Math.sin(cz * 0.011) * 0.5 + 0.5, fr = 74 + nn * 18, fg = 120 + nn * 22, fb = 58 + nn * 10;
+      if (dc < 0.95) { flat4(put, x, z, x + 8, z, x + 8, z + 8, x, z + 8, 0.14, (fr | 0) << 16 | (fg | 0) << 8 | (fb | 0)); continue; }
+      // 30 Nov (Dev: "natural formation"): at the edge the floor is laid in 2 m pieces with a wobbly outline and its colour fades into the meadow, no more 8 m steps
+      for (let a = 0; a < 8; a += 2) for (let b = 0; b < 8; b += 2) { const sx = x + a + 1, sz = z + b + 1, dn = FO.d(sx, sz) + (Math.sin(sx * 0.21 + Math.sin(sz * 0.17) * 2) * Math.sin(sz * 0.19 + sx * 0.05) * 0.03 + Math.sin(sx * 0.9 + sz * 1.3) * 0.012);
+        if (dn > 1.05) continue; const e = Math.max(0, Math.min(1, (dn - 0.95) / 0.1)), t = e * e * (3 - 2 * e) * 0.85;
+        flat4(put, x + a, z + b, x + a + 2, z + b, x + a + 2, z + b + 2, x + a, z + b + 2, 0.14, (fr + (124 - fr) * t | 0) << 16 | (fg + (162 - fg) * t | 0) << 8 | (fb + (86 - fb) * t | 0)); } }
     let n = 0; treesIn(ox, oz, x1, z1, t => { n++; emit(put, (lod ? far : near)[t[5]][t[2]], t[0], t[1], t[4], t[3]); });
     groundIn(ox, oz, put);
     if (!lod) { plotMarks(ox, oz, put); hubThings(ox, oz, put);
-      for (let i = Math.floor(ox / CT); i < Math.ceil(x1 / CT); i++) for (let j = Math.floor(oz / CT); j < Math.ceil(z1 / CT); j++) { const r = hsh(i, j, 9), x = (i + hsh(i, j, 10)) * CT, z = (j + hsh(i, j, 11)) * CT; if (r > 0.42 || FO.d(x, z) > 0.97 || lakeIn(x, z, 4) || Math.hypot(x - HUB.x, z - HUB.z) < HUB.r - 3 || FOR.claimed.some(p => inPlot(p, x, z, 0.5))) continue;
+      for (let i = Math.floor(ox / CT); i < Math.ceil(x1 / CT); i++) for (let j = Math.floor(oz / CT); j < Math.ceil(z1 / CT); j++) { const r = hsh(i, j, 9), x = (i + hsh(i, j, 10)) * CT, z = (j + hsh(i, j, 11)) * CT; const fd = FO.d(x, z); if (r > (fd > 0.97 ? 0.42 * (1.12 - fd) / 0.15 : 0.42) || fd > 1.12 || (fd > 1 && !CZ.greenAt(x, z)) || lakeIn(x, z, 4) || Math.hypot(x - HUB.x, z - HUB.z) < HUB.r - 3 || FOR.claimed.some(p => inPlot(p, x, z, 0.5))) continue;
         const td = trailD(x, z); if (td < 2.9) continue; emit(put, r < 0.2 ? bush : r < 0.36 ? fern : r < 0.39 ? rock : r < 0.41 ? mush : log, x, z, hsh(i, j, 12) * 6.283, 0.8 + hsh(i, j, 13) * 0.5); } }
     return n > 0; }
   FOR.fill = fill;
