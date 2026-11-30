@@ -209,7 +209,7 @@ CZ.phase = 'copied';
 // ---------- 3. our renderer, light, sky ----------
 const PH = PHONE;
 let LFOV = 50, LDIST = 22;   // landscape camera on the test link: wider view, a bit closer
-const MOB0 = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+const MOB0 = (matchMedia('(pointer: coarse)').matches || PHONE);
 const camFov = () => innerWidth > innerHeight ? (MOB0 ? 52 : FARV ? LFOV : 40) : MOB0 ? 62 : 46;   // 30 Nov: phones upright see wider (the camera is closer now)
 // haze by real distance, not by depth on screen: with a wide, low camera the edge of the built world would show at the sides
 // (worked out per pixel, because the ground and the sea are giant triangles and a per-corner distance would wash them out)
@@ -635,14 +635,14 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
   c.play('idle'); return c; }
 const me = makeCitizen('female-b', true);
 let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
-{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); if (h) { px = h.x; pz = h.z + 9; } else if (matchMedia('(any-pointer: coarse)').matches && !matchMedia("(any-pointer: fine)").matches) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
+{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); if (h) { px = h.x; pz = h.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);   // 28 Nov: typing a name in the menu does not walk you
 const stick = $('czStick'), knob = $('czKnob'), joy = { x: 0, y: 0, id: null, cx: 0, cy: 0, t: 0, moved: 0 };
 // 30 Nov (Dev: "on mobile ... the controls or the angle its very confusing"): phone controls like the big phone games.
 // Left half: put your thumb down anywhere and the stick appears there. Right half: drag to turn the camera, two fingers to zoom.
 // A quick tap (no drag) walks you to that spot. While you walk the camera slowly swings in behind you.
-const MOB = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // a phone or tablet (not a laptop with a touch screen)
+const MOB = (matchMedia('(pointer: coarse)').matches || PHONE);   // a phone or tablet (not a laptop with a touch screen)
 let CBH = null; const camBlockers = (x, z) => {   // standalone things in the scene (the welcome arch, signs, statues): found once, by 32 m cells
   if (!CBH) { CBH = new Map(); const skip = new Set([...tiles.values(), ...natTiles.values()]), bx = new T.Box3(), sp = new T.Sphere();
     for (const o of S3.children) { if (skip.has(o) || o.isLight || o.isCamera || o.isPoints || o.isSprite || o === me.root || !(o.isMesh || o.isGroup) || o.isInstancedMesh) continue; bx.setFromObject(o); if (bx.isEmpty()) continue; bx.getBoundingSphere(sp); if (sp.radius > 40 || sp.radius < 0.5 || bx.max.y < 2.5) continue;
