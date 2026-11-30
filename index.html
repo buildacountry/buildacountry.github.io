@@ -10,7 +10,7 @@
 <meta property="og:description" content="A country built by its followers. Follow and your home appears here.">
 <meta property="og:url" content="https://buildacountry.github.io/">
 <meta property="og:image" content="https://buildacountry.github.io/preview.jpg">
-<meta name="theme-color" content="#14233f">
+<meta name="theme-color" content="#bfe0f2">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,6 +157,59 @@ dl.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5
 #pp .row{width:min(92vw,380px)}#pp .push{border-color:var(--goldlt);box-shadow:0 4px 0 #000}#pp .push.g{border-color:var(--golddk);box-shadow:0 4px 0 var(--golddk)}
 @media (prefers-reduced-motion:reduce){.pg.out{animation:fade .01s linear forwards}.push{transition:none}}
 .cldot{flex:none;width:8px;height:8px;border-radius:50%;background:#2f7a68;animation:cldot 1.1s ease-in-out infinite}@keyframes cldot{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.cldot{animation:none}}
+
+/* ---------- 1 Dec (Dev: "lobby + Play card, game style"): the cozy lobby theme, same look as Life in Vinland. Passport book keeps its own look. ---------- */
+:root{--cz-cr:#FBF6EC;--cz-ink:#2B2420;--cz-g:#2e9c8a;--cz-gd:#1f7466;--cz-y:#FFC446;--cz-yd:#d99a1c;--cz-sh:0 4px 14px rgba(43,36,32,.12)}
+html{background:#f3efe4}
+body{background:linear-gradient(#bfe0f2 0,#e9f1e4 360px,#f3efe4 760px) no-repeat,#f3efe4;color:var(--cz-ink)}
+.top{background:transparent;border:0;color:var(--cz-ink);min-height:calc(72px + var(--st));position:relative}
+.top h1{font:800 20px/1 var(--sans);letter-spacing:.02em;color:var(--cz-ink)}.top small{color:var(--cz-ink);opacity:.6;font-weight:600}
+#crest svg path,#crest svg{color:var(--cz-g)}
+.top .av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);display:grid;place-items:center;font-size:24px;box-shadow:0 0 0 3px #fff;border:0;padding:0}
+.top .who b{display:block;font:800 16px var(--sans);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .who small{margin-top:1px}
+.top [hidden]{display:none!important}.top .who{min-width:0}
+.coinp{margin-left:auto;display:flex;align-items:center;gap:5px;border:0;background:var(--cz-cr);border-radius:99px;padding:7px 12px 7px 9px;font:800 14px var(--sans);box-shadow:var(--cz-sh)}.coinp[hidden],.bellp[hidden]{display:none}
+.bellp{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--cz-cr);display:grid;place-items:center;box-shadow:var(--cz-sh);position:relative;font-size:18px;padding:0}.bellp i{position:absolute;top:7px;right:8px;width:10px;height:10px;border-radius:50%;background:#e4572e;border:2px solid var(--cz-cr)}.bellp i[hidden]{display:none}
+.push{border:0;color:var(--cz-ink);background:var(--cz-cr);box-shadow:0 3px 0 #d9ceb8,var(--cz-sh);border-radius:16px;font-weight:700}
+.push:active{box-shadow:0 0 0 #d9ceb8}
+.push.p{background:var(--cz-g);color:#fff;box-shadow:0 4px 0 var(--cz-gd)}.push.p:active{box-shadow:0 0 0 var(--cz-gd)}
+.push.g{background:var(--cz-y);color:var(--cz-ink);box-shadow:0 4px 0 var(--cz-yd)}.push.g:active{box-shadow:0 0 0 var(--cz-yd)}
+.push.sm{box-shadow:0 3px 0 #d9ceb8}.per .push,.shopit .push{box-shadow:0 3px 0 #d9ceb8}.per .push.g{box-shadow:0 3px 0 var(--cz-yd)}
+.login{box-shadow:0 3px 0 var(--cz-yd)}
+.nav{left:12px;right:12px;transform:none;bottom:calc(10px + var(--sb));width:auto;max-width:456px;margin:0 auto;border:0;border-radius:24px;background:var(--cz-cr);box-shadow:0 8px 24px rgba(43,36,32,.2);padding:8px}
+.nav button,.nav a{color:var(--cz-ink);opacity:.6;font-size:11px;font-weight:700;height:58px;border-radius:16px}
+.nav .on{background:#e3f1ec;color:var(--cz-gd);opacity:1;box-shadow:none;transform:none}
+.badge{background:#e4572e}
+.doc{background:var(--cz-cr);border:0;border-radius:22px;box-shadow:var(--cz-sh);padding:16px}
+.doc.frame{outline:0;padding:18px}
+.h{font:800 17px/1.25 var(--sans)}.mast{border:0;text-align:left;padding:0 2px 4px;margin-bottom:10px}.mast b{font:800 26px/1.1 var(--sans)}
+.v,.sec,.rq .t,.load,.li .n{font-family:var(--sans)}.sec{letter-spacing:.06em;font-weight:800;font-size:12px}
+.field input{border:2px solid #e2d8c4;border-radius:14px}
+.tag{background:#efe6d2;color:var(--cz-ink);border:0}.tag.on{background:var(--cz-g);color:#fff}
+.rq{background:var(--cz-cr);border:0;border-radius:18px;box-shadow:var(--cz-sh);padding:14px}.rq:before{display:none}.rq .t{font:800 16px/1.3 var(--sans)}
+.tile,.mini{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-sh)}
+details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-sh)}
+.focus{background:var(--cz-g);color:#fff}.focus small{color:#fff!important}
+.hero{border:0;border-radius:22px;margin:0 0 14px}.plate{background:var(--cz-cr);color:var(--cz-ink);border:0}
+.lcbg{background:rgba(43,36,32,.45)}.lcbox{background:var(--cz-cr);border:0;outline:0;border-radius:24px;box-shadow:0 12px 30px rgba(43,36,32,.3)}.lcbox .x{color:var(--cz-ink)}
+#lr{background:linear-gradient(#2e9c8a,#1f6157)}#lr .push.g{color:var(--cz-ink)}
+#sup{background:#f3efe4}#sup .bar{background:var(--cz-cr);color:var(--cz-ink);border:0;box-shadow:var(--cz-sh)}#sup .bar button{border-color:var(--cz-ink);color:var(--cz-ink)}
+#toast{background:var(--cz-ink);border:0}
+.chips button{border:0;background:var(--cz-cr);box-shadow:var(--cz-sh);color:var(--cz-ink)}.chips button.on{background:var(--cz-g);color:#fff}
+.coinb{background:var(--cz-y);color:var(--cz-ink)}
+/* the Play card */
+.playc{position:relative;display:block;height:min(300px,72vw);border-radius:26px;overflow:hidden;box-shadow:0 10px 24px rgba(43,36,32,.25);background:#9fc4dc url(play-card.jpg) center 40%/cover;margin-bottom:14px;text-decoration:none;color:#fff}
+.playc:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(30,22,16,.6))}
+.playc .lbl{position:absolute;z-index:1;left:14px;top:14px;background:rgba(251,246,236,.94);color:var(--cz-ink);border-radius:99px;padding:4px 12px;font:700 12.5px var(--sans)}
+.playc .t{position:absolute;z-index:1;left:18px;right:18px;bottom:92px;font:800 20px/1.2 var(--sans);text-shadow:0 2px 8px rgba(0,0,0,.45)}
+.playc .bt{position:absolute;z-index:1;left:14px;right:14px;bottom:14px;height:64px;border-radius:20px;background:var(--cz-y);box-shadow:0 5px 0 var(--cz-yd);font:800 24px var(--sans);letter-spacing:.05em;color:var(--cz-ink);display:flex;align-items:center;justify-content:center;gap:10px}
+.playc:active .bt{transform:translateY(4px);box-shadow:0 1px 0 var(--cz-yd)}
+.lrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(43,36,32,.07);font:600 14px var(--sans);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit}.lrow:first-of-type{border-top:0}.lrow .n{flex:none;width:26px;height:26px;border-radius:9px;background:#efe6d2;display:grid;place-items:center;font-weight:800;font-size:13px}.lrow .c{margin-left:auto;font-size:12.5px;font-weight:700;opacity:.6;white-space:nowrap}
+.cardh{display:flex;align-items:center;gap:8px;font:800 15px var(--sans);margin-bottom:4px}.cardh small{margin-left:auto;font-weight:700;font-size:12px;opacity:.55}
+.tbar{height:10px;border-radius:99px;background:#e9e0cc;margin-top:10px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--cz-g);border-radius:99px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(251,246,236,.75);padding:5px;border-radius:16px;margin:0 0 14px}.seg button{border:0;background:none;padding:10px 0;border-radius:12px;font:800 14px var(--sans);color:var(--cz-ink)}.seg button.on{background:var(--cz-g);color:#fff;box-shadow:0 3px 0 var(--cz-gd)}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:10px}.bub{max-width:86%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}.bub.me{align-self:flex-end;background:var(--cz-g);color:#fff;border-bottom-right-radius:6px}.bub.vin{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(43,36,32,.12)}.bub.wait{align-self:flex-start;background:transparent;opacity:.6;font-size:12.5px;padding:2px 4px}
+.vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
 </style>
 <script>
 // Login link from the DM: index.html#k=<one-time code>. Take it out of the address at once, before any other script runs.
@@ -166,7 +219,7 @@ dl.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5
 </head>
 <body>
 <div class="app">
-  <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Login</button></header>
+  <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Login</button><button class="coinp" id="coinBtn" data-a="sh-open" data-v="wallet" hidden>🪙 <span id="coinN">0</span></button><button class="bellp" id="bellBtn" data-a="tab" data-t="mail" aria-label="Mail" hidden>🔔<i id="bellDot" hidden></i></button></header>
   <main class="scr" id="scr"><p class="load">Opening Vinland…</p></main>
   <nav class="nav" id="nav" aria-label="Sections"></nav>
 </div>
@@ -196,7 +249,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const hashStr = s => { let x = 7; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 9973; return x; };   // same as the map
 
 // ---------- icons (inline, no icon font) ----------
-const IC = { home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', town: 'M3 21h18M5 21V8l5-3v16M10 21V11h9v10M13 14h3M13 17h3', news: 'M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-2 2H6M7 9h7M7 12h7M7 15h4', parl: 'M3 21h18M4 10h16L12 4zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6', copy: 'M9 9h11v11H9zM5 15V5a2 2 0 0 1 2-2h10', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', key: 'M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 11h9M18 11v3M21 11v2', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', coin: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8', brush: 'M4 20c3 0 4-1 4-3a2 2 0 0 1 4 0M10 15l9-11 1 1-8 12', users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M17 15c2 .5 4 2 4 5', chev: 'M9 5l7 7-7 7' };
+const IC = { mail: 'M3 6h18v12H3zM3 7l9 6 9-6', home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', town: 'M3 21h18M5 21V8l5-3v16M10 21V11h9v10M13 14h3M13 17h3', news: 'M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-2 2H6M7 9h7M7 12h7M7 15h4', parl: 'M3 21h18M4 10h16L12 4zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6', copy: 'M9 9h11v11H9zM5 15V5a2 2 0 0 1 2-2h10', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', key: 'M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 11h9M18 11v3M21 11v2', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', coin: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8', brush: 'M4 20c3 0 4-1 4-3a2 2 0 0 1 4 0M10 15l9-11 1 1-8 12', users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M17 15c2 .5 4 2 4 5', chev: 'M9 5l7 7-7 7' };
 const ic = (n, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const crestPaths = c => `<path d="M40 4L6 18v36c0 20 14 32 34 42 20-10 34-22 34-42V18z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M40 20l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="${c}"/><path d="M28 62V44h-3v-8h6v4h5v-4h8v4h5v-4h6v8h-3v18" fill="${c}"/><path d="M10 66c8-6 14-6 22 0s14 6 22 0 10-5 16-2M16 78c7-5 12-5 18 0s11 5 17 0 8-4 12-3" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
 const crest = (s, c) => `<svg width="${s}" height="${s * 1.25}" viewBox="0 0 80 100" aria-hidden="true">${crestPaths(c)}</svg>`;
@@ -541,7 +594,7 @@ async function shBuy(id) { const se = readSession(); if (!se || SH.busy) return;
 function shUse(k, v) { const look = Object.assign({}, SH.look); if (k === 'party') { const cur = new Set(look.party || []); if (v[0] === '-') { cur.delete(v.slice(1)); v = ''; } else cur.add(v); look.party = [...cur]; } else if (v) look[k] = v; else delete look[k]; shSave(look, v ? 'Done. It shows on the map within a few minutes.' : ''); }
 
 // ---------- pages ----------
-const TABS = [['home', 'home', 'Home'], ['map', 'map', 'Map'], ['ideas', 'parl', 'Ideas'], ['news', 'news', 'News'], ['me', 'user', 'Me']];
+const TABS = [['home', 'home', 'Home'], ['ideas', 'parl', 'Town'], ['mail', 'mail', 'Mail'], ['map', 'map', 'Map'], ['me', 'user', 'Me']];   // 1 Dec: the lobby (Town = requests + news, Mail = messages with Vinland + knocks)
 const OLD_TABS = [['town', 'town', 'Town'], ['times', 'news', 'Times'], ['parliament', 'parl', 'Parliament'], ['me', 'user', 'Me']];
 let tab = 'home', supCard = false, newsOpen = -1, parlOpen = false, found = null, miss = '', suggest = [], qText = '', lastUser = store.get('vin_last') || '';
 const mapLink = h => 'map/?home=' + (h.status === 'hidden' || h.villa ? h.n : encodeURIComponent(h.user));
@@ -594,7 +647,7 @@ async function rqLoad() {
   const se = readSession(); RQ.failed = false;
   try { const r = await socApi({ action: 'req_list', token: se ? se.token : '' }); if (r && r.ok) { RQ.open = r.open || []; RQ.done = r.done || []; RQ.sup = new Set(r.supported || []); RQ.loaded = true; } else RQ.failed = true; } catch (e) { RQ.failed = true; }
   if (se) try { const a = await socApi({ action: 'ask_mine', token: se.token, seen: tab === 'ideas' }); if (a && a.ok) { RQ.asks = a.asks || []; RQ.unseen = tab === 'ideas' ? 0 : a.unseen || 0; } } catch (e) {}
-  if (tab === 'ideas') render(true);
+  if (['ideas', 'mail', 'home'].includes(tab)) render(true);
 }
 function rqCard(r, done) {
   const on = RQ.sup.has(r.id), mine = session() === String(r.username).toLowerCase();
@@ -602,16 +655,24 @@ function rqCard(r, done) {
     ${done && r.note ? `<div class="sub" style="margin:-4px 0 8px;color:#2f7a68">${esc(r.note)}</div>` : ''}
     <div class="sp"><span class="sub">${num(r.supports || 0)} ${r.supports === 1 ? 'citizen wants' : 'citizens want'} this</span>${done ? '' : `<button class="push sm${on ? ' g' : ''}" style="min-height:38px;padding:0 14px" data-a="rq-sup" data-id="${r.id}" aria-pressed="${on}">${on ? '✓ Supported' : '↑ Support'}</button>`}</div></div>`;
 }
+// ---------- 1 Dec: the lobby cards (Play, Today, this week's builds, news) ----------
+const PLAY_URL = 'map/?cozy&hud';
+const townSeg = () => `<div class="seg" role="tablist"><button class="${RQ.town !== 'news' ? 'on' : ''}" data-a="town" data-v="req">🏗️ Requests</button><button class="${RQ.town === 'news' ? 'on' : ''}" data-a="town" data-v="news">📰 News</button></div>`;
+function playCard(h) { return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? 'Your home is waiting, @' + esc(h.user) : 'Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
+function todayCard() { let td = null; try { td = JSON.parse(localStorage.getItem('vin_today') || 'null'); } catch (e) {} const fresh = !td || td.d !== new Date().toLocaleDateString('en-CA'), n = fresh ? 0 : (td.done || []).length, of = fresh ? 6 : (td.list || []).length || 6;
+  return `<a class="doc lob" href="${PLAY_URL}" data-a="play" style="display:block;text-decoration:none"><div class="cardh">✅ Today <small>${fresh ? '6 new tasks' : n + ' of ' + of + ' done'}</small></div><div class="tbar"><i style="width:${Math.round(n / of * 100)}%"></i></div></a>`; }
+function buildsCard() { if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; if (tab === 'home') render(true); }); }
+  const top = [...RQ.open].sort((a, b) => (b.supports || 0) - (a.supports || 0)).slice(0, 3);
+  return `<div class="doc lob"><div class="cardh">🏗️ Most wanted this week <small>you decide</small></div>${!RQ.loaded ? `<p class="sub">${RQ.failed ? 'Could not load the board.' : 'Loading…'}</p>` : top.length ? top.map((r, i) => `<button class="lrow" data-a="tab" data-t="ideas"><span class="n">${i + 1}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.text)}</span><span class="c">${num(r.supports || 0)} want</span></button>`).join('') : '<p class="sub">No requests yet. Ask for something in Town.</p>'}</div>`; }
+function newsCard() { const n = news()[0]; if (!n) return ''; const [hd] = headline(n.notice); return `<button class="doc lob nrow" data-a="town" data-v="news"><span class="em">${newsEmoji(hd)}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(hd)}</b><small>Vinland news · ${esc(n.date)}</small></span></button>`; }
 const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
-    if (su && h) return `${homeTop(h)}
-      <div class="big3 two"><a class="push" href="map/" data-a="go-map"><span>🗺️</span>Explore</a><button class="push" data-a="pp-open" data-u="${esc(h.user)}"><span>🛂</span>Passport</button></div>
-      ${partiesCard()}${towerCard(h)}${focusCard()}${neighboursCard(h)}${findCard()}${supportCard()}`;
+    if (su && h) return `${playCard(h)}${todayCard()}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${neighboursCard(h)}${supportCard()}`;   /* 1 Dec: the lobby */
     if (su) return `
       <div class="doc lob" style="text-align:center">${(pd => pd && pd.user === su && pd.state === 'waiting' ? `<b class="h">You're in, @${esc(su)} 🙌</b><p class="sub">Every home is taken right now and new ones are being built. You're <b>#${num(pd.pos)}</b> in line: your home shows here the moment it's ready.</p>` : `<b class="h">${dataOK ? 'Your home is being built' : 'Opening Vinland…'}</b><p class="sub">${dataOK ? 'It shows here in a minute or two.' : 'One moment.'}</p>`)(pendGet())}${dataOK ? '<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="retry">Check again</button></div>' : ''}</div>
-      <div class="big3 two"><a class="push" href="map/" data-a="go-map"><span>🗺️</span>Explore</a><button class="push" data-a="tab" data-t="news"><span>📰</span>News</button></div>${partiesCard()}${towerCard(null)}${focusCard()}${supportCard()}`;
-    return `<div class="doc frame"><label class="h" for="q">Find your home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
+      ${playCard(null)}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${supportCard()}`;
+    return `<div class="doc lob" style="display:flex;gap:12px;align-items:center"><span class="vface">🔑</span><span style="flex:1;min-width:0"><b>Have a home here?</b><small>Log in with Instagram to play in it</small></span><button class="push g sm" data-a="code-me">Log in</button></div>${playCard(null)}<div class="doc frame"><label class="h" for="q">Find a home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
       <form class="field" data-a="find-form"><input id="q" type="search" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@yourusername" value="${esc(qText)}" enterkeyhint="search"><button class="push g" style="flex:0 0 96px" type="submit">${ic('search', 16)}Find</button></form>
       ${!dataOK ? `<p class="err">${loadErr ? 'We could not reach the citizens list. Check your internet and try again.' : 'Loading the citizens list…'}</p>${loadErr ? '<div class="row" style="margin-top:8px"><button class="push sm" data-a="retry">Try again</button></div>' : ''}` : ''}
       ${found ? homeCard(found) + `<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="code-me">This is me: log in</button></div>` : ''}
@@ -621,19 +682,15 @@ const P = {
         <div class="row" style="margin-top:10px"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">Open @buildacountry</a></div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#e3eedb;color:#1f5446;font-size:13.5px"><span class="cldot"></span>Checking for your home… keep this page open</div></div>` : ''}</div>
       ${beachStrip()}
-      <div class="big3 two"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span>Follow + comment HOME</a><a class="push" href="map/" data-a="go-map"><span>🗺️</span>Explore</a></div>
-      ${partiesCard()}${towerCard(null)}${focusCard()}${supportCard()}`;
+      <div class="big3 two"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span>Follow + comment HOME</a><a class="push" href="map/" data-a="go-map"><span>🗺️</span>3D map</a></div>
+      ${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${supportCard()}`;
   },
   ideas() {
     const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
-    if (RQ.unseen && se) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
-    const q = RQ.q.trim().toLowerCase(), list = (RQ.view === 'done' ? RQ.done : RQ.open).filter(r => !q || r.text.toLowerCase().includes(q) || String(r.username).toLowerCase().includes(q));
+      const q = RQ.q.trim().toLowerCase(), list = (RQ.view === 'done' ? RQ.done : RQ.open).filter(r => !q || r.text.toLowerCase().includes(q) || String(r.username).toLowerCase().includes(q));
     if (RQ.view !== 'done' && RQ.sort === 'new') list.sort((a, b) => b.id - a.id);
-    return `<div class="mast"><b>Vinland Requests</b><span class="sub">Ask for what you want built. The most supported ideas get built first.</span></div>
-      <div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 17px var(--serif)">💬 Ask Vinland</b><small style="display:block;color:var(--goldlt);margin:2px 0 10px">A question for us? Ask here. Our answer shows right on this page.</small>
-        ${se ? `<form data-a="ask-form"><textarea class="rqta" id="askT" maxlength="400" placeholder="Your question…"></textarea>${RQ.askErr ? `<p class="err">${esc(RQ.askErr)}</p>` : ''}${RQ.askMsg ? `<div class="okbox">${esc(RQ.askMsg)}</div>` : ''}<div class="row" style="margin-top:8px"><button class="push g" type="submit">Send question</button></div></form>
-          ${RQ.asks.length ? `<div style="margin-top:12px">${RQ.asks.map(x => `<div style="background:#fffaf0;color:var(--ink);border-radius:8px;padding:10px;margin-top:8px"><div class="sub">You asked</div><div style="overflow-wrap:anywhere">${esc(x.text)}</div>${x.reply ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule)"><div class="sub" style="color:#2f7a68">📬 Vinland replied</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">${esc(x.reply)}</div></div>` : '<div class="sub" style="margin-top:6px">⏳ We’ll answer here soon. Check back in a day or two.</div>'}</div>`).join('')}</div>` : ''}`
-        : `<div class="row"><button class="push g" data-a="code-me">Log in to ask</button></div>`}</div>
+    if (RQ.town === 'news') return townSeg() + P.news();
+    return `${townSeg()}<div class="mast"><b>Requests</b><span class="sub">Ask for what you want built. The most supported ideas get built first. One support each, and coins can never buy support.</span></div>
       <div class="rqbar"><button class="tag${RQ.view !== 'done' ? ' on' : ''}" data-a="rq-view" data-v="now">Current ${num(RQ.open.length)}</button><button class="tag${RQ.view === 'done' ? ' on' : ''}" data-a="rq-view" data-v="done">Built ${num(RQ.done.length)}</button>
         ${RQ.view !== 'done' ? `<button class="tag" data-a="rq-sort">${RQ.sort === 'new' ? 'Newest' : 'Most supported'} ⇅</button>` : ''}<span style="flex:1"></span>${se && h ? `<button class="tag on" data-a="rq-form">+ New request</button>` : ''}</div>
       ${RQ.form ? `<form class="doc frame" data-a="rq-new"><div class="h" style="font-size:18px">What would you like in Vinland?</div><textarea class="rqta" id="rqT" maxlength="140" style="margin-top:8px" placeholder="A place, a shop, an event… something everyone can enjoy"></textarea>
@@ -644,6 +701,19 @@ const P = {
       <form class="field" data-a="rq-search" style="margin-bottom:12px"><input id="rqQ" type="search" placeholder="Search requests or @names" value="${esc(RQ.q)}"></form>
       ${RQ.failed ? '<p class="err">Could not load the board. Check your internet and try again.</p><div class="row"><button class="push sm" data-a="rq-retry">Try again</button></div>' : !RQ.loaded ? '<p class="load">Loading the board…</p>'
         : list.length ? list.map(r => rqCard(r, RQ.view === 'done')).join('') : `<p class="sub" style="text-align:center">${q ? 'Nothing matches.' : RQ.view === 'done' ? 'Built requests show here.' : 'No requests yet. Be the first!'}</p>`}`;
+  },
+  mail() {   // 1 Dec: Mail = private messages with Vinland (Ask Vinland) + knocks on your door
+    const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!se) return `<div class="mast"><b>Mail</b><span class="sub">Private messages with Vinland, and knocks from neighbours.</span></div><div class="doc lob" style="text-align:center"><p class="sub" style="margin:0 0 10px">Log in to see your mail.</p><button class="push g" data-a="code-me">Log in</button></div>`;
+    if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
+    if (RQ.unseen) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
+    const nbs = h ? new Set(neighbours(h, 6).map(o => o.user.toLowerCase())) : new Set(); if (SOC.knocks.length) store.set('vin_knocks_seen', SOC.knocks.reduce((a, k) => k.at > a ? k.at : a, ''));
+    const chat = RQ.asks.slice().reverse().map(x => `<div class="bub me">${esc(x.text)}</div>${x.reply ? `<div class="bub vin">${esc(x.reply)}</div>` : '<div class="bub wait">⏳ Vinland will answer here soon</div>'}`).join('');
+    return `<div class="mast"><b>Mail</b><span class="sub">Private. Only you can read this.</span></div>
+      <div class="doc lob"><div style="display:flex;gap:12px;align-items:center"><span class="vface">V</span><span><b>Vinland</b><small>Ask us anything. We answer here.</small></span></div>
+        <div class="chat">${chat || '<p class="sub" style="margin:4px 0 0">No messages yet. Say hi 👋</p>'}</div>
+        <form data-a="ask-form" style="margin-top:12px"><textarea class="rqta" id="askT" maxlength="400" placeholder="Write to Vinland…" style="min-height:64px"></textarea>${RQ.askErr ? `<p class="err">${esc(RQ.askErr)}</p>` : ''}${RQ.askMsg ? `<div class="okbox">${esc(RQ.askMsg)}</div>` : ''}<div class="row" style="margin-top:8px"><button class="push p" type="submit">Send</button></div></form></div>
+      <div class="doc lob"><div class="cardh">🚪 Knocks on your door</div>${SOC.knocks.map(k => `<div class="per"><span><b>${k.friend ? 'Your friend' : nbs.has(k.from) ? 'Your neighbour' : 'Citizen'} @${esc(k.from)} knocked 👋</b><small>${esc(new Date(k.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))}</small></span>
+          ${SOC.ask === 'block:' + k.from ? `<button class="push sm" data-a="block" data-u="${esc(k.from)}">Yes, block</button>` : `<button class="push g sm" data-a="knock" data-u="${esc(k.from)}">Knock back</button><button class="lk" data-a="ask" data-k="block:${esc(k.from)}">Block</button>`}</div>`).join('') || `<p class="sub" style="margin-top:6px">No knocks yet. Knock on a neighbour's door 👋 (${SOC.left} knocks left today)</p>`}</div>`;
   },
   news() {
     const nw = news(), reminded = store.get('vin_remind') === ELECTION.id;
@@ -705,7 +775,7 @@ const P = {
         <div style="min-width:0"><div class="h" style="font-size:20px;overflow-wrap:anywhere">@${esc(h.user)}</div><div class="sub">Citizen № ${num(h.cn)} · ${esc(h.villa ? (h.villa >= 101 ? 'Mansion Lane' : 'Villa Lane') : h.district)}</div><div class="row" style="margin-top:8px"><button class="push g sm" data-a="pp-open" data-u="${esc(h.user)}">Open passport</button></div></div></div>
       <div class="doc lob"><div class="k">My stamps</div><div class="stamps">${Array.from({ length: slots }, (_, i) => sts[i] ? `<span class="st">${stampSVG(sts[i], 'ms' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : '<span class="st next">Next<br>stamp</span>').join('')}</div>
         <p class="sub" style="margin-top:8px">Earn stamps by voting, exploring, hosting and helping.</p></div>
-      ${meTiles}${knocksHTML}${friendsHTML}${partiesCard()}${out}`; }
+      ${meTiles}${friendsHTML}${partiesCard()}${out}`; }
     if (su) return `<div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 18px var(--serif)">@${esc(su)}</b><small style="color:var(--goldlt)">${dataOK ? 'Your home is on its way: it shows here within about 5 minutes.' : 'Loading your home…'}</small></div>${soonHTML}${out}`;
     return `<div class="doc frame" style="text-align:center"><div style="font-size:30px">🔑</div><div id="clBox" style="margin-top:4px">${clHTML()}</div></div>
       <div class="doc lob"><label class="h" for="pq" style="font-size:16px">Look at a passport</label>
@@ -716,9 +786,12 @@ const P = {
 const wait = () => `<p class="load">${loadErr ? 'We could not reach the citizens list.' : 'Opening Vinland…'}</p>${loadErr ? '<div class="row"><button class="push" data-a="retry">Try again</button></div>' : ''}`;
 function render(keepScroll) {
   const y = window.scrollY, su = session();
-  $('#sub').textContent = dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
-  const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su); lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
-  $('#nav').innerHTML = TABS.map(t => t[0] === 'map' ? `<a href="map/" data-a="go-map">${ic(t[1], 22)}${t[2]}</a>` : `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}">${ic(t[1], 22)}${t[2]}${t[0] === 'ideas' && tab !== 'ideas' && RQ.unseen ? `<span class="badge" aria-label="${RQ.unseen} new answers">${RQ.unseen}</span>` : ''}${t[0] === 'me' && tab !== 'me' && newKnocks() ? `<span class="badge" aria-label="${newKnocks()} new knocks">${newKnocks()}</span>` : ''}</button>`).join('');
+  $('#sub').textContent = su && byUser.get(su) ? 'Citizen № ' + num(byUser.get(su).cn) + ' · ' + (byUser.get(su).villa ? 'Villa Lane' : byUser.get(su).district) : dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
+  const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su);
+  { const top = $('.top'); let av = $('#topAv'); if (su && !av) { av = document.createElement('button'); av.id = 'topAv'; av.className = 'av'; av.dataset.a = 'tab'; av.dataset.t = 'me'; av.setAttribute('aria-label', 'Me'); av.textContent = '🙂'; top.prepend(av); }
+    if (av) av.hidden = !su; $('#crest').hidden = !!su; top.querySelector('h1').textContent = su ? '@' + su : 'VINLAND'; top.querySelector('h1').parentElement.classList.toggle('who', !!su);
+    lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
+  $('#nav').innerHTML = TABS.map(t => t[0] === 'map' ? `<a href="map/" data-a="go-map">${ic(t[1], 22)}${t[2]}</a>` : `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}">${ic(t[1], 22)}${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
   scr.innerHTML = P[tab]();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -928,6 +1001,7 @@ function supClose(fromHistory) { if (sup.hidden) return; sup.hidden = true; docu
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'tab') setTab(el.dataset.t);
+  else if (a === 'town') { RQ.town = el.dataset.v; if (tab !== 'ideas') setTab('ideas'); else render(); }
   else if (a === 'rq-view') { RQ.view = el.dataset.v; RQ.msg = ''; render(true); }
   else if (a === 'rq-sort') { RQ.sort = RQ.sort === 'new' ? 'pop' : 'new'; render(true); }
   else if (a === 'rq-form') { RQ.form = !RQ.form; RQ.err = ''; RQ.msg = ''; render(true); if (RQ.form) setTimeout(() => { const t = $('#rqT'); t && t.focus(); }, 30); }
