@@ -741,6 +741,18 @@
   // far versions (o.lod = 1): no bevels, no small details, same outline and colours
   const lodWrap = fn => (o = {}) => { const p = CHAMFER_MIN; if (o.lod) CHAMFER_MIN = 99; try { return fn(o); } finally { CHAMFER_MIN = p; } };
   const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables, forcesGate, barracks, watchtower, hangar: hangarK, school, fireStation, waterTower, fuelStop, bridge }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
+  const STORES = { general: { body: '#e9bd62', body2: '#d29d45', awning: '#b4473a', sign: '#3f6b55' }, cafe: { body: '#f1b48a', body2: '#dc9a70', awning: '#7d5a78', sign: '#7d5a78' },
+    post: { body: '#cfe0e8', body2: '#b5cad4', awning: '#b4473a', sign: '#3f5f8a' }, feed: { body: '#9fbf8a', body2: '#82a370', awning: '#e9bd62', sign: '#7a5236' },
+    clinic: { body: '#f6f1e6', body2: '#e3dccb', awning: '#4f8a86', sign: '#b4473a' }, bakery: { body: '#f3d9b0', body2: '#e0c290', awning: '#e39aa8', sign: '#9c4a38' } };
+  const blocks = {   // [name, options, x, z, rot] per Countryside town block kind (block-local metres, 82 x 82 block). Used by cozy2.js and the plain 3D map.
+    square: v => [['townHall', {}, 0, -25, 0], ['fountain', {}, 0, 6, 0], ...[-6, 2, 10, 18].map((z, q) => ['marketStall', { seed: 86 + q, c1: ['#b4473a', '#3f78b5', '#e9bd62', '#5f9a48'][q] }, 30, z, -Math.PI / 2]),
+      ['bench', {}, -8, 6, Math.PI / 2], ['bench', {}, 8, 6, -Math.PI / 2], ['bench', {}, 0, 16, Math.PI], ...[[-14, -10], [14, -10], [-14, 22], [14, 22], [-34, 34], [34, -34]].map(([x, z]) => ['streetLamp', {}, x, z, 0]),
+      ['busShelter', {}, -24, 37, 0], ['bin', {}, -20, 37.5, 0], ...[[-33, -33], [33, 34], [-33, 12], [-20, 26]].map(([x, z], q) => ['oak', { seed: 3 + q, s: 0.95 + q * 0.06 }, x, z, q]), ['planter', {}, -5, 34, 0], ['planter', {}, 5, 34, 0]],
+    shops: v => [['generalStore', STORES.general, -25, 24, 0], ['generalStore', Object.assign({ seed: 12 }, STORES.cafe), 0, 24, 0], ['generalStore', Object.assign({ seed: 13 }, STORES.post), 25, 24, 0],
+      ['generalStore', Object.assign({ seed: 14 }, STORES.feed), -25, -24, Math.PI], ['generalStore', Object.assign({ seed: 15 }, STORES.clinic), 0, -24, Math.PI], ['generalStore', Object.assign({ seed: 16 }, STORES.bakery), 25, -24, Math.PI],
+      ['oak', { seed: 21 }, -12, 0, 0], ['bush', { seed: 2 }, 10, 3, 0], ['bush', { seed: 5 }, 14, -2, 1], ['pine', { seed: 7 }, 30, 0, 0], ['streetLamp', {}, -13, 36, 0], ['streetLamp', {}, 13, 36, 0], ['streetLamp', {}, -13, -36, 0], ['streetLamp', {}, 13, -36, 0]],
+    civic: v => [['school', {}, -18, 22, 0], ['fireStation', {}, 18, 21, 0], ['fuelStop', {}, 20, -25, Math.PI], ['waterTower', {}, -24, -22, 0.3], ['oak', { seed: 31 }, -4, -18, 0], ['pine', { seed: 33 }, -8, -30, 0], ['bush', { seed: 8 }, 2, -8, 0], ['bench', {}, -4, 2, 0]],
+    stables: v => [['stables', {}, 0, -20, 0], ...[[-17, 15.5, Math.PI / 2, 33], [17, 15.5, Math.PI / 2, 33], [0, -1, 0, 34], [0, 32, 0, 34]].map(([x, z, r, len]) => ['ranchFence', { len }, x, z, r]), ['oak', { seed: 41 }, 32, 30, 0], ['oak', { seed: 42 }, -32, 32, 1]] };
   root.VCK = Object.assign({ PAL, Kit, cbox, lathe, prism, blob, version: '30nov-a' }, ASSETS, {
-    raw: (name, o) => { const g = ASSETS[name](o), k = g.userData.kit; return { main: k.B.main, glass: k.B.glass, glow: k.B.glow }; } });
+    raw: (name, o) => { const g = ASSETS[name](o), k = g.userData.kit; return { main: k.B.main, glass: k.B.glass, glow: k.B.glow }; }, blocks });
 })(typeof window !== 'undefined' ? window : globalThis);
