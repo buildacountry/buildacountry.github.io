@@ -947,6 +947,84 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
     [-1, 1].forEach(s => box(a, H.z + s * (H.hw + 1.5) - 0.3, b, H.z + s * (H.hw + 1.5) + 0.3, Y, Y + 1.1, '#cfcac0')); for (let x = a + 12; x < b - 6; x += 22) box(x - 1, H.z - H.hw, x + 1, H.z + H.hw, -3, Y - 0.05, '#9a958c'); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
   const hw = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); hw.receiveShadow = true; hw.userData.place = 'land'; scene.add(hw); }
+// 1 Dec (Dev's sketch, plan v4 OK'd: "do it"): THE NEW CITY, north of the first city between the sea and the highway. City Hall in the middle on a
+// ring road (the big one-of-a-kind buildings round it wait for Dev's layout), two avenues crossing there split the city into 4 districts, each an
+// even grid of 10-home blocks (plots 24 x 32 m) round its own District Square (shops, clinic, school, fire station, market, car park). Parks dotted in.
+// Opens like the Countryside towns: City Hall and the 4 district squares with the streets round them first, more streets as people join
+// (C.open below). Plot ids ('NC' + n) come from the block's place in the full plan, so they never change. Test link only (?hud).
+const VIN_CITY = window.VIN_CITY = { x0: 1600, x1: 3500, z0: -822, z1: 1255, cx: 2750, cz: 0, PW: 24, PD: 32, ST: 12, AV: 24, RZ: 150, RX: 170, za: -730, zb: 1165, xa: 1660, xb: 3440, name: 'New City' };
+VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1), dz = Math.max(C.z0 + 40 - z, 0, z - (C.z1 - 14)); return dx || dz ? 1 + Math.hypot(dx, dz) / 50 : 0.5; };   // < 1 inside; old farms, woods and villages stay out
+(() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW + C.ST, TX = BD + C.ST, hsh = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  C.districts = [['Southgate', -1, -1], ['Seaview', 1, -1], ['Parkside', -1, 1], ['Highfield', 1, 1]].map(([name, sx, sz], di) => ({ name, sx, sz, di }));
+  C.blocks = []; C.plots = []; C.squares = []; let pid = 0;
+  C.districts.forEach(D => { const { sx, sz } = D, cells = [];
+    for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue;
+      for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue;
+        if (za < C.cz + C.RZ && zb > C.cz - C.RZ && xa < C.cx + C.RX && xb > C.cx - C.RX) continue; cells.push({ D, i, j, xa, xb, za, zb }); } }
+    const I = Math.max(...cells.map(c => c.i)), J = Math.max(...cells.map(c => c.j)), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
+    const sq = cells.filter(c => c.i === mi && c.j >= mj && c.j <= mj + 2);
+    D.sq = { xa: Math.min(...sq.map(c => c.xa)), xb: Math.max(...sq.map(c => c.xb)), za: sq[0].za, zb: sq[0].zb }; D.sq.x = (D.sq.xa + D.sq.xb) / 2; D.sq.z = (D.sq.za + D.sq.zb) / 2; C.squares.push(D.sq);
+    cells.forEach(c => { if (c.i === mi && c.j >= mj && c.j <= mj + 2) return; const near = Math.abs(c.i - mi) <= 1 && c.j >= mj - 1 && c.j <= mj + 3, byHall = Math.abs((c.xa + c.xb) / 2 - C.cx) < C.RX + TX && Math.abs((c.za + c.zb) / 2 - C.cz) < C.RZ + TZ;
+      c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = near || byHall; C.blocks.push(c);
+      if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
+      else pid += 10; }); });
+  C.open = C.blocks.filter(b => b.open);
+  // the things on the squares (cozy kit pieces): [name, options, x, z, rot]. Pieces face +z at rot 0.
+  const ST = [{ body: '#e9bd62', body2: '#d29d45', awning: '#b4473a', sign: '#3f6b55' }, { body: '#f1b48a', body2: '#dc9a70', awning: '#7d5a78', sign: '#7d5a78' }, { body: '#cfe0e8', body2: '#b5cad4', awning: '#b4473a', sign: '#3f5f8a' },
+    { body: '#9fbf8a', body2: '#82a370', awning: '#e9bd62', sign: '#7a5236' }, { body: '#f6f1e6', body2: '#e3dccb', awning: '#4f8a86', sign: '#b4473a' }, { body: '#f3d9b0', body2: '#e0c290', awning: '#e39aa8', sign: '#9c4a38' }];
+  const CARS = ['#b4473a', '#8fb5c9', '#e9bd62', '#f3efe6', '#6d7f9c', '#4f8a86'], TH = C.things = [], SOL = C.solids = [], put = (n, o, x, z, r, sw, sd) => { TH.push([n, o, x, z, r]); if (sw) SOL.push([x - sw / 2, z - sd / 2, x + sw / 2, z + sd / 2]); };
+  C.squares.forEach((q, qi) => { const P = (v, u) => [q.x + v, q.z + u];
+    [-55, -30, 30, 55].forEach((v, k) => { put('generalStore', Object.assign({ seed: 40 + qi * 9 + k }, ST[(k + qi) % 6]), ...P(v, -45), 0, 11, 11); put('generalStore', Object.assign({ seed: 50 + qi * 9 + k }, ST[(k + qi + 3) % 6]), ...P(v, 45), Math.PI, 11, 11); });
+    put('school', {}, ...P(90, 0), -Math.PI / 2, 12, 20); put('fireStation', {}, ...P(-90, 0), Math.PI / 2, 15, 22); put('fountain', {}, ...P(0, 0), 0, 9, 9);
+    [[-12, -12], [12, -12], [-12, 12], [12, 12]].forEach(([v, u], k) => put('flowerBed', { seed: k + qi }, ...P(v, u), 0));
+    [-18, -6, 6, 18].forEach((u, k) => put('marketStall', { seed: 86 + k, c1: ['#b4473a', '#3f78b5', '#e9bd62', '#5f9a48'][k] }, ...P(-20, u), Math.PI / 2));
+    put('parkingLot', { n: 6 }, ...P(62, 0), 0); [0, 1, 3, 4].forEach((b, k) => put('car', { seed: 130 + qi * 5 + k, body: CARS[(b + qi) % 6], pickup: (b + qi) % 3 === 2 }, ...P(62 - 9.2 + 0.5 + (b + 0.5) * 2.9, -2.85), 0));
+    put('car', { seed: 140 + qi, body: CARS[(qi + 2) % 6], pickup: true, load: '#c49a6c' }, ...P(-28, 26), 0);
+    put('bunting', { len: 70, seed: 97 + qi }, ...P(-34, 0), Math.PI / 2); put('bunting', { len: 70, seed: 98 + qi }, ...P(34, 0), Math.PI / 2);
+    [[-100, -50], [100, -50], [-100, 50], [100, 50], [-72, 20], [72, -22]].forEach(([v, u], k) => put('oak', { seed: 60 + k + qi, s: 0.95 + k * 0.04 }, ...P(v, u), k));
+    [[-40, -28], [40, -28], [-40, 28], [40, 28]].forEach(([v, u]) => put('streetLamp', {}, ...P(v, u), 0)); put('busShelter', {}, ...P(-104, 52), 0); [[-8, 0, -1], [8, 0, 1]].forEach(([v, u, s]) => put('bench', {}, ...P(v, u + s * 6), s > 0 ? Math.PI : 0)); });
+  // City Hall in the middle, facing the first city, on a paved plaza in a big lawn (the rest waits for Dev's big-building layout)
+  put('townHall', { seed: 7 }, C.cx + 12, C.cz, -Math.PI / 2, 16, 30); put('fountain', { r: 5 }, C.cx - 34, C.cz, 0, 11, 11);
+  [[-34, -16], [-34, 16], [-58, -26], [-58, 26]].forEach(([dx, dz], k) => put('flowerBed', { seed: 9 + k, w: 4.2, d: 2 }, C.cx + dx, C.cz + dz, 0));
+  put('parkingLot', { n: 7 }, C.cx + 62, C.cz, -Math.PI / 2); [0, 2, 3, 5, 6].forEach((b, k) => put('car', { seed: 150 + k, body: CARS[k % 6], pickup: k === 3 }, C.cx + 62 + 2.85, C.cz + (-10.65 + 0.5 + (b + 0.5) * 2.9) * -1, -Math.PI / 2));
+  for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2, rx = C.RX - 40, rz = C.RZ - 34; put('oak', { seed: 70 + a, s: 1 + (a % 3) * 0.08 }, C.cx + Math.cos(t) * rx, C.cz + Math.sin(t) * rz, a); }
+  [[-80, -40], [-80, 40], [40, -60], [40, 60]].forEach(([dx, dz]) => put('streetLamp', {}, C.cx + dx, C.cz + dz, 0));
+  C.free = (x, z) => x > C.x0 + 6 && x < C.xb + 30 && z > C.za - 50 && z < C.z1 - 12 && !SOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);   // walking in the game
+  console.log('new city:', C.blocks.length, 'blocks,', C.open.length, 'open,', C.plots.length, 'open home plots,', pid, 'in the full plan,', TH.length, 'things'); })();
+if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
+  const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
+  const quad1 = (x0, z0, x1, z1, y, col) => { tri([x0, y, z0], [x0, y, z1], [x1, y, z1], col); tri([x0, y, z0], [x1, y, z1], [x1, y, z0], col); };
+  const quad = (x0, z0, x1, z1, y, col) => { const nx = Math.max(1, Math.ceil(Math.abs(x1 - x0) / 40)), nz = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 40)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) quad1(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * (j + 1) / nz, y, col); };
+  const box = (w, h, d, x, y, z, col) => { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Z = [z - d / 2, z + d / 2], v = (i, j, k) => [X[i], Y[j], Z[k]], f = (a, b, c, e) => { tri(a, b, c, col); tri(a, c, e, col); };
+    f(v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)); f(v(1, 0, 0), v(0, 0, 0), v(0, 1, 0), v(1, 1, 0)); f(v(0, 1, 1), v(1, 1, 1), v(1, 1, 0), v(0, 1, 0)); f(v(1, 0, 1), v(1, 0, 0), v(1, 1, 0), v(1, 1, 1)); f(v(0, 0, 0), v(0, 0, 1), v(0, 1, 1), v(0, 1, 0)); };
+  const cone = (x, z, r, y0, h, col, n = 7) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283; tri([x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x, y0 + h, z], [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], col); } };
+  const tree = (x, z, k = 1) => { box(0.6 * k, 3 * k, 0.6 * k, x, 0.3, z, '#664632'); cone(x, z, 3 * k, 2.4 * k, 3.6 * k, '#5a9a44'); cone(x, z, 2.5 * k, 4.6 * k, 3 * k, '#64a24a'); };
+  const ASP = '#7d8087', KERB = '#c9c2b2', LINE = '#f2efe6', YA = 0.34, h = C.ST / 2;
+  // streets round every open block (and the squares), then the avenues and the ring road on top
+  [...C.open, ...C.squares].forEach(b => { quad(b.xa - C.ST, b.za - C.ST, b.xb + C.ST, b.za, YA, ASP); quad(b.xa - C.ST, b.zb, b.xb + C.ST, b.zb + C.ST, YA, ASP); quad(b.xa - C.ST, b.za, b.xa, b.zb, YA, ASP); quad(b.xb, b.za, b.xb + C.ST, b.zb, YA, ASP); });
+  const AH = C.AV / 2, xTop = C.xb + 14, zL = C.za - 14, zR = C.z1 - 11;
+  quad(C.x0 + 6, C.cz - AH, xTop, C.cz + AH, YA + 0.01, ASP); quad(C.cx - AH, zL, C.cx + AH, zR, YA + 0.01, ASP);
+  quad(C.x0 + 6, C.cz - 1.6, xTop, C.cz + 1.6, YA + 0.03, '#8fbf5a'); quad(C.cx - 1.6, zL, C.cx + 1.6, zR, YA + 0.03, '#8fbf5a');   // grass median with trees
+  for (let x = C.x0 + 30; x < xTop - 10; x += 26) if (Math.abs(x - C.cx) > C.RX + 4) tree(x, C.cz, 0.8); for (let z = zL + 16; z < zR - 10; z += 26) if (Math.abs(z - C.cz) > C.RZ + 4) tree(C.cx, z, 0.8);
+  [-1, 1].forEach(s => { quad(C.x0 + 6, C.cz + s * (AH - 0.6) - 0.15, xTop, C.cz + s * (AH - 0.6) + 0.15, YA + 0.03, LINE); quad(C.cx + s * (AH - 0.6) - 0.15, zL, C.cx + s * (AH - 0.6) + 0.15, zR, YA + 0.03, LINE); });
+  const RX = C.RX, RZ = C.RZ; quad(C.cx - RX, C.cz - RZ, C.cx + RX, C.cz + RZ, YA + 0.015, ASP); quad(C.cx - RX + 13, C.cz - RZ + 13, C.cx + RX - 13, C.cz + RZ - 13, YA + 0.04, KERB);
+  quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e'); quad(C.cx - 75, C.cz - 46, C.cx + 40, C.cz + 46, YA + 0.08, '#e3d8be'); quad(C.cx - RX + 15, C.cz - 6, C.cx - 75, C.cz + 6, YA + 0.08, '#e3d8be');
+  // blocks: home plots (lawn squares with corner posts), parks (lawn, paths, trees), squares (paving)
+  C.open.forEach(b => { quad(b.xa, b.za, b.xb, b.zb, YA - 0.02, KERB);
+    if (b.kind === 'park') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#8cc05a'); quad(b.xa + 2, (b.za + b.zb) / 2 - 1.5, b.xb - 2, (b.za + b.zb) / 2 + 1.5, YA + 0.02, '#e3d8be');
+      for (let q = 0; q < 14; q++) { const x = b.xa + 6 + ((q * 37) % 53) / 53 * (b.xb - b.xa - 12), z = b.za + 6 + ((q * 61) % 97) / 97 * (b.zb - b.za - 12); if (Math.abs(z - (b.za + b.zb) / 2) > 5) tree(x, z, 0.9 + (q % 3) * 0.15); } return; }
+    for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const x0 = b.xa + r * C.PD + 1, z0 = b.za + u * C.PW + 1; quad(x0, z0, x0 + C.PD - 2, z0 + C.PW - 2, YA, (r + u) % 2 ? '#9fcd6a' : '#a7d273');
+      [[x0, z0], [x0 + C.PD - 2, z0], [x0, z0 + C.PW - 2], [x0 + C.PD - 2, z0 + C.PW - 2]].forEach(([a, c]) => box(0.4, 1, 0.4, a, YA, c, LINE)); } });
+  C.squares.forEach(q => { quad(q.xa, q.za, q.xb, q.zb, YA + 0.005, '#e3d8be'); quad(q.x - 26, q.z - 26, q.x + 26, q.z + 26, YA + 0.02, '#d9cdb1'); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.receiveShadow = true; m.castShadow = true; m.userData.place = 'land'; scene.add(m);
+  // the kit pieces as one mesh: the game asks for the near version (cozy2 section 1 calls this before it copies the map), the plain map the light one
+  C.buildKit = lod => { if (C.kitMesh || !window.VCK || !window.VCK.raw) return; const K = window.VCK, Kp = [], Kc = [], Y = YA - 0.15, MAP = lod >= 2, cache = new Map();
+    C.things.forEach(([n, o, x, z, r]) => { if (MAP && /bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; const key = n + JSON.stringify(o); let R = cache.get(key); if (!R) { try { R = K.raw(n, Object.assign({}, o, { lod })); } catch (e) { return; } cache.set(key, R); }
+      const c = Math.cos(r), s = Math.sin(r); ['main', 'glass', 'glow'].forEach(b => { const P = R[b].p, Q = R[b].c; for (let i = 0; i < P.length; i += 3) { const lx = P[i], lz = P[i + 2]; Kp.push(x + lx * c + lz * s, P[i + 1] + Y, z - lx * s + lz * c); Kc.push(Q[i], Q[i + 1], Q[i + 2]); } }); });
+    const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
+    const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
+  if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } }
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -973,7 +1051,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
     for (let t = 200; t < L - 200; t += 380 + R() * 160) [-1, 1].forEach(side => {
       const ux = Math.cos(a), uz = Math.sin(a), vx = -uz * side, vz = ux * side, cols = 2 + ((R() * 2) | 0), rows = 2 + ((R() * 3) | 0), FW = 230, FD = 190;
       const ox = x1 + ux * t + vx * 22, oz = z1 + uz * t + vz * 22, mx = ox + ux * cols * FW / 2 + vx * (70 + rows * FD) / 2, mz = oz + uz * cols * FW / 2 + vz * (70 + rows * FD) / 2, rad = Math.hypot(cols * FW, 70 + rows * FD) / 2;
-      if (inKeep(mx, mz, rad) || (NEWLAND && (VIN_FOREST.d(mx, mz) < 1 + rad / 700 || VIN_RANCH.d(mx, mz) < 1 + rad / 900)) || hillH(mx, mz) > 10 || cen.some(([cx, cz, cr]) => Math.hypot(cx - mx, cz - mz) < (cr + rad) * 0.82) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - mx, vz2 - mz) < rad + 170) || mx < X0 + 300 || mx > X1 - 300 || mz > Z1 - 300) return;
+      if (inKeep(mx, mz, rad) || (NEWLAND && (VIN_FOREST.d(mx, mz) < 1 + rad / 700 || VIN_RANCH.d(mx, mz) < 1 + rad / 900 || VIN_CITY.d(mx, mz) < 1 + rad / 60)) || hillH(mx, mz) > 10 || cen.some(([cx, cz, cr]) => Math.hypot(cx - mx, cz - mz) < (cr + rad) * 0.82) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - mx, vz2 - mz) < rad + 170) || mx < X0 + 300 || mx > X1 - 300 || mz > Z1 - 300) return;
       cen.push([mx, mz, rad]);
       // in the farm's own frame: u along the road, v away from it (side flips v)
       c.save(); c.translate(px(ox), pz(oz)); c.scale(N / W, N / D); c.rotate(a); c.scale(1, side);
@@ -990,7 +1068,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
       for (let v = 70; v <= 70 + rows * FD; v += 30) { if (R() < 0.5) hedge.push(P(0, v)); if (R() < 0.5) hedge.push(P(cols * FW, v)); } }); } });
   // woods in the land the farms left free (never on a farm, never in a village)
   for (let i = 0; i < 600 && forests.length < 70; i++) { const x = X0 + 400 + R() * (W - 800), z = Z0 + 500 + R() * (D - 900), r = 140 + R() * 260;
-    if (inKeep(x, z, r) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.25 || VIN_RANCH.d(x, z) < 1.25)) || cen.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < cr + r) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - x, vz2 - z) < r + 200)) continue; forests.push([x, z, r]); }
+    if (inKeep(x, z, r) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.25 || VIN_RANCH.d(x, z) < 1.25 || VIN_CITY.d(x, z) < 1 + r / 50)) || cen.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < cr + r) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - x, vz2 - z) < r + 200)) continue; forests.push([x, z, r]); }
   forests.forEach(([x, z, r]) => { c.fillStyle = '#5d8c45'; c.beginPath(); c.ellipse(px(x), pz(z), r / W * N, r * 0.8 / D * N, R() * 3, 0, Math.PI * 2); c.fill(); });
   lakes.forEach(([x, z, r]) => { c.fillStyle = '#d8c48f'; c.beginPath(); c.ellipse(px(x), pz(z), (r + 25) / W * N, (r * 0.7 + 25) / D * N, 0.4, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#5fb3d9'; c.beginPath(); c.ellipse(px(x), pz(z), r / W * N, r * 0.7 / D * N, 0.4, 0, Math.PI * 2); c.fill(); });
@@ -1075,14 +1153,14 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
   for (let i = 0; i < NT * 3 && pine.length + round.length < NT; i++) {
     let x, z; if (R() < 0.6 && forests.length) { const [fx, fz, fr] = forests[(R() * forests.length) | 0], a = R() * 6.283, d = Math.sqrt(R()) * fr * 0.85; x = fx + Math.cos(a) * d; z = fz + Math.sin(a) * d * 0.8; }
     else { const [hx, hz, hr] = HILLS[(R() * HILLS.length) | 0], a = R() * 6.283, d = Math.sqrt(R()) * hr; x = hx + Math.cos(a) * d; z = hz + Math.sin(a) * d / 1.3; }
-    if (inKeep(x, z, 40) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06))) continue; const h = hillH(x, z), s = 14 + R() * 12; (h > 40 || R() < 0.4 ? pine : round).push([x, h, z, s]); }
+    if (inKeep(x, z, 40) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06 || VIN_CITY.d(x, z) < 1.2))) continue; const h = hillH(x, z), s = 14 + R() * 12; (h > 40 || R() < 0.4 ? pine : round).push([x, h, z, s]); }
   hedge.forEach(([x, z]) => { if (!inKeep(x, z, 20) && !(NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06))) round.push([x, 0, z, 10 + R() * 6]); });
   const inst = (geo, color, list, k) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true }), list.length), M = new THREE.Matrix4();
     list.forEach(([x, y, z, s], i) => { M.makeScale(s, s * k, s); M.setPosition(x, y, z); m.setMatrixAt(i, M); }); m.frustumCulled = false; scene.add(m); return m; };
   inst(new THREE.ConeGeometry(0.45, 1.6, 6).translate(0, 0.95, 0), '#4c7d3e', pine, 1); inst(new THREE.IcosahedronGeometry(0.6, 0).translate(0, 1.0, 0), '#6fa04c', round, 0.9);
   inst(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 5).translate(0, 0.25, 0), '#7a5236', round, 1);
   // farms (red barn + grey roof + silo) and villages (little cream houses with terracotta roofs)
-  const barns = farms.filter(([x, z]) => !inKeep(x, z, 80)).map(([x, z]) => [x, 0, z, 1]), houses = [];
+  const barns = farms.filter(([x, z]) => !inKeep(x, z, 80) && !(NEWLAND && VIN_CITY.d(x, z) < 2)).map(([x, z]) => [x, 0, z, 1]), houses = [];
   VIL.forEach(([vx, vz]) => { for (let i = 0; i < 22; i++) { const a = R() * 6.283, d = 20 + R() * 120, x = vx + Math.cos(a) * d, z = vz + Math.sin(a) * d; if (!inKeep(x, z, 60) && !(NEWLAND && (VIN_FOREST.d(x, z) < 1.1 || VIN_RANCH.d(x, z) < 1.1))) houses.push([x, hillH(x, z), z, 1]); } });
   const box = (list, w, h, d, color, y = 0) => inst(new THREE.BoxGeometry(w, h, d).translate(0, h / 2 + y, 0), color, list, 1);
   const roof = (list, w, h, d, color, y) => { const g = new THREE.CylinderGeometry(0.001, w * 0.72, h, 4, 1).rotateY(Math.PI / 4).scale(1, 1, d / w).translate(0, y + h / 2, 0); return inst(g, color, list, 1); };
