@@ -326,6 +326,13 @@ const beachify = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, 
         diffuseColor.rgb = col; } } }`); };
   const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'beach'; return m; };
 beachify(MS[B_MAIN]); beachify(MS[B_MAIND]);
+// 30 Nov: where the terrain tool (6q) digs below the ground, the flat ground there is cut away (a 1 m map of dug spots around you)
+const TCUT = (() => { const W = 384, data = new Uint8Array(W * W * 4), tex = new T.DataTexture(data, W, W, T.RGBAFormat); tex.magFilter = tex.minFilter = T.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  return { W, data, tex, U: { uTC: { value: tex }, uTWin: { value: new T.Vector4(1e9, 1e9, W, W) } } }; })();
+const terCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); Object.assign(s.uniforms, TCUT.U);
+  s.fragmentShader = 'uniform sampler2D uTC;\nuniform vec4 uTWin;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n{ vec2 tu = (vSeaW.xz - uTWin.xy) / uTWin.zw; if (vSeaW.y < 0.3 && tu.x > 0.0 && tu.x < 1.0 && tu.y > 0.0 && tu.y < 1.0 && texture2D(uTC, tu).r > 0.5) discard; }'); };
+  const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'tcut'; return m; };
+terCut(MS[B_MAIN]); terCut(MS[B_MAIND]);
 textures.forEach((t, i) => { const tx = new T.Texture(t.image); tx.needsUpdate = true; tx.encoding = T.sRGBEncoding; tx.flipY = t.flipY; tx.wrapS = t.wrapS; tx.wrapT = t.wrapT; tx.repeat.copy(t.repeat); tx.offset.copy(t.offset); tx.anisotropy = 4;
   const side = t.ds ? T.DoubleSide : T.FrontSide, m = t.basic ? new T.MeshBasicMaterial({ map: tx, transparent: t.tr, opacity: t.op, side, vertexColors: true }) : MAT({ map: tx, vertexColors: true, transparent: t.tr, opacity: t.op, side });
   if (t.basic) srgbColors(m); if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
@@ -460,10 +467,13 @@ function buildTile(k, lod) {
 const tilesExtra = new Map();
 // nature is small, so it is only built close to you (the haze hides it further away)
 const NVIEW = PHONE ? 95 : 140, natTiles = new Map();
-function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE, tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1); let M = ready && CZ.topMask ? CZ.topMask(ox, oz) : null;   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
+function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE; let tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1); let M = ready && CZ.topMask ? CZ.topMask(ox, oz) : null;   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
   const sc = M ? natScore(ox, oz, M) : 0; if (M && sc < 0.35) M = null;   // almost no green where the map says green: the ground's picture had not loaded yet
   const tr = (natTry.get(k) || 0) + 1; natTry.set(k, tr); if (tr <= 4) natCheck.set(k, [performance.now() + (M ? 2500 : 900), sc]); else natCheck.delete(k);   // look again soon: big painted pieces of the next squares may still be coming in
   CZ.natMask = M; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; if (!tris.length) { natTiles.set(k, null); return; }
+  const TH = CZ.terrain && CZ.terrain.sq.size ? CZ.terrain : null; if (TH) tris = tris.filter(a => TH.wDepth((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3) < 0.05);   // 30 Nov: nothing grows in a lake
+  if (TH) for (const a of tris) for (let j = 0; j < 3; j++) a[2 + j * 3] += TH.hAt(a[1 + j * 3], a[3 + j * 3]);   // and trees and flowers sit on hills
+  if (!tris.length) { natTiles.set(k, null); return; }
   const n = tris.length * 3, P = new Int16Array(n * 3), N = new Int8Array(n * 3), C = new Uint8Array(n * 3);
   tris.forEach((a, t) => { PA.set(a[4] - a[1], a[5] - a[2], a[6] - a[3]); PB.set(a[7] - a[1], a[8] - a[2], a[9] - a[3]); NA.crossVectors(PA, PB).normalize();
     for (let j = 0; j < 3; j++) { const d = (t * 3 + j) * 3; P[d] = Math.round((a[1 + j * 3] - ox) * 100); P[d + 1] = Math.round(a[2 + j * 3] * 100); P[d + 2] = Math.round((a[3 + j * 3] - oz) * 100); N[d] = NA.x * 127; N[d + 1] = NA.y * 127; N[d + 2] = NA.z * 127; C[d] = a[10]; C[d + 1] = a[11]; C[d + 2] = a[12]; } });
@@ -508,6 +518,7 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
   const greenAt = (x, z) => { const k = tkey(x, z), Gr = ground.get(k); if (!Gr) return false; const i = Math.floor(x - kX(k) * TILE), j = Math.floor(z - kZ(k) * TILE); return Gr[j * TILE + i] < 2; };   // 0 = only the textured grass sheet underneath: grass
   CZ.greenAt = greenAt; CZ._hugeDbg = () => JSON.stringify(huge.map(p => { let mx = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (let i = 0; i < p.P.length; i += 3) { mx[0] = Math.min(mx[0], p.P[i]); mx[1] = Math.max(mx[1], p.P[i]); mx[2] = Math.min(mx[2], p.P[i + 1]); mx[3] = Math.max(mx[3], p.P[i + 1]); mx[4] = Math.min(mx[4], p.P[i + 2]); mx[5] = Math.max(mx[5], p.P[i + 2]); } return [p.b, p.P.length / 9, Array.from(p.C.slice(0, 3)), mx.map(Math.round)]; }).filter(h => h[3][2] > 0.1 || h[2][0] > 240)); CZ.pieceDbg = (x, z) => JSON.stringify((chunks.get(tkey(x, z)) || []).map(p => [p.b, p.P.length / 9, Array.from(p.C.slice(0, 9)), Array.from(p.P.slice(0, 3)).map(v => +v.toFixed(2))]).slice(0, 12)); CZ.groundStats = (x, z) => { const Gr = ground.get(tkey(x, z)); if (!Gr) return 'no ground'; let a = 0, b = 0, c = 0; Gr.forEach(v => v === 1 ? a++ : v === 2 ? b++ : c++); return { green: a, other: b, none: c }; };
   const okSmall = (x, z) => greenAt(x, z) && (!CZ.natMask || CZ.natMask(x, z)) && freeAt(x, z) && !inBox(roadsAt(x, z), x, z, 1.6) && !inBox(pavedAt(x, z), x, z, 0.5) && !inBox(homesAt(x, z), x, z, 0.5);
+  CZ.okLand = (x, z) => greenAt(x, z) && freeAt(x, z) && !inBox(roadsAt(x, z), x, z, 4) && !inBox(pavedAt(x, z), x, z, 2) && !inBox(homesAt(x, z), x, z, 3) && !inBox(plotsAt(x, z), x, z, 3);   // 30 Nov: empty land (terrain tool)
   const okTree = (x, z) => okSmall(x, z) && !inBox(roadsAt(x, z), x, z, 4.5) && !inBox(plotsAt(x, z), x, z, 2.5) && freeAt(x + 1.5, z) && freeAt(x - 1.5, z) && freeAt(x, z + 1.5) && freeAt(x, z - 1.5);
   // little shapes, built in code (the style guide's recipes): lists of [9 numbers, colour]
   const tri = (out, a, b, c, col) => out.push([a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], col]);
@@ -1950,6 +1961,7 @@ function stepBfx(dt) { for (let q = BFX.length - 1; q >= 0; q--) { const f = BFX
 // WHERE: each time the grass refreshes, the game takes a tiny photo of the ground straight from above (only what lies flat on the ground: people,
 // cars and walls are cut away) and grass grows only where that photo is really green. So never on car parks, painted paths, sand or plazas.
 // COST: only a circle around you (phones 24 m, laptops 32 m), thinner towards the edge, 2 triangles per blade. About half of the first version.
+let TERR = null;
 const GRASS = (() => { const R = PHONE ? 24 : 32, CELL = 6, DENS = PHONE ? 2.0 : 2.4, MAXN = Math.ceil(Math.PI * R * R * DENS * 0.8);
   const P = [], C = [], Nn = [], BL = 5;
   for (let b = 0; b < BL; b++) { const a = b / BL * Math.PI * 2 + b * 0.7, r = 0.05 + (b % 3) * 0.06, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.28 + ((b * 37) % 10) / 10 * 0.24, w = 0.05, la = a + 1.3, lean = 0.07 + (b % 2) * 0.08;
@@ -2028,8 +2040,9 @@ const GRASS = (() => { const R = PHONE ? 24 : 32, CELL = 6, DENS = PHONE ? 2.0 :
       for (let q = 0; q < c.length && n < MAXN; q += 8) { const dx = c[q] - x, dz = c[q + 1] - z, dd = Math.sqrt(dx * dx + dz * dz); if (dd > R) continue;
         if (dd > R0 && c[q + 7] > 1 - 0.65 * (dd - R0) / (R - R0)) continue;   // thinner towards the edge of the circle
         nS++; const p = at(c[q], c[q + 1]); if (p < 0 || !isGreen(c[q], c[q + 1])) { nF++; continue; }
+        let ty = 0; if (TERR && TERR.sq.size) { if (TERR.wDepth(c[q], c[q + 1]) > 0.01) continue; ty = TERR.hAt(c[q], c[q + 1]); if (Math.abs(ty) > 0.35) continue; }   // 30 Nov: none in lakes or on dug/raised ground (hills get their own grass later)
         const s = c[q + 3], co = Math.cos(c[q + 2]) * s, si = Math.sin(c[q + 2]) * s, b = n * 16;
-        M[b] = co; M[b + 1] = 0; M[b + 2] = -si; M[b + 3] = 0; M[b + 4] = 0; M[b + 5] = s; M[b + 6] = 0; M[b + 7] = 0; M[b + 8] = si; M[b + 9] = 0; M[b + 10] = co; M[b + 11] = 0; M[b + 12] = c[q]; M[b + 13] = Y; M[b + 14] = c[q + 1]; M[b + 15] = 1;
+        M[b] = co; M[b + 1] = 0; M[b + 2] = -si; M[b + 3] = 0; M[b + 4] = 0; M[b + 5] = s; M[b + 6] = 0; M[b + 7] = 0; M[b + 8] = si; M[b + 9] = 0; M[b + 10] = co; M[b + 11] = 0; M[b + 12] = c[q]; M[b + 13] = Y + ty; M[b + 14] = c[q + 1]; M[b + 15] = 1;
         const lum = c[q + 4] * 0.3 + c[q + 5] * 0.6 + c[q + 6] * 0.1, gl = alb[p * 3] * 0.3 + alb[p * 3 + 1] * 0.6 + alb[p * 3 + 2] * 0.1, k2 = gl / Math.max(lum, 1e-3);   // the ground's colour, with the patch's hue mixed in at the ground's brightness
         colA[n * 3] = alb[p * 3] * 0.6 + c[q + 4] * k2 * 0.4; colA[n * 3 + 1] = alb[p * 3 + 1] * 0.6 + c[q + 5] * k2 * 0.4; colA[n * 3 + 2] = alb[p * 3 + 2] * 0.6 + c[q + 6] * k2 * 0.4; n++; } }
     mesh.count = n; dbg = [nS, nF, n]; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
@@ -2093,6 +2106,106 @@ const BEACH = (() => { const { XA, ZA, W, H, data, tex, U } = BCH, PS = TILE + 1
         if (best != null) { const s0 = shot.get(best) || [0, 0]; photo(best); shot.set(best, [s0[0] + 1, now + [2500, 6000, 0][s0[0]]]); } }
       if ((dirty && now > placeT) || Math.hypot(px - lastX, pz - lastZ) > 6) { placeT = now + 1200; place(); } } }; })();
 CZ.beach = BEACH;
+// ---------- 6q. TERRAIN + WATER (Dev, 30 Nov: "terrain tool and water tool like Cities Skylines 2"; he chose: Founder on empty land, citizens later in their own plot) ----------
+// Heights and water levels on a 2 m grid per map square, only for squares someone has shaped. Everyone loads map/terrain.json.
+// The editor (?cozy&terrain) has brushes: raise, lower, smooth, flatten, water (fills dug ground up to its rim), dry. Brushes only touch empty land
+// (grass that is no road, path, home, plot or beach), and fade out near anything else. Save downloads terrain.json; it goes live only when it is put in the repo.
+const TER = (() => { const N = 64, ST = TILE / N, NV = N + 1, NONE = -32768, sq = new Map(), kk = (ix, iz) => ix + ',' + iz;
+  const get = (ix, iz, make) => { const k = kk(ix, iz); let s = sq.get(k); if (!s && make) { s = { ix, iz, h: new Float32Array(NV * NV), w: new Float32Array(NV * NV).fill(NaN), mesh: null, wmesh: null, dirty: true }; sq.set(k, s); } return s; };
+  function sample(which, x, z) { const ix = Math.floor(x / TILE), iz = Math.floor(z / TILE), s = sq.get(kk(ix, iz)); if (!s) return which === 'w' ? NaN : 0;
+    const A = s[which], fx = (x - ix * TILE) / ST, fz = (z - iz * TILE) / ST, i = Math.min(N - 1, Math.floor(fx)), j = Math.min(N - 1, Math.floor(fz)), u = fx - i, v = fz - j;
+    return (A[j * NV + i] * (1 - u) + A[j * NV + i + 1] * u) * (1 - v) + (A[(j + 1) * NV + i] * (1 - u) + A[(j + 1) * NV + i + 1] * u) * v; }
+  const hAt = (x, z) => sample('h', x, z), wDepth = (x, z) => { const w = sample('w', x, z); return w === w ? Math.max(0, w - hAt(x, z)) : 0; };
+  // ground: low-poly, grass on gentle slopes, rock on steep ones and high up, mud and sand under water
+  const tmat = MAT({ vertexColors: true }), hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const wU = { uT: WT, uLit: SHU.uLit, uSun: { value: SUND }, uFog: { value: new T.Vector2(S3.fog.near, S3.fog.far) }, uSky: { value: S3.fog.color } };
+  const wmat = new T.ShaderMaterial({ uniforms: wU, transparent: true, depthWrite: false, extensions: { derivatives: true },
+    vertexShader: `attribute float dep; uniform float uT; varying float vD; varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y += sin(w.x * 0.7 + uT * 1.6) * sin(w.z * 0.6 - uT * 1.3) * 0.03; vD = dep; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uLit; uniform vec3 uSun; uniform vec2 uFog; uniform vec3 uSky; varying float vD; varying vec3 vW;
+      void main() { vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (n.y < 0.0) n = -n; vec3 col = mix(vec3(0.3, 0.8, 0.74), vec3(0.06, 0.42, 0.62), smoothstep(0.0, 2.6, vD));
+        col *= 0.75 + 0.35 * max(dot(n, normalize(uSun)), 0.0); vec3 v = normalize(cameraPosition - vW), r = reflect(-normalize(uSun), n); float sp = pow(max(dot(r, v), 0.0), 80.0);
+        col = (col + sp * 0.6) * uLit; col = mix(col, uSky, smoothstep(uFog.x, uFog.y, length(cameraPosition.xz - vW.xz)));
+        gl_FragColor = vec4(col, clamp(mix(0.45, 0.92, smoothstep(0.0, 2.0, vD)) + sp * 0.4, 0.0, 1.0) * smoothstep(0.0, 0.06, vD)); }` });
+  const G0 = [124, 162, 86], ROCK = [138, 128, 112], MUD = [150, 136, 98];
+  function build(s) { const ox = s.ix * TILE, oz = s.iz * TILE, P = [], C = [], WP = [], WD = []; let any = false;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * NV + i, b = a + 1, c = a + NV, d = c + 1, H = s.h, Wl = s.w;
+      for (const [p, q, r] of [[a, c, b], [b, c, d]]) { const hp = H[p], hq = H[q], hr = H[r]; if (Math.abs(hp) < 0.04 && Math.abs(hq) < 0.04 && Math.abs(hr) < 0.04) continue; any = true;
+        const pos = [p, q, r].map(k => [(k % NV) * ST, H[k] + (H[k] > 0.04 ? 0.03 : 0), ((k / NV) | 0) * ST]);
+        const ux = pos[1][0] - pos[0][0], uy = pos[1][1] - pos[0][1], uz = pos[1][2] - pos[0][2], vx = pos[2][0] - pos[0][0], vy = pos[2][1] - pos[0][1], vz = pos[2][2] - pos[0][2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, ny1 = Math.abs(ny) / Math.hypot(nx, ny, nz), hm = (hp + hq + hr) / 3, wl = (Wl[p] + Wl[q] + Wl[r]) / 3;
+        const rk = Math.min(1, Math.max(0, (0.86 - ny1) / 0.22) + Math.max(0, (hm - 9) / 6)), wet = wl === wl && wl > hm - 0.1 ? 1 : 0, jit = 0.92 + hs(ox + i, oz + j, p === a ? 1 : 2) * 0.14;
+        const col = [0, 1, 2].map(t => ((wet ? MUD[t] * Math.max(0.6, 1 - (wl - hm) * 0.12) : G0[t] + (ROCK[t] - G0[t]) * rk) * jit) / 255);
+        for (const v of pos) { P.push(v[0], v[1], v[2]); C.push(col[0], col[1], col[2]); } }
+      for (const [p, q, r] of [[a, c, b], [b, c, d]]) { const ws = [Wl[p], Wl[q], Wl[r]]; if (ws.some(w => !(w === w))) continue; if (!(ws[0] - H[p] > 0.02 || ws[1] - H[q] > 0.02 || ws[2] - H[r] > 0.02)) continue;
+        for (const k of [p, q, r]) { WP.push((k % NV) * ST, Wl[k] + 0.02, ((k / NV) | 0) * ST); WD.push(Wl[k] - H[k]); } } }
+    for (const m of [s.mesh, s.wmesh]) if (m) { S3.remove(m); m.geometry.dispose(); } s.mesh = s.wmesh = null;
+    if (any) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+      s.mesh = new T.Mesh(g, tmat); s.mesh.position.set(ox, 0, oz); s.mesh.receiveShadow = true; s.mesh.castShadow = !PH; S3.add(s.mesh); }
+    if (WP.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(WP, 3)); g.setAttribute('dep', new T.Float32BufferAttribute(WD, 1)); g.computeBoundingSphere();
+      s.wmesh = new T.Mesh(g, wmat); s.wmesh.position.set(ox, 0, oz); s.wmesh.renderOrder = 1; S3.add(s.wmesh); }
+    s.dirty = false; s.nat = true; }
+  function natFix() { GRASS.reset(); for (const s of sq.values()) if (s.nat) { s.nat = false; const k = kOf(s.ix, s.iz), m = natTiles.get(k); if (!natTiles.has(k)) continue; if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); natCheck.delete(k); natTry.delete(k); } }   // 30 Nov: streamNature builds them again, on the new ground
+  // dug spots around you, for the ground cut (TCUT)
+  let cutX = 1e9, cutZ = 1e9;
+  function bakeCut(force) { const W = TCUT.W, x0 = Math.floor(px / TILE) * TILE + TILE / 2 - W / 2, z0 = Math.floor(pz / TILE) * TILE + TILE / 2 - W / 2; if (!force && x0 === cutX && z0 === cutZ) return; cutX = x0; cutZ = z0;
+    const D = TCUT.data; D.fill(0); let n = 0;
+    for (const s of sq.values()) { const ox = s.ix * TILE, oz = s.iz * TILE; if (ox + TILE <= x0 || ox >= x0 + W || oz + TILE <= z0 || oz >= z0 + W) continue;
+      for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { const c = ox + i - x0, r = oz + j - z0; if (c < 0 || r < 0 || c >= W || r >= W) continue; if (sample('h', ox + i + 0.5, oz + j + 0.5) < -0.05 || sample('h', ox + i, oz + j) < -0.05) { D[(r * W + c) * 4] = 255; n++; } } }
+    TCUT.U.uTWin.value.set(x0, z0, W, W); TCUT.tex.needsUpdate = true; }
+  // load the shared file
+  const b64 = a => { const u = new Uint8Array(a.buffer); let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(t); };
+  const unb64 = t => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
+  function load(J) { if (!J || !J.sq) return 0; for (const [k, v] of Object.entries(J.sq)) { const [ix, iz] = k.split(',').map(Number), s = get(ix, iz, true), H = unb64(v.h), Wl = v.w ? unb64(v.w) : null;
+      for (let i = 0; i < NV * NV; i++) { s.h[i] = H[i] / 100; s.w[i] = Wl && Wl[i] !== NONE ? Wl[i] / 100 : NaN; } s.dirty = true; } for (const s of sq.values()) if (s.dirty) build(s); natFix(); bakeCut(true); return sq.size; }
+  function dump() { const out = { v: 1, made: new Date().toISOString(), sq: {} }; for (const [k, s] of sq) { let used = false; for (let i = 0; i < NV * NV; i++) if (Math.abs(s.h[i]) > 0.02 || s.w[i] === s.w[i]) { used = true; break; } if (!used) continue;
+      const H = new Int16Array(NV * NV), Wl = new Int16Array(NV * NV); for (let i = 0; i < NV * NV; i++) { H[i] = Math.round(Math.max(-300, Math.min(320, s.h[i])) * 100); Wl[i] = s.w[i] === s.w[i] ? Math.round(s.w[i] * 100) : NONE; } out.sq[k] = { h: b64(H), w: b64(Wl) }; } return out; }
+  fetch('terrain.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).then(J => { const n = load(J); if (n) console.log('cozy: terrain squares', n); }).catch(() => {});
+  // the editor
+  const ED = QS.has('terrain'); let tool = 'raise', size = 14, power = 1, paint = false, held = null, stroke = null, undo = [], buildT = 0, cutT = 0, msg = null;
+  const editable = (x, z) => z > COAST.shore + 12 && !!CZ.okLand && CZ.okLand(x, z) && !(FOR.plotHere && FOR.inside(x, z) && FOR.plotHere(x, z)) && !(RAN.plotHere && RAN.inside(x, z) && RAN.plotHere(x, z));
+  const lockF = (x, z) => { if (!editable(x, z)) return 0; let k = 0; for (const [a, b] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) if (editable(x + a, z + b)) k++; return (k / 4) ** 2; };
+  const RC = new T.Raycaster(), NDC = new T.Vector2(), PL = new T.Plane(new T.Vector3(0, 1, 0), 0), HIT = new T.Vector3();
+  function pick(cx, cy) { const r = R3.domElement.getBoundingClientRect(); NDC.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); RC.setFromCamera(NDC, CAM);
+    const ms = [...sq.values()].map(s => s.mesh).filter(Boolean), h = RC.intersectObjects(ms, false)[0]; if (h) return [h.point.x, h.point.z]; return RC.ray.intersectPlane(PL, HIT) ? [HIT.x, HIT.z] : null; }
+  function snapshot(x, z, R) { const keys = new Set(); for (let ix = Math.floor((x - R) / TILE); ix <= Math.floor((x + R) / TILE); ix++) for (let iz = Math.floor((z - R) / TILE); iz <= Math.floor((z + R) / TILE); iz++) keys.add(kk(ix, iz)); return keys; }
+  function brush(x, z, dt) { const R = size, k = power; const todo = [];
+    for (let ix = Math.floor((x - R) / TILE); ix <= Math.floor((x + R) / TILE); ix++) for (let iz = Math.floor((z - R) / TILE); iz <= Math.floor((z + R) / TILE); iz++) {
+      const key = kk(ix, iz); if (!stroke.saved.has(key)) { const s0 = sq.get(key); stroke.saved.set(key, s0 ? { h: s0.h.slice(), w: s0.w.slice() } : null); }
+      const s = get(ix, iz, true), ox = ix * TILE, oz = iz * TILE;
+      for (let j = 0; j < NV; j++) for (let i = 0; i < NV; i++) { const vx = ox + i * ST, vz = oz + j * ST, d = Math.hypot(vx - x, vz - z); if (d >= R) continue; const f0 = 0.5 + 0.5 * Math.cos(Math.PI * d / R); todo.push([s, j * NV + i, vx, vz, f0]); } }
+    let ring = Infinity; if (tool === 'water') for (let a = 0; a < 24; a++) ring = Math.min(ring, hAt(x + Math.cos(a / 24 * 6.283) * R * 1.05, z + Math.sin(a / 24 * 6.283) * R * 1.05));
+    for (const [s, i, vx, vz, f0] of todo) { const f = f0 * lockF(vx, vz); if (f <= 0) continue; const h = s.h[i];
+      if (tool === 'raise') s.h[i] = Math.min(30, h + k * f * dt * 3);
+      else if (tool === 'lower') s.h[i] = Math.max(-3, h - k * f * dt * 3);
+      else if (tool === 'smooth') { const av = (hAt(vx + ST, vz) + hAt(vx - ST, vz) + hAt(vx, vz + ST) + hAt(vx, vz - ST)) / 4; s.h[i] = h + (av - h) * Math.min(1, f * dt * k * 6); }
+      else if (tool === 'flatten') s.h[i] = h + (stroke.h0 - h) * Math.min(1, f * dt * k * 4);
+      else if (tool === 'water') { const lv = ring - 0.15; if (lv > h + 0.05 && f > 0.2) s.w[i] = s.w[i] === s.w[i] ? Math.max(s.w[i], lv) : lv; }
+      else if (tool === 'dry' && f > 0.2) s.w[i] = NaN;
+      s.dirty = true; } }
+  if (ED) { const css = document.createElement('style'); css.textContent = '#czTer{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;background:rgba(255,253,246,.95);border-radius:14px;padding:8px 10px;font:600 13px system-ui;box-shadow:0 4px 18px rgba(0,0,0,.18);display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 32px)}#czTer button{border:0;border-radius:10px;padding:7px 10px;background:#eef0e6;font:inherit;cursor:pointer}#czTer button.on{background:#2f8f6f;color:#fff}#czTer input{width:80px}#czTerMsg{font-weight:500;color:#555;width:100%}';
+    document.head.appendChild(css); const P = document.createElement('div'); P.id = 'czTer';
+    P.innerHTML = '<button data-p="1">✋ Look</button>' + [['raise', '⛰ Raise'], ['lower', '⛏ Lower'], ['smooth', '〰 Smooth'], ['flatten', '▭ Flatten'], ['water', '💧 Water'], ['dry', '☀ Dry']].map(([t, l]) => '<button data-t="' + t + '">' + l + '</button>').join('') +
+      '<label>Size <input id="czTerS" type="range" min="4" max="40" value="14"></label><label>Power <input id="czTerK" type="range" min="2" max="20" value="10"></label><button data-a="undo">↶ Undo</button><button data-a="save">💾 Save</button><div id="czTerMsg">Terrain mode: only empty land changes. Pick a tool, tap ✋ to switch to painting, then drag on the ground.</div>';
+    document.body.appendChild(P); msg = P.querySelector('#czTerMsg');
+    const sync = () => P.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tool || (b.dataset.p && paint))); sync();
+    P.querySelector('[data-p]').onclick = () => { paint = !paint; P.querySelector('[data-p]').textContent = paint ? '🖌 Painting' : '✋ Look'; sync(); };
+    P.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = b.dataset.t; if (!paint) P.querySelector('[data-p]').onclick(); sync(); });
+    P.querySelector('#czTerS').oninput = e => size = +e.target.value; P.querySelector('#czTerK').oninput = e => power = e.target.value / 10;
+    P.querySelector('[data-a="undo"]').onclick = () => { const u = undo.pop(); if (!u) { msg.textContent = 'Nothing to undo.'; return; } for (const [key, v] of u) { const s = sq.get(key); if (!s) continue; if (v) { s.h.set(v.h); s.w.set(v.w); } else { s.h.fill(0); s.w.fill(NaN); } s.dirty = true; build(s); } natFix(); bakeCut(true); msg.textContent = 'Undone.'; };
+    P.querySelector('[data-a="save"]').onclick = () => { const J = dump(), t = JSON.stringify(J); try { localStorage.setItem('vin_terrain_draft', t); } catch (e) {} const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = 'terrain.json'; a.click();
+      msg.textContent = 'Saved terrain.json (' + Object.keys(J.sq).length + ' squares). Send it to Claude to put it on the map for everyone.'; };
+    try { const d = localStorage.getItem('vin_terrain_draft'); if (d) setTimeout(() => { load(JSON.parse(d)); msg.textContent = 'Your last saved draft is loaded.'; }, 4000); } catch (e) {}
+    R3.domElement.addEventListener('pointerdown', e => { if (!paint) return; e.stopImmediatePropagation(); e.preventDefault(); held = { id: e.pointerId, x: e.clientX, y: e.clientY }; R3.domElement.setPointerCapture(e.pointerId);
+      const p = pick(e.clientX, e.clientY); stroke = { saved: new Map(), h0: p ? hAt(p[0], p[1]) : 0 }; }, true);
+    R3.domElement.addEventListener('pointermove', e => { if (held && e.pointerId === held.id) { held.x = e.clientX; held.y = e.clientY; e.stopImmediatePropagation(); } }, true);
+    const end = e => { if (!held || e.pointerId !== held.id) return; held = null; if (stroke && stroke.saved.size) { undo.push(stroke.saved); if (undo.length > 30) undo.shift(); } stroke = null; for (const s of sq.values()) if (s.dirty) build(s); natFix(); bakeCut(true); };
+    R3.domElement.addEventListener('pointerup', end, true); R3.domElement.addEventListener('pointercancel', end, true); }
+  return { hAt, wDepth, load, dump, sq, editable, setTool: (t, sz, pw) => { tool = t; if (sz) size = sz; if (pw) power = pw; },
+    stroke: (x, z, secs) => { stroke = { saved: new Map(), h0: hAt(x, z) }; for (let t = 0; t < secs; t += 0.05) brush(x, z, 0.05); undo.push(stroke.saved); stroke = null; for (const s of sq.values()) if (s.dirty) build(s); natFix(); bakeCut(true); },
+    step(dt) { const now = performance.now(); if (held && stroke) { const p = pick(held.x, held.y); if (p) brush(p[0], p[1], Math.min(dt, 0.05)); }
+      if (now > buildT) { buildT = now + (held ? 120 : 400); for (const s of sq.values()) if (s.dirty) build(s); }
+      if (now > cutT) { cutT = now + (held ? 300 : 1500); bakeCut(!!held); } } }; })();
+CZ.terrain = TER; TERR = TER;
 CZ.grass = GRASS; CZ.gcode = (x, z) => { const k = tkey(x, z), i = Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE), G = ground.get(k), X = texGround.get(k); return (G ? G[i] : '-') + '' + (X ? X[i] : '-'); }; CZ.fget = (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2]] : null; };
 
 // ---------- 6m. PHYSICS PASS 1 (Dev, 29 Nov eve: "why cant u use physics man ... walking, water ... cool animations") ----------
@@ -2358,7 +2471,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   else if (driving) { WK.v = 0; stepCar(dt, ix, iz); }
   else if (!sitting && (mag > 0.1 || WK.v > 0.05)) { const run = running || keys.shift, tgt = mag > 0.1 ? (run ? 9 : 4.6) * mag : 0; if (mag > 0.1) { me.busy = 0; WK.a = Math.atan2(ix, iz) + yaw + Math.PI; }
     { const dv = tgt - WK.v; WK.v += dv > 0 ? Math.min(dv, (run ? 15 : 12) * dt) : Math.max(dv, -(mag > 0.1 ? 12 : 15) * dt); }   // 0 to walking in about a third of a second, and a short glide when you let go
-    const sd = SEA.depth(px, pz), a = WK.a, s = WK.v * (sd > 0 ? 1 - 0.5 * Math.min(1, sd / 1.2) : 1), nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
+    const sd = Math.max(SEA.depth(px, pz), TER.wDepth(px, pz)), a = WK.a, s = WK.v * (sd > 0 ? 1 - 0.5 * Math.min(1, sd / 1.2) : 1), nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
     const okAt0 = jumpT > 0 && jumpD < 1.6 ? (x, z) => (x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1) || (forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree; const okAt = (x, z) => okAt0(x, z) || SEA.ok(x, z);   // 29 Nov late: you can walk into the sea and swim   // no walking on water (if you are somehow in it, you can walk out)
     const st = s * dt, ax = Math.abs(nx - px), az = Math.abs(nz - pz); let go = okAt(nx, nz) ? [nx, nz] : null;
     if (!go) { const sx = ax > 0.02 * st && okAt(nx, pz), sz = az > 0.02 * st && okAt(px, nz);   // slide along the wall
@@ -2366,7 +2479,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     if (go) { if (jumpT > 0) jumpD += Math.hypot(go[0] - px, go[1] - pz); px = go[0]; pz = go[1]; stuckT = 0; }
     else if ((stuckT += dt) > 0.5 && !SEA.inSea(px, pz) && boxedIn(px, pz) && (walkFree(nx, nz) || !walkFree(px, pz))) { px = nx; pz = nz; }   // 27 Nov: never stuck. Pushing for half a second with no way out from here: he walks out
     let d = a - me.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); me.root.rotation.y += d * Math.min(1, dt * 12); if (mag > 0.1 || !(me.busy > 0)) me.play(WK.v > 6.2 ? 'sprint' : WK.v > 0.9 ? 'walk' : 'idle'); } else { WK.v = 0; if (!sitting && !(me.busy > 0)) me.play('idle'); }
-  if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); const sw = SEA.depth(px, pz); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + jumpY() - Math.min(sw, 1.18) + (sw > 1.1 ? Math.sin(WT.value * 2.2) * 0.05 : 0), pz); me.step(dt); 
+  if (!driving) { footY += (floorAt(px, pz, footY) - footY) * Math.min(1, dt * 12); const sw = Math.max(SEA.depth(px, pz), TER.wDepth(px, pz)); me.root.position.set(px, (sitting ? sitting.y : 0.12) + Math.max(0, footY - GND) + TER.hAt(px, pz) + TER.wDepth(px, pz) + jumpY() - Math.min(sw, 1.18) + (sw > 1.1 ? Math.sin(WT.value * 2.2) * 0.05 : 0), pz); me.step(dt); 
     { let w = me.root.rotation.y - WK.ry; w = Math.atan2(Math.sin(w), Math.cos(w)); WK.ry = me.root.rotation.y; const turn = Math.abs(w) > 0.6 ? 0 : w / Math.max(dt, 1e-3), acc = (WK.v - WK.pv) / Math.max(dt, 1e-3); WK.pv = WK.v;
       const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009)); const tpS = sw > 1.1 ? (WK.v > 0.3 ? 0.5 : 0.12) : tp;   // swimming: lie forward in the water
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
@@ -2374,14 +2487,14 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
   const DC = DR.on ? dreamCam() : null, cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
   const dist = DC ? DC.dist : (innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
-  const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
+  const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
   if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * 5));
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz); CAM.lookAt(camLook);
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
-  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt); BEACH.step(dt);
+  UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt); BEACH.step(dt); TER.step(dt);
   FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
