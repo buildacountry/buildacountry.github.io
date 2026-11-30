@@ -849,17 +849,73 @@ const NEWLAND = /[?&]hud\b/.test(location.search), COZYG = NEWLAND && /[?&]cozy\
 const VIN_FOREST = window.VIN_FOREST = { cx: -2700, cz: 1000, a: 740, b: 1720, n: 4.5 };
 VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
   return r / (1 + 0.17 * (0.55 * Math.sin(3 * t + 1.3) + 0.3 * Math.sin(7 * t + 2.6) + 0.15 * Math.sin(13 * t + 3.9)) + 0.03 * Math.sin(29 * t + 1)); };
-// (29 Nov, test link) VINLAND RANCHES: open meadow north of town, west of the river, for ranch homes (Dev's sketch, the white area). Soft wobbly edge, kept off the river.
-const VIN_RANCH = window.VIN_RANCH = { cx: -760, cz: 2270, a: 1060, b: 520, n: 3.2 };
+// 30 Nov (Dev OK'd "Countryside layout v2"): THE VINLAND COUNTRYSIDE replaces the Ranches (Ranch Town, Haybrook, Willow Bend and the farm fields are gone).
+// Farmland on both banks of the river north of town, 6 small towns beside the river or out in the fields (never on the water), farm plots along
+// curving country lanes with fields, hedgerows, woods and orchards behind them, two wooden bridges. Every town has the same basics round its square.
+// Test link only (?hud). The game (cozy2.js 6j) and this map both draw from this one plan. Plot ids start 'RC' (the old 'R' test claims reset).
+const RIVER_C = window.RIVER_C = z => 472 + RIVER_MX(z), RIVER_H = window.RIVER_H = z => 48 + RIVER_WD(z) * 0.75;
+const VIN_RANCH = window.VIN_RANCH = { cx: 230, cz: 2790, a: 1330, b: 1470, n: 5, name: 'Vinland Countryside' };
 VIN_RANCH.d = (x, z) => { const F = VIN_RANCH, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
-  const w = r / (1 + 0.12 * (0.5 * Math.sin(3 * t + 0.4) + 0.32 * Math.sin(6 * t + 2.1) + 0.18 * Math.sin(11 * t + 4.2)) + 0.025 * Math.sin(23 * t + 2)); const rx = 430 + RIVER_MX(z) - 250; return x > rx ? Math.max(w, 1 + (x - rx) / 200) : w; };
-// 29 Nov (Dev chose plan v2 from his reference picture): RANCH TOWN + the hamlets Haybrook and Willow Bend. Streets + blocks, every block = 4 plots (2 pairs).
-// The game (cozy2.js 6j) and this map both draw from this one plan.
+  const w = r / (1 + 0.05 * (0.5 * Math.sin(3 * t + 0.4) + 0.32 * Math.sin(7 * t + 2.1) + 0.18 * Math.sin(13 * t + 4.2)) + 0.012 * Math.sin(29 * t + 2));
+  const g = Math.abs(x - RIVER_C(z)) - RIVER_H(z) - 22; return g < 14 ? Math.max(w, 1 - g / 140) : w; };   // the river and its banks stay out (a soft line of trees along each bank)
 VIN_RANCH.block = { TG: 2, TBW: 82, TST: 12, TP: 94, PS: 40 };
+// the towns: a grid of blocks (4 plots each) round the town square. svc: square = Town Hall + fountain + market + bus stop; shops = General Store, Cafe,
+// Post Office, Feed & Seed, Clinic, Bakery; civic = school, Police + Fire, fuel stop, water tower; plus one thing of its own (market barn, stables or pond)
 VIN_RANCH.towns = [
-  { name: 'Ranch Town', x: -521, z: 2190, i0: -2, i1: 2, j0: -1, j1: 1, paved: true, svc: { '0,0': 'square', '-1,0': 'stables', '1,0': 'shops' }, ew: ['Barley Street', 'Main Street', 'Market Street', 'Clover Street'] },
-  { name: 'Haybrook', x: -1300, z: 2230, i0: -1, i1: 1, j0: 0, j1: 1, svc: { '0,0': 'market' }, ew: ['Hay Lane', 'Brook Lane', 'Meadow Lane'] },
-  { name: 'Willow Bend', x: 0, z: 2330, i0: -1, i1: 1, j0: 0, j1: 1, svc: { '0,0': 'pond' }, ew: ['Willow Lane', 'Reed Lane', 'Heron Lane'] }];
+  { name: 'Millstone', kind: 'river town', x: 120, z: 2040, i0: -2, i1: 1, j0: -2, j1: 2, svc: { '0,0': 'square', '-1,0': 'shops', '0,-1': 'civic', '-1,1': 'market' }, ew: ['Mill Lane', 'Wheel Street', 'Main Street', 'Weir Street', 'Grain Street', 'Brook Lane'], road: 'Millstone Road' },
+  { name: 'Amberfield', kind: 'farm town', x: -650, z: 2560, i0: -1, i1: 2, j0: -2, j1: 1, svc: { '0,0': 'square', '1,0': 'shops', '0,-1': 'civic', '1,-1': 'stables' }, ew: ['Barley Lane', 'Harvest Street', 'Main Street', 'Haystack Street', 'Sunset Lane'], road: 'Amberfield Road' },
+  { name: 'Sunridge', kind: 'hill town', x: 1130, z: 2420, i0: -2, i1: 1, j0: -1, j1: 2, svc: { '0,0': 'square', '-1,0': 'shops', '0,1': 'civic', '-1,1': 'pond' }, ew: ['Ridge Lane', 'High Street', 'Main Street', 'Lookout Street', 'Skyline Lane'], road: 'Sunridge Road' },
+  { name: 'Fernley', kind: 'crossroads town', x: -420, z: 3460, i0: -2, i1: 1, j0: -2, j1: 1, svc: { '0,0': 'square', '-1,0': 'shops', '0,-1': 'civic', '-1,-1': 'market' }, ew: ['Fern Lane', 'Crossway', 'Main Street', 'Lantern Street', 'Willow Lane'], road: 'Fernley Road' },
+  { name: 'Oakhollow', kind: 'orchard town', x: 1150, z: 3700, i0: -1, i1: 2, j0: -2, j1: 1, svc: { '0,0': 'square', '1,0': 'shops', '0,-1': 'civic', '1,1': 'pond' }, ew: ['Acorn Lane', 'Orchard Street', 'Main Street', 'Cider Street', 'Hollow Lane'], road: 'Oakhollow Road' },
+  { name: 'Larkspur', kind: 'river town', x: 120, z: 3900, i0: -2, i1: 1, j0: -1, j1: 2, svc: { '0,0': 'square', '-1,0': 'shops', '0,1': 'civic', '-1,1': 'stables' }, ew: ['Reed Lane', 'Boat Street', 'Main Street', 'Heron Street', 'Lark Lane'], road: 'Larkspur Road' }];
+(() => { const P = VIN_RANCH, B = P.block, T = B.TP, PH = B.PS / 2, R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(3017);
+  P.towns.forEach(t => { t.xa = t.x + (t.i0 - 0.5) * T; t.xb = t.x + (t.i1 + 0.5) * T; t.za = t.z + (t.j0 - 0.5) * T; t.zb = t.z + (t.j1 + 0.5) * T; });
+  const inTown = (x, z, m) => P.towns.find(t => x > t.xa - m && x < t.xb + m && z > t.za - m && z < t.zb + m);
+  // lanes: [points, half width, name, paved]. Gentle bends: every lane gets a soft sideways wobble between its ends.
+  const L = P.lanes = [], bend = (a, b, k, n = 4) => { const out = [a], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), nx = -dz / len, nz = dx / len;
+    for (let q = 1; q < n; q++) { const t = q / n, o = Math.sin(t * Math.PI) * k * len * (0.6 + 0.4 * Math.sin(q * 2.3 + a[0] * 0.01)); out.push([a[0] + dx * t + nx * o, a[1] + dz * t + nz * o]); } out.push(b); return out; };
+  const lane = (pts, w, name) => L.push([pts, w, name]);
+  const bankW = z => RIVER_C(z) - RIVER_H(z) - 78, bankE = z => RIVER_C(z) + RIVER_H(z) + 78;
+  const RW = []; for (let z = 1190; z <= 4200; z += 100) RW.push([bankW(z), z]); lane(RW, 3.4, 'River Road');
+  const RE = []; for (let z = 1880; z <= 4200; z += 100) RE.push([bankE(z), z]); lane(RE, 3.4, 'Far Bank Road');
+  const [MI, AM, SU, FE, OA, LA] = P.towns, mid = t => [(t.xa + t.xb) / 2, (t.za + t.zb) / 2], e = B.TST / 2;
+  // each town joins the river road from its side of the river, and the towns join each other across the fields
+  const toRiver = t => { const zc = (t.za + t.zb) / 2, west = t.x < RIVER_C(zc); lane(bend([west ? t.xb + e : t.xa - e, zc], [west ? bankW(zc) : bankE(zc), zc], 0.08, 3), 3.0, t.road); };
+  [MI, SU, OA, LA].forEach(toRiver);
+  lane(bend([-200, 1190], [AM.x + T / 2, AM.za - e], 0.06, 6), 3.4, 'Old Country Road'); lane(bend([AM.x + T / 2, AM.zb + e], [FE.x, FE.za - e], 0.1, 6), 3.4, 'Old Country Road');
+  lane(bend([FE.x, FE.zb + e], [-560, 4230], 0.08, 4), 3.4, 'Old Country Road');
+  lane(bend([AM.xb + e, AM.z], [MI.xa - e, MI.z + T], -0.12, 5), 3.0, 'Amberfield Road');
+  lane(bend([FE.xb + e, FE.z], [bankW(FE.z + 60), FE.z + 60], 0.1, 4), 3.0, 'Fernley Road');
+  lane(bend([SU.x - T / 2, SU.zb + e], [OA.x + T / 2, OA.za - e], 0.12, 6), 3.4, 'Orchard Road'); lane(bend([OA.x + T / 2, OA.zb + e], [1260, 4230], -0.08, 4), 3.4, 'Orchard Road');
+  lane(bend([SU.xb + e, SU.z + T], [1560, 2200], 0.1, 3), 3.0, 'Sunridge Road');
+  // two wooden bridges carry the lanes over the river (at Millstone and Larkspur)
+  P.bridges = [MI.z + T * 0.5, LA.z + T * 0.5].map(z => { const a = bankW(z) + 50, b = bankE(z) - 50; lane([[bankW(z), z], [a, z]], 3.0, 'Bridge'); lane([[b, z], [bankE(z), z]], 3.0, 'Bridge'); return { x: (a + b) / 2, z, len: b - a + 8 }; });
+  // the lanes as short segments, for distance checks
+  const SEG = []; L.forEach(([pts, w]) => { for (let q = 0; q < pts.length - 1; q++) SEG.push([...pts[q], ...pts[q + 1], w]); });
+  const laneD = (x, z) => { let b = 1e9; for (const [x1, z1, x2, z2, w] of SEG) { const ux = x2 - x1, uz = z2 - z1, l2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - x1) * ux + (z - z1) * uz) / l2)); b = Math.min(b, Math.hypot(x1 + ux * t - x, z1 + uz * t - z) - w); } return b; };
+  P.laneD = laneD;
+  // farms: a 40 x 40 m farm plot by the lane (front gate on the lane), and 1 to 3 fields behind it. Every 120 m or so, both sides, never in a town.
+  const F = P.farms = [], FL = P.fields = [], CROPS = ['wheat', 'mustard', 'green', 'ploughed', 'hay', 'sunflower', 'orchard', 'veg'];
+  const rot = (cx, cz, ry, lx, lz) => [cx + lx * Math.cos(ry) + lz * Math.sin(ry), cz - lx * Math.sin(ry) + lz * Math.cos(ry)];
+  const free = (x, z, r, lm = r * 0.9) => P.d(x, z) < 0.96 && !inTown(x, z, r + 14) && laneD(x, z) > lm && F.every(f => Math.hypot(f.x - x, f.z - z) > r + 30) && FL.every(f => Math.hypot(f.x - x, f.z - z) > r + f.r - 8);
+  L.forEach(([pts, w, name]) => { if (name === 'Bridge') return; let acc = 60 + R() * 60, n = 0;
+    for (let q = 0; q < pts.length - 1; q++) { const [x1, z1] = pts[q], [x2, z2] = pts[q + 1], sl = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / sl, uz = (z2 - z1) / sl;
+      for (let s = 0; s < sl; s += 10) { acc -= 10; if (acc > 0) continue; acc = 95 + R() * 70;
+        [-1, 1].forEach(side => { const nx = -uz * side, nz = ux * side, off = w + 4 + PH, x = x1 + ux * s + nx * off, z = z1 + uz * s + nz * off;
+          if (!free(x, z, PH * 1.42, PH - 1) || [[-PH, -PH], [PH, -PH], [-PH, PH], [PH, PH]].some(([a, b]) => P.d(x + a, z + b) > 0.95)) return;
+          const ry = Math.atan2(-nx, -nz); const f = { x, z, ry, road: name, n: ++n }; F.push(f);
+          // fields behind: each one ~ 60-90 m deep, stepping back from the farm, slightly turned so the patchwork looks hand-drawn
+          let back = PH + 6; for (let k = 0; k < 1 + (R() * 3 | 0); k++) { const fw = 70 + R() * 40, fd = 55 + R() * 40, ang = ry + (R() - 0.5) * 0.18, [cx, cz] = rot(x, z, ry, (R() - 0.5) * 30, -(back + fd / 2)), r = Math.hypot(fw, fd) / 2;
+            if (P.d(cx, cz) > 0.93 || inTown(cx, cz, r * 0.7 + 10) || laneD(cx, cz) < r * 0.72 || F.some(o => o !== f && Math.hypot(o.x - cx, o.z - cz) < r * 0.7 + 34) || FL.some(o => Math.hypot(o.x - cx, o.z - cz) < (r + o.r) * 0.7)) break; FL.push({ x: cx, z: cz, w: fw, d: fd, ry: ang, r, crop: CROPS[(R() * CROPS.length) | 0], farm: f }); back += fd + 4; } }); } } });
+  // then the patchwork: more fields fill the open land, each turned like the nearest farm, so the farmland reads as one hand-made quilt
+  const fieldOk = (cx, cz, r, own) => P.d(cx, cz) < 0.92 && !inTown(cx, cz, r * 0.7 + 10) && laneD(cx, cz) > r * 0.72 && !F.some(o => o !== own && Math.hypot(o.x - cx, o.z - cz) < r * 0.7 + 34) && !FL.some(o => Math.hypot(o.x - cx, o.z - cz) < (r + o.r) * 0.7);
+  for (let i = 0; i < 6000; i++) { const cx = P.cx + (R() - 0.5) * 2 * P.a, cz = P.cz + (R() - 0.5) * 2 * P.b; let f = null, bd = 1e9; F.forEach(o => { const dd = Math.hypot(o.x - cx, o.z - cz); if (dd < bd) { bd = dd; f = o; } });
+    if (!f || bd > 420) continue; const fw = 80 + R() * 60, fd = 60 + R() * 50, r = Math.hypot(fw, fd) / 2; if (!fieldOk(cx, cz, r, f)) continue; FL.push({ x: cx, z: cz, w: fw, d: fd, ry: f.ry + (R() - 0.5) * 0.2, r, crop: CROPS[(R() * CROPS.length) | 0], farm: f }); }
+  // woods: soft clumps of trees in the meadow the farms left free; a few big ones near the edges
+  const W = P.woods = []; for (let i = 0; i < 900 && W.length < 26; i++) { const x = P.cx + (R() - 0.5) * 2 * P.a, z = P.cz + (R() - 0.5) * 2 * P.b, r = 22 + R() * (P.d(x, z) > 0.75 ? 70 : 35);
+    if (P.d(x, z) > 0.94 || inTown(x, z, r + 20) || laneD(x, z) < r * 0.8 + 6 || F.some(f => Math.hypot(f.x - x, f.z - z) < r + 34) || FL.some(f => Math.hypot(f.x - x, f.z - z) < r + f.r * 0.8) || W.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 40)) continue; W.push([x, z, r]); }
+  // farm plots get ids after the town plots (the game numbers them); addresses: "Farm 3, River Road"
+  console.log('countryside:', P.towns.length, 'towns,', F.length, 'farms,', FL.length, 'fields,', W.length, 'woods,', L.length, 'lanes'); })();
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -945,28 +1001,27 @@ VIN_RANCH.towns = [
     const cyl = (x, z, r, y0, y1, col, n = 8) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283, A = [x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], Bq = [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r]; tri(A, [Bq[0], y1, Bq[2]], Bq, col); tri(A, [A[0], y1, A[2]], [Bq[0], y1, Bq[2]], col); } disc(x, z, r, y1, col, n); };
     const cone = (x, z, r, y0, h, col, n = 8) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283 + Math.PI / n, a1 = (q + 1) / n * 6.283 + Math.PI / n; tri([x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x, y0 + h, z], [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], col); } };
     const tree = (x, z, k = 1) => { cyl(x, z, 0.4 * k, 0, 3 * k, '#664632', 5); cone(x, z, 3 * k, 2.2 * k, 3.5 * k, '#5a9a44', 7); cone(x, z, 2.6 * k, 4.4 * k, 3 * k, '#64a24a', 7); };
-    VIN_RANCH.towns.forEach(t => { const xa = t.x + (t.i0 - 0.5) * B.TP, xb = t.x + (t.i1 + 0.5) * B.TP, za = t.z + (t.j0 - 0.5) * B.TP, zb = t.z + (t.j1 + 0.5) * B.TP, w = t.paved ? 4.6 : 3.4, sc = t.paved ? '#7d8087' : '#b8a070', e = B.TST / 2;
-      for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * B.TP; quad(xa - e, z - w, xb + e, z + w, 0.32, sc); }
-      for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * B.TP; quad(x - w, za - e, x + w, zb + e, 0.33, sc); }
-      for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { const bx = t.x + i * B.TP - B.TBW / 2, bz = t.z + j * B.TP - B.TBW / 2, cx = bx + B.TBW / 2, cz = bz + B.TBW / 2, kind = t.svc[i + ',' + j];
-        if (!kind) { if ([[bx, bz], [bx + B.TBW, bz + B.TBW], [bx, bz + B.TBW], [bx + B.TBW, bz]].some(([a, b]) => VIN_RANCH.d(a, b) > 0.95)) continue;
-          for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) { const x0 = bx + u * (B.PS + B.TG), z0 = bz + v * (B.PS + B.TG); quad(x0, z0, x0 + B.PS, z0 + B.PS, 0.3, (u + v) % 2 ? '#9fcd6a' : '#a7d273');
-            [[x0, z0], [x0 + B.PS, z0], [x0, z0 + B.PS], [x0 + B.PS, z0 + B.PS]].forEach(([a, b]) => box(0.5, 1.2, 0.5, a, 0.3, b, '#f2efe6')); } continue; }
-        if (kind === 'square') { quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, '#e3d8be'); disc(cx, cz + 14, 9, 0.36, '#5ab4d0');
-          box(26, 7, 12, cx, 0.3, cz - 27, '#eee4cc'); gable(27.4, 13.4, 4, cx, 7.3, cz - 27, '#8a4a35'); box(5.4, 11, 5.4, cx, 7.3, cz - 27, '#eee4cc'); box(2.8, 2.8, 0.2, cx, 13.4, cz - 24.2, '#faf6ea'); cone(cx, cz - 27, 4.2, 18.3, 6.5, '#5b5f66', 4);
-          for (let q = 0; q < 4; q++) { box(3, 2.4, 2.4, cx + 30, 0.3, cz - 14 + q * 8, q % 2 ? '#d0453a' : '#3f78b5'); } [[-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(([a, b]) => tree(cx + a, cz + b, 1.1)); }
-        if (kind === 'stables') { quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, '#c9b58a'); quad(cx - 17, cz - 2, cx + 17, cz + 26, 0.34, '#e2cf9e'); box(34, 4.6, 10, cx, 0.3, cz - 26, '#a5432f'); gable(35, 11, 3.4, cx, 4.9, cz - 26, '#5b5f66');
-          for (let x = -17; x <= 17; x += 3.4) { box(0.2, 1.4, 0.2, cx + x, 0.3, cz - 2, '#f2efe6'); box(0.2, 1.4, 0.2, cx + x, 0.3, cz + 26, '#f2efe6'); } tree(cx + 32, cz + 30); }
-        if (kind === 'shops') { quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, '#bfae86'); ['#d9a05a', '#7a9a5a', '#f0ece2', '#5b8fb0'].forEach((c, q) => { const z = cz - 27 + q * 18, h = 6 + (q % 2); box(12, h, 16, cx - 29, 0.3, z, c); box(0.5, h + 2.2, 16, cx - 35.2, 0.3, z, c); });
-          [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => cyl(cx + 12 + a, cz + 8 + b, 0.18, 0.3, 9.3, '#6b4a32', 5)); cyl(cx + 12, cz + 8, 3, 9.3, 13.3, '#9a6a3e', 12); cone(cx + 12, cz + 8, 3.3, 13.3, 1.6, '#5b5f66', 12); tree(cx + 30, cz - 30); }
-        if (kind === 'market') { quad(cx - 16, cz - 12, cx + 16, cz + 12, 0.31, '#c9b58a'); disc(cx + 20, cz + 22, 8, 0.34, '#5ab4d0'); [-10, -3.4, 3.4, 10].forEach(x => [-6, 6].forEach(z => cyl(cx + x, cz + z, 0.25, 0.3, 4.9, '#6b4a32', 5))); gable(24, 14, 3.6, cx, 4.9, cz, '#8a4a35');
-          for (let q = 0; q < 6; q++) { const r = 2.3 - q * 0.22; cyl(cx - 26, cz - 26, r, q * 2.2, (q + 1) * 2.2, q % 2 ? '#f1ece0' : '#e8e1d1'); } cone(cx - 26, cz - 26, 1.4, 13.2, 1.8, '#8a4a35');
-          for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + 0.4; box(0.6, 5.4, 0.15, cx - 26 + Math.cos(a) * 1.6, 12.2 + Math.sin(a) * 1.6 - 2.7, cz - 23.5, '#f4efe2'); } tree(cx + 32, cz + 8); }
-        if (kind === 'pond') { disc(cx, cz + 4, 18, 0.33, '#bfb39a', 26); disc(cx, cz + 4, 16, 0.36, '#5ab4d0', 26); box(2.4, 0.3, 11, cx, 0.4, cz + 16, '#8a6440'); box(14, 5, 10, cx - 25, 0.3, cz - 28, '#f0d8b0'); gable(14.6, 10.6, 3, cx - 25, 5.3, cz - 28, '#8a4a35');
-          [[-22, 18], [22, 16], [18, -8], [-30, 34]].forEach(([x, z]) => tree(cx + x, cz + z, 1.2)); } } });
+    // 30 Nov: the Countryside on the plain 3D map: fields (patchwork), lanes, the 6 towns (streets, plots, a simple block for each service), farm plots, bridges, woods
+    const P = VIN_RANCH, rq = (cx, cz, w, d, ry, y, col) => { const c = Math.cos(ry), s = Math.sin(ry), v = (a, b) => [cx + a * c + b * s, y, cz - a * s + b * c];
+      tri(v(-w / 2, -d / 2), v(-w / 2, d / 2), v(w / 2, d / 2), col); tri(v(-w / 2, -d / 2), v(w / 2, d / 2), v(w / 2, -d / 2), col); };
+    const CROP = { wheat: '#e3c766', mustard: '#e9c43a', green: '#9cc65f', ploughed: '#b8925e', hay: '#c9a86a', sunflower: '#e8d27e', orchard: '#86ad5c', veg: '#7eb04e' };
+    P.fields.forEach(f => { rq(f.x, f.z, f.w, f.d, f.ry, 0.29, CROP[f.crop]); if (f.crop === 'orchard') for (let a = -f.w / 2 + 6; a < f.w / 2 - 3; a += 9) for (let b = -f.d / 2 + 6; b < f.d / 2 - 3; b += 9) { const c = Math.cos(f.ry), s = Math.sin(f.ry); tree(f.x + a * c + b * s, f.z - a * s + b * c, 0.7); } });
     const strip = (pts, w, col) => { for (let q = 0; q < pts.length - 1; q++) { const [x1, z1] = pts[q], [x2, z2] = pts[q + 1], L = Math.hypot(x2 - x1, z2 - z1), nx = (z2 - z1) / L * w, nz = -(x2 - x1) / L * w;
       tri([x1 + nx, 0.32, z1 + nz], [x2 + nx, 0.32, z2 + nz], [x2 - nx, 0.32, z2 - nz], col); tri([x1 + nx, 0.32, z1 + nz], [x2 - nx, 0.32, z2 - nz], [x1 - nx, 0.32, z1 - nz], col); } };
-    { const [R, H, Wb] = VIN_RANCH.towns, T = B.TP; strip([[R.x + (R.i0 - 0.5) * T, R.z], [-950, 2240], [H.x + (H.i1 + 0.5) * T, H.z + T / 2]], 2.8, '#b8a070'); strip([[R.x + (R.i1 + 0.5) * T, R.z], [-200, 2250], [Wb.x + (Wb.i0 - 0.5) * T, Wb.z - T / 2]], 2.8, '#b8a070'); }
+    P.lanes.forEach(([pts, w]) => strip(pts, w, '#b8a070'));
+    P.bridges.forEach(b => { box(b.len, 0.6, 7, b.x, 2.0, b.z, '#9a6b47'); [-3.3, 3.3].forEach(dz => box(b.len, 1, 0.2, b.x, 2.6, b.z + dz, '#7a5236')); });
+    const SVC = { square: '#eee4cc', shops: '#e9bd62', civic: '#b0573f', market: '#8a4a35', stables: '#a5432f', pond: '#5ab4d0' };
+    P.towns.forEach(t => { const w = 4.6, e = B.TST / 2;
+      for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * B.TP; quad(t.xa - e, z - w, t.xb + e, z + w, 0.33, '#7d8087'); }
+      for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * B.TP; quad(x - w, t.za - e, x + w, t.zb + e, 0.34, '#7d8087'); }
+      for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { const bx = t.x + i * B.TP - B.TBW / 2, bz = t.z + j * B.TP - B.TBW / 2, cx = bx + B.TBW / 2, cz = bz + B.TBW / 2, kind = t.svc[i + ',' + j];
+        if (!kind) { for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) { const x0 = bx + u * (B.PS + B.TG), z0 = bz + v * (B.PS + B.TG); quad(x0, z0, x0 + B.PS, z0 + B.PS, 0.31, (u + v) % 2 ? '#9fcd6a' : '#a7d273');
+            [[x0, z0], [x0 + B.PS, z0], [x0, z0 + B.PS], [x0 + B.PS, z0 + B.PS]].forEach(([a, b]) => box(0.5, 1.2, 0.5, a, 0.3, b, '#f2efe6')); } continue; }
+        quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, kind === 'pond' ? '#9fcd6a' : '#e3d8be');
+        if (kind === 'pond') disc(cx, cz, 20, 0.36, '#5ab4d0'); else { box(24, kind === 'square' ? 8 : 6, 12, cx, 0.3, cz - 22, SVC[kind]); gable(25, 13, 4, cx, kind === 'square' ? 8.3 : 6.3, cz - 22, '#5b5f66'); box(24, 6, 12, cx, 0.3, cz + 22, SVC[kind]); gable(25, 13, 4, cx, 6.3, cz + 22, '#8a4a35'); }
+        if (kind === 'square') { box(5.4, 12, 5.4, cx, 8.3, cz - 22, '#eee4cc'); cone(cx, cz - 22, 4.2, 20.3, 6.5, '#5b5f66', 4); } } });
+    P.farms.forEach(f => { rq(f.x, f.z, B.PS, B.PS, f.ry, 0.31, '#a7d273'); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const c = Math.cos(f.ry), s = Math.sin(f.ry), x = f.x + a * PH * c + b * PH * s, z = f.z - a * PH * s + b * PH * c; box(0.5, 1.2, 0.5, x, 0.3, z, '#f2efe6'); }); });
+    P.woods.forEach(([x, z, r]) => { for (let q = 0; q < r / 3; q++) { const a = q * 2.4, d = Math.sqrt((q + 0.5) / (r / 3)) * r; tree(x + Math.cos(a) * d, z + Math.sin(a) * d, 1 + (q % 3) * 0.2); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
     const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; scene.add(town); }
   // low hills (flat-shaded, green, pine forest on top)
@@ -7115,7 +7170,7 @@ if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('B
 if (/[?&](reel|film)\b/.test(location.search)) { const runR = code => eval(code); (function wR() { if (RUN.homes && homes.length) fetch('reel.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runR(t + '\n//# sourceURL=reel.js')).catch(e => console.error(e)); else setTimeout(wR, 300); })(); }
 // LIFE IN VINLAND (24 Nov): /map/?life (the /play page sends you here) opens the map straight into walking, with the game's screen on top. life.js is downloaded only then.
 if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 28 Nov: ?cozy&hud = TEST LINK for the new sideways game screen (cozy2.js); plain ?cozy unchanged */ // ?cozy (27 Nov): the whole country redrawn in the cozy low-poly style, on its own screen (cozy.js). The normal map is unchanged.
-  (function wC() { if (RUN.homes && homes.length) fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
+  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=30nov'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=1', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }

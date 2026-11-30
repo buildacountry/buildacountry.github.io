@@ -14,7 +14,7 @@
 </style></head>
 <body>
 <div class="lbl" id="l0">Now<small id="s0"></small></div><div class="lbl" id="l1">New<small id="s1"></small></div>
-<div id="bar"><a href="?s=home">Ranch home</a><a href="?s=shop">Shop</a><a href="?s=nature">Trees + fences</a><a href="?s=hall">Town Hall</a><a href="?s=stables">Stables</a><a href="?s=furniture">Street pieces</a><a href="?s=pond">Willow + fountain</a><a href="?s=street">Street (new only)</a><a href="?s=forcesOld">Forces today</a><a href="?s=forces">Forces new</a></div>
+<div id="bar"><a href="?s=home">Ranch home</a><a href="?s=shop">Shop</a><a href="?s=nature">Trees + fences</a><a href="?s=hall">Town Hall</a><a href="?s=stables">Stables</a><a href="?s=furniture">Street pieces</a><a href="?s=pond">Willow + fountain</a><a href="?s=street">Street (new only)</a><a href="?s=forcesOld">Forces today</a><a href="?s=forces">Forces new</a><a href="?s=country">Country town</a><a href="?s=bridge">Bridge</a></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="cozykit.js"></script>
 <script>
@@ -116,6 +116,9 @@ if (SC === 'street') { document.getElementById('l0').hidden = true; document.get
   NEW.push(place(VCK.generalStore(), -7, -8), place(VCK.ranchHome({ seed: 3 }), 8, -6), place(VCK.ranchHome({ seed: 5, wall: '#cfe0d8', wall2: '#b9cfc6', roof: '#7a3a30', roof2: '#5e2c25', shutter: '#4c6e8f', door: '#4c6e8f' }), 24, -6),
     place(VCK.ranchHome({ seed: 9, wall: '#f1d9a6', wall2: '#e0c48c', roof: '#5b6e5a', roof2: '#46574a', shutter: '#b4473a' }), -24, -6), place(VCK.oak({ s: 0.9 }), 0, 6), place(VCK.oak({ seed: 4, s: 1.05 }), 31, 4), place(VCK.pine({ s: 0.9 }), -15, 3), place(VCK.bush(), 3.5, 7.5), place(VCK.bush({ seed: 3 }), -2.5, 8), place(VCK.ranchFence({ len: 18 }), 16, 9.5));
   cam = [-6, 17, 40]; look = [2, 2, -2]; }
+if (SC === 'country') { document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Countryside town pieces<small id="s1"></small>';
+  NEW.push(place(VCK.school(), -20, -6), place(VCK.fireStation(), 2, -8), place(VCK.waterTower(), 19, -12), place(VCK.fuelStop(), 22, 6), place(VCK.oak({ s: 0.9 }), -31, 4), place(VCK.pine(), 12, -2)); cam = [-2, 26, 56]; look = [0, 3, -3]; }
+if (SC === 'bridge') { document.getElementById('l0').hidden = true; document.getElementById('l1').innerHTML = 'Country bridge<small id="s1"></small>'; NEW.push(place(VCK.bridge({ len: 40 }), 0, 0, Math.PI / 2)); cam = [10, 14, 34]; look = [0, 1, 0]; }
 const so = sum(OLD), sn = sum(NEW); if (document.getElementById('s0')) document.getElementById('s0').textContent = OLD.length ? fmt(so) : ''; document.getElementById('s1').textContent = fmt(sn);
 window.LAB = { old: so, neu: sn, ready: false };
 const CAM = new T.PerspectiveCamera(innerWidth > innerHeight ? 40 : 62, innerWidth / innerHeight, 0.3, 400);

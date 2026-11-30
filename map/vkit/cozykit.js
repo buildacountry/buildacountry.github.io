@@ -634,9 +634,106 @@
     if (!k.lod) { k.add(cbox(1.6, 1.6, 1.0, 0.06), OL, { at: [-W / 2 - 1.5, 0.35, L / 2 - 3] }); k.add(lathe([[0.4, 0], [0.4, 1.0]], 10), '#c9443a', { at: [-W / 2 - 3.0, 0.35, L / 2 - 1.5] }); k.add(lathe([[0.4, 0], [0.4, 1.0]], 10), '#5f7e8a', { at: [-W / 2 - 3.0, 0.35, L / 2 - 0.5] }); }
     return wrap(k, { shadow: [W + 8, L + 8, 0.5] }); }
 
+  // ---------------- countryside town pieces (30 Nov, Dev OK'd the Countryside plan) ----------------
+  // the little red schoolhouse: lap boards, bell tower with a bell, a porch with steps, a swing set and the flag
+  function school(o = {}) { const k = new Kit(o.seed || 111, o.lod), red = o.red || '#b4473a', red2 = '#8e3530', white = PAL.trim, W = 16, D = 9, H = 4.6, Y0 = 0.45, FZ = D / 2;
+    ground(k, 13, 10, PAL.dirt, PAL.grass, 0.02, 22, 13, [0, 0.02, 4.5]);
+    k.add(cbox(W + 0.4, Y0, D + 0.4, 0.06), PAL.stone, { grad: [0.8, 1] }); k.add(cbox(W, H, D, 0.06), k.lod ? red : red2, { at: [0, Y0, 0] });
+    if (!k.lod) for (let r = 0; r < Math.floor(H / 0.34); r++) [[0, FZ, W, 0], [0, -FZ, W, Math.PI], [W / 2, 0, D, Math.PI / 2], [-W / 2, 0, D, -Math.PI / 2]].forEach(([x, z, len, ry]) => k.add(cbox(len, 0.35, 0.05, 0), red, { at: [x, Y0 + 0.05 + r * 0.34, z, ry, -0.07], grad: [0.84, 1.03], jit: 0.012 }));
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.add(cbox(0.3, H, 0.3, 0.04), white, { at: [a * W / 2, Y0, b * FZ] })); k.add(cbox(W + 0.3, 0.25, D + 0.3, 0.05), white, { at: [0, Y0 + H - 0.25, 0] });
+    gableRoof(k, { W, D, top: Y0 + H, rh: 2.6, ov: 0.5, roof: PAL.slate, roof2: PAL.slate2, trim: white, wall: red });
+    [-6, -3.4, 3.4, 6].forEach(x => { windowAt(k, x, Y0 + 1.2, FZ + 0.05, 0, { w: 1.1, h: 1.7 }); windowAt(k, x, Y0 + 1.2, -FZ - 0.05, Math.PI, { w: 1.1, h: 1.7 }); });
+    [-1, 1].forEach(s => windowAt(k, s * (W / 2 + 0.05), Y0 + 1.2, 0, s * Math.PI / 2, { w: 1.1, h: 1.7 }));
+    // porch: door, little gable roof on two posts, steps
+    k.add(cbox(1.5, 2.5, 0.1, 0.02), '#3f6b55', { at: [0, Y0, FZ + 0.06], grad: [0.85, 1.02] }); k.add(cbox(1.9, 0.18, 0.18, 0.03), white, { at: [0, Y0 + 2.5, FZ + 0.1] }); [-0.85, 0.85].forEach(x => k.add(cbox(0.16, 2.5, 0.16, 0.03), white, { at: [x, Y0, FZ + 0.1] }));
+    k.add(cbox(3.4, 0.2, 2.4, 0.04), PAL.woodLight, { at: [0, Y0 - 0.2, FZ + 1.2] }); for (let s = 0; s < 2; s++) k.add(cbox(2.2, (Y0 / 2) * (2 - s), 0.4, 0.03), PAL.woodLight, { at: [0, 0, FZ + 2.6 + s * 0.38], grad: [0.8, 1.02] });
+    [-1.4, 1.4].forEach(x => k.add(cbox(0.2, 2.75, 0.2, 0.04), white, { at: [x, Y0, FZ + 2.2] }));
+    k.push().at(0, Y0 + 2.75, FZ + 1.15); k.add(prism([[-1.9, 0], [1.9, 0], [0, 1.1]], 2.5), PAL.slate2, { grad: [0.9, 1.05] }); k.add(prism([[-1.6, 0], [1.6, 0], [0, 0.85]], 0.1), white, { at: [0, 0.05, 1.22] }); k.pop();
+    k.shade(-1.9, Y0, FZ, 1.9, Y0 + 2.7, FZ + 2.4, 0.82);
+    // bell tower on the ridge
+    const TY = Y0 + H + 1.2; k.add(cbox(2.0, 2.0, 2.0, 0.05), white, { at: [0, TY, -FZ + 2.4] });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.add(cbox(0.22, 1.5, 0.22, 0.03), white, { at: [a * 0.85, TY + 2.0, -FZ + 2.4 + b * 0.85] }));
+    k.add(lathe([[0.42, 0], [0.36, 0.15], [0.22, 0.55], [0.05, 0.65]], o.lod ? 5 : 8), PAL.brass, { at: [0, TY + 2.35, -FZ + 2.4], ao: false });
+    k.add(cbox(2.3, 0.2, 2.3, 0.04), white, { at: [0, TY + 3.5, -FZ + 2.4] }); k.add(lathe([[1.55, 0], [0.04, 1.6]], 4), PAL.slate2, { at: [0, TY + 3.7, -FZ + 2.4, Math.PI / 4], to: PAL.slate });
+    lantern(k, 1.15, Y0 + 2.0, FZ + 0.05, 0);
+    // yard: swing set, flag, flower bed, a hopscotch of stepping stones
+    if (!k.lod) { const sx = 7.5, sz = FZ + 6.5; [-1, 1].forEach(s => { [-1, 1].forEach(t => k.add(cbox(0.12, 2.9, 0.12, 0), PAL.barn, { at: [sx + s * 1.8, 0, sz + t * 0.7, 0, t * 0.24] })); });
+      k.add(cbox(3.9, 0.12, 0.12, 0), PAL.barn, { at: [sx, 2.8, sz] }); [-0.8, 0.8].forEach(x => { [-0.25, 0.25].forEach(d => k.add(cbox(0.03, 2.1, 0.03, 0), PAL.ink, { at: [sx + x + d, 0.7, sz], ao: false })); k.add(cbox(0.7, 0.07, 0.3, 0), PAL.butter, { at: [sx + x, 0.65, sz] }); });
+      stones(k, 0, FZ + 3.2, 0, FZ + 9, 0.8); flowers(k, -5, 0.1, FZ + 1.0, 4, 8, [PAL.flowerYellow, PAL.flowerPink, PAL.flowerWhite]); flowers(k, 5, 0.1, FZ + 1.0, 4, 8, [PAL.flowerBlue, PAL.flowerWhite, PAL.flowerPink]); }
+    flag(k, -7.5, FZ + 6, 7, ['#3f8f5a', '#e9bd62']);
+    return wrap(k, { shadow: [W + 6, D + 8, 0.5] }); }
+
+  // Police + Fire station: brick, two red bay doors (fire side), a blue police wing, a hose tower, a fire engine and a police car out front
+  function fireStation(o = {}) { const k = new Kit(o.seed || 112, o.lod), brick = PAL.brick, brick2 = PAL.brick2, trim = PAL.trim, W = 18, D = 12, H = 6.0, Y0 = 0.3, FZ = D / 2, FR = '#c4372c', BL = '#3f5f8a';
+    ground(k, 13, 11, '#b9b2a2', PAL.grass, 0.02, 22, 17, [0, 0.015, 5]); k.add(cbox(10, 0.04, 8, 0), '#a8a39a', { at: [-4, 0.02, FZ + 4] });
+    k.add(cbox(W + 0.4, Y0, D + 0.4, 0.06), PAL.stone, { grad: [0.8, 1] }); k.add(cbox(W, H, D, 0.06), brick2, { at: [0, Y0, 0] });
+    if (!k.lod) for (let r = 0; r < Math.floor(H / 0.5); r++) k.add(cbox(W + 0.05, 0.44, D + 0.05, 0), brick, { at: [0, Y0 + 0.03 + r * 0.5, 0], grad: [0.9, 1.03], jit: 0.03 });
+    k.add(cbox(W + 0.6, 0.45, D + 0.6, 0.06), trim, { at: [0, Y0 + H, 0] }); k.add(cbox(W - 0.4, 0.3, D - 0.4, 0.04), PAL.stone2, { at: [0, Y0 + H + 0.2, 0] });
+    k.add(cbox(7, 1.3, 0.5, 0.06), brick, { at: [-4.5, Y0 + H + 0.4, FZ - 0.05], grad: [0.9, 1.04] }); k.add(cbox(7.4, 0.25, 0.7, 0.04), trim, { at: [-4.5, Y0 + H + 1.7, FZ - 0.05] });
+    k.add(cbox(5.6, 0.9, 0.12, 0.03), FR, { at: [-4.5, Y0 + H + 0.55, FZ + 0.25] });   // FIRE sign board
+    // two fire bays: tall red doors with window bands and white frames
+    [-7, -2].forEach(x => { k.add(cbox(3.8, 4.1, 0.1, 0.02), FR, { at: [x, Y0, FZ + 0.06], grad: [0.82, 1.04] }); k.add(cbox(3.2, 0.6, 0.05, 0), PAL.glass, { at: [x, Y0 + 2.9, FZ + 0.13], bucket: 'glass', to: PAL.glass2, ao: false });
+      if (!k.lod) for (let r = 1; r < 6; r++) k.add(cbox(3.8, 0.05, 0.05, 0), '#9e2c24', { at: [x, Y0 + r * 0.7, FZ + 0.13], ao: false });
+      k.add(cbox(4.3, 0.25, 0.22, 0.03), trim, { at: [x, Y0 + 4.1, FZ + 0.1] }); [-1, 1].forEach(s => k.add(cbox(0.22, 4.1, 0.22, 0.03), trim, { at: [x + s * 2.05, Y0, FZ + 0.1] })); });
+    // police wing: blue door, windows, a blue lamp over the door
+    k.add(cbox(1.3, 2.4, 0.1, 0.02), BL, { at: [4.2, Y0, FZ + 0.06], grad: [0.85, 1.02] }); k.add(cbox(1.7, 0.18, 0.18, 0.03), trim, { at: [4.2, Y0 + 2.4, FZ + 0.1] });
+    k.add(cbox(5.2, 0.8, 0.12, 0.03), BL, { at: [5.6, Y0 + 3.3, FZ + 0.12] }); k.add(cbox(0.3, 0.36, 0.3, 0.03), '#8fb5ff', { at: [4.2, Y0 + 2.75, FZ + 0.35], bucket: 'glow', ao: false });
+    [6.6, 8.2].forEach(x => windowAt(k, x, Y0 + 1.1, FZ + 0.05, 0, { w: 1.0, h: 1.5 })); [-6, -2, 2, 6].forEach(x => windowAt(k, x, Y0 + 3.6, -FZ - 0.05, Math.PI, { w: 1.0, h: 1.3 }));
+    [-1, 1].forEach(s => [-2.5, 2.5].forEach(z => windowAt(k, s * (W / 2 + 0.05), Y0 + 3.4, z, s * Math.PI / 2, { w: 1.0, h: 1.3 })));
+    // hose tower at the back corner
+    k.add(cbox(3, 10, 3, 0.06), brick2, { at: [-W / 2 + 1.6, Y0, -FZ + 1.6] }); if (!k.lod) for (let r = 0; r < 19; r++) k.add(cbox(3.05, 0.46, 3.05, 0), brick, { at: [-W / 2 + 1.6, Y0 + 0.03 + r * 0.52, -FZ + 1.6], grad: [0.9, 1.03], jit: 0.03 });
+    k.add(cbox(3.5, 0.4, 3.5, 0.05), trim, { at: [-W / 2 + 1.6, Y0 + 10, -FZ + 1.6] }); k.add(lathe([[2.2, 0], [0.05, 1.4]], 4), PAL.slate2, { at: [-W / 2 + 1.6, Y0 + 10.4, -FZ + 1.6, Math.PI / 4], to: PAL.slate });
+    k.add(cbox(0.6, 0.4, 0.06, 0), '#f3e7cf', { at: [-W / 2 + 1.6, Y0 + 8.4, -FZ + 3.13], ao: false });   // a round clock-ish plaque
+    // vehicles: fire engine on the apron, a police car by the wing
+    const truck = (x, z, ry, body, cab, long, h) => { k.push().at(x, 0, z, ry); k.add(cbox(2.1, h, long, 0.08), body, { at: [0, 0.55, -0.6], grad: [0.85, 1.05] }); k.add(cbox(2.1, h * 0.8, 1.6, 0.1), cab, { at: [0, 0.55, long / 2 - 0.2], grad: [0.85, 1.05] });
+      k.add(cbox(1.8, 0.55, 0.05, 0), PAL.glass, { at: [0, 0.55 + h * 0.45, long / 2 + 0.6], bucket: 'glass', to: PAL.glass2, ao: false });
+      [-1, 1].forEach(s => [-long / 2 + 0.6, long / 2 - 0.4].forEach(wz => k.add(lathe([[0.42, -0.14], [0.42, 0.14]], o.lod ? 6 : 10), PAL.ink, { at: [s * 1.06, 0.42, wz, 0, 0, Math.PI / 2], ao: false })));
+      k.add(cbox(0.9, 0.18, 0.3, 0.02), '#ff6a5a', { at: [0, 0.55 + h * 0.8 + 0.02, long / 2 - 0.4], bucket: 'glow', ao: false }); k.pop(); };
+    truck(-4.5, FZ + 4.6, 0, FR, FR, 6.2, 1.9); if (!k.lod) { k.add(cbox(0.15, 0.15, 5, 0), '#d9dcd8', { at: [-5.2, 2.55, FZ + 4.0] }); k.add(cbox(0.15, 0.15, 5, 0), '#d9dcd8', { at: [-3.8, 2.55, FZ + 4.0] }); }   // ladder on top
+    truck(6, FZ + 4.2, 0.15, '#f4f1ea', BL, 3.4, 1.0);
+    lantern(k, 2.6, Y0 + 2.2, FZ + 0.05, 0); if (!k.lod) { k.add(lathe([[0.22, 0], [0.22, 0.7], [0.12, 0.8]], 8), FR, { at: [1.2, 0, FZ + 1.6] }); flowers(k, 6.4, 0.1, FZ + 0.6, 3.6, 6, [PAL.flowerYellow, PAL.flowerWhite]); }   // a hydrant, flowers under the windows
+    return wrap(k, { shadow: [W + 6, D + 10, 0.5] }); }
+
+  // wooden water tower on four legs with cross braces, a ladder and a rust cone roof
+  function waterTower(o = {}) { const k = new Kit(o.seed || 113, o.lod), wd = PAL.wood, wd2 = PAL.wood2, L = 2.0, HL = 9;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { k.add(cbox(0.5, 0.3, 0.5, 0.04), PAL.stone, { at: [a * L, 0, b * L] }); k.add(cbox(0.3, HL, 0.3, 0.04), wd2, { at: [a * L, 0.3, b * L], grad: [0.85, 1.03] }); });
+    if (!k.lod) [3, 6].forEach(y => [[0, L, 0], [0, -L, 0], [L, 0, Math.PI / 2], [-L, 0, Math.PI / 2]].forEach(([x, z, ry]) => { k.add(cbox(2 * L, 0.14, 0.12, 0), wd, { at: [x, y, z, ry] }); k.add(cbox(Math.hypot(2 * L, 3), 0.1, 0.1, 0), wd, { at: [x, y - 1.5, z, ry, 0, Math.atan2(3, 2 * L)] }); }));
+    k.add(cbox(5.6, 0.3, 5.6, 0.05), wd2, { at: [0, HL + 0.3, 0] });
+    k.add(lathe([[2.7, 0], [2.7, 3.4]], o.lod ? 8 : 14), wd, { at: [0, HL + 0.6, 0], grad: [0.86, 1.04] }); if (!k.lod) [0.5, 1.7, 2.9].forEach(y => k.add(lathe([[2.75, 0], [2.75, 0.14]], 14), PAL.ink, { at: [0, HL + 0.6 + y, 0], ao: false }));
+    k.add(lathe([[3.0, 0], [0.12, 1.9]], o.lod ? 8 : 14), PAL.rust2, { at: [0, HL + 4.0, 0], to: PAL.rust }); k.add(blob(0.18, { detail: 0 }), PAL.brass, { at: [0, HL + 5.95, 0], ao: false });
+    if (!k.lod) { [-0.3, 0.3].forEach(x => k.add(cbox(0.06, HL + 3.6, 0.06, 0), PAL.ink, { at: [x, 0, 2.78], ao: false })); for (let y = 0.5; y < HL + 3.5; y += 0.5) k.add(cbox(0.6, 0.04, 0.04, 0), PAL.ink, { at: [0, y, 2.78], ao: false }); }
+    return wrap(k, { shadow: [7, 7, 0.45] }); }
+
+  // a country fuel stop: canopy on four posts, two pumps on an island, a little kiosk shop and a price board
+  function fuelStop(o = {}) { const k = new Kit(o.seed || 114, o.lod), cn = o.col || '#3f6b55', cn2 = '#335a47';
+    ground(k, 12, 9, '#a8a39a', PAL.grass, 0.015, 22, 19, [0, 0.015, 1]);
+    [[-3.6, -2.6], [3.6, -2.6], [-3.6, 2.6], [3.6, 2.6]].forEach(([x, z]) => { k.add(cbox(0.6, 0.3, 0.6, 0.05), PAL.stone, { at: [x, 0, z] }); k.add(cbox(0.3, 4.3, 0.3, 0.04), PAL.trim, { at: [x, 0.3, z] }); });
+    k.add(cbox(10, 0.55, 7.4, 0.08), cn2, { at: [0, 4.6, 0] }); k.add(cbox(10.2, 0.32, 7.6, 0.06), PAL.trim, { at: [0, 4.45, 0] }); k.add(cbox(9.6, 0.2, 7.0, 0.04), PAL.cream2, { at: [0, 5.15, 0], grad: [0.95, 1.02] });
+    k.shade(-5, 0, -3.7, 5, 4.4, 3.7, 0.85); if (!k.lod) [-3, 0, 3].forEach(x => k.add(cbox(1.4, 0.06, 0.6, 0), '#fff6dc', { at: [x, 4.4, 0], bucket: 'glow', ao: false }));
+    k.add(cbox(6, 0.25, 1.4, 0.06), PAL.stone, { at: [0, 0, 0] });
+    [-1.6, 1.6].forEach(x => { k.add(cbox(0.9, 1.7, 0.6, 0.06), PAL.barn, { at: [x, 0.25, 0], grad: [0.85, 1.05] }); k.add(cbox(0.6, 0.4, 0.05, 0), PAL.glass, { at: [x, 1.35, 0.31], bucket: 'glass', to: PAL.glass2, ao: false }); k.add(cbox(0.95, 0.2, 0.65, 0.03), PAL.trim, { at: [x, 1.95, 0] });
+      if (!k.lod) k.add(cbox(0.08, 0.8, 0.08, 0), PAL.ink, { at: [x + 0.5, 0.9, 0.2], ao: false }); });
+    // kiosk shop behind
+    k.push().at(0, 0, -7.2); k.add(cbox(6.4, 0.3, 4.4, 0.05), PAL.stone, { grad: [0.8, 1] }); k.add(cbox(6, 3.2, 4, 0.06), PAL.cream, { at: [0, 0.3, 0], grad: [0.9, 1.03] }); k.add(cbox(6.5, 0.35, 4.5, 0.05), cn, { at: [0, 3.5, 0] });
+    k.add(cbox(3.4, 1.4, 0.05, 0), PAL.glass, { at: [-1, 1.2, 2.03], bucket: 'glass', to: PAL.glass2, ao: false }); k.add(cbox(1.0, 2.2, 0.08, 0.02), cn, { at: [2, 0.3, 2.04] }); awning(k, -2.9, 1.0, 2.9, 2.0, 0.9, 0.35, PAL.barn, PAL.cream, 6); k.pop();
+    // price board on a pole
+    k.add(cbox(0.2, 5, 0.2, 0.03), PAL.ink, { at: [5.8, 0, 3.6] }); k.add(cbox(1.8, 1.6, 0.2, 0.05), cn, { at: [5.8, 4.4, 3.6], grad: [0.9, 1.04] }); k.add(cbox(1.4, 0.24, 0.05, 0), PAL.butter, { at: [5.8, 5.3, 3.72], ao: false });
+    if (!k.lod) [4.75, 4.35].forEach(y => k.add(cbox(1.2, 0.18, 0.05, 0), '#fbf5e8', { at: [5.8, y, 3.72], ao: false }));
+    return wrap(k, { shadow: [12, 16, 0.45] }); }
+
+  // a wooden bridge for the country lanes over the river: plank deck on stone piers, railings with posts
+  function bridge(o = {}) { const k = new Kit(o.seed || 115, o.lod), L = o.len || 120, W = 6.4, Y = 2.2, n = Math.max(2, Math.round(L / 18));
+    for (let i = 0; i <= n; i++) { const z = -L / 2 + i * L / n; k.add(cbox(W + 1.2, Y + 0.85, 2.2, 0.1), PAL.stone2, { at: [0, -1.2, z], grad: [0.6, 1] }); }
+    k.add(cbox(W, 0.35, L, 0.05), PAL.wood2, { at: [0, Y - 0.35, 0] }); if (!k.lod) for (let i = 0; i < Math.floor(L / 0.6); i++) k.add(cbox(W - 0.1, 0.08, 0.55, 0), PAL.woodLight, { at: [0, Y, -L / 2 + 0.3 + i * 0.6], grad: [0.9, 1.02], jit: 0.05 });
+    [-1, 1].forEach(s => { k.add(cbox(0.16, 0.16, L, 0.03), PAL.wood, { at: [s * (W / 2 - 0.1), Y + 1.0, 0] }); k.add(cbox(0.1, 0.1, L, 0), PAL.wood, { at: [s * (W / 2 - 0.1), Y + 0.5, 0] });
+      for (let z = -L / 2; z <= L / 2 + 0.01; z += o.lod ? 6 : 2) k.add(cbox(0.2, 1.15, 0.2, 0.03), PAL.wood2, { at: [s * (W / 2 - 0.1), Y, z] }); });
+    [-1, 1].forEach(e => [-1, 1].forEach(s => lantern(k, s * (W / 2 + 0.05), Y + 1.4, e * (L / 2 - 0.5), s * Math.PI / 2)));
+    [-1, 1].forEach(e => { const RL = 9, sl = Math.atan2(Y, RL); k.add(cbox(W, 0.3, Math.hypot(RL, Y) + 0.4, 0.04), PAL.wood2, { at: [0, Y / 2 - 0.3, e * (L / 2 + RL / 2), 0, e * sl] }); k.add(cbox(W + 0.6, 0.4, 1.2, 0.05), PAL.stone2, { at: [0, -0.2, e * (L / 2 + RL)] }); });   // ramps down to the lane
+    return wrap(k, { shadow: [W + 2, L, 0.35] }); }
+
   // far versions (o.lod = 1): no bevels, no small details, same outline and colours
   const lodWrap = fn => (o = {}) => { const p = CHAMFER_MIN; if (o.lod) CHAMFER_MIN = 99; try { return fn(o); } finally { CHAMFER_MIN = p; } };
-  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables, forcesGate, barracks, watchtower, hangar: hangarK }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
-  root.VCK = Object.assign({ PAL, Kit, cbox, lathe, prism, blob, version: '29nov-a' }, ASSETS, {
+  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables, forcesGate, barracks, watchtower, hangar: hangarK, school, fireStation, waterTower, fuelStop, bridge }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
+  root.VCK = Object.assign({ PAL, Kit, cbox, lathe, prism, blob, version: '30nov-a' }, ASSETS, {
     raw: (name, o) => { const g = ASSETS[name](o), k = g.userData.kit; return { main: k.B.main, glass: k.B.glass, glow: k.B.glow }; } });
 })(typeof window !== 'undefined' ? window : globalThis);
