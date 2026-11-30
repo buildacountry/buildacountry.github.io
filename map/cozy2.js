@@ -783,7 +783,7 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } };   // the map's nearestRoadSpot reads the car size from here
   const parked = car.visible && Math.hypot(CAR.x - px, CAR.z - pz) < 7 && car.userData.placed;
   if (!parked) { const sp = nearestRoadSpot(px, pz); if (!sp || Math.hypot(sp[0] - px, sp[1] - pz) > 28) { toast('Walk to a road first'); return; } CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; }
-  CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast('Up on the stick to drive, sideways to steer'); }
+  CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
 function leaveCar() { driving = false; CAR.v = 0; const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
 driveBtn.onclick = () => driving ? leaveCar() : enterCar();
 function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6;
@@ -954,7 +954,13 @@ function doAct() { if (DR.on) return; act = pickAct(); const [kind, , , o] = act
   actT = 0; }
 $('czAct').onclick = doAct;
 // --- car button (section 6e does the driving)
-function hudCar(on) { driveBtn.innerHTML = (on ? IC.walk : IC.car) + '<kbd>C</kbd>'; driveBtn.setAttribute('aria-label', on ? 'Get out of the car' : 'Drive a car'); driveBtn.setAttribute('aria-pressed', on); if (on && sitting) standUp(); actT = 0; }
+// 30 Nov (Dev: phone driving was confusing): on phones the car gets its own controls like phone racing games: steer left/right with the left thumb, gas and brake with the right.
+const PED = { l: 0, r: 0, g: 0, b: 0, el: null };
+if (MOB) { const css = document.createElement('style'); css.textContent = '#czPed{position:absolute;inset:0;pointer-events:none;z-index:4}#czPed button{position:absolute;pointer-events:auto;touch-action:none;border:3px solid rgba(251,246,236,.92);background:rgba(43,36,32,.32);color:#fff;font:700 15px Poppins,system-ui,sans-serif;border-radius:22px;width:78px;height:78px;bottom:calc(26px + var(--b));-webkit-user-select:none;user-select:none}#czPed button.on{background:rgba(47,143,111,.75)}#czPed [data-k=l]{left:calc(18px + var(--l))}#czPed [data-k=r]{left:calc(106px + var(--l))}#czPed [data-k=g]{right:calc(18px + var(--r));height:110px;bottom:calc(26px + var(--b));border-radius:18px}#czPed [data-k=b]{right:calc(106px + var(--r));width:70px;height:70px;bottom:calc(26px + var(--b))}#cozy.driving #czStick,#cozy.driving #czRun,#cozy.driving #czJump,#cozy.driving #czCarB,#cozy.driving #czPhoto{display:none}#cozy.driving #czAct{bottom:calc(152px + var(--b));right:calc(18px + var(--r))}';
+  document.head.appendChild(css); const d = document.createElement('div'); d.id = 'czPed'; d.hidden = true; d.innerHTML = '<button data-k="l" aria-label="Steer left">◀</button><button data-k="r" aria-label="Steer right">▶</button><button data-k="b" aria-label="Brake">Brake</button><button data-k="g" aria-label="Gas">Gas</button>'; root.appendChild(d); PED.el = d;
+  d.querySelectorAll('button').forEach(b => { const k = b.dataset.k, on = v => e => { e.preventDefault(); e.stopPropagation(); PED[k] = v; b.classList.toggle('on', !!v); if (v) try { b.setPointerCapture(e.pointerId); } catch (_) {} };
+    b.addEventListener('pointerdown', on(1)); b.addEventListener('pointerup', on(0)); b.addEventListener('pointercancel', on(0)); b.addEventListener('lostpointercapture', on(0)); }); }
+function hudCar(on) { if (PED.el) { PED.el.hidden = !on; root.classList.toggle('driving', !!on); if (!on) PED.l = PED.r = PED.g = PED.b = 0; } driveBtn.innerHTML = (on ? IC.walk : IC.car) + '<kbd>C</kbd>'; driveBtn.setAttribute('aria-label', on ? 'Get out of the car' : 'Drive a car'); driveBtn.setAttribute('aria-pressed', on); if (on && sitting) standUp(); actT = 0; }
 // --- photo: the 3D picture plus a small Vinland caption, then share (phones) or save (laptops)
 function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.width, h = src.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
     const fs = Math.round(Math.max(14, h * 0.032)), txt = 'Life in Vinland · @buildacountry'; g.font = `700 ${fs}px Poppins, system-ui, sans-serif`; const tw = g.measureText(txt).width, pad = fs * 0.7, bx = fs, by = h - fs * 2.6;
@@ -2522,7 +2528,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (me.busy > 0) me.busy -= dt;
   if (jumpT > 0 && (jumpT -= dt) <= 0) land();
   if (DR.on) { /* building: you stand still, the camera looks down on your plot */ }
-  else if (driving) { WK.v = 0; stepCar(dt, ix, iz); }
+  else if (driving) { WK.v = 0; if (PED.el) stepCar(dt, Math.max(-1, Math.min(1, ix + PED.r - PED.l)), Math.max(-1, Math.min(1, iz - PED.g + PED.b))); else stepCar(dt, ix, iz); }
   else if (!sitting && (mag > 0.1 || WK.v > 0.05)) { const run = running || keys.shift, tgt = mag > 0.1 ? (run ? 9 : 4.6) * mag : 0; if (mag > 0.1) { me.busy = 0; WK.a = Math.atan2(ix, iz) + yaw + Math.PI; }
     { const dv = tgt - WK.v; WK.v += dv > 0 ? Math.min(dv, (run ? 15 : 12) * dt) : Math.max(dv, -(mag > 0.1 ? 12 : 15) * dt); }   // 0 to walking in about a third of a second, and a short glide when you let go
     const sd = Math.max(SEA.depth(px, pz), TER.wDepth(px, pz)), a = WK.a, s = WK.v * (sd > 0 ? 1 - 0.5 * Math.min(1, sd / 1.2) : 1), nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
