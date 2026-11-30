@@ -9,6 +9,9 @@ if (window.VCOZY) return;
 const CZ = window.VCOZY = { phase: 'start' };
 const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
 const QS = new URLSearchParams(location.search);
+// 1 Dec (Dev's UI plan, step A): first visit, welcome home, the 3-step guide. LS0 reads this phone's saved things before LS exists.
+const LS0 = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const FIRSTV = !LS0('vin_seen'), VISIT = (QS.get('visit') || '').replace(/^@/, '').toLowerCase();
 
 // ---------- 0. a screen of our own on top of the map ----------
 const css = document.createElement('style'); css.textContent = `
@@ -73,15 +76,18 @@ const css = document.createElement('style'); css.textContent = `
 @media (orientation: portrait) { #czClock { top: calc(60px + var(--t)); left: calc(16px + var(--l)); transform: none; height: 32px; padding: 0 10px; font-size: 12px; } #czToday { top: calc(100px + var(--t)); width: 200px; } #czMap { width: 80px; height: 80px; } }
 @media (max-height: 360px) and (orientation: landscape) { #czToday { width: 200px; } #czTasks { gap: 5px; } #czTasks li { font-size: 12px; } #czStick { width: 100px; height: 100px; bottom: calc(14px + var(--b)); } }
 @media (prefers-reduced-motion: reduce) { #czFade, #czFlash, #czTurn, #czTodayH i { transition: none; } #czTasks li.new::before { animation: none; } }
-#czLoad { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: linear-gradient(#b6d8ef, #f1f4ee); color: #1c2238; font-size: 22px; font-weight: 800; text-align: center; transition: opacity .4s; }
-#czLoad small { display: block; font-size: 14px; font-weight: 600; opacity: .7; }
+#czLoad { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: linear-gradient(#b6d8ef, #f1f4ee); color: #2B2420; text-align: center; transition: opacity .4s; font-family: Poppins, system-ui, sans-serif; }
+#czLoad .lc { width: min(330px, 84vw); } #czLoad .lh { width: 74px; height: 74px; margin: 0 auto 14px; border-radius: 24px; background: #FBF6EC; box-shadow: 0 6px 18px rgba(43,36,32,.16); display: grid; place-items: center; font-size: 40px; }
+#czLoad b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.01em; } #czLoad .ls { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; opacity: .65; }
+#czLoad .lb { height: 10px; margin: 22px 0 8px; border-radius: 99px; background: rgba(251,246,236,.75); box-shadow: inset 0 1px 2px rgba(43,36,32,.15); overflow: hidden; } #czLoad .lb i { display: block; height: 100%; width: 8%; border-radius: 99px; background: #FFC446; transition: width .6s ease-out; }
+#czLoad small { display: block; font-size: 12px; font-weight: 600; opacity: .6; } #czLoad .lt { margin-top: 26px; min-height: 3em; padding: 10px 14px; border-radius: 14px; background: rgba(251,246,236,.7); font-size: 13.5px; font-weight: 600; line-height: 1.4; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { #czLoad { transition: none; } }`;
 document.head.appendChild(css);
 const root = document.createElement('div'); root.id = 'cozy';
 const SVG = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = { jump: SVG('M12 19V6M6.5 11.5L12 6l5.5 5.5M7 21h10'), menu: SVG('M5 7h14M5 12h14M5 17h14'), run: SVG('M14 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M6 20l3.5-5 3 2.5V22M9.5 15l1.5-6.5 4 3.5h3.5M11 8.5L7 10l-2 3'), car: SVG('M3 16v-4l2.2-5h13.6l2.2 5v4zM3 16v2.5h3V16M18 16v2.5h3V16M6.5 12.5h.01M17.5 12.5h.01'),
   walk: SVG('M11 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M9 21l2.5-6 2.5 2v4M11.5 15l1-6 3 3h3M12.5 9L9 10.5 7.5 14'), cam: SVG('M4 8h3l2-3h6l2 3h3v11H4zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0'), home: SVG('M4 11l8-6 8 6v9H4zM10 20v-5h4v5') };
-root.innerHTML = `<div id="czLoad"><div>Building cozy Vinland…<small id="czLt">copying our homes, plaza and streets</small></div></div>
+root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="true">🏡</div><b>Life in Vinland</b><span class="ls">A country built by its followers</span><div class="lb"><i id="czLb"></i></div><small id="czLt">copying our homes, plaza and streets</small><div class="lt" id="czLtip"></div></div></div>
 <button class="pill" id="czMe" type="button" aria-label="Menu"><span class="av">${IC.menu}</span><span id="czMeName">Find your home</span><kbd>M</kbd></button>
 <div class="pill" id="czClock"><span id="czIco">☀️</span><span id="czCt">…</span></div>
 <div id="czMap" aria-hidden="true"><canvas id="czMapC"></canvas><b id="czN">N</b><span id="czWhere"></span></div>
@@ -97,13 +103,17 @@ root.innerHTML = `<div id="czLoad"><div>Building cozy Vinland…<small id="czLt"
   <h3 id="czFindT">Find your home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
-  <button type="button" id="czDream" class="big">🏡 Build my dream home</button>
+  <button type="button" id="czDream" class="big">🎨 Style my home</button>
   <h3>Free bus to</h3><div id="czBus"></div>
   <h3>Time of day</h3>
   <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
-const $ = id => document.getElementById(id), lt = $('czLt');
+const $ = id => document.getElementById(id), lt0 = $('czLt');
+const LTIPS = ['Every home here belongs to a real follower of @buildacountry.', 'On a phone, tap anywhere on the ground to walk there.', 'Walk up to a bench and the big button turns into Sit.', 'Wave to citizens. Some of them wave back.', 'Comment HOME on our latest reel to get your own home.', 'Free buses go everywhere: open the menu.'];
+let ltI = Math.floor(Math.random() * LTIPS.length); const ltTip = () => { const e = $('czLtip'); if (e) e.textContent = LTIPS[ltI++ % LTIPS.length]; }; ltTip(); const ltTimer = setInterval(ltTip, 3500);
+const LOADP = { 'cutting the country into squares': 35, 'waking you up': 62, 'building the streets around you': 85 };
+const lt = { set textContent(t) { lt0.textContent = t; const b = $('czLb'); if (b && LOADP[t]) b.style.width = LOADP[t] + '%'; } };   // 1 Dec: the loading steps move a real bar
 
 // ---------- 1. wait until the map has built everything (homes, street life, downtown, looks) ----------
 const t0 = performance.now();
@@ -609,6 +619,7 @@ const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes
 function tick() { const h = fixedHour == null ? hourNow() : fixedHour; applyTime(h); const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60), d = new Date();
   $('czCt').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + ((hh % 12) || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); }
 document.querySelectorAll('#czTimes button').forEach(b => b.onclick = () => { document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', x === b)); fixedHour = b.dataset.h === 'live' ? null : +b.dataset.h; tick(); });
+if (FIRSTV) { fixedHour = 17; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', false)); }   // 1 Dec: nobody's first look at Vinland is a dark night (live time after that)
 tick(); setInterval(tick, 5000);
 
 // ---------- 6. you: a Kenney citizen, walking with the map's own rule ----------
@@ -635,7 +646,8 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
   c.play('idle'); return c; }
 const me = makeCitizen('female-b', true);
 let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
-{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); if (h) { px = h.x; pz = h.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
+{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String(LS0('vin_me') || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
+  if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);   // 28 Nov: typing a name in the menu does not walk you
 const stick = $('czStick'), knob = $('czKnob'), joy = { x: 0, y: 0, id: null, cx: 0, cy: 0, t: 0, moved: 0 };
@@ -930,7 +942,7 @@ function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || 
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
 let meName = LS.get('vin_me'), meHome = null;
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
-function showMe() { meHome = homeOf(meName); if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = meName ? 'Find a friend\'s home' : 'Find your home'; renderBus(); }
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) db.hidden = !(meHome && canDream(meHome)); } if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = meName ? 'Find a friend\'s home' : 'Find your home'; renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
 try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(), seen = new Set(benches.map(b => Math.round(b.x) + ',' + Math.round(b.z)));   /* 28 Nov (Dev: "I can't sit here", beach bench): every bench the map built, not only the street ones */
@@ -942,7 +954,7 @@ function nearPerson() { let best = null, bd = 5; for (const [sp, c] of placed) {
 let act = ['wave', 'Wave', ''], actK = '', actT = 0;
 function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (sitting) return ['stand', 'Stand up', ''];
   const fa = forestAct() || ranchAct(); if (fa) return fa;   /* 28 Nov: forest plots */
-  if (nearMyHome()) return ['edit', 'Build', 'my dream home'];   /* 28 Nov: Dream Home v1 */
+  if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
   const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; const p = nearPerson(); return p ? ['wave', 'Wave', 'to @' + p.name, p] : ['wave', 'Wave', '']; }
 function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
@@ -992,6 +1004,7 @@ $('czFind').onsubmit = e => { e.preventDefault(); const raw = $('czFindI').value
   if (!raw) { msg.textContent = 'Type an Instagram name, like your own.'; return; }
   if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet. Follow @buildacountry and comment HOME to get yours.'; return; }
   const mine = !meName; if (mine) { meName = h.user; LS.set('vin_me', h.user); showMe(); }
+  if (mine) { $('czFindI').value = ''; closeMenu(); welcomeHome(h); return; }   /* 1 Dec: finding your own home = the welcome-home glide */
   $('czFindI').value = ''; busTo(h.x, h.z + 9, mine ? 'Welcome home, @' + h.user : "This is @" + h.user + "'s home", () => { visitedHome = true; }); };
 showMe();
 // --- keys on laptops: E action, C car, P photo, M menu, Esc closes
@@ -2590,6 +2603,7 @@ document.addEventListener('visibilitychange', () => { hidden = document.hidden; 
 function frame() { if (hidden) return; requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
   let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
+  if (CINE.on) ix = iz = 0;   // 1 Dec: you stand still while the camera glides down to your home
   if (PT.goal) { if (Math.hypot(ix, iz) > 0.1 || driving || DR.on || sitting) PT.goal = null; else { const gx = PT.goal.x - px, gz = PT.goal.z - pz, gd = Math.hypot(gx, gz); PT.goal.t += dt; if (gd < PT.goal.best - 0.3) { PT.goal.best = gd; PT.goal.t = 0; }
     if (gd < 0.9 || PT.goal.t > 1.2) PT.goal = null; else { const a = Math.atan2(gx, gz) - yaw - Math.PI, k = Math.min(1, gd / 2.5); ix = Math.sin(a) * k; iz = Math.cos(a) * k; } } }   // 30 Nov: tap to walk (gives up when blocked)
   goalRing.visible = !!PT.goal; if (PT.goal) goalRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160);
@@ -2624,8 +2638,9 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       const near = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kq = kOf(Math.floor(cx / TILE) + i, Math.floor(cz / TILE) + j), g = tiles.get(kq), nt = natTiles.get(kq); if (g && g.userData.lod === 0) near.push(g); if (nt) near.push(nt); } for (const o of camBlockers(cx, cz)) near.push(o);
       const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5)); CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
-  if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5)));
-  camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz); CAM.lookAt(camLook);
+  camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
+  if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
+  else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
@@ -2634,8 +2649,84 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   FOR.cut(); R3.render(S3, CAM);
   drawTags(); drawPeopleTags(); hudStep(dt);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
-$('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
-CZ.phase = 'running'; turnHint(); drawMap(true); if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
+// ---------- 1 Dec (Dev's UI plan, step A): the first two minutes. Start card, welcome-home glide, a 3-step guide, friend's link. ----------
+// One card at a time, one big button, skip anytime. Saved on this phone: vin_guide (guide done), vin_wel_skip (chose to look around), vin_visit_cta (friend card seen).
+const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vector3(), lv: new T.Vector3(), done: null };
+{ const c = document.createElement('style'); c.textContent = `
+#czWel { position: absolute; inset: 0; z-index: 6; display: grid; place-items: end center; padding: 0 16px calc(28px + var(--b)); background: linear-gradient(transparent 40%, rgba(43,36,32,.35)); }
+@media (min-height: 501px) and (orientation: landscape) { #czWel { place-items: center; background: rgba(43,36,32,.25); } }
+#czWel[hidden], #czGuide[hidden], #czBig[hidden] { display: none; }
+#czWel .wc { width: min(400px, calc(100vw - 32px)); box-sizing: border-box; background: #FBF6EC; color: #2B2420; border-radius: 24px; padding: 22px 20px 14px; box-shadow: 0 10px 30px rgba(43,36,32,.3); text-align: center; font-family: Poppins, system-ui, sans-serif; animation: czUp .45s ease-out; }
+@media (max-height: 500px) { #czWel { place-items: center; } #czWel .wc { padding: 14px 18px 8px; } #czWel .wf { display: none; } #czWel h2 { margin-top: 0; } }
+#czWel .wf { width: 58px; height: 58px; margin: -52px auto 6px; border-radius: 20px; background: #FBF6EC; box-shadow: 0 4px 12px rgba(43,36,32,.2); display: grid; place-items: center; font-size: 32px; }
+#czWel h2 { margin: 4px 0 4px; font-size: 22px; font-weight: 800; } #czWel p { margin: 0 0 14px; font-size: 14px; font-weight: 500; line-height: 1.45; opacity: .8; }
+#czWelF { display: flex; gap: 8px; } #czWelF input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 2px solid #e2d8c4; border-radius: 14px; padding: 0 14px; background: #fff; color: #2B2420; font: 600 16px Poppins, system-ui, sans-serif; }
+#czWelF button { height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: #2e9c8a; box-shadow: 0 3px 0 #1f7466; color: #fff; font: 800 15px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czWelM { display: block; min-height: 1.2em; margin: 8px 0 2px; font: 600 12.5px/1.4 Poppins, system-ui, sans-serif; color: #8a4a2e; }
+#czWel .lk { all: unset; cursor: pointer; display: inline-block; padding: 8px 12px; font: 700 13.5px Poppins, system-ui, sans-serif; opacity: .65; }
+#czGuide { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(12px + var(--t)); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; display: flex; gap: 12px; align-items: center; background: #FBF6EC; color: #2B2420; border-radius: 20px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(43,36,32,.25); font-family: Poppins, system-ui, sans-serif; animation: czUp .35s ease-out; }
+@media (orientation: portrait) { #czGuide { top: auto; bottom: calc(196px + var(--b)); } }
+@media (orientation: landscape) and (max-width: 1100px) { #czGuide { width: min(380px, calc(100vw - 300px)); } }
+#cozy.guiding #czClock { visibility: hidden; }
+#czGuide .gf { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 20px Poppins, system-ui, sans-serif; }
+#czGuide .gt { flex: 1; min-width: 0; } #czGuide .gn { display: block; font-size: 11px; font-weight: 700; opacity: .55; text-transform: uppercase; letter-spacing: .06em; } #czGuide .gs { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
+#czGuide .gx { all: unset; cursor: pointer; flex: none; padding: 8px 6px; font: 700 12px Poppins, system-ui, sans-serif; opacity: .55; } #czGuide .gok { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #2e9c8a; color: #fff; font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; } #czGuide .gok[hidden] { display: none; }
+#czBig { position: absolute; z-index: 5; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; color: #fff; font-family: Poppins, system-ui, sans-serif; text-shadow: 0 2px 12px rgba(43,36,32,.55); animation: czBig 3.6s ease-in-out forwards; }
+#czBig small { display: block; font-size: 20px; font-weight: 700; } #czBig b { display: block; font-size: clamp(30px, 7vw, 54px); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; padding: 0 16px; }
+@keyframes czBig { 0% { opacity: 0; transform: translateY(14px) scale(.96); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes czUp { from { opacity: 0; transform: translate(var(--tx, 0), 18px); } to { opacity: 1; transform: translate(var(--tx, 0), 0); } } #czGuide { --tx: -50%; }
+#cozy .czHi { animation: czHi 1.1s ease-in-out infinite; } @keyframes czHi { 0%, 100% { box-shadow: 0 0 0 0 rgba(46,156,138,.0), var(--sh); } 50% { box-shadow: 0 0 0 10px rgba(46,156,138,.55), var(--sh); } }
+#czDream[hidden] { display: none; }
+#cozy.cine > :not(canvas):not(#czBig):not(#czFade) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #czWel .wc, #czGuide, #cozy .czHi { animation: none; } #czBig { animation: czBig 3.6s step-end forwards; } }`; document.head.appendChild(c); }
+const welEl = document.createElement('div'); welEl.id = 'czWel'; welEl.hidden = true;
+welEl.innerHTML = `<div class="wc" role="dialog" aria-modal="true" aria-labelledby="czWelT"><div class="wf" aria-hidden="true">🏡</div><h2 id="czWelT">Welcome to Vinland</h2><p>Every home here belongs to a real follower. Type your Instagram name to find yours.</p>
+  <form id="czWelF" autocomplete="off"><input id="czWelI" aria-label="Your Instagram name" placeholder="Your Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Find</button></form><small id="czWelM" aria-live="polite"></small><button type="button" class="lk" id="czWelX">Just look around</button></div>`;
+root.appendChild(welEl);
+const guideEl = document.createElement('div'); guideEl.id = 'czGuide'; guideEl.hidden = true; guideEl.setAttribute('role', 'status');
+guideEl.innerHTML = `<div class="gf" aria-hidden="true">V</div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
+root.appendChild(guideEl);
+function bigTitle(top, name) { const b = document.createElement('div'); b.id = 'czBig'; b.innerHTML = '<small></small><b></b>'; b.firstChild.textContent = top; b.lastChild.textContent = name; root.appendChild(b); setTimeout(() => b.remove(), 3700); }
+const gateRing = goalRing.clone(); gateRing.material = goalRing.material.clone(); gateRing.material.color.set(0x2e9c8a); gateRing.scale.setScalar(1.8); gateRing.visible = false; S3.add(gateRing);
+const GD = { step: null, home: null, sawEd: false, tm: 0, hi: null };
+function guideSay(n, text, ok) { $('czGn').textContent = n; $('czGs').textContent = text; $('czGok').hidden = !ok; guideEl.hidden = false; root.classList.add('guiding'); }
+function guideHi(el) { if (GD.hi) GD.hi.classList.remove('czHi'); GD.hi = el; if (el) el.classList.add('czHi'); }
+function guideEnd(done) { clearInterval(GD.tm); GD.step = null; guideEl.hidden = true; root.classList.remove('guiding'); gateRing.visible = false; guideHi(null); LS.set('vin_guide', 1); if (done) { bigTitle("You're a citizen of", 'Vinland'); toast('Your tasks for today are on the top left'); setFold(false); } }
+function guideGo(step) { const h = GD.home; GD.step = step;
+  if (step === 'gate') { const g = findFree(h.x, h.z + 6.5); gateRing.position.set(g[0], floorAt(g[0], g[1], GND) + 0.08 + TER.hAt(g[0], g[1]), g[1]); gateRing.visible = true; guideHi(null); guideSay('Step 1 of 3', 'This is your home! Walk up to the green circle at your gate.'); }
+  else if (step === 'style') { gateRing.visible = false; guideHi($('czAct')); GD.sawEd = false; guideSay('Step 2 of 3', 'Make it yours. Tap Style to pick colours and plant flowers.'); }
+  else if (step === 'photo') { gateRing.visible = false; guideHi($('czPhoto')); photoTaken = false; guideSay(canDream(h) ? 'Step 3 of 3' : 'Step 2 of 2', 'Lovely! Now take a photo of your home and show your friends.'); }
+  else if (step === 'done') { guideHi(null); guideEnd(true); } }
+function guideTick() { const h = GD.home; if (!GD.step || !h) return; if (gateRing.visible) gateRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200);
+  if (GD.step === 'gate' && Math.hypot(gateRing.position.x - px, gateRing.position.z - pz) < 2.4) guideGo(canDream(h) ? 'style' : 'photo');
+  else if (GD.step === 'style') { if (DR.on) { GD.sawEd = true; guideEl.hidden = true; } else if (GD.sawEd) guideGo('photo'); }
+  else if (GD.step === 'photo' && photoTaken) { GD.step = 'wait'; setTimeout(() => guideGo('done'), 900); } }
+$('czGx').onclick = () => { guideEnd(false); toast('No problem. Your home is in the menu anytime.'); };
+function startGuide(h) { GD.home = h; clearInterval(GD.tm); GD.tm = setInterval(() => { try { guideTick(); } catch (e) {} }, 250); guideGo('gate'); }
+function welcomeHome(h, quiet) {   // the camera starts high over the town and glides down to your gate, then the guide starts
+  welEl.hidden = true; if (driving) leaveCar(); if (sitting) standUp();
+  const f = findFree(h.x, h.z + 11); px = f[0]; pz = f[1]; if (!MOB) pitch = Math.max(pitch, 0.8);   /* laptops: look over the houses across the road */ footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = '';
+  yaw = Math.PI; WK.a = Math.PI; me.root.rotation.y = Math.PI; PT.goal = null;
+  CINE.from.set(h.x + 40, 95, h.z + 125); CINE.look.set(h.x, 0, h.z); CINE.t0 = performance.now(); CINE.dur = RM ? 0.01 : 3.4; CINE.on = true; root.classList.add('cine');
+  CINE.done = () => { visitedHome = true; if (!quiet) bigTitle('Welcome home,', '@' + h.user); setTimeout(() => { if (!LS.get('vin_guide')) startGuide(h); }, quiet ? 200 : 2600); }; }
+CZ.welcomeHome = welcomeHome; CZ.guideGo = guideGo;   // test hooks
+function showWelcome() { welEl.hidden = false; setTimeout(() => { if (!TOUCH) $('czWelI').focus(); }, 300); }
+$('czWelX').onclick = () => { welEl.hidden = true; LS.set('vin_wel_skip', 1); toast('Find your home anytime from the menu'); };
+$('czWelF').onsubmit = e => { e.preventDefault(); const raw = $('czWelI').value.trim().replace(/^@/, ''), h = homeOf(raw), msg = $('czWelM');
+  if (!raw) { msg.textContent = 'Type your Instagram name, like @yourname.'; return; }
+  if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet. Follow @buildacountry and comment HOME to get yours.'; return; }
+  meName = h.user; LS.set('vin_me', h.user); showMe(); $('czWelI').blur(); welcomeHome(h); };
+CZ.dreamable = () => homes.filter(canDream).slice(0, 3).map(h => h.user);
+// who are you? the website's login first (same phone, same site), else the name you typed before
+if (!meName) { try { const se = JSON.parse(localStorage.getItem('vin_session') || 'null'), h = se && se.user && (!se.exp || new Date(se.exp) > new Date()) && homeOf(se.user); if (h) { meName = h.user; LS.set('vin_me', h.user); showMe(); } } catch (e) {} }
+function startFlow() { const vh = VISIT && homeOf(VISIT);
+  if (vh) { toast(meHome && meHome === vh ? 'Welcome home, @' + vh.user : "This is @" + vh.user + "'s home"); visitedHome = true;
+    if (!meName && !LS.get('vin_visit_cta')) setTimeout(() => { if (meName || !welEl.hidden || DR.on) return; LS.set('vin_visit_cta', 1); $('czWelT').textContent = 'Want your own home here?'; welEl.querySelector('p').textContent = 'Every home in Vinland belongs to a real follower. Follow @buildacountry and comment HOME to get yours. Already have one? Find it:'; showWelcome(); }, 25000);
+    return; }
+  if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
+  if (!LS.get('vin_wel_skip')) setTimeout(showWelcome, 500); }
+$('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
+CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 frame();
 CZ.dbg = () => JSON.stringify({ kinds: (() => { const k = {}; homes.forEach(h => { const key = String(h.kind) + (h.flat ? '/flat' : '') + (h.fp ? '/fp' : '') + (h.villa ? '/villa' : ''); k[key] = (k[key] || 0) + 1; }); return k; })(), looks: Object.keys(window.VLOOKS || {}).length, labelled: labelled.length, chimneys: chimneys.length, nearCh: nearCh.length, smoke: smoke.count, RM, homesActive: homes.filter(h => h.status === 'active').length, withLp: homes.filter(h => h.lp && h.el).length, sample: homes.slice(0, 3).map(h => [h.status, !!h.lp, !!h.el, h.flat ? 1 : 0, h.kind, h.villa ? 1 : 0]) });
 CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], pieces = chunks.get(k) || []; const bySize = {}, byB = {}; let pl = 0, pc = 0;
