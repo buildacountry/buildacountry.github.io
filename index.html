@@ -713,6 +713,7 @@ const P = {
         ${RQ.err ? `<p class="err">${esc(RQ.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="push sm" type="button" data-a="rq-form">Cancel</button><button class="push g" type="submit">Post request</button></div></form>`
         : se && h ? `<button class="bigb" data-a="rq-form">＋ Ask for something new</button>` : !se ? `<button class="bigb" data-a="code-me">Log in to ask and support</button>` : '<p class="sub">Once your home is on the map, you can post and support requests.</p>'}
       <p class="sub" style="text-align:center;margin:10px 0 14px">One support per citizen. Coins can never buy support.</p>
+      <div class="doc lob" style="margin-bottom:14px;background:#fff4d6"><div class="cardh">💛 Love living here?</div><p class="sub" style="margin:6px 0 12px;line-height:1.5">Vinland is built by a tiny team, one street at a time. Every home stays free forever. If this country makes you smile, your support keeps the lights on and helps us build new land for everyone.</p><button class="push g" style="width:100%" data-a="sup-open">💛 Support Vinland</button><p class="sub" style="text-align:center;margin-top:8px;font-size:12px">It never buys votes, support, jobs or power · Under 18? Ask a parent</p></div>
       <form class="field" data-a="rq-search" style="margin-bottom:12px"><input id="rqQ" type="search" placeholder="Search requests or @names" value="${esc(RQ.q)}"></form>`;
   },
   mail() {   // 1 Dec: Mail = private messages with Vinland (Ask Vinland) + knocks on your door
