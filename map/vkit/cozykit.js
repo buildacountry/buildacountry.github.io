@@ -110,6 +110,8 @@
   // add(P, colour, o): o.at = [x, y, z, ry, rx, rz, s] placement inside the current frame; o.grad = [bottom, top] brightness;
   // o.to = colour at the top (two-colour gradient); o.jit = colour wobble (default 0.035); o.bucket; o.ao = false to skip baked shading; o.col = per-vertex colour list (0..1 mix to o.to)
   Kit.prototype.add = function (P, col, o = {}) {
+    if (this.lod >= 2) { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const q = i % 3; if (P[i] < a[q]) a[q] = P[i]; if (P[i] > b[q]) b[q] = P[i]; }
+      if (Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < (this.lodMin || 0.9)) return this; }   // 1 Dec: lod 2 (the plain 3D map): same shapes, small bits left out
     const b = this.B[o.bucket || 'main'], base = rgb(col), top = o.to ? rgb(o.to) : null, j = 1 + (this.R() - 0.5) * 2 * (o.jit == null ? 0.035 : o.jit);
     let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < P.length; i += 3) { if (P[i] < y0) y0 = P[i]; if (P[i] > y1) y1 = P[i]; }
     let M = this.m; if (o.at) { const a = o.at; M = this.m.clone().multiply(new T.Matrix4().compose(new T.Vector3(a[0] || 0, a[1] || 0, a[2] || 0), new T.Quaternion().setFromEuler(new T.Euler(a[4] || 0, a[3] || 0, a[5] || 0, 'YXZ')), a[6] && a[6].isVector3 ? a[6] : new T.Vector3(a[6] || 1, a[6] || 1, a[6] || 1))); }
@@ -738,19 +740,56 @@
     [-1, 1].forEach(e => { const RL = 9, sl = Math.atan2(Y, RL); k.add(cbox(W, 0.3, Math.hypot(RL, Y) + 0.4, 0.04), PAL.wood2, { at: [0, Y / 2 - 0.3, e * (L / 2 + RL / 2), 0, e * sl] }); k.add(cbox(W + 0.6, 0.4, 1.2, 0.05), PAL.stone2, { at: [0, -0.2, e * (L / 2 + RL)] }); });   // ramps down to the lane
     return wrap(k, { shadow: [W + 2, L, 0.35] }); }
 
+
+  // 1 Dec (Dev: "the town centre is boring, add cars, parking, make it lively"): parked cars and pickups, a parking lot, bunting, flower beds
+  function car(o = {}) { const k = new Kit(o.seed || 91, o.lod), body = o.body || PAL.barn, pick = !!o.pickup, dark = '#2c2f33', W = 1.9;
+    k.add(cbox(W, 0.62, 4.5, 0.14), body, { at: [0, 0.32, 0], grad: [0.78, 1.04] });   // body (faces +z)
+    k.add(cbox(W - 0.14, 0.62, pick ? 1.9 : 2.5, 0.14), body, { at: [0, 0.92, pick ? 0.35 : -0.15], grad: [0.92, 1.06] });   // cab / cabin
+    k.add(cbox(W - 0.1, 0.46, 0.06, 0), PAL.glass, { at: [0, 0.98, pick ? 1.32 : 1.12, 0, -0.35], bucket: 'glass', to: PAL.glass2, ao: false });   // windscreen
+    [-1, 1].forEach(sd => k.add(cbox(0.05, 0.4, pick ? 1.5 : 2.1, 0), PAL.glass, { at: [sd * (W / 2 - 0.05), 1.0, pick ? 0.35 : -0.15], bucket: 'glass', to: PAL.glass2, ao: false }));
+    if (!pick) k.add(cbox(W - 0.2, 0.4, 0.06, 0), PAL.glass, { at: [0, 1.0, -1.42, 0, 0.3], bucket: 'glass', to: PAL.glass2, ao: false });
+    else { k.add(cbox(W - 0.3, 0.06, 1.75, 0), '#4a3a2c', { at: [0, 0.94, -1.25] }); if (o.load) k.add(cbox(1.1, 0.55, 0.9, 0.08), o.load, { at: [0, 0.96, -1.3], grad: [0.85, 1.05] }); }
+    [[-1, 1.42], [1, 1.42], [-1, -1.42], [1, -1.42]].forEach(([sx, z]) => k.add(cbox(0.32, 0.66, 0.66, 0.12), dark, { at: [sx * (W / 2 - 0.12), 0, z], ao: false }));
+    [-0.62, 0.62].forEach(x => { k.add(cbox(0.36, 0.18, 0.05, 0), PAL.warm, { at: [x, 0.66, 2.25], ao: false }); k.add(cbox(0.3, 0.14, 0.05, 0), '#c0392b', { at: [x, 0.7, -2.25], ao: false }); });
+    k.add(cbox(W + 0.06, 0.14, 0.12, 0.03), PAL.tin2, { at: [0, 0.34, 2.26] }); k.add(cbox(W + 0.06, 0.14, 0.12, 0.03), PAL.tin2, { at: [0, 0.34, -2.26] });
+    return wrap(k, { shadow: [W + 0.5, 1.4, 4.9] }); }
+  function parkingLot(o = {}) { const k = new Kit(o.seed || 92, o.lod), n = o.n || 5, bw = 2.9, L = 5.6, w = n * bw + 1, d = L + 6.5;
+    k.add(cbox(w + 0.6, 0.12, d + 0.6, 0.03), PAL.stone, { at: [0, 0, 0], grad: [0.85, 1] }); k.add(cbox(w, 0.06, d, 0), '#6c7077', { at: [0, 0.1, 0], ao: false, jit: 0.02 });
+    for (let i = 0; i <= n; i++) k.add(cbox(0.14, 0.02, L, 0), '#f2efe6', { at: [-w / 2 + 0.5 + i * bw, 0.16, -d / 2 + L / 2 + 0.4], ao: false });
+    k.add(cbox(w - 1, 0.02, 0.14, 0), '#f2efe6', { at: [0, 0.16, -d / 2 + 0.4], ao: false });
+    return wrap(k, { shadow: null }); }
+  function bunting(o = {}) { const k = new Kit(o.seed || 93, o.lod), L = o.len || 28, H = 4.6, cols = [PAL.barn, PAL.butter, PAL.sky, PAL.trim, PAL.sage, PAL.rose];
+    [-1, 1].forEach(s => { k.add(cbox(0.14, H + 0.3, 0.14, 0.03), PAL.wood2, { at: [s * L / 2, 0, 0], grad: [0.8, 1.05] }); k.add(cbox(0.28, 0.12, 0.28, 0.03), PAL.wood2, { at: [s * L / 2, H + 0.3, 0] }); });
+    const n = Math.round(L / 0.9), sag = y => H - 0.9 * (1 - y * y);
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1, x = u * L / 2, y = sag(u); k.add(cbox(L / n + 0.02, 0.05, 0.05, 0), '#efe6d2', { at: [x, y, 0], ao: false, jit: 0 });
+      k.add(prism([[-0.3, 0], [0.3, 0], [0, -0.7]], 0.04), cols[i % cols.length], { at: [x, y, 0], ao: false, jit: 0.02 }); }
+    return wrap(k, { shadow: null }); }
+  function flowerBed(o = {}) { const k = new Kit(o.seed || 94, o.lod), w = o.w || 3.2, d = o.d || 1.6, cols = [PAL.rose, PAL.butter, PAL.trim, '#d0453a', PAL.plum];
+    k.add(cbox(w, 0.32, d, 0.06), PAL.stone, { grad: [0.78, 1.02] }); k.add(cbox(w - 0.24, 0.06, d - 0.24, 0), '#5a4130', { at: [0, 0.3, 0], ao: false });
+    k.add(cbox(w - 0.4, 0.3, d - 0.4, 0.12), PAL.leaf, { at: [0, 0.34, 0], grad: [0.8, 1.08] });
+    if (!k.lod) for (let i = 0; i < 18; i++) k.add(OCTA(0.11), cols[i % cols.length], { at: [(k.R() - 0.5) * (w - 0.6), 0.66 + k.R() * 0.06, (k.R() - 0.5) * (d - 0.6)], ao: false, jit: 0.06 });
+    else k.add(cbox(w - 0.6, 0.06, d - 0.6, 0), cols[(o.seed || 0) % cols.length], { at: [0, 0.64, 0], ao: false });
+    return wrap(k, { shadow: null }); }
   // far versions (o.lod = 1): no bevels, no small details, same outline and colours
   const lodWrap = fn => (o = {}) => { const p = CHAMFER_MIN; if (o.lod) CHAMFER_MIN = 99; try { return fn(o); } finally { CHAMFER_MIN = p; } };
-  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables, forcesGate, barracks, watchtower, hangar: hangarK, school, fireStation, waterTower, fuelStop, bridge }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
+  const ASSETS = {}; Object.entries({ ranchHome, generalStore, oak, pine, bush, rock, ranchFence, picketFence, streetLamp, bench, planter, bin, busShelter, marketStall, fountain, willow, townHall, stables, forcesGate, barracks, watchtower, hangar: hangarK, school, fireStation, waterTower, fuelStop, bridge, car, parkingLot, bunting, flowerBed }).forEach(([n, f]) => ASSETS[n] = lodWrap(f));
   const STORES = { general: { body: '#e9bd62', body2: '#d29d45', awning: '#b4473a', sign: '#3f6b55' }, cafe: { body: '#f1b48a', body2: '#dc9a70', awning: '#7d5a78', sign: '#7d5a78' },
     post: { body: '#cfe0e8', body2: '#b5cad4', awning: '#b4473a', sign: '#3f5f8a' }, feed: { body: '#9fbf8a', body2: '#82a370', awning: '#e9bd62', sign: '#7a5236' },
     clinic: { body: '#f6f1e6', body2: '#e3dccb', awning: '#4f8a86', sign: '#b4473a' }, bakery: { body: '#f3d9b0', body2: '#e0c290', awning: '#e39aa8', sign: '#9c4a38' } };
+  const CARC = [PAL.barn, PAL.sky, PAL.butter, '#f3efe6', PAL.dusk, PAL.teal];
   const blocks = {   // [name, options, x, z, rot] per Countryside town block kind (block-local metres, 82 x 82 block). Used by cozy2.js and the plain 3D map.
     square: v => [['townHall', {}, 0, -25, 0], ['fountain', {}, 0, 6, 0], ...[-6, 2, 10, 18].map((z, q) => ['marketStall', { seed: 86 + q, c1: ['#b4473a', '#3f78b5', '#e9bd62', '#5f9a48'][q] }, 30, z, -Math.PI / 2]),
       ['bench', {}, -8, 6, Math.PI / 2], ['bench', {}, 8, 6, -Math.PI / 2], ['bench', {}, 0, 16, Math.PI], ...[[-14, -10], [14, -10], [-14, 22], [14, 22], [-34, 34], [34, -34]].map(([x, z]) => ['streetLamp', {}, x, z, 0]),
-      ['busShelter', {}, -24, 37, 0], ['bin', {}, -20, 37.5, 0], ...[[-33, -33], [33, 34], [-33, 12], [-20, 26]].map(([x, z], q) => ['oak', { seed: 3 + q, s: 0.95 + q * 0.06 }, x, z, q]), ['planter', {}, -5, 34, 0], ['planter', {}, 5, 34, 0]],
+      ['busShelter', {}, -24, 37, 0], ['bin', {}, -20, 37.5, 0], ...[[-33, -33], [33, 34], [-30, -20], [-20, 26]].map(([x, z], q) => ['oak', { seed: 3 + q, s: 0.95 + q * 0.06 }, x, z, q]), ['planter', {}, -5, 34, 0], ['planter', {}, 5, 34, 0],
+      // 1 Dec (Dev: "make it lively"): a car park by the hall, cars in it, a farm pickup unloading at the stalls, bunting over the square, flower beds round the fountain
+      ['parkingLot', { n: 5 }, -29, 8, Math.PI / 2], ...[[0, CARC[0], 0], [1, CARC[1], 1], [3, CARC[2], 0], [4, CARC[4], 1]].map(([i, c, pk]) => ['car', { seed: 95 + i, body: c, pickup: !!pk }, -31.85, 8 - (-7.75 + 0.5 + (i + 0.5) * 2.9), Math.PI / 2]),
+      ['car', { seed: 101, body: PAL.sage, pickup: true, load: PAL.woodLight }, 36, -16, 0], ['bunting', { len: 32 }, 0, -12, 0], ['bunting', { len: 32, seed: 97 }, 0, 25, 0],
+      ...[[-6, -1], [6, -1], [-6, 13], [6, 13]].map(([x, z], q) => ['flowerBed', { seed: q }, x, z, 0])],
     shops: v => [['generalStore', STORES.general, -25, 24, 0], ['generalStore', Object.assign({ seed: 12 }, STORES.cafe), 0, 24, 0], ['generalStore', Object.assign({ seed: 13 }, STORES.post), 25, 24, 0],
       ['generalStore', Object.assign({ seed: 14 }, STORES.feed), -25, -24, Math.PI], ['generalStore', Object.assign({ seed: 15 }, STORES.clinic), 0, -24, Math.PI], ['generalStore', Object.assign({ seed: 16 }, STORES.bakery), 25, -24, Math.PI],
-      ['oak', { seed: 21 }, -12, 0, 0], ['bush', { seed: 2 }, 10, 3, 0], ['bush', { seed: 5 }, 14, -2, 1], ['pine', { seed: 7 }, 30, 0, 0], ['streetLamp', {}, -13, 36, 0], ['streetLamp', {}, 13, 36, 0], ['streetLamp', {}, -13, -36, 0], ['streetLamp', {}, 13, -36, 0]],
+      ['oak', { seed: 21 }, -12, 0, 0], ['bush', { seed: 2 }, -20, 4, 0], ['bush', { seed: 5 }, -4, -3, 1], ['pine', { seed: 32 }, 33, 6, 0],
+      ['parkingLot', { n: 4 }, 12, 0, 0], ['car', { seed: 120, body: CARC[3] }, 12 - 6.3 + 0.5 + 0.5 * 2.9, -2.85, 0], ['car', { seed: 121, body: CARC[5], pickup: true, load: PAL.woodLight }, 12 - 6.3 + 0.5 + 2.5 * 2.9, -2.85, 0],   // the car park behind the shops ['streetLamp', {}, -13, 36, 0], ['streetLamp', {}, 13, 36, 0], ['streetLamp', {}, -13, -36, 0], ['streetLamp', {}, 13, -36, 0],
+      ...[[-31, 37, 1], [-6, 37, 1], [19, 37, 1], [-19, -37, -1], [6, -37, -1], [31, -37, -1]].map(([x, z, sd], q) => { const h = Math.abs((v.x * 7 + v.z * 3 + q * 5) | 0) % 9; return h > 5 ? null : ['car', { seed: 110 + h, body: CARC[h], pickup: h % 3 === 2, load: h === 2 ? PAL.butter : null }, x, z, sd * Math.PI / 2]; }).filter(Boolean)],   // cars parked outside the shops (a different few on each block)
     civic: v => [['school', {}, -18, 22, 0], ['fireStation', {}, 18, 21, 0], ['fuelStop', {}, 20, -25, Math.PI], ['waterTower', {}, -24, -22, 0.3], ['oak', { seed: 31 }, -4, -18, 0], ['pine', { seed: 33 }, -8, -30, 0], ['bush', { seed: 8 }, 2, -8, 0], ['bench', {}, -4, 2, 0]],
     stables: v => [['stables', {}, 0, -20, 0], ...[[-17, 15.5, Math.PI / 2, 33], [17, 15.5, Math.PI / 2, 33], [0, -1, 0, 34], [0, 32, 0, 34]].map(([x, z, r, len]) => ['ranchFence', { len }, x, z, r]), ['oak', { seed: 41 }, 32, 30, 0], ['oak', { seed: 42 }, -32, 32, 1]] };
   root.VCK = Object.assign({ PAL, Kit, cbox, lathe, prism, blob, version: '30nov-a' }, ASSETS, {
