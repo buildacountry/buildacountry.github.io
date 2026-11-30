@@ -866,7 +866,7 @@ VIN_RANCH.towns = [
 (() => {
   const X0 = -8000, X1 = 8000, Z0 = -830, Z1 = 15000, W = X1 - X0, D = Z1 - Z0, N = 2048, px = x => (x - X0) / W * N, pz = z => (z - Z0) / D * N;
   const R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(2026);
-  const KEEP = [[-1160, 1500, -830, 1260], [480, 960, 1000, 1820]];   // built land, Power & Water: left clear (the river corridor follows its bends)
+  const KEEP = [[-1160, 1500, -830, 1260]];   // built land: left clear ((Dev, 30 Nov) Power & Water removed, its box [480, 960, 1000, 1820] is countryside again) (the river corridor follows its bends)
   const NAP = [0, 0, 0, 0];   // (Dev, 24 Nov) the old Nap Valley is gone: the west side is plain farmland until Nap Valley is planned again
   const inKeep = (x, z, m = 0) => (x > NAP[0] - m && x < NAP[1] + m && z > NAP[2] - m && z < NAP[3] + m) || KEEP.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m) || (z < 9000 && Math.abs(x - 430 - RIVER_MX(z)) < 110 + RIVER_WD(z) + m);
   const HILLS = [[4300, 4800, 1500, 220], [-1200, 9800, 3000, 380], [5200, 10200, 2100, 300], [-6200, 8200, 1400, 240]];   // x, z, radius, height ((Dev, 24 Nov) the west hills and the lone west mountain removed: plain land)
@@ -3585,7 +3585,7 @@ function canalHouse(ci = 0, gable = 0) {
 const RS_SHORE = -820, RIVER_END = 9000;   // (23 Nov) the river runs far out through the countryside
 //   // RIVER_END (Dev, 18 Nov): the river runs on south to the end of the map (it fades in the haze), no more dead end   // = COAST.shore (COAST is defined further down)
 const RS = { BOTTOM: -778, EXTRAS: false, SCALE: 0.8, riverE: 520, road: 552.5, lanes: [640], z0: -650, z1: 540, cross: [-470, -226, 0, 226, 470], bridges: [-226, 0, 226] };   // z 0 = Central Bridge (user, 11 Nov): Town Square's road straight over the river
-const PW = { x0: 545, x1: 905, z0: 1074, z1: 1420, dz: 350, gx: 785,   // (Dev 16:50: moved 350 m further south, half into the haze, away from the homes; drawPower builds at z-dz and shifts)
+const PW = { ON: false /* Dev, 30 Nov: Power & Water removed fully (land, lane, card, ticker) */, x0: 545, x1: 905, z0: 1074, z1: 1420, dz: 350, gx: 785,   // (Dev 16:50: moved 350 m further south, half into the haze, away from the homes; drawPower builds at z-dz and shifts)
   day: 18, asked: '@hritu_raj_hajong', water: '@perls877', power: '@ploib.1' };   // VINLAND POWER & WATER (Dev's cream box, 18 Nov): south of Riverside on the river
 RS.bridgeFrom = { '-226': 292.5, '0': 292.5, '226': 152.5 };   // where each bridge road starts on the town side
 RS.riverW = z => RS.riverE + RIVER_MX(z) - RIVER_WD(z) - (95 + 10 * Math.sin(z / 61) + 5 * Math.sin(z / 19 + 1) + 2 * Math.sin(z / 7.3));
@@ -4005,6 +4005,10 @@ const RSX = { lanes: [785, 930, 1075], z0: -690, z1: 585, streets: [-600, -535, 
 // water tower, 2 round treatment tanks, 4 filter beds, the control room). East: the solar farm (rows of panels facing the sun) and a
 // substation. No power lines: Dev, "it will be all underground". Tap anything in it for the card (who asked, who works there).
 (function drawPower() {
+  if (!PW.ON) {   // removed (Dev, 30 Nov): only the east-bank tree line south of Riverside stays
+    const bank = []; let sd = 31; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let z = 600; z < RIVER_END - 400; z += 7) { bank.push([RS.riverE + 8 + rr() * 14, z + rr() * 4, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); }
+    treeBelt(bank, scene); return; }
   // v2 (Dev, 18 Nov: "make it like a service area, it's small next to our city"): everything at city scale. Paved yards, a ring road,
   // a big pumping station, a 55 m water tower, a treatment works hall, a covered reservoir; big panels, battery storage, a tall substation.
   const g = new THREE.Group(), N = { edge: false, shadow: false }, CONC = '#d3cbb8', CONC2 = '#bdb5a3', BRICK = '#a8452f', STONE = '#ead9b8', SLATE = '#4a4f5a',
@@ -4251,7 +4255,7 @@ function dsquareFrame(now) {
     x.fillStyle = fg; x.textAlign = 'center'; let f1 = 60; x.font = `bold ${f1}px Poppins, sans-serif`; while (x.measureText(a).width > W * 0.9 && f1 > 20) { f1 -= 2; x.font = `bold ${f1}px Poppins, sans-serif`; } x.fillText(a, W / 2, H * 0.48);
     let fs = 30; x.font = `600 ${fs}px Poppins, sans-serif`; while (x.measureText(b).width > W * 0.9 && fs > 14) { fs -= 2; x.font = `600 ${fs}px Poppins, sans-serif`; } x.fillText(b, W / 2, H * 0.76); sc.t.needsUpdate = true; });
   const tx = DSQ.ticker.cv.getContext('2d'); tx.fillStyle = '#111'; tx.fillRect(0, 0, 2048, 64); tx.fillStyle = '#ffcf4a'; tx.font = 'bold 34px Poppins, sans-serif'; tx.textAlign = 'left';
-  tx.fillText(('VINLAND NEWS  •  ' + fmt(n) + ' CITIZENS' + (newest ? '  •  NEWEST: ' + newest : '') + '  •  POWER & WATER IS OPEN  •  ').repeat(2), 10, 44); DSQ.ticker.t.needsUpdate = true; }
+  tx.fillText(('VINLAND NEWS  •  ' + fmt(n) + ' CITIZENS' + (newest ? '  •  NEWEST: ' + newest : '') + '' + (PW.ON ? '  •  POWER & WATER IS OPEN' : '') + '  •  ').repeat(2), 10, 44); DSQ.ticker.t.needsUpdate = true; }
 function dsquareCard() {
   return ['Downtown · around the Vinland Tower', 'Downtown Square',
     `<p class="p">The civic heart of the new Downtown: the Vinland Tower in the middle, two fountains, and a promenade to Central Boulevard.</p>
@@ -5555,6 +5559,7 @@ const LAYOUT_CSV_URL = '';
 const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 const NOTICES_FALLBACK = `date,notice
+30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
 18 Nov,"Vice Arena is open: a neon gaming arcade in the Business District, right behind the Dance Studio, for the GTA 6 launch. Asked for by @t4nze."
 20 Nov,"Coral Bay is here: 6 beachfront mansions on the strip by The Club, with a public promenade and Coral Bay Marina at the river mouth. Coral Bay #1 is home to @pies_bandyta_2.0."
 18 Nov,"Vinland Power & Water is open, south of Riverside on the river: the waterworks, the VINLAND water tower and the solar farm. Power and clean water for every home, cables under the ground. Tap it on the map."
@@ -5601,7 +5606,7 @@ const DEMANDS_FALLBACK = `emoji,demand,count,likes,asked_by,status
 🌾,Farm,3,1,@just_lovinarts +2,Waiting (new land)
 🎨,Arts centre,2,1,@izabella_maria20 +1,"Built (Day 11, dance studio in the Business District)"
 👟,Shoe / sports store,3,0,@chayce_nathe +2,Opened as a shop
-⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Built (Day 18, south of Riverside on the river)"
+⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Being rebuilt (taken down 30 Nov, new spot to come)"
 🏎️,Race track,1,6,@no.sh_ig,Unlocks at 10k
 🚒,Fire station,2,0,@bhaskar_26.01 +1,"Built (Day 8, next to the Police HQ)"
 🗡️,Adventurer's guild,1,1,@vaibhav.4t,Waiting
