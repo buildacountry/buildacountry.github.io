@@ -11,6 +11,7 @@ const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
 const QS = new URLSearchParams(location.search);
 // 1 Dec (Dev's UI plan, step A): first visit, welcome home, the 3-step guide. LS0 reads this phone's saved things before LS exists.
 const LS0 = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const SESS = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };   // 1 Dec (Dev: 'anyone can use anyone's name'): YOU = the real login only
 const FIRSTV = !LS0('vin_seen'), VISIT = (QS.get('visit') || '').replace(/^@/, '').toLowerCase();
 
 // ---------- 0. a screen of our own on top of the map ----------
@@ -100,7 +101,8 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="mh">Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
-  <h3 id="czFindT">Find your home</h3>
+  <button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button>
+  <h3 id="czFindT">Visit a home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
   <button type="button" id="czDream" class="big">🎨 Style my home</button>
@@ -646,7 +648,7 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
   c.play('idle'); return c; }
 const me = makeCitizen('female-b', true);
 let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
-{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String(LS0('vin_me') || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
+{ const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String((SESS() || {}).user || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
   if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);   // 28 Nov: typing a name in the menu does not walk you
@@ -940,9 +942,9 @@ $('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); s
 function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id);
   toast(TD.done.length === TD.list.length ? 'All done for today! New tasks tomorrow 🌙' : '✓ ' + TASKS[id][0]); break; } }
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
-let meName = LS.get('vin_me'), meHome = null;
+let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
-function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) db.hidden = !(meHome && canDream(meHome)); } if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = meName ? 'Find a friend\'s home' : 'Find your home'; renderBus(); }
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const li = $('czLogin'), lo = $('czOut'); if (li) li.hidden = !!SESS(); if (lo) { lo.hidden = !SESS(); lo.textContent = 'Log out' + (SESS() ? ' @' + SESS().user : ''); } } renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
 try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(), seen = new Set(benches.map(b => Math.round(b.x) + ',' + Math.round(b.z)));   /* 28 Nov (Dev: "I can't sit here", beach bench): every bench the map built, not only the street ones */
@@ -1003,9 +1005,8 @@ function renderBus() { const box = $('czBus'); box.textContent = ''; const list 
 $('czFind').onsubmit = e => { e.preventDefault(); const raw = $('czFindI').value.trim().replace(/^@/, ''), h = homeOf(raw), msg = $('czFindMsg');
   if (!raw) { msg.textContent = 'Type an Instagram name, like your own.'; return; }
   if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet. Follow @buildacountry and comment HOME to get yours.'; return; }
-  const mine = !meName; if (mine) { meName = h.user; LS.set('vin_me', h.user); showMe(); }
-  if (mine) { $('czFindI').value = ''; closeMenu(); welcomeHome(h); return; }   /* 1 Dec: finding your own home = the welcome-home glide */
-  $('czFindI').value = ''; busTo(h.x, h.z + 9, mine ? 'Welcome home, @' + h.user : "This is @" + h.user + "'s home", () => { visitedHome = true; }); };
+  const mine = meHome === h; $('czFindI').value = '';   /* 1 Dec: a typed name is a visit; only the login makes a home yours */
+  busTo(h.x, h.z + 9, mine ? 'Welcome home, @' + h.user : "This is @" + h.user + "'s home", () => { visitedHome = true; if (!mine && !SESS()) setTimeout(() => toast('Is this you? Log in from the menu to make it yours'), 2800); }); };
 showMe();
 // --- keys on laptops: E action, C car, P photo, M menu, Esc closes
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closeMenu(); return; } if (e.repeat) return; const k = e.key.toLowerCase();
@@ -2663,6 +2664,12 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 #czWelF { display: flex; gap: 8px; } #czWelF input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 2px solid #e2d8c4; border-radius: 14px; padding: 0 14px; background: #fff; color: #2B2420; font: 600 16px Poppins, system-ui, sans-serif; }
 #czWelF button { height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: #2e9c8a; box-shadow: 0 3px 0 #1f7466; color: #fff; font: 800 15px Poppins, system-ui, sans-serif; cursor: pointer; }
 #czWelM { display: block; min-height: 1.2em; margin: 8px 0 2px; font: 600 12.5px/1.4 Poppins, system-ui, sans-serif; color: #8a4a2e; }
+#czWel .wb { display: flex; align-items: center; justify-content: center; width: 100%; height: 50px; box-sizing: border-box; border: 0; border-radius: 14px; background: #2e9c8a; box-shadow: 0 3px 0 #1f7466; color: #fff; font: 800 16px Poppins, system-ui, sans-serif; text-decoration: none; cursor: pointer; margin-top: 4px; }
+#czWel .wl { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#czWel .wcode { margin: 4px 0 14px; font: 800 38px/1 Poppins, system-ui, sans-serif; letter-spacing: 3px; } #czWel .wdot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: #2e9c8a; animation: czHi 1.1s infinite; vertical-align: 1px; }
+#czWel #czWelM { color: #6b5a4a; } #czLogin[hidden], #czOut[hidden] { display: none; }
+#czLogin { width: 100%; min-height: 44px; margin: 12px 0 0; border: 0; border-radius: 12px; background: #2e9c8a; box-shadow: 0 3px 0 #1f7466; color: #fff; font: 800 14px/1.2 Poppins, system-ui, sans-serif; cursor: pointer; }
+#czOut { all: unset; cursor: pointer; display: block; margin: 18px 0 4px; font: 700 13px Poppins, system-ui, sans-serif; opacity: .6; }
 #czWel .lk { all: unset; cursor: pointer; display: inline-block; padding: 8px 12px; font: 700 13.5px Poppins, system-ui, sans-serif; opacity: .65; }
 #czGuide { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); top: calc(12px + var(--t)); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; display: flex; gap: 12px; align-items: center; background: #FBF6EC; color: #2B2420; border-radius: 20px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(43,36,32,.25); font-family: Poppins, system-ui, sans-serif; animation: czUp .35s ease-out; }
 @media (orientation: portrait) { #czGuide { top: auto; bottom: calc(196px + var(--b)); } }
@@ -2680,8 +2687,7 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 #cozy.cine > :not(canvas):not(#czBig):not(#czFade) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #czWel .wc, #czGuide, #cozy .czHi { animation: none; } #czBig { animation: czBig 3.6s step-end forwards; } }`; document.head.appendChild(c); }
 const welEl = document.createElement('div'); welEl.id = 'czWel'; welEl.hidden = true;
-welEl.innerHTML = `<div class="wc" role="dialog" aria-modal="true" aria-labelledby="czWelT"><div class="wf" aria-hidden="true">🏡</div><h2 id="czWelT">Welcome to Vinland</h2><p>Every home here belongs to a real follower. Type your Instagram name to find yours.</p>
-  <form id="czWelF" autocomplete="off"><input id="czWelI" aria-label="Your Instagram name" placeholder="Your Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Find</button></form><small id="czWelM" aria-live="polite"></small><button type="button" class="lk" id="czWelX">Just look around</button></div>`;
+welEl.innerHTML = '<div class="wc" role="dialog" aria-modal="true" aria-labelledby="czWelT" id="czWelC"></div>';
 root.appendChild(welEl);
 const guideEl = document.createElement('div'); guideEl.id = 'czGuide'; guideEl.hidden = true; guideEl.setAttribute('role', 'status');
 guideEl.innerHTML = `<div class="gf" aria-hidden="true">V</div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
@@ -2710,21 +2716,61 @@ function welcomeHome(h, quiet) {   // the camera starts high over the town and g
   CINE.from.set(h.x + 40, 95, h.z + 125); CINE.look.set(h.x, 0, h.z); CINE.t0 = performance.now(); CINE.dur = RM ? 0.01 : 3.4; CINE.on = true; root.classList.add('cine');
   CINE.done = () => { visitedHome = true; if (!quiet) bigTitle('Welcome home,', '@' + h.user); setTimeout(() => { if (!LS.get('vin_guide')) startGuide(h); }, quiet ? 200 : 2600); }; }
 CZ.welcomeHome = welcomeHome; CZ.guideGo = guideGo;   // test hooks
-function showWelcome() { welEl.hidden = false; setTimeout(() => { if (!TOUCH) $('czWelI').focus(); }, 300); }
-$('czWelX').onclick = () => { welEl.hidden = true; LS.set('vin_wel_skip', 1); toast('Find your home anytime from the menu'); };
-$('czWelF').onsubmit = e => { e.preventDefault(); const raw = $('czWelI').value.trim().replace(/^@/, ''), h = homeOf(raw), msg = $('czWelM');
-  if (!raw) { msg.textContent = 'Type your Instagram name, like @yourname.'; return; }
-  if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet. Follow @buildacountry and comment HOME to get yours.'; return; }
-  meName = h.user; LS.set('vin_me', h.user); showMe(); $('czWelI').blur(); welcomeHome(h); };
+// login inside the game: the same code login as the website (you DM a short code to @buildacountry, the game checks every 3 s and logs you in)
+const LOGIN_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/vin-login', IG_DM = 'https://ig.me/m/buildacountry';
+const lapi = b => fetch(LOGIN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+const LG = { code: '', poll: '', exp: 0, st: '', timer: 0, busy: false }, esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clSave = () => { try { localStorage.setItem('vin_code', LG.code ? JSON.stringify({ code: LG.code, poll: LG.poll, exp: LG.exp }) : ''); } catch (e) {} };
+const clStop = st => { clearTimeout(LG.timer); LG.code = LG.poll = ''; LG.st = st || ''; clSave(); };
+let welMode = 'start';
+function welHTML(m) { const card = (icon, h, p, body) => `<div class="wf" aria-hidden="true">${icon}</div><h2 id="czWelT">${h}</h2>${p ? `<p>${p}</p>` : ''}${body}`;
+  const green = (id, t) => `<button type="button" class="wb" id="${id}">${t}</button>`, link = (id, t) => `<button type="button" class="lk" id="${id}">${t}</button>`;
+  if (m === 'start') return card('🏡', 'Welcome to Vinland', 'Every home here belongs to a real follower of @buildacountry. Log in to find yours.', green('czWlIn', 'Log in with Instagram') + `<div class="wl">${link('czWlVis', 'Visit a friend’s home')}${link('czWelX', 'Just look around')}</div>`);
+  if (m === 'cta') return card('🏡', 'Want your own home here?', 'Every home in Vinland belongs to a real follower. Follow @buildacountry and comment HOME on our latest reel to get yours.', green('czWlIn', 'I have a home: log in') + `<div class="wl">${link('czWelX', 'Not now')}</div>`);
+  if (m === 'visit') return card('🔎', 'Visit a home', 'Type any citizen’s Instagram name.', `<form id="czWelF" autocomplete="off"><input id="czWelI" aria-label="Instagram name" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form><small id="czWelM" aria-live="polite"></small><div class="wl">${link('czWlBack', 'Back')}</div>`);
+  if (m === 'nohome') { const u = esc((SESS() || {}).user || ''); return card('🏗️', 'Welcome, @' + u, LG.st === 'building' || LG.built ? 'Your home is being built right now. It shows up on the map soon, so come back in a little while.' : 'You don’t have a home yet. Comment HOME on our latest reel and we’ll build yours.', green('czWelX', 'Look around Vinland')); }
+  if (LG.st === 'getting') return card('🔑', 'Getting your code…', '', '');
+  if (LG.code && ['wait', 'building', 'nofollow'].includes(LG.st)) return card('🔑', 'Send this code to @buildacountry', 'Send it in an Instagram DM, then come back here. You’re logged in by yourself within seconds.',
+    `<div class="wcode">VIN-${esc(LG.code)}</div><a class="wb" id="czWlGo" href="${IG_DM}" target="_blank" rel="noopener">Copy code and open Instagram</a><small id="czWelM" aria-live="polite">${LG.st === 'nofollow' ? '👋 Got it! Follow @buildacountry first, then send it again.' : LG.st === 'building' ? '🏗️ Got it! Building your home…' : '<i class="wdot"></i> Waiting for your message (the code works for 10 minutes)'}</small><div class="wl">${link('czWlCancel', 'Cancel')}</div>`);
+  const why = LG.st === 'expired' ? 'That code expired. Get a new one.' : LG.st === 'error' ? 'Could not reach Vinland. Check your internet and try again.' : '';
+  return card('🔑', 'Log in with Instagram', 'We show you a short code. You send it to @buildacountry in a DM, and the game logs you in by itself.', `${why ? `<small id="czWelM">${why}</small>` : ''}${green('czWlNew', 'Get my code')}<div class="wl">${link('czWlBack', 'Back')}</div>`); }
+function showWelcome(m) { welMode = m || welMode; $('czWelC').innerHTML = welHTML(welMode); welEl.hidden = false; const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on('czWelX', () => { welEl.hidden = true; if (welMode === 'start') LS.set('vin_wel_skip', 1); if (welMode === 'start' || welMode === 'cta') toast('Log in or visit homes anytime from the menu'); });
+  on('czWlIn', () => showWelcome('login')); on('czWlVis', () => showWelcome('visit')); on('czWlBack', () => showWelcome(SESS() ? 'nohome' : 'start'));
+  on('czWlNew', clNew); on('czWlCancel', () => { clStop(''); showWelcome('login'); });
+  on('czWlGo', () => { try { navigator.clipboard.writeText('VIN-' + LG.code); } catch (e) {} });
+  const f = $('czWelF'); if (f) { f.onsubmit = e => { e.preventDefault(); const raw = $('czWelI').value.trim().replace(/^@/, ''), h = homeOf(raw), msg = $('czWelM');
+      if (!raw) { msg.textContent = 'Type an Instagram name, like @yourname.'; return; }
+      if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet.'; return; }
+      welEl.hidden = true; $('czWelI').blur(); busTo(h.x, h.z + 9, "This is @" + h.user + "'s home", () => { visitedHome = true; }); };
+    setTimeout(() => { if (!TOUCH) $('czWelI').focus(); }, 300); } }
+async function clNew() { LG.st = 'getting'; showWelcome('login');
+  try { const r = await lapi({ action: 'code_new' }); if (!r || !r.ok) throw 0; Object.assign(LG, { code: r.code, poll: r.poll, exp: new Date(r.expires).getTime(), st: 'wait' }); clSave(); } catch (e) { LG.st = 'error'; }
+  if (!welEl.hidden && welMode === 'login') showWelcome('login'); clLoop(); }
+function clLoop() { clearTimeout(LG.timer); if (!LG.poll) return; LG.timer = setTimeout(async () => { await clCheck(); clLoop(); }, 3000); }
+async function clCheck() { if (!LG.poll || SESS() || LG.busy) return; LG.busy = true;
+  try { if (Date.now() > LG.exp) { clStop('expired'); if (welMode === 'login' && !welEl.hidden) showWelcome('login'); return; }
+    let r; try { r = await lapi({ action: 'code_check', poll: LG.poll }); } catch (e) { return; }
+    if (r && r.ok && r.user && r.token) { const u = String(r.user).toLowerCase(); try { localStorage.setItem('vin_session', JSON.stringify({ user: u, token: r.token, exp: r.expires })); } catch (e) {} LG.built = !!r.home; clStop(''); loggedIn(); return; }
+    if (r && r.wait) { const st = r.nofollow ? 'nofollow' : r.building ? 'building' : 'wait'; if (st !== LG.st) { LG.st = st; if (welMode === 'login' && !welEl.hidden) showWelcome('login'); } return; }
+    if (r && r.error) { clStop(r.error === 'expired' ? 'expired' : 'error'); if (welMode === 'login' && !welEl.hidden) showWelcome('login'); } } finally { LG.busy = false; } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && LG.poll) clCheck(); });   // back from Instagram: check at once
+try { const o = JSON.parse(localStorage.getItem('vin_code') || 'null'); if (o && o.poll && o.exp > Date.now()) { Object.assign(LG, o, { st: 'wait' }); clLoop(); } } catch (e) {}
+function loggedIn() { const se = SESS(); if (!se) return; meName = String(se.user).toLowerCase(); LS.set('vin_me', meName); showMe(); closeMenu();
+  if (meHome) { welEl.hidden = true; welcomeHome(meHome); } else showWelcome('nohome'); }
+addEventListener('storage', e => { if (e.key === 'vin_session' && SESS() && !meHome) loggedIn(); });   // logged in on the website in another tab
+function logOut() { try { localStorage.removeItem('vin_session'); } catch (e) {} meName = null; LS.set('vin_me', null); showMe(); closeMenu(); toast('Logged out on this phone'); }
+{ const lo = document.createElement('button'); lo.type = 'button'; lo.id = 'czOut'; lo.className = 'lk2'; lo.hidden = true; lo.onclick = logOut; $('czMenu').querySelector('.sh').appendChild(lo); }
+$('czLogin').onclick = () => { closeMenu(); showWelcome('login'); };
+CZ.login = { LG, show: showWelcome };   // test hook
+showMe();
 CZ.dreamable = () => homes.filter(canDream).slice(0, 3).map(h => h.user);
-// who are you? the website's login first (same phone, same site), else the name you typed before
-if (!meName) { try { const se = JSON.parse(localStorage.getItem('vin_session') || 'null'), h = se && se.user && (!se.exp || new Date(se.exp) > new Date()) && homeOf(se.user); if (h) { meName = h.user; LS.set('vin_me', h.user); showMe(); } } catch (e) {} }
 function startFlow() { const vh = VISIT && homeOf(VISIT);
   if (vh) { toast(meHome && meHome === vh ? 'Welcome home, @' + vh.user : "This is @" + vh.user + "'s home"); visitedHome = true;
-    if (!meName && !LS.get('vin_visit_cta')) setTimeout(() => { if (meName || !welEl.hidden || DR.on) return; LS.set('vin_visit_cta', 1); $('czWelT').textContent = 'Want your own home here?'; welEl.querySelector('p').textContent = 'Every home in Vinland belongs to a real follower. Follow @buildacountry and comment HOME to get yours. Already have one? Find it:'; showWelcome(); }, 25000);
+    if (!meName && !LS.get('vin_visit_cta')) setTimeout(() => { if (meName || !welEl.hidden || DR.on) return; LS.set('vin_visit_cta', 1); showWelcome('cta'); }, 25000);
     return; }
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
-  if (!LS.get('vin_wel_skip')) setTimeout(showWelcome, 500); }
+  if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
 CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 frame();
