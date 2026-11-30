@@ -642,6 +642,7 @@ const stick = $('czStick'), knob = $('czKnob'), joy = { x: 0, y: 0, id: null, cx
 // Left half: put your thumb down anywhere and the stick appears there. Right half: drag to turn the camera, two fingers to zoom.
 // A quick tap (no drag) walks you to that spot. While you walk the camera slowly swings in behind you.
 const MOB = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // a phone or tablet (not a laptop with a touch screen)
+root.classList.toggle('mob', MOB);
 let CBH = null; const camBlockers = (x, z) => {   // standalone things in the scene (the welcome arch, signs, statues): found once, by 32 m cells
   if (!CBH) { CBH = new Map(); const skip = new Set([...tiles.values(), ...natTiles.values()]), bx = new T.Box3(), sp = new T.Sphere();
     for (const o of S3.children) { if (skip.has(o) || o.isLight || o.isCamera || o.isPoints || o.isSprite || o === me.root || !(o.isMesh || o.isGroup) || o.isInstancedMesh) continue; bx.setFromObject(o); if (bx.isEmpty()) continue; bx.getBoundingSphere(sp); if (sp.radius > 40 || sp.radius < 0.5 || bx.max.y < 2.5) continue;
@@ -1228,6 +1229,19 @@ const edCss = document.createElement('style'); edCss.textContent = `
 #czEdHint { position: absolute; left: 50%; bottom: calc(12px + var(--b, 0px)); transform: translateX(-50%); background: rgba(20,30,50,.78); color: #fff; border-radius: 999px; padding: 7px 14px; font: 600 12px/1.2 Poppins, system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 #czEdRot { position: absolute; right: calc(200px + var(--r, 0px)); bottom: calc(12px + var(--b, 0px)); display: flex; gap: 6px; } #czEdRot button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); font-size: 18px; cursor: pointer; }
 #czEdPad { position: absolute; inset: 0; z-index: -1; touch-action: none; }
+/* 30 Nov (Dev: building on the phone is confusing): phones get a phone layout. The plot fills the screen, tools sit in one bar at the bottom,
+   colours and shapes open as a sheet from the 🎨 Style button, one finger outside the plot moves the view. */
+#czEdSty { display: none; }
+#cozy.mob #czEdSty { display: inline-block; } #cozy.mob #czEdSide { display: none; } #cozy.mob #czEd.sheet #czEdSide { display: block; } #cozy.mob #czEd.sheet #czEdSty { background: var(--gold); }
+@media (orientation: portrait) {
+  #cozy.mob #czEdTop { left: 8px; right: 8px; transform: none; padding: 6px; gap: 6px; justify-content: space-between; } #cozy.mob #czEdTop b { display: none; } #cozy.mob #czEdTop button { padding: 9px 11px; }
+  #cozy.mob #czEdTools, #cozy.mob #czEdTools.f3, #cozy.mob #czEdTools.f4 { left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--b, 0px)); transform: none; display: flex; gap: 6px; overflow-x: auto; padding: 7px; border-radius: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #cozy.mob #czEdTools button { flex: 0 0 auto; width: 54px; height: 54px; font-size: 21px; } #cozy.mob #czEdTools button small { font-size: 9px; }
+  #cozy.mob #czEd.sheet #czEdSide { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(84px + var(--b, 0px)); max-height: 46vh; }
+  #cozy.mob #czEdHint { bottom: calc(86px + var(--b, 0px)); white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); font-size: 11.5px; }
+  #cozy.mob #czEdRot { right: 10px; bottom: calc(130px + var(--b, 0px)); flex-direction: column; } }
+#cozy.mob #czEd.sheet #czEdRot, #cozy.mob #czEd.sheet #czEdHint { display: none; }
+@media (orientation: landscape) { #cozy.mob #czEd.sheet #czEdSide { top: 60px; } #cozy.mob #czEdRot { right: 12px; } }
 #czEdTools.f4 { grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 7px; } #czEdTools.f4 button { width: 41px; height: 41px; font-size: 17px; } #czEdTools.f4 button small { font-size: 7.5px; }
 #czEdTools.f3 { grid-template-columns: 1fr 1fr 1fr; gap: 5px; } #czEdTools.f3 button { width: 44px; height: 44px; font-size: 18px; } #czEdTools.f3 button small { font-size: 8px; }
 #cozy.editing > :not(#czEd):not(canvas):not(#czTags):not(#czFade):not(#czFlash):not(#czToast) { display: none !important; } #cozy.editing #czTags { display: none; }`;
@@ -1235,7 +1249,7 @@ document.head.appendChild(edCss);
 const TOOLS = [['room', '🏠', 'Room'], ['fence', '🧱', 'Fence'], ['path', '🪨', 'Path'], ['tree', '🌳', 'Tree'], ['pine', '🌲', 'Pine'], ['bush', '🌿', 'Bush'], ['flowers', '🌷', 'Flowers'], ['lamp', '💡', 'Lamp'], ['pond', '💧', 'Pond'], ['erase', '🧽', 'Remove']];
 const HINTS = { room: 'Drag on grass to add a room · drag a room to move it · drag its edge to stretch it', fence: 'Draw the fence with your finger · it bends and joins up by itself · tap a post to remove it', path: 'Draw a path with your finger · it comes out soft and winding · tap to remove a bit', erase: 'Tap anything to remove it · drag a box to clear an area', pond: 'Drag a box to dig a pond', flowers: 'Drag a box for a flower bed · tap to plant one', bush: 'Drag a box for a row of bushes · tap to plant one' };
 const ed = document.createElement('div'); ed.id = 'czEd'; ed.hidden = true;
-ed.innerHTML = `<div id="czEdPad"></div><div id="czEdTop"><b>🏡 Your dream home</b><button type="button" id="czEdU" class="ur" aria-label="Undo" title="Undo">↶ Undo</button><button type="button" id="czEdRd" class="ur" aria-label="Redo" title="Redo">↷</button><button type="button" id="czEdX">Cancel</button><button type="button" id="czEdSave">Save</button></div>
+ed.innerHTML = `<div id="czEdPad"></div><div id="czEdTop"><b>🏡 Your dream home</b><button type="button" id="czEdSty" class="ur" aria-label="Colours and shapes">🎨 Style</button><button type="button" id="czEdU" class="ur" aria-label="Undo" title="Undo">↶ Undo</button><button type="button" id="czEdRd" class="ur" aria-label="Redo" title="Redo">↷</button><button type="button" id="czEdX">Cancel</button><button type="button" id="czEdSave">Save</button></div>
 <div id="czEdTools">${TOOLS.map(([k, i, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === 'room'}" aria-label="${t}">${i}<small>${t}</small></button>`).join('')}</div>
 <div id="czEdSide"><h4 id="czEdShH">Start from a shape</h4><div class="seg" id="czEdSh"></div><h4 id="czEdSelH">Picked room</h4><div class="seg" id="czEdSel"></div><h4>Roof</h4><div class="seg" id="czEdRoof"></div><h4>Roof colour</h4><div class="sw" id="czEdRc"></div><h4>Walls</h4><div class="sw" id="czEdWc"></div><h4>Door + shutters</h4><div class="sw" id="czEdDc"></div><h4>Fence</h4><div class="seg" id="czEdFs"></div><h4>Start again</h4><div class="seg"><button type="button" id="czEdReset">Normal home</button></div></div>
 <div id="czEdRot"><button type="button" id="czEdL" aria-label="Turn left">⟲</button><button type="button" id="czEdR" aria-label="Turn right">⟳</button></div><div id="czEdHint"></div>`;
@@ -1317,6 +1331,7 @@ const EBIG = { treehouse: [1, 1], hammock: [1, 0], barn: [3, 4], silo: [1, 1], w
 const EAREA = { pond: 1, flowers: 1, bush: 1, erase: 1, tree: 2, pine: 2, oak: 3, wheat: 1, corn: 1, veg: 1, hay: 1, apple: 3, cow: 3, sheep: 2, chicken: 2, horse: 4, pig: 2 };   // box-fill tools and their spacing   // 3 x 3 and 3 x 1 pieces
 const covers = (g, i, j) => { const f = EBIG[g[0]]; return f ? Math.abs(g[1] - i) <= f[0] && Math.abs(g[2] - j) <= f[1] : g[1] === i && g[2] === j; };
 const pad = $('czEdPad'); let pdown = null;
+$('czEdSty').onclick = () => ed.classList.toggle('sheet');
 // 28 Nov (Dev): move the builder camera like the map. One finger / mouse on the grid = build. Drag outside the grid or right mouse = turn + tilt.
 // Two fingers = pinch to zoom, twist to turn, slide to move. Mouse wheel = zoom.
 const EP = new Map(); let emode = null, e2 = null;
@@ -1335,6 +1350,7 @@ pad.addEventListener('pointerdown', e => { EP.set(e.pointerId, { x: e.clientX, y
 const ESTROKE = new Set(['path', 'fence']);
 const edLine = (a, b) => { const out = []; let [i, j] = a; const [i2, j2] = b; while (i !== i2 || j !== j2) { i += Math.sign(i2 - i); j += Math.sign(j2 - j); out.push([i, j]); } return out; };
 pad.addEventListener('pointermove', e => { const P = EP.get(e.pointerId); if (!P) return; const dx = e.clientX - P.x, dy = e.clientY - P.y; P.x = e.clientX; P.y = e.clientY;
+  if (emode === 'look' && MOB) { edPan(dx, dy); return; }   // 30 Nov: on phones one finger outside the plot moves the view (turn with ⟲ ⟳ or two fingers)
   if (emode === 'look') { DR.yaw -= dx * 0.006; DR.pit = Math.max(0.35, Math.min(1.5, (DR.pit == null ? dreamCam().pitch : DR.pit) + dy * 0.004)); return; }
   if (emode === 'two') { const n = twoInfo(); edZoom(e2.d / n.d); let da = n.a - e2.a; da = Math.atan2(Math.sin(da), Math.cos(da)); DR.yaw -= da; edPan(n.mx - e2.mx, n.my - e2.my); e2 = n; return; }
   if (pdown && pdown.grab && e.pointerId === pdown.id) { const f = tileAtF(e), g = pdown.grab; if (f && (pdown.moved || Math.hypot(f[0] - g.f0[0], f[1] - g.f0[1]) > 0.45)) { pdown.moved = true; roomDrag(g, e); } return; }
@@ -1368,7 +1384,10 @@ $('czEdSave').onclick = () => closeEditor(true); $('czEdX').onclick = () => clos
 $('czEdReset').onclick = () => { DR.rec = DR.home && DR.home.land ? DR.home.land.def(DR.home) : dreamDefault(); DR.sel = -1; edPanel(); redraw(); };
 $('czEdL').onclick = () => { DR.yaw += Math.PI / 2; }; $('czEdR').onclick = () => { DR.yaw -= Math.PI / 2; };
 addEventListener('keydown', e => { if (!DR.on) return; if (e.key === 'Escape') closeEditor(false); if (e.key === 'q') $('czEdL').click(); if (e.key === 'e') $('czEdR').click(); }, true);
-const dreamCam = () => { const h = DR.home; return { x: h.x + DR.pan[0], z: h.z + DR.pan[1], yaw: h.ry + Math.PI + DR.yaw, pitch: DR.pit != null ? DR.pit : innerWidth > innerHeight ? 1.0 : 1.15, dist: DR.zm * (innerWidth > innerHeight ? 23 : 32) * Math.max(1, 1.6 * innerHeight / innerWidth * (innerWidth > innerHeight ? 1 : 0.5)) * Math.pow(GN(h) * GS(h) / 9.2, 0.85) }; };
+const dreamCam = () => { const h = DR.home, up = innerWidth < innerHeight, yaw = h.ry + Math.PI + DR.yaw;
+  const dist = DR.zm * (innerWidth > innerHeight ? 23 : 32) * (MOB && up ? 1.05 : Math.max(1, 1.6 * innerHeight / innerWidth * (innerWidth > innerHeight ? 1 : 0.5))) * Math.pow(GN(h) * GS(h) / 9.2, 0.85);
+  const off = MOB && up && ed.classList.contains('sheet') ? dist * 0.42 : 0;   // 30 Nov: with the Style sheet open on a phone, the plot moves up above it
+  return { x: h.x + DR.pan[0] - Math.sin(yaw) * off, z: h.z + DR.pan[1] - Math.cos(yaw) * off, yaw, pitch: DR.pit != null ? DR.pit : innerWidth > innerHeight ? 1.0 : 1.15, dist }; };
 $('czDream').onclick = () => { closeMenu(); openEditor(); };
 edCss.textContent += '#czDream { width: 100%; min-height: 44px; margin: 10px 0 2px; border: 0; border-radius: 12px; background: var(--gold); box-shadow: 0 3px 0 var(--goldD); color: var(--ink); font: 800 14px/1.2 Poppins, system-ui, sans-serif; cursor: pointer; }';
 const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(meHome.x - px, meHome.z - pz) < 11;
