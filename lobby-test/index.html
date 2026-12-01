@@ -221,6 +221,37 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .mchips{position:absolute;left:12px;right:12px;top:66px;display:flex;gap:6px;flex-wrap:wrap}.mchips b{background:rgba(251,246,236,.95);border-radius:99px;padding:5px 11px;font-size:12px}
 .mpin{position:absolute;left:12px;right:12px;bottom:12px;background:var(--cz-cr);border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px}.mpin b{display:block;font-size:15px}.mpin small{display:block;font-size:12px;opacity:.6;font-weight:600}.mpin .go{margin-left:auto;border-radius:12px;background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd);font:800 14px var(--sans);padding:10px 14px;white-space:nowrap}
 .doc,.mlist,.mrow,.lrow,.mtile,.sub{font-weight:500}.mrow b,.mtile b,.lrow b{font-weight:800}.mlist a,.mlist button{font-weight:800!important}
+/* 1 Dec: My look, Wallet, Shop, Passport in the cozy style */
+#sh .lcbox{position:fixed;left:0;right:0;bottom:0;top:auto;transform:none;margin:0 auto;width:100%;max-width:480px;max-height:92vh;max-height:92dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + var(--sb));animation:shup .22s ease-out}
+@keyframes shup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#sh .grab{width:44px;height:5px;border-radius:9px;background:#e2d8c4;margin:0 auto 8px}
+#sh .x{top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:#efe6d2;font-size:22px;line-height:1;display:grid;place-items:center}
+.shh{display:flex;align-items:center;gap:10px;margin:2px 50px 12px 2px}.shh .h{font:800 24px var(--sans)}.shh .coinp{margin-left:auto}
+#sh .k{font:800 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.55;margin:14px 2px 8px}
+.whero{position:relative;border-radius:24px;background:linear-gradient(135deg,#ffd666,#ffb52e);box-shadow:0 5px 0 var(--cz-yd);padding:22px 20px;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.whero .wc{position:absolute;right:-8px;top:-10px;font-size:96px;opacity:.35;transform:rotate(-12deg)}.whero b{font:800 52px/1 var(--sans)}.whero small{font:800 16px var(--sans);opacity:.7}
+.wlist{background:#fff;border-radius:18px;padding:2px 12px}.wrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(43,36,32,.07)}.wrow:first-child{border-top:0}
+.wi{flex:none;width:38px;height:38px;border-radius:12px;background:#f6efe0;display:grid;place-items:center;font-size:19px}.wt{flex:1;min-width:0;font:700 14px var(--sans)}.wt small{display:block;font:500 12px var(--sans);opacity:.55}
+.wp{flex:none;background:#e3f1ec;color:var(--cz-gd);font:800 13px var(--sans);padding:5px 10px;border-radius:99px}.wp.neg{background:#f6efe0;color:var(--cz-ink)}
+.bigb.yel{background:var(--cz-y);color:var(--cz-ink);box-shadow:0 4px 0 var(--cz-yd);margin-top:16px}.bigb[disabled]{opacity:.6}
+#sh .lookpv{position:relative;display:flex;justify-content:center;margin:0 0 12px;border-radius:24px;background:linear-gradient(#bfe0f2,#e8f3e0 70%,#cfe3b4 70%);height:280px;overflow:hidden}
+#sh .lookpv:after{content:'';position:absolute;left:50%;bottom:22px;width:120px;height:18px;margin-left:-60px;border-radius:50%;background:rgba(43,36,32,.15)}
+#sh .look3d{width:210px;height:266px;border:0;background:none;margin-top:8px;position:relative;z-index:1}#sh .look3d svg{width:160px;height:204px;border:0}
+.lkhint{position:absolute;right:12px;top:12px;background:rgba(251,246,236,.9);border-radius:99px;padding:4px 10px;font:700 11.5px var(--sans);z-index:2}
+.lkseg{margin:0 0 4px}#sh .dots{display:flex;flex-wrap:wrap;gap:10px}#sh .dots button{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #e2d8c4}#sh .dots button.on{box-shadow:0 0 0 3px var(--cz-g)}
+#sh .chips{display:flex;flex-wrap:wrap;gap:8px}#sh .chips button{border-radius:14px;padding:10px 14px;font:700 13.5px var(--sans)}
+.lkshop{display:block;width:100%;margin-top:14px;border:0;background:#fff1c7;border-radius:14px;padding:12px;font:700 13.5px var(--sans);color:var(--cz-ink);text-align:left}
+.lkfoot{position:sticky;bottom:calc(-18px - var(--sb));background:var(--cz-cr);margin:12px -18px 0;padding:4px 18px calc(14px + var(--sb))}
+#sh .shcats{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -18px 12px;padding:2px 18px 6px;scrollbar-width:none}#sh .shcats::-webkit-scrollbar{display:none}#sh .shcats button{flex:none;white-space:nowrap}
+.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shgrid .shopit{flex-direction:column;align-items:stretch;gap:6px;padding:12px;border:0!important;border-radius:20px;background:#fff;text-align:center;box-shadow:0 2px 0 #eee3cc}
+.shgrid .shopit>span.sw{width:100%;height:78px;border-radius:14px;font-size:40px;border:0;background:#f6efe0}.shgrid .shopit b{font:800 14px var(--sans)}.shgrid .shopit small{font-size:11.5px;display:block;min-height:15px}
+.shgrid .shopit .push{width:100%;min-height:40px;border-radius:12px;font:800 13px var(--sans)}
+#pp{background:radial-gradient(circle at 50% 30%,#1d3a5c,#0b1528 70%)}#ppx{border-radius:50%}
+#ppdots{display:flex!important;gap:6px;background:rgba(255,255,255,.08);padding:5px;border-radius:16px;margin:14px 0 12px}
+#ppdots button{width:auto!important;height:auto!important;border:0!important;border-radius:12px!important;padding:9px 14px!important;background:none!important;color:#cfc3a0!important;font:700 13px var(--sans)!important;box-shadow:none!important}
+#ppdots button.on{background:var(--cz-y)!important;color:var(--cz-ink)!important}
+#pp .row .push.sm{box-shadow:none!important;border:2px solid rgba(207,195,160,.4)!important}
 .vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
 </style>
 <script>
@@ -542,28 +573,29 @@ const itemBtn = (id, used, useKey) => { const own = SH.owned.has(id), price = SH
   if (own) return used ? `<button class="push sm" data-a="sh-use" data-k="${useKey}" data-v="${useKey === 'party' ? '-' + esc(id.split(':')[1]) : ''}">In use ✓</button>` : `<button class="push g sm" data-a="sh-use" data-k="${useKey}" data-v="${esc(id.split(':')[1])}">Use</button>`;
   if (price === undefined) return ''; if (SH.coins < price) return `<button class="push sm" disabled>🪙 ${price} · need ${price - SH.coins} more</button>`;
   return SH.ask === id ? `<button class="push g sm" data-a="sh-buy" data-i="${esc(id)}">Yes, get it</button>` : `<button class="push sm" data-a="sh-ask" data-i="${esc(id)}">🪙 ${price}</button>`; };
-function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`;
+function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<div class="grab"></div><button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`, hd = (t, c) => `<div class="shh"><div class="h" id="shT">${t}</div>${c ? `<span class="coinp" style="box-shadow:none;background:#fff1c7">🪙 ${num(SH.coins)}</span>` : ''}</div>`;
   if (!SH.ready) return x + `<div class="h" id="shT" style="font-size:20px">One moment…</div><p class="sub">Opening your wallet.</p>`;
-  if (SH.view === 'wallet') return x + `<div class="h" id="shT" style="font-size:20px">Your wallet</div><p style="margin:8px 0 4px">${coin}</p><p class="sub">Coins are earned by living in Vinland. They are free, and they can never buy votes, jobs or wins.</p>
-    <div class="k" style="margin-top:12px">Latest</div>${SH.lines.map(l => `<div class="per"><span><b>${l.n > 0 ? '+' : ''}${l.n} · ${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)}</b><small>${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span></div>`).join('') || '<p class="sub">Nothing yet.</p>'}
-    <div class="k" style="margin-top:12px">How to earn</div><p class="sub" style="line-height:1.7">Every new stamp +50 · Daily visit +10 · A finished trip +15 · A shift at work +15 · A party you went to +20 · Hosting a party with guests +40 (once a week)</p>
-    <div class="row" style="margin-top:10px"><button class="push g" data-a="sh-open" data-v="shop">🛍️ Open the Vinland Shop</button></div>`;
+  if (SH.view === 'wallet') return x + `${hd('Wallet')}<div class="whero"><span class="wc">🪙</span><b>${num(SH.coins)}</b><small>coins</small></div>
+    <div class="k">How to earn</div><div class="wlist">${[['🎖️', 'Every new stamp', 50], ['☀️', 'Visit Vinland each day', 10], ['🚗', 'Finish a trip', 15], ['🧑‍🔧', 'A shift at work', 15], ['🎉', 'Go to a party', 20], ['🏡', 'Host a party with guests', 40]].map(e => `<div class="wrow"><span class="wi">${e[0]}</span><span class="wt">${e[1]}</span><span class="wp">+${e[2]}</span></div>`).join('')}</div>
+    <div class="k">Latest</div><div class="wlist">${SH.lines.map(l => `<div class="wrow"><span class="wi">${l.n > 0 ? '⬆️' : '🛍️'}</span><span class="wt">${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)}<small>${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><span class="wp${l.n > 0 ? '' : ' neg'}">${l.n > 0 ? '+' : ''}${l.n}</span></div>`).join('') || '<p class="sub" style="padding:10px 2px">Nothing yet. Play today and your first coins show here.</p>'}</div>
+    <button class="bigb yel" data-a="sh-open" data-v="shop">🛍️ Open the shop</button><p class="sub" style="text-align:center;margin-top:10px;font-size:12px">Coins can never buy votes, jobs, titles or wins.</p>`;
   if (SH.view === 'look') { const dots = (k, list) => `<div class="dots">${list.map((c, i) => `<button class="${(L[k] || 0) === i ? 'on' : ''}" style="background:${c}" data-a="lk-set" data-k="${k}" data-v="${i}" aria-label="Colour ${i + 1}" aria-pressed="${(L[k] || 0) === i}"></button>`).join('')}</div>`;
     const chips = (k, list, def) => `<div class="chips">${list.map(v => `<button class="${(L[k] || def) === v[0] ? 'on' : ''}" data-a="lk-set" data-k="${k}" data-v="${v[0]}" aria-pressed="${(L[k] || def) === v[0]}">${v[1]}</button>`).join('')}</div>`;
     const ownedOf = c => Object.keys(ITEMS).filter(i => i.startsWith(c + ':') && SH.owned.has(i)).map(i => [i.split(':')[1], ITEMS[i][1] + ' ' + ITEMS[i][2]]);
-    return x + `<div class="h" id="shT" style="font-size:20px">My look</div><div class="lookpv"><div class="look3d" id="look3d">${lookSVG(L)}</div><p class="sub" style="margin:0">This is you in Vinland: on your passport, in Play mode, at parties and at work. Everyone can see it.<br><small>Drag to turn.</small></p></div>
-      <div class="k">Skin</div>${dots('skin', KITC.skins)}<div class="k">Hair</div>${chips('hairStyle', [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['bald', 'Bald']], 'short')}<div class="k">Hair colour</div>${dots('hair', KITC.hairs)}
-      <div class="k">Outfit</div>${chips('outfit', [['tee', 'T-shirt'], ['shirt', 'Shirt'], ['kurta', 'Kurta'], ['dress', 'Dress'], ['saree', 'Saree']], 'tee')}<div class="k">Top colour</div>${dots('top', KITC.tops)}<div class="k">Bottom colour</div>${dots('bottom', KITC.bottoms)}
-      <div class="k">Hat</div>${chips('hat', [['none', 'None']].concat(ownedOf('hat')), 'none')}${(L.hat || 'none') !== 'none' ? `<div class="k">Hat colour</div>${dots('hatColor', KITC.hats)}` : ''}
-      <div class="k">Accessory</div>${chips('acc', [['none', 'None']].concat(ownedOf('acc')), 'none')}<p class="sub">More hats and accessories are in the Vinland Shop.</p>
-      <div class="row" style="margin-top:8px"><button class="push g" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><button class="push" data-a="sh-open" data-v="shop">🛍️ Shop</button></div>`; }
+    const lt = SH.lt || 'body', tabs = [['body', '🙂 Body'], ['clothes', '👕 Clothes'], ['extras', '🎩 Extras']];
+    const sec = lt === 'body' ? `<div class="k">Skin</div>${dots('skin', KITC.skins)}<div class="k">Hair</div>${chips('hairStyle', [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['bald', 'Bald']], 'short')}<div class="k">Hair colour</div>${dots('hair', KITC.hairs)}`
+      : lt === 'clothes' ? `<div class="k">Outfit</div>${chips('outfit', [['tee', 'T-shirt'], ['shirt', 'Shirt'], ['kurta', 'Kurta'], ['dress', 'Dress'], ['saree', 'Saree']], 'tee')}<div class="k">Top colour</div>${dots('top', KITC.tops)}<div class="k">Bottom colour</div>${dots('bottom', KITC.bottoms)}`
+      : `<div class="k">Hat</div>${chips('hat', [['none', 'None']].concat(ownedOf('hat')), 'none')}${(L.hat || 'none') !== 'none' ? `<div class="k">Hat colour</div>${dots('hatColor', KITC.hats)}` : ''}<div class="k">Accessory</div>${chips('acc', [['none', 'None']].concat(ownedOf('acc')), 'none')}<button class="lkshop" data-a="sh-open" data-v="shop">🛍️ More hats and accessories in the shop ›</button>`;
+    return x + `${hd('My look')}<div class="lookpv"><div class="look3d" id="look3d">${lookSVG(L)}</div><span class="lkhint">↔ Drag to turn</span></div>
+      <div class="seg s3 lkseg">${tabs.map(t => `<button class="${lt === t[0] ? 'on' : ''}" data-a="lk-tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${sec}
+      <div class="lkfoot"><button class="bigb yel" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><p class="sub" style="text-align:center;margin:6px 0 0;font-size:12px">Everyone sees this look: in the game, on your passport and at parties.</p></div>`; }
   const house = h && !h.bid && !h.villa, list = Object.keys(ITEMS).filter(i => ITEMS[i][0] === SH.cat), useKey = i => i.split(':')[0], inUse = i => { const [k, v] = i.split(':'); return k === 'party' ? (L.party || []).includes(v) : L[k] === v; };
   const sw = it => it[1][0] === '#' ? `<span class="sw" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span>` : `<span class="sw">${it[1]}</span>`;
-  return x + `<div class="h" id="shT" style="font-size:20px">Vinland Shop</div><p style="margin:8px 0 4px">${coin}</p><p class="sub">Coins only, and coins are earned free. Get it once, keep it forever.</p>
-    <div class="chips" style="margin-top:10px">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
+  return x + `${hd('Shop', 1)}<p class="sub" style="margin:-2px 0 10px">Get it once, keep it forever.</p>
+    <div class="chips shcats">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
     ${(SH.cat === 'home' || SH.cat === 'yard' || SH.cat === 'pet') && !house ? '<p class="sub">These show on houses. Your home is a flat or a villa, so they will not show there yet.</p>' : ''}
-    ${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
-    ${list.map(i => `<div class="shopit">${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car parked at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}
+    <div class="shgrid">${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
+    ${list.map(i => `<div class="shopit">${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car parked at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}</div>
     ${SH.cat === 'car' ? '<p class="sub">Your car waits outside your home in Play mode (laptop). Time trials always use the same trial car for everyone.</p>' : ''}`; }
 function shRender() { $('#shIn').innerHTML = shHTML(); if (SH.view === 'look') look3dMount(); }
 // 3D "My look" (16 Nov): the real map character (map/kit.js) spinning in the panel. three.js + kit.js load only when My look is opened; the flat drawing stays as the fallback.
@@ -578,10 +610,10 @@ async function look3dMount() {
     try { const c = document.createElement('canvas'); if (!(c.getContext('webgl') || c.getContext('experimental-webgl'))) throw 0;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       if (!window.VinlandKit) await loadJS('map/kit.js?v=16nov');
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(150, 190);
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266);
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff3df', '#7a6a50', 0.85)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.8); sun.position.set(3, 6, 5); sc.add(sun);
       const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 32), new THREE.MeshLambertMaterial({ color: '#e6dccb' })); pad.position.y = -0.04; sc.add(pad);
-      const cam = new THREE.PerspectiveCamera(30, 150 / 190, 0.1, 50); cam.position.set(0, 1.35, 5.2); cam.lookAt(0, 0.95, 0);
+      const cam = new THREE.PerspectiveCamera(30, 210 / 266, 0.1, 50); cam.position.set(0, 1.35, 5.2); cam.lookAt(0, 0.95, 0);
       Object.assign(L3, { st: 'ready', r, sc, cam });
       const cv = r.domElement; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; cv.setAttribute('aria-label', 'Your character in 3D. Drag to turn.');
       cv.addEventListener('pointerdown', e => { L3.drag = e.clientX; cv.setPointerCapture(e.pointerId); });
@@ -668,7 +700,7 @@ function rqCard(r, done) {
     <div class="sp"><span class="sub">${num(r.supports || 0)} ${r.supports === 1 ? 'citizen wants' : 'citizens want'} this</span>${done ? '' : `<button class="push sm${on ? ' g' : ''}" style="min-height:38px;padding:0 14px" data-a="rq-sup" data-id="${r.id}" aria-pressed="${on}">${on ? '✓ Supported' : '↑ Support'}</button>`}</div></div>`;
 }
 // ---------- 1 Dec: the lobby cards (Play, Today, this week's builds, news) ----------
-const PLAY_URL = 'map/?cozy&hud'; const ME = { sec: '' };
+const PLAY_URL = 'map/?cozy&hud&lt'; const ME = { sec: '' };
 const townSeg = () => `<div class="mast"><b>Town</b><span class="sub">You decide what Vinland builds next.</span></div><div class="seg s3" role="tablist">${[['req', 'Requests'], ['votes', 'Votes'], ['news', 'News']].map(([k, n]) => `<button class="${(RQ.town || 'req') === k ? 'on' : ''}" data-a="town" data-v="${k}">${n}</button>`).join('')}</div>`;
 function playCard(h) { return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? '<small>Welcome home, @' + esc(h.user) + '</small>Your home is waiting' : '<small>Life in Vinland</small>Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
 function todayCard() { let td = null; try { td = JSON.parse(localStorage.getItem('vin_today') || 'null'); } catch (e) {} const fresh = !td || td.d !== new Date().toLocaleDateString('en-CA'), n = fresh ? 0 : (td.done || []).length, of = fresh ? 6 : (td.list || []).length || 6;
@@ -777,10 +809,6 @@ const P = {
     const isBuilt = d => /^(built|opened|done)/i.test(d.status.trim()), todo = demands.filter(d => !isBuilt(d)).slice(0, 8), built = demands.filter(isBuilt), max = Math.max(1, ...todo.map(d => d.count + d.likes));
     const dayOf = d => parseInt((d.status.match(/day (\d+)/i) || [])[1] || 0, 10);
     return `<div class="doc frame"><span class="pill">Votes</span><div class="h" style="font-size:19px;margin-top:2px">No vote is open right now</div><p class="p">Votes run on our Instagram stories for now. Voting here opens with login: citizens only, one vote each.</p></div>
-      <div class="sec">Most asked by citizens</div>
-      <div class="doc">${todo.map(d => `<div class="li"><span style="font-size:20px" aria-hidden="true">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font:600 14px var(--serif)">${esc(d.demand)}</b><span class="sub" style="white-space:nowrap">${d.count} asked${d.likes ? ' · ' + d.likes + ' likes' : ''}</span></span><span class="bar2" style="display:block"><i style="width:${Math.round((d.count + d.likes) / max * 100)}%"></i></span>${d.status && !/^waiting$/i.test(d.status) ? `<span class="sub">${esc(d.status)}</span>` : ''}</span></div>`).join('') || '<p class="sub">Nothing is waiting right now.</p>'}</div>
-      <p class="sub" style="margin:-4px 2px 0">Ask for a building in the comments of our latest reel.</p>
-      ${built.length ? `<div class="sec">Built because citizens asked</div><div class="doc">${built.sort((a, b) => dayOf(b) - dayOf(a)).slice(0, 6).map(d => `<div class="li"><span style="font-size:20px" aria-hidden="true">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><b style="font:600 14px var(--serif)">${esc(d.demand)}</b><span class="sub" style="display:block">${esc(d.status.replace(/^(built|opened):?\s*/i, '').replace(/[()]/g, '') || 'Built')}${d.asked_by ? ' · asked by ' + esc(d.asked_by) : ''}</span></span><span class="tag">Built</span></div>`).join('')}</div>` : ''}
       <div class="sec">Elections</div>
       <div class="doc"><div class="h" style="overflow-wrap:anywhere">👮 Police Chief: @satviksgupta_1110</div><p class="p">Elected by the citizens in Vinland's first election. Department chiefs are always elected, never appointed. Roles are jobs, not rulers. The next election is announced in our stories.</p></div>
       <div class="sec">The laws of Vinland</div>
@@ -1065,6 +1093,7 @@ document.addEventListener('click', e => {
   else if (a === 'find-toggle') { SOC.find = !SOC.find; render(true); if (SOC.find) { const q = $('#q'); if (q) q.focus(); } }
   else if (a === 'sh-open') shOpen(el.dataset.v);
   else if (a === 'sh-close') { $('#sh').hidden = true; SH.draft = null; }
+  else if (a === 'lk-tab') { SH.lt = el.dataset.v; shRender(); }
   else if (a === 'sh-cat') { SH.cat = el.dataset.v; SH.ask = ''; shRender(); }
   else if (a === 'sh-ask') { SH.ask = el.dataset.i; shRender(); }
   else if (a === 'sh-buy') shBuy(el.dataset.i);
