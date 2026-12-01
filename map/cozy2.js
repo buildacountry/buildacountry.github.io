@@ -786,6 +786,7 @@ const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clear
 const carLib = window.VCARS && VCARS.loaded ? null : await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);   // 1 Dec: only a fallback now (cars/vcars.js)
 // 1 Dec (Dev: 'car is so small, it is man'): the people here are chunky toys, so a true-size car looked like a go-kart next to them. Your car is drawn 1.5x.
 const CAR_K = 1.5;
+let walkPitch = null;
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car) return car;
   // 1 Dec (Dev: "those cars are so cool"): you drive a real Designersoup / Kenney model (cars/vcars.js); the old Kenney glTF sedan is only the fallback
@@ -809,8 +810,8 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } };   // the map's nearestRoadSpot reads the car size from here
   const parked = car.visible && Math.hypot(CAR.x - px, CAR.z - pz) < 7 && car.userData.placed;
   if (!parked) { const sp = nearestRoadSpot(px, pz); if (!sp || Math.hypot(sp[0] - px, sp[1] - pz) > 28) { toast('Walk to a road first'); return; } CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; }
-  CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
-function leaveCar() { driving = false; CAR.v = 0; const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
+  CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; walkPitch = pitch; pitch = MOB ? 0.3 : 0.26; /* 1 Dec (Dev: 'why so top view'): a low chase camera behind the car */ me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
+function leaveCar() { driving = false; CAR.v = 0; if (walkPitch != null) { pitch = walkPitch; walkPitch = null; } const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
 driveBtn.onclick = () => driving ? leaveCar() : enterCar();
 function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6; CAR.thr = thr;
   CAR.v += (thr > 0.1 ? thr * 9 : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
@@ -2070,19 +2071,26 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     eng.g.gain.setTargetAtTime(eg, t, 0.15); eng.o1.frequency.setTargetAtTime(38 + sp * 5.5, t, 0.12); eng.o2.frequency.setTargetAtTime(19 + sp * 2.75, t, 0.12); eng.fl.frequency.setTargetAtTime(220 + sp * 45, t, 0.15);
     if (driving && CAR_ON && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); }
     engine(dt, t); }
-  let eBuf = null, eLoad = false, eSrc = null, eG = null, eF = null, gear = 0;
-  const GEARS = [[0, 5], [4.5, 9], [8.5, 13], [12.5, 18]];
-  function engine(dt, t) { if (!driving) { if (eSrc) { eG.gain.setTargetAtTime(0.0001, t, 0.12); const s = eSrc; eSrc = null; s.stop(t + 0.6); } return; }
-    if (!eBuf) { if (!eLoad) { eLoad = true; fetch('sfx/engine_loop.wav?v=1dec').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { eBuf = b; }).catch(() => {}); } return; }
-    if (!eSrc) { eSrc = ac.createBufferSource(); eSrc.buffer = eBuf; eSrc.loop = true; eF = ac.createBiquadFilter(); eF.type = 'lowpass'; eF.Q.value = 0.7; eG = ac.createGain(); eG.gain.value = 0.0001;
-      eSrc.connect(eF); eF.connect(eG); pan(eG, 0, 0.05); eSrc.start(t, Math.random() * 1.5); gear = 0; }
+  // 1 Dec eve (Dev: the 2 s loop 'repeating again and again, looks stuck'): no loop any more. The engine is made of tiny overlapping grains (0.16 s each, ~14 a second),
+  // each cut from a random spot of the recording, so it never repeats. Pitch follows the revs through 4 gears; louder and brighter on the gas.
+  let eBuf = null, eLoad = false, eBus = null, eG = null, eF = null, gear = 0, eNext = 0, eRate = 0.9, HANN = null;
+  const GEARS = [[0, 5], [4.5, 9], [8.5, 13], [12.5, 18]], GR = 0.16, HOP = 0.07;
+  function engine(dt, t) { if (!driving) { if (eBus) { eG.gain.setTargetAtTime(0.0001, t, 0.12); eBus = null; } return; }
+    if (!eBuf) { if (!eLoad) { eLoad = true; fetch('sfx/engine_loop.wav?v=1dec2').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { eBuf = b; }).catch(() => {}); } return; }
+    if (!eBus) { if (!eF) { eF = ac.createBiquadFilter(); eF.type = 'lowpass'; eF.Q.value = 0.7; eG = ac.createGain(); eG.gain.value = 0.0001; eF.connect(eG); pan(eG, 0, 0.05);
+        HANN = new Float32Array(32); for (let i = 0; i < 32; i++) HANN[i] = Math.sin(Math.PI * i / 31) ** 2; }
+      eBus = eF; eNext = t + 0.02; gear = 0; }
     const v = Math.abs(CAR.v), th = Math.max(0, Math.abs(CAR.thr || 0));
     while (gear < GEARS.length - 1 && v > GEARS[gear][1]) gear++; while (gear > 0 && v < GEARS[gear][0]) gear--;   // shift up and down like a real gearbox
-    const [lo, hi] = GEARS[gear], rpm = Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * (gear ? 1 : 0.85) + (gear ? 0.15 : 0) + th * 0.08;
-    eSrc.playbackRate.setTargetAtTime(0.9 + rpm * 1.5, t, gear && rpm < 0.3 ? 0.06 : 0.12);
-    eF.frequency.setTargetAtTime(700 + rpm * 2200 + th * 2500, t, 0.1); eG.gain.setTargetAtTime(0.16 + th * 0.16 + rpm * 0.08, t, 0.1); }
+    const [lo, hi] = GEARS[gear], wob = 1 + 0.02 * Math.sin(t * 2.3) * Math.sin(t * 0.71 + 1), rpm = Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * (gear ? 1 : 0.85) + (gear ? 0.15 : 0) + th * 0.08;
+    eRate += (( 0.9 + rpm * 1.5) * wob - eRate) * Math.min(1, dt * (gear && rpm < 0.3 ? 14 : 7));
+    eF.frequency.setTargetAtTime(700 + rpm * 2200 + th * 2500, t, 0.1); eG.gain.setTargetAtTime((0.16 + th * 0.16 + rpm * 0.08) * 0.75, t, 0.1);
+    if (eNext < t) eNext = t + 0.01;
+    while (eNext < t + 0.12) { const r = eRate * (1 + (Math.random() - 0.5) * 0.02), len = eBuf.duration, need = GR * r, off = Math.random() * Math.max(0.01, len - need - 0.01);
+      const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = eBuf; src.playbackRate.value = r; g.gain.value = 0; g.gain.setValueCurveAtTime(HANN, eNext, GR);
+      src.connect(g); g.connect(eF); src.start(eNext, off, need); src.stop(eNext + GR + 0.02); eNext += HOP * (0.9 + Math.random() * 0.2); } }
   function set(v) { on = v; LS.set('vin_snd', v ? 1 : 0); if (v) { start(); if (ac) ac.resume(); } else if (ac) ac.suspend(); }
-  return { build, fell, mow, thud, no, hit, splash, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, eng: eSrc ? [gear, +eSrc.playbackRate.value.toFixed(2), +eG.gain.value.toFixed(2)] : !!eBuf, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
+  return { build, fell, mow, thud, no, hit, splash, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, eng: eBus ? [gear, +eRate.toFixed(2), +eG.gain.value.toFixed(2)] : !!eBuf, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
 })();
 CZ.sfx = (k, a, b, c, d) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); else if (k === 'hit') SFX.hit(a, b, c, d); else if (k === 'splash') SFX.splash(a, b, c); else if (k === 'no') SFX.no(); } catch (e) {} };
 { const box = document.createElement('div'); box.id = 'czSnd'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Sound');
@@ -2651,14 +2659,14 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
   const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
-  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
+  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 0 : 1) + (driving && !DC && !MC ? (MOB ? 12 : 13.5) : 0), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
       const near = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kq = kOf(Math.floor(cx / TILE) + i, Math.floor(cz / TILE) + j), g = tiles.get(kq), nt = natTiles.get(kq); if (g && g.userData.lod === 0) near.push(g); if (nt) near.push(nt); } for (const o of camBlockers(cx, cz)) near.push(o);
       const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5)); CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
-  camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
+  camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz); if (driving && !DC && !MC) camLook.set(cx + Math.sin(cyaw) * 4, 2.2 + rise, cz + Math.cos(cyaw) * 4);   // driving: look a little ahead of the car
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
