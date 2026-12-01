@@ -952,7 +952,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
 // even grid of 10-home blocks (plots 24 x 32 m) round its own District Square (shops, clinic, school, fire station, market, car park). Parks dotted in.
 // Opens like the Countryside towns: City Hall and the 4 district squares with the streets round them first, more streets as people join
 // (C.open below). Plot ids ('NC' + n) come from the block's place in the full plan, so they never change. Test link only (?hud).
-const VIN_CITY = window.VIN_CITY = { x0: 1600, x1: 3500, z0: -822, z1: 1255, cx: 2750, cz: 0, PW: 24, PD: 32, ST: 12, AV: 24, RZ: 150, RX: 170, za: -730, zb: 1165, xa: 1660, xb: 3440, name: 'New City' };
+const VIN_CITY = window.VIN_CITY = { x0: 1600, x1: 3500, z0: -822, z1: 1255, cx: 2750, cz: 0, PW: 24, PD: 32, ST: 12, AV: 24, RZ: 150, RX: 170, za: -730, zb: 1165, xa: 1660, xb: 3440, name: 'New City', layoutOnly: true };   // layoutOnly (Dev, 1 Dec: "just make the layout, no buildings right now"): roads, plots, squares and parks only; C.things stay as the plan for later
 VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1), dz = Math.max(C.z0 + 40 - z, 0, z - (C.z1 - 14)); return dx || dz ? 1 + Math.hypot(dx, dz) / 50 : 0.5; };   // < 1 inside; old farms, woods and villages stay out
 (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW + C.ST, TX = BD + C.ST, hsh = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   C.districts = [['Southgate', -1, -1], ['Seaview', 1, -1], ['Parkside', -1, 1], ['Highfield', 1, 1]].map(([name, sx, sz], di) => ({ name, sx, sz, di }));
@@ -990,7 +990,7 @@ VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1
   for (let d = -1; d <= 1; d += 2) for (let t = 24; t < C.RX - 22; t += 16) { if (Math.abs(t) > 50) [-9, 9].forEach((o, k) => put('oak', { seed: 70 + t + k, s: 0.9 + ((t / 16) % 3) * 0.06 }, C.cx + d * t, C.cz + o, t + k)); }   // tree-lined paths across the City Hall park
   for (let d = -1; d <= 1; d += 2) for (let t = 64; t < C.RZ - 22; t += 16) [-9, 9].forEach((o, k) => put('oak', { seed: 75 + t + k, s: 0.9 + ((t / 16) % 3) * 0.06 }, C.cx + o, C.cz + d * t, t + k));
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], k) => { put('pine', { seed: 120 + k }, C.cx + a * 110, C.cz + b * 95, k); put('oak', { seed: 124 + k, s: 1.15 }, C.cx + a * 80, C.cz + b * 110, k); put('bench', {}, C.cx + a * 60, C.cz + b * 14, b > 0 ? Math.PI : 0); });
-  C.free = (x, z) => x > C.x0 + 6 && x < C.xb + 30 && z > C.za - 50 && z < C.z1 - 12 && !SOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);   // walking in the game
+  C.free = (x, z) => x > C.x0 + 6 && x < C.xb + 30 && z > C.za - 50 && z < C.z1 - 12 && (C.layoutOnly || !SOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d));   // walking in the game
   console.log('new city:', C.blocks.length, 'blocks,', C.open.length, 'open,', C.plots.length, 'open home plots,', pid, 'in the full plan,', TH.length, 'things'); })();
 if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
@@ -1022,7 +1022,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.receiveShadow = true; m.castShadow = true; m.userData.place = 'land'; scene.add(m);
   // the kit pieces as one mesh: the game asks for the near version (cozy2 section 1 calls this before it copies the map), the plain map the light one
-  C.buildKit = lod => { if (C.kitMesh || !window.VCK || !window.VCK.raw) return; const K = window.VCK, Kp = [], Kc = [], Y = YA - 0.15, MAP = lod >= 2, cache = new Map();
+  C.buildKit = lod => { if (C.layoutOnly || C.kitMesh || !window.VCK || !window.VCK.raw) return; const K = window.VCK, Kp = [], Kc = [], Y = YA - 0.15, MAP = lod >= 2, cache = new Map();
     C.things.forEach(([n, o, x, z, r]) => { if (MAP && /bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; const key = n + JSON.stringify(o); let R = cache.get(key); if (!R) { try { R = K.raw(n, Object.assign({}, o, { lod })); } catch (e) { return; } cache.set(key, R); }
       const c = Math.cos(r), s = Math.sin(r); ['main', 'glass', 'glow'].forEach(b => { const P = R[b].p, Q = R[b].c; for (let i = 0; i < P.length; i += 3) { const lx = P[i], lz = P[i + 2]; Kp.push(x + lx * c + lz * s, P[i + 1] + Y, z - lx * s + lz * c); Kc.push(Q[i], Q[i + 1], Q[i + 2]); } }); });
     const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
