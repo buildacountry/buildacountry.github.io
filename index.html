@@ -264,6 +264,20 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .czs{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;color:#fff;font:800 calc(2.7 * var(--u))/1.15 var(--sans);box-shadow:0 calc(1.5 * var(--u)) 0 rgba(0,0,0,.18);border:calc(1.1 * var(--u)) dashed rgba(255,255,255,.55);padding:calc(1.8 * var(--u))}
 .czs i{font-style:normal;font-size:calc(8.5 * var(--u));display:block;margin-bottom:calc(.5 * var(--u))}.czs.e{background:#f1e8d4;color:#a89b80;box-shadow:none;border:calc(.9 * var(--u)) dashed #d8c9a8}.czs.e i{opacity:.45;filter:grayscale(1)}
 .czc{margin-top:auto;background:#fff;border-radius:calc(4.5 * var(--u));padding:calc(3 * var(--u)) calc(3.6 * var(--u));font:700 calc(3.4 * var(--u))/1.35 var(--sans)}
+.getc{position:absolute;top:58px;right:62px;border:0;background:var(--cz-g);color:#fff;border-radius:99px;padding:6px 12px;font:800 12.5px var(--sans);box-shadow:0 3px 0 var(--cz-gd)}
+.coinp .plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--cz-g);color:#fff;font-size:12px;margin-left:2px}
+.feat{position:relative;display:block;width:100%;border:0;text-align:left;border-radius:24px;padding:16px 18px;margin:4px 0 14px;color:#fff;background:linear-gradient(135deg,#7a5cff,#2e9c8a);box-shadow:0 5px 0 #1f7466;overflow:hidden;min-height:132px}
+.feat .ft{display:inline-block;background:rgba(255,255,255,.22);border-radius:99px;padding:3px 10px;font:800 11.5px var(--sans)}.feat .fe{position:absolute;right:10px;bottom:-6px;font-size:96px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.feat b{display:block;font:800 22px var(--sans);margin-top:8px}.feat small{display:block;font:600 12.5px var(--sans);opacity:.85;max-width:60%}.feat .fp{display:inline-block;margin-top:10px;background:var(--cz-y);color:var(--cz-ink);border-radius:12px;padding:6px 12px;font:800 14px var(--sans);box-shadow:0 3px 0 var(--cz-yd)}
+.shgrid .shopit{position:relative}.shgrid .shopit>span.sw{background:var(--tint)!important}.shgrid .shopit .sw .dot{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 4px #fff,0 4px 8px rgba(0,0,0,.15)}
+.shgrid .shopit .push.sm:not(.g):not([disabled]):not(.need){background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd)!important}
+.shgrid .push.need{display:flex;flex-direction:column;line-height:1.1;padding:4px 8px;opacity:.85}.shgrid .push.need small{font:700 10.5px var(--sans);opacity:.7}
+.ownb{position:absolute;top:8px;left:8px;background:var(--cz-g);color:#fff;border-radius:99px;padding:2px 8px;font:800 10.5px var(--sans);z-index:1}
+.lowc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff1c7;border-radius:18px;padding:12px 14px;margin-top:14px;text-align:left;color:var(--cz-ink)}.lowc>span:first-child{font-size:28px}.lowc b{display:block;font:800 14px var(--sans)}.lowc small{font:500 12px var(--sans);opacity:.7}.lowc i{margin-left:auto;font-style:normal;font-size:22px;opacity:.5}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pack{position:relative;background:#fff;border-radius:20px;padding:16px 10px 12px;text-align:center;box-shadow:0 3px 0 #eee3cc;display:flex;flex-direction:column;align-items:center}
+.pack.hot{box-shadow:0 0 0 3px var(--cz-y),0 3px 0 var(--cz-yd)}.pack .pe{font-size:44px;line-height:1.1}.pack b{font:800 24px var(--sans);margin-top:4px}.pack small{font:600 12px var(--sans);opacity:.6}
+.pack .pp{margin-top:10px;width:100%;background:#efe6d2;border-radius:12px;padding:8px;font:800 13px var(--sans);opacity:.8}.pbad{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#e4572e;color:#fff;border-radius:99px;padding:2px 9px;font:800 10.5px var(--sans)}
+.soonbox{margin-top:14px;background:#e3f1ec;border-radius:16px;padding:12px 14px}.soonbox b{display:block;font:800 14px var(--sans);color:var(--cz-gd)}.soonbox span{font:500 12.5px var(--sans)}
 .vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
 </style>
 <script>
@@ -537,7 +551,8 @@ async function psHost() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 
 // ---------- STEP 8: coins, My look, Vinland Shop. Coins are earned free; Supabase keeps the wallet. Looks never buy votes, jobs or wins (Law 7). ----------
 const KITC = { skins: ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'], hairs: ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#9a958c'], tops: ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0', '#f6f0e2'], bottoms: ['#3b3a46', '#4a3b2f', '#2f3e52', '#55504a', '#d9c49a'], hats: ['#c8603f', '#3f5866', '#f6f0e2', '#2f2b28', '#c9922e', '#47684a'] };
-const SHOPCATS = [['clothes', '🧢', 'Hats & more'], ['car', '🚗', 'Cars'], ['paint', '🎨', 'Car paints'], ['home', '🏡', 'Home colours'], ['yard', '🌷', 'Garden'], ['pet', '🐾', 'Pets'], ['party', '🎉', 'Party kit']];
+const SHOPCATS = [['car', '🚗', 'Cars'], ['home', '🏡', 'Home colours'], ['yard', '🌷', 'Garden'], ['pet', '🐾', 'Pets'], ['paint', '🎨', 'Car paints'], ['party', '🎉', 'Party kit'], ['clothes', '🧢', 'Hats (soon)']];
+const CATTINT = { car: '#dceefa', home: '#fde4d8', yard: '#e2f2d5', pet: '#fff0c9', paint: '#efe3fb', party: '#ffe0ea', clothes: '#efe9dc' };
 const ITEMS = {   // id: [category tab, emoji or colour, name, note]
   'hat:cap': ['clothes', '🧢', 'Cap', 'Hat'], 'hat:sunhat': ['clothes', '👒', 'Sun hat', 'Hat'], 'hat:beanie': ['clothes', '🧶', 'Beanie', 'Hat'], 'hat:tophat': ['clothes', '🎩', 'Top hat', 'Hat'], 'hat:turban': ['clothes', '👳', 'Turban', 'Hat'],
   'acc:glasses': ['clothes', '👓', 'Glasses', 'Accessory'], 'acc:sunglasses': ['clothes', '🕶️', 'Sunglasses', 'Accessory'], 'acc:scarf': ['clothes', '🧣', 'Scarf', 'Accessory'], 'acc:backpack': ['clothes', '🎒', 'Backpack', 'Accessory'], 'acc:necklace': ['clothes', '📿', 'Necklace', 'Accessory'],
@@ -550,7 +565,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
   'pet:dog': ['pet', '🐶', 'Dog', 'Lives in your yard'], 'pet:cat': ['pet', '🐱', 'Cat', 'Lives in your yard'],
   'party:lanterns': ['party', '🏮', 'Lanterns', 'For your own parties'], 'party:diwaliLights': ['party', '🪔', 'Diwali lights', 'For your own parties'] };
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
-const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'clothes', ask: '', busy: false, draft: null };
+const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
   try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
@@ -583,9 +598,10 @@ function lookSVG(l, xmlns) { const sk = KITC.skins[l.skin || 0], hc = KITC.hairs
   return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140">${o}</svg>`; }
 const itemBtn = (id, used, useKey) => { const own = SH.owned.has(id), price = SH.prices[id];
   if (own) return used ? `<button class="push sm" data-a="sh-use" data-k="${useKey}" data-v="${useKey === 'party' ? '-' + esc(id.split(':')[1]) : ''}">In use ✓</button>` : `<button class="push g sm" data-a="sh-use" data-k="${useKey}" data-v="${esc(id.split(':')[1])}">Use</button>`;
-  if (price === undefined) return ''; if (SH.coins < price) return `<button class="push sm" disabled>🪙 ${price} · need ${price - SH.coins} more</button>`;
+  if (price === undefined) return ''; if (ITEMS[id] && ITEMS[id][0] === 'clothes') return `<button class="push sm" disabled>Soon in the game</button>`;   // 1 Dec: hats don't show on the Kenney citizens yet, so they are not sold
+  if (SH.coins < price) return `<button class="push sm need" data-a="sh-open" data-v="coins">🪙 ${price}<small>Need ${price - SH.coins} more</small></button>`;
   return SH.ask === id ? `<button class="push g sm" data-a="sh-buy" data-i="${esc(id)}">Yes, get it</button>` : `<button class="push sm" data-a="sh-ask" data-i="${esc(id)}">🪙 ${price}</button>`; };
-function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<div class="grab"></div><button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`, hd = (t, c) => `<div class="shh"><div class="h" id="shT">${t}</div>${c ? `<span class="coinp" style="box-shadow:none;background:#fff1c7">🪙 ${num(SH.coins)}</span>` : ''}</div>`;
+function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<div class="grab"></div><button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`, hd = (t, c) => `<div class="shh"><div class="h" id="shT">${t}</div>${c ? `<button class="coinp" style="box-shadow:none;background:#fff1c7" data-a="sh-open" data-v="coins">🪙 ${num(SH.coins)} <span class="plus">＋</span></button>` : ''}</div>`;
   if (!SH.ready) return x + `<div class="h" id="shT" style="font-size:20px">One moment…</div><p class="sub">Opening your wallet.</p>`;
   if (SH.view === 'wallet') return x + `${hd('Wallet')}<div class="whero"><span class="wc">🪙</span><b>${num(SH.coins)}</b><small>coins</small></div>
     <div class="k">How to earn</div><div class="wlist">${[['🎖️', 'Every new stamp', 50], ['☀️', 'Visit Vinland each day', 10], ['🚗', 'Finish a trip', 15], ['🧑‍🔧', 'A shift at work', 15], ['🎉', 'Go to a party', 20], ['🏡', 'Host a party with guests', 40]].map(e => `<div class="wrow"><span class="wi">${e[0]}</span><span class="wt">${e[1]}</span><span class="wp">+${e[2]}</span></div>`).join('')}</div>
@@ -599,14 +615,23 @@ function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH
       <div class="k">Choose your citizen</div><div class="chgrid">${CHARS.map(c => `<button class="${c === cur ? 'on' : ''}" data-a="lk-set" data-k="char" data-v="${c}" aria-pressed="${c === cur}" aria-label="Citizen ${CHARS.indexOf(c) + 1}"><img src="map/kenney/chars/thumbs/${c}.png" alt="" loading="lazy"></button>`).join('')}</div>
       <p class="sub" style="margin:10px 2px 0;font-size:12.5px">More looks come with new jobs and the shop. Uniforms come with real jobs (police, doctors), never with coins.</p>
       <div class="lkfoot"><button class="bigb yel" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><p class="sub" style="text-align:center;margin:6px 0 0;font-size:12px">Everyone sees this citizen: in the game, on your passport and at parties.</p></div>`; }
+  if (SH.view === 'coins') { const packs = [[100, '🪙', ''], [550, '💰', '+10% extra'], [1200, '🏦', '+20% extra'], [2600, '👑', 'Best value']];
+    return x + `${hd('Get coins', 1)}<p class="sub" style="margin:-2px 0 12px">Coins buy looks, decor, cars and party kits. Get them once, keep them forever.</p>
+      <div class="packs">${packs.map((p, i) => `<div class="pack${i === 2 ? ' hot' : ''}">${p[2] ? `<span class="pbad">${p[2]}</span>` : ''}<span class="pe">${p[1]}</span><b>${num(p[0])}</b><small>coins</small><span class="pp">Soon</span></div>`).join('')}</div>
+      <div class="soonbox"><b>🚧 Buying coins opens soon</b><span>Until then, earn them free by playing every day.</span></div>
+      <button class="bigb yel" data-a="sh-open" data-v="wallet">🪙 How to earn coins free</button>
+      <p class="sub" style="text-align:center;margin-top:10px;font-size:12px">Coins never buy votes, support, jobs, titles or wins. No cash-out. Under 18? Ask a parent first.</p>`; }
   const house = h && !h.bid && !h.villa, list = Object.keys(ITEMS).filter(i => ITEMS[i][0] === SH.cat), useKey = i => i.split(':')[0], inUse = i => { const [k, v] = i.split(':'); return k === 'party' ? (L.party || []).includes(v) : L[k] === v; };
-  const sw = it => it[1][0] === '#' ? `<span class="sw" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span>` : `<span class="sw">${it[1]}</span>`;
-  return x + `${hd('Shop', 1)}<p class="sub" style="margin:-2px 0 10px">Get it once, keep it forever.</p>
+  const sw = it => it[1][0] === '#' ? `<span class="sw"><span class="dot" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span></span>` : `<span class="sw">${it[1]}</span>`;
+  const feat = ['car:carSports', 'garden:fountain', 'home:Royal gold', 'pet:dog', 'paint:Gold'].find(i => ITEMS[i] && !SH.owned.has(i) && SH.prices[i] !== undefined), fi = feat && ITEMS[feat];
+  return x + `${hd('Shop', 1)}
+    ${fi ? `<button class="feat" data-a="sh-cat" data-v="${fi[0]}"><span class="ft">✨ Featured</span><span class="fe">${fi[1][0] === '#' ? '🏡' : fi[1]}</span><b>${esc(fi[2])}</b><small>${esc(fi[3] || 'Make your home stand out')}</small><span class="fp">🪙 ${num(SH.prices[feat])}</span></button>` : ''}
     <div class="chips shcats">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
     ${(SH.cat === 'home' || SH.cat === 'yard' || SH.cat === 'pet') && !house ? '<p class="sub">These show on houses. Your home is a flat or a villa, so they will not show there yet.</p>' : ''}
-    <div class="shgrid">${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
-    ${list.map(i => `<div class="shopit">${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car parked at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}</div>
-    ${SH.cat === 'car' ? '<p class="sub">Your car waits outside your home in Play mode (laptop). Time trials always use the same trial car for everyone.</p>' : ''}`; }
+    ${SH.cat === 'clothes' ? '<p class="sub" style="margin-bottom:8px">Hats are coming to the game citizens soon. You can get them then.</p>' : ''}
+    <div class="shgrid" style="--tint:${CATTINT[SH.cat] || '#f6efe0'}">${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
+    ${list.map(i => `<div class="shopit${SH.owned.has(i) ? ' own' : ''}">${SH.owned.has(i) ? '<span class="ownb">Owned</span>' : ''}${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}</div>
+    <button class="lowc" data-a="sh-open" data-v="coins"><span>🪙</span><span><b>Running low on coins?</b><small>Earn them free every day, or get more soon.</small></span><i>›</i></button>`; }
 function shRender() { $('#shIn').innerHTML = shHTML(); if (SH.view === 'look') look3dMount(); }
 // 3D "My look" (16 Nov): the real map character (map/kit.js) spinning in the panel. three.js + kit.js load only when My look is opened; the flat drawing stays as the fallback.
 const L3 = { st: '', r: null, sc: null, cam: null, me: null, key: '', rot: 0.5, drag: null, raf: 0 };
