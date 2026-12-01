@@ -952,7 +952,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
 // even grid of 10-home blocks (plots 24 x 32 m) round its own District Square (shops, clinic, school, fire station, market, car park). Parks dotted in.
 // Opens like the Countryside towns: City Hall and the 4 district squares with the streets round them first, more streets as people join
 // (C.open below). Plot ids ('NC' + n) come from the block's place in the full plan, so they never change. Test link only (?hud).
-const VIN_CITY = window.VIN_CITY = { x0: 1600, x1: 3500, z0: -822, z1: 1255, cx: 2750, cz: 0, PW: 24, PD: 32, ST: 12, AV: 24, RZ: 150, RX: 170, za: -730, zb: 1165, xa: 1660, xb: 3440, name: 'New City', layoutOnly: true };   // layoutOnly (Dev, 1 Dec: "just make the layout, no buildings right now"): roads, plots, squares and parks only; C.things stay as the plan for later
+const VIN_CITY = window.VIN_CITY = { x0: 1600, x1: 3500, z0: -822, z1: 1255, cx: 2750, cz: 0, PW: 24, PD: 32, ST: 12, AV: 24, RZ: 150, RX: 170, za: -730, zb: 1165, xa: 1660, xb: 3440, name: 'New City', layoutOnly: true, link: 1408 };   // link: Vinland Avenue starts at the first city's top road (x 1404, Dev 1 Dec: "connect this road ... walk, drive from this city to that city")   // layoutOnly (Dev, 1 Dec: "just make the layout, no buildings right now"): roads, plots, squares and parks only; C.things stay as the plan for later
 VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1), dz = Math.max(C.z0 + 40 - z, 0, z - (C.z1 - 14)); return dx || dz ? 1 + Math.hypot(dx, dz) / 50 : 0.5; };   // < 1 inside; old farms, woods and villages stay out
 (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW + C.ST, TX = BD + C.ST, hsh = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   C.districts = [['Southgate', -1, -1], ['Seaview', 1, -1], ['Parkside', -1, 1], ['Highfield', 1, 1]].map(([name, sx, sz], di) => ({ name, sx, sz, di }));
@@ -990,7 +990,12 @@ VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1
   for (let d = -1; d <= 1; d += 2) for (let t = 24; t < C.RX - 22; t += 16) { if (Math.abs(t) > 50) [-9, 9].forEach((o, k) => put('oak', { seed: 70 + t + k, s: 0.9 + ((t / 16) % 3) * 0.06 }, C.cx + d * t, C.cz + o, t + k)); }   // tree-lined paths across the City Hall park
   for (let d = -1; d <= 1; d += 2) for (let t = 64; t < C.RZ - 22; t += 16) [-9, 9].forEach((o, k) => put('oak', { seed: 75 + t + k, s: 0.9 + ((t / 16) % 3) * 0.06 }, C.cx + o, C.cz + d * t, t + k));
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], k) => { put('pine', { seed: 120 + k }, C.cx + a * 110, C.cz + b * 95, k); put('oak', { seed: 124 + k, s: 1.15 }, C.cx + a * 80, C.cz + b * 110, k); put('bench', {}, C.cx + a * 60, C.cz + b * 14, b > 0 ? Math.PI : 0); });
-  C.free = (x, z) => x > C.x0 + 6 && x < C.xb + 30 && z > C.za - 50 && z < C.z1 - 12 && (C.layoutOnly || !SOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d));   // walking in the game
+  C.free = (x, z) => (x > C.x0 + 6 || (x > C.link - 12 && Math.abs(z - C.cz) < C.AV / 2 + 2)) && x < C.xb + 30 && z > C.za - 50 && z < C.z1 - 12 && (C.layoutOnly || !SOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d));   // walking in the game
+  { const D = window.VIN_DRIVE = [], R = (x0, z0, x1, z1) => D.push({ x0: Math.min(x0, x1) - 1.5, z0: Math.min(z0, z1) - 1.5, x1: Math.max(x0, x1) + 1.5, z1: Math.max(z0, z1) + 1.5 }), AH = C.AV / 2;   // where the car can drive out here
+    R(C.link - 4, C.cz - AH, C.xb + 14, C.cz + AH); R(C.cx - AH, C.za - 14, C.cx + AH, C.z1 - 11);   // the two avenues (Vinland Avenue from the first city)
+    [[C.cx - C.RX, C.cz - C.RZ, C.cx + C.RX, C.cz - C.RZ + 13], [C.cx - C.RX, C.cz + C.RZ - 13, C.cx + C.RX, C.cz + C.RZ], [C.cx - C.RX, C.cz - C.RZ, C.cx - C.RX + 13, C.cz + C.RZ], [C.cx + C.RX - 13, C.cz - C.RZ, C.cx + C.RX, C.cz + C.RZ]].forEach(r => R(...r));   // ring road
+    C.open.forEach(b => { R(b.xa - C.ST, b.za - C.ST, b.xb + C.ST, b.za); R(b.xa - C.ST, b.zb, b.xb + C.ST, b.zb + C.ST); R(b.xa - C.ST, b.za, b.xa, b.zb); R(b.xb, b.za, b.xb + C.ST, b.zb); });   // streets
+    const H = window.VIN_HWY; if (H) { R(H.x0, H.z - H.hw - 2, H.x1, H.z + H.hw + 2); H.cross.forEach(x => { R(x - H.cw - 2, H.cz0, x + H.cw + 2, H.cz1); R(x - H.ring - 2, H.z - H.ring - 2, x + H.ring + 2, H.z + H.ring + 2); }); } }
   console.log('new city:', C.blocks.length, 'blocks,', C.open.length, 'open,', C.plots.length, 'open home plots,', pid, 'in the full plan,', TH.length, 'things'); })();
 if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
@@ -1004,10 +1009,10 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   // streets round every open block (and the squares), then the avenues and the ring road on top
   C.open.forEach(b => { quad(b.xa - C.ST, b.za - C.ST, b.xb + C.ST, b.za, YA, ASP); quad(b.xa - C.ST, b.zb, b.xb + C.ST, b.zb + C.ST, YA, ASP); quad(b.xa - C.ST, b.za, b.xa, b.zb, YA, ASP); quad(b.xb, b.za, b.xb + C.ST, b.zb, YA, ASP); });
   const AH = C.AV / 2, xTop = C.xb + 14, zL = C.za - 14, zR = C.z1 - 11;
-  quad(C.x0 + 6, C.cz - AH, xTop, C.cz + AH, YA + 0.01, ASP); quad(C.cx - AH, zL, C.cx + AH, zR, YA + 0.01, ASP);
-  quad(C.x0 + 6, C.cz - 1.6, xTop, C.cz + 1.6, YA + 0.03, '#8fbf5a'); quad(C.cx - 1.6, zL, C.cx + 1.6, zR, YA + 0.03, '#8fbf5a');   // grass median with trees
-  for (let x = C.x0 + 30; x < xTop - 10; x += 26) if (Math.abs(x - C.cx) > C.RX + 4) tree(x, C.cz, 0.8); for (let z = zL + 16; z < zR - 10; z += 26) if (Math.abs(z - C.cz) > C.RZ + 4) tree(C.cx, z, 0.8);
-  [-1, 1].forEach(s => { quad(C.x0 + 6, C.cz + s * (AH - 0.6) - 0.15, xTop, C.cz + s * (AH - 0.6) + 0.15, YA + 0.03, LINE); quad(C.cx + s * (AH - 0.6) - 0.15, zL, C.cx + s * (AH - 0.6) + 0.15, zR, YA + 0.03, LINE); });
+  quad(C.link, C.cz - AH, xTop, C.cz + AH, YA + 0.01, ASP); quad(C.cx - AH, zL, C.cx + AH, zR, YA + 0.01, ASP);
+  quad(C.link, C.cz - 1.6, C.x0 - 8, C.cz + 1.6, YA + 0.03, '#8fbf5a'); quad(C.x0 + 8, C.cz - 1.6, xTop, C.cz + 1.6, YA + 0.03, '#8fbf5a'); quad(C.cx - 1.6, zL, C.cx + 1.6, zR, YA + 0.03, '#8fbf5a');   // grass median with trees
+  for (let x = C.link + 14; x < xTop - 10; x += 26) if (Math.abs(x - C.cx) > C.RX + 4 && Math.abs(x - C.x0) > 14) tree(x, C.cz, 0.8); for (let z = zL + 16; z < zR - 10; z += 26) if (Math.abs(z - C.cz) > C.RZ + 4) tree(C.cx, z, 0.8);
+  [-1, 1].forEach(s => { quad(C.link, C.cz + s * (AH - 0.6) - 0.15, xTop, C.cz + s * (AH - 0.6) + 0.15, YA + 0.03, LINE); quad(C.cx + s * (AH - 0.6) - 0.15, zL, C.cx + s * (AH - 0.6) + 0.15, zR, YA + 0.03, LINE); });
   const RX = C.RX, RZ = C.RZ; quad(C.cx - RX, C.cz - RZ, C.cx + RX, C.cz + RZ, YA + 0.015, ASP); quad(C.cx - RX + 13, C.cz - RZ + 13, C.cx + RX - 13, C.cz + RZ - 13, YA + 0.04, KERB);
   quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e'); quad(C.cx - 62, C.cz - 40, C.cx + 40, C.cz + 40, YA + 0.08, '#e3d8be');   // City Hall plaza, and paths across the park
   quad(C.cx - RX + 15, C.cz - 4, C.cx - 62, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx + 40, C.cz - 4, C.cx + RX - 15, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz - RZ + 15, C.cx + 4, C.cz - 40, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz + 40, C.cx + 4, C.cz + RZ - 15, YA + 0.08, '#e3d8be');
@@ -1095,7 +1100,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       A[o] += (128 + nn * 16 - A[o]) * k; A[o + 1] += (172 + nn * 14 - A[o + 1]) * k; A[o + 2] += (82 + nn * 10 - A[o + 2]) * k; if (d < 1 && COZYG) A[o + 3] = 0; }   // only the game draws its own ground; the plain 3D map keeps the meadow
     c.putImageData(im, i0, j0); }
   // (1 Dec) the New City: plain soft green under it (the old country road and fields that crossed it are painted over); the city draws its own streets
-  if (NEWLAND) { const C = VIN_CITY; c.fillStyle = '#80b25a'; c.fillRect(px(C.x0 + 8), pz(C.z0 + 60), px(C.x1) - px(C.x0 + 8), pz(C.z1 - 12) - pz(C.z0 + 60)); }
+  if (NEWLAND) { const C = VIN_CITY; c.fillStyle = '#80b25a'; c.fillRect(px(1430), pz(C.z0 + 60), px(C.x1) - px(1430), pz(C.z1 - 12) - pz(C.z0 + 60)); }
   // the river's corridor: cleared along its bends (the real river is drawn there)
   for (let z = 1000; z < 9000; z += 20) { const x = 430 + RIVER_MX(z), w = 110 + RIVER_WD(z); c.clearRect(px(x - w), pz(z), px(x + w) - px(x - w), pz(z + 22) - pz(z)); }
   // clear holes for the built land, Power & Water and the river (the real ones are drawn there)
@@ -7025,6 +7030,7 @@ function driveRoads() {
   RAIL.CROSS.forEach(rz => R.push({ x0: RAIL.cx - 5.6, z0: rz - 3.8, x1: RAIL.cx + 5.6, z1: rz + 3.8 }));                     // the crossing decks
   DRV.bridges = RS.bridges.map(bz => ({ x0: RS.riverW(bz) - 18, x1: RS.riverE + 14, z0: bz - 4.4, z1: bz + 4.4, bz }));       // the humped bridge decks
   DRV.bridges.forEach(b => R.push(b));
+  if (window.VIN_DRIVE) VIN_DRIVE.forEach(r => R.push(r));   // 1 Dec (test link): the highway, the cross roads and the New City's streets
   const grid = new Map(); R.forEach(r => { for (let i = Math.floor(r.x0 / DRV_CELL); i <= Math.floor(r.x1 / DRV_CELL); i++) for (let j = Math.floor(r.z0 / DRV_CELL); j <= Math.floor(r.z1 / DRV_CELL); j++) {
     const k = i * 100003 + j; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(r); } });
   DRV.rects = R; DRV.grid = grid;
