@@ -784,12 +784,15 @@ const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game scre
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
 const carLib = window.VCARS && VCARS.loaded ? null : await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);   // 1 Dec: only a fallback now (cars/vcars.js)
+// 1 Dec (Dev: 'car is so small, it is man'): the people here are chunky toys, so a true-size car looked like a go-kart next to them. Your car is drawn 1.5x.
+const CAR_K = 1.5;
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car) return car;
   // 1 Dec (Dev: "those cars are so cool"): you drive a real Designersoup / Kenney model (cars/vcars.js); the old Kenney glTF sedan is only the fallback
   if (window.VCARS && VCARS.loaded) { const lk = carLook((typeof meName !== 'undefined' && meName) || DRV.user), M = CAR_MODELS[lk.model] || CAR_MODELS.hatch, id = M.real || 'hatch', sz = VCARS.size(id) || [2, 1.5, 4.4];
     const mat = new T.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); };
-    car = new T.Group(); const me = new T.Mesh(VCARS.geo(id), mat); me.castShadow = !PH; car.add(me);   // every model faces +z, the way the game drives CAR.W = sz[0]; CAR.L = sz[2]; car.userData.faceX = false; car.userData.model = id;
+    car = new T.Group(); const me = new T.Mesh(VCARS.geo(id), mat); me.castShadow = !PH; me.scale.setScalar(CAR_K); car.add(me);   // every model faces +z, the way the game drives
+    CAR.W = sz[0] * CAR_K; CAR.L = sz[2] * CAR_K; car.userData.faceX = false; car.userData.model = id;
     if (PH) { const sh = new T.Mesh(new T.PlaneGeometry(CAR.W * 1.05, CAR.L + 0.2), blobM); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; car.add(sh); }
     S3.add(car); return car; }
   if (!carLib) return car; car = carLib.scene.clone(true);
@@ -809,7 +812,7 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
 function leaveCar() { driving = false; CAR.v = 0; const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
 driveBtn.onclick = () => driving ? leaveCar() : enterCar();
-function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6;
+function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6; CAR.thr = thr;
   CAR.v += (thr > 0.1 ? thr * 9 : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
   CAR.v = Math.max(REV, Math.min(MAX, CAR.v));
   if (Math.abs(CAR.v) > 0.5) { const fx = Math.sin(CAR.a) * Math.sign(CAR.v), fz = Math.cos(CAR.a) * Math.sign(CAR.v); let cap = 1e9;   // people on the pavement ahead: brake gently (nobody gets hit, ever)
@@ -2019,7 +2022,9 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
   function mow(n) { if (!ac || !on) return; const now = ac.currentTime; for (let q = 0; q < n; q++) hiss(now + q * 0.07, { f: 5200, q: 0.7, a: 0.03, peak: 0.07, dec: 0.12, p: rnd(-0.6, 0.6), wet: 0.1 }); }
   const no = () => { if (!ac || !on) return; const t = ac.currentTime; tone(t, { f: 180, f2: 150, a: 0.004, peak: 0.12, dec: 0.09, wet: 0.2 }); tone(t + 0.09, { f: 150, f2: 120, a: 0.004, peak: 0.1, dec: 0.1, wet: 0.2 }); };
   // 29 Nov (Dev: the made-in-code footsteps "so bad"): real recorded footsteps, Kenney's Impact Sounds (CC0), 20 tiny mono files in map/sfx (~100 KB),
-  // loaded after your first tap. Grass and forest leaves = grass, dirt and sand = soft crunch (snow), stone = concrete, decks = wood. The car stays quiet until a good engine sound is found.
+  // loaded after your first tap. Grass and forest leaves = grass, dirt and sand = soft crunch (snow), stone = concrete, decks = wood.
+  // 1 Dec (Dev sent a real engine recording): sfx/engine_loop.wav is a 2 s seamless loop cut from it (idle, ~100 Hz), loaded the first time you drive.
+  // Its pitch follows the engine's revs through 4 gears, it gets louder and brighter on the gas. The old made-in-code engine stays off.
   const CAR_ON = false, SAMP = { grass: [], wood: [], concrete: [], snow: [] }, SURF2 = { grass: 'grass', leaf: 'grass', dirt: 'snow', sand: 'snow', stone: 'concrete', wood: 'wood' }; let STEPS_ON = false;
   function loadSteps() { Object.keys(SAMP).forEach(m => { for (let i = 0; i < 5; i++) fetch('sfx/step_' + m + '_00' + i + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)))
     .then(buf => { SAMP[m].push(buf); if (SAMP.grass.length >= 2) STEPS_ON = true; }).catch(() => {}); }); }
@@ -2063,9 +2068,21 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     // the car: a soft little engine that rises with speed, tyres hiss on the road
     const sp = driving && CAR_ON ? Math.abs(CAR.v) : 0, eg = driving && CAR_ON ? 0.035 + sp * 0.003 : 0.0001;
     eng.g.gain.setTargetAtTime(eg, t, 0.15); eng.o1.frequency.setTargetAtTime(38 + sp * 5.5, t, 0.12); eng.o2.frequency.setTargetAtTime(19 + sp * 2.75, t, 0.12); eng.fl.frequency.setTargetAtTime(220 + sp * 45, t, 0.15);
-    if (driving && CAR_ON && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); } }
+    if (driving && CAR_ON && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); }
+    engine(dt, t); }
+  let eBuf = null, eLoad = false, eSrc = null, eG = null, eF = null, gear = 0;
+  const GEARS = [[0, 5], [4.5, 9], [8.5, 13], [12.5, 18]];
+  function engine(dt, t) { if (!driving) { if (eSrc) { eG.gain.setTargetAtTime(0.0001, t, 0.12); const s = eSrc; eSrc = null; s.stop(t + 0.6); } return; }
+    if (!eBuf) { if (!eLoad) { eLoad = true; fetch('sfx/engine_loop.wav?v=1dec').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { eBuf = b; }).catch(() => {}); } return; }
+    if (!eSrc) { eSrc = ac.createBufferSource(); eSrc.buffer = eBuf; eSrc.loop = true; eF = ac.createBiquadFilter(); eF.type = 'lowpass'; eF.Q.value = 0.7; eG = ac.createGain(); eG.gain.value = 0.0001;
+      eSrc.connect(eF); eF.connect(eG); pan(eG, 0, 0.05); eSrc.start(t, Math.random() * 1.5); gear = 0; }
+    const v = Math.abs(CAR.v), th = Math.max(0, Math.abs(CAR.thr || 0));
+    while (gear < GEARS.length - 1 && v > GEARS[gear][1]) gear++; while (gear > 0 && v < GEARS[gear][0]) gear--;   // shift up and down like a real gearbox
+    const [lo, hi] = GEARS[gear], rpm = Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * (gear ? 1 : 0.85) + (gear ? 0.15 : 0) + th * 0.08;
+    eSrc.playbackRate.setTargetAtTime(0.9 + rpm * 1.5, t, gear && rpm < 0.3 ? 0.06 : 0.12);
+    eF.frequency.setTargetAtTime(700 + rpm * 2200 + th * 2500, t, 0.1); eG.gain.setTargetAtTime(0.16 + th * 0.16 + rpm * 0.08, t, 0.1); }
   function set(v) { on = v; LS.set('vin_snd', v ? 1 : 0); if (v) { start(); if (ac) ac.resume(); } else if (ac) ac.suspend(); }
-  return { build, fell, mow, thud, no, hit, splash, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
+  return { build, fell, mow, thud, no, hit, splash, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, eng: eSrc ? [gear, +eSrc.playbackRate.value.toFixed(2), +eG.gain.value.toFixed(2)] : !!eBuf, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
 })();
 CZ.sfx = (k, a, b, c, d) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); else if (k === 'hit') SFX.hit(a, b, c, d); else if (k === 'splash') SFX.splash(a, b, c); else if (k === 'no') SFX.no(); } catch (e) {} };
 { const box = document.createElement('div'); box.id = 'czSnd'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Sound');
