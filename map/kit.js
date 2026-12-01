@@ -814,8 +814,7 @@
       if (!GDO.blank) { const z = grp(g, 0, 5.6, -1.6); z.rotation.x = Math.PI / 2 - 0.25; CYL(z, 1.5, 1.5, 0.22, 12, '#e2a24a', 0, 0, 0); CYL(z, 1.3, 1.3, 0.05, 12, '#d23b2c', 0, 0.22, 0, NE);
         [[0.5, 0.3], [-0.6, 0.4], [0.1, -0.7], [-0.3, -0.1], [0.8, -0.5]].forEach(([x, q]) => CYL(z, 0.2, 0.2, 0.06, 8, '#7a1e1a', x, 0.27, q, NE)); B(g, 0.15, 1.4, 0.15, PAL.iron, 0, 4.4, -1.9, NE); }
       [-2.8, 2.8].forEach(x => gdTable(g, x, 3.6, '#f6f0e2', x < 0 ? '#d23b2c' : '#2f7a68'));
-      if (!GDO.blank) { const sc = grp(g, 4.9, 0, 3.4, 0.3); WHEEL(sc, 0.3, 0.12, 0, 0.7, 8); WHEEL(sc, 0.3, 0.12, 0, -0.7, 8); B(sc, 0.4, 0.4, 1.3, '#d23b2c', 0, 0.35, 0); B(sc, 0.36, 0.2, 0.7, '#2f2b28', 0, 0.75, -0.25, NE);
-        B(sc, 0.1, 0.8, 0.1, PAL.iron, 0, 0.6, 0.6, NE); B(sc, 0.6, 0.06, 0.06, PAL.iron, 0, 1.4, 0.6, NE); B(sc, 0.6, 0.5, 0.6, '#f6f0e2', 0, 0.95, -0.6); }
+      // (1 Dec) the code-made delivery scooter is gone (Dev: real vehicles only)
       gdAc(g, -2.4, 4.5, -3.2); } },
     { key: 'gdCorner', name: 'Corner store', make(g) {                       // the neighbourhood corner store: tin roof, shelves of packets behind bars, crates
       const W = '#e9e3d6'; B(g, 6.6, 3.8, 5.6, W, 0, 0.2, -1.6); B(g, 2.2, 3.8, 0.1, '#c8603f', -2.2, 0.2, 1.26, NE); B(g, 1.6, 3.8, 0.1, '#3f7fbf', 2.5, 0.2, 1.26, NE);   // painted panels
@@ -858,10 +857,9 @@
   // Nature pieces are single, light objects (no ground pad) for the paint brush; buildings stand on their own paved pad.
   const bmS = (p, m, x, y, z, s, o) => put(p, geo('ico0', () => new THREE.IcosahedronGeometry(1, 0)), m, x, y, z, Object.assign({}, o, { s }));   // a squashed low-poly blob
   const bmD = (p, m, x, y, z, s, o) => put(p, geo('dode', () => new THREE.DodecahedronGeometry(1, 0)), m, x, y, z, Object.assign({}, o, { s }));    // a chunky rock
-  function bmVan(p, x, z, ry, body, cab, stripe) {                       // a simple service vehicle (ambulance / police car / fire truck / bin lorry)
-    const g = grp(p, x, 0, z, ry); [-0.85, 0.85].forEach(wx => [-1.6, 1.4].forEach(wz => WHEEL(g, 0.42, 0.3, wx, wz, 8)));
-    B(g, 2.0, 1.0, 4.8, body, 0, 0.35, 0); TAPER(g, 2.0, 0.9, 1.7, cab || body, 0, 1.35, 1.45, { tw: 0.92, td: 0.75, tz: -0.1 });
-    P(g, 1.7, 0.6, PAL.glass, 0, 1.55, 2.31); if (stripe) B(g, 2.04, 0.22, 4.84, stripe, 0, 0.85, 0, NE); return g; }
+  function bmVan(p, x, z, ry, body, cab, stripe) {                       // a service vehicle (1 Dec: a real model, cars/vcars.js): red = fire engine, white + red = ambulance, white/navy = police, else the bin lorry
+    const g = grp(p, x, 0, z, ry), b = String(body).toLowerCase(), m = b === '#e8473a' ? 'firetruck' : stripe === '#e8473a' ? 'ambulance' : (b === '#2f7a68' ? 'garbage' : 'police');
+    if (window.VCARS) VCARS.mark(g, m, 0, 0, 0, 0); return g; }
   function bmGlassRow(p, n, w, h, x0, step, y, z) { for (let i = 0; i < n; i++) P(p, w, h, glowMat(PAL.glass, PAL.lampOn), x0 + i * step, y, z); }
   function bmPave(g, w, d, c) { B(g, w, 0.15, d, c || '#d9d2c2', 0, 0, 0, { shadow: false }); }
 
@@ -897,7 +895,7 @@
       P(g, 6, 1.0, textMat('EMERGENCY', '#e8473a', '#ffffff'), -8, 2.7, 10.53);
       const cx = grp(g, 4, 0.15 + 3 * H + 0.5, 4.2); B(cx, 3.2, 1.0, 0.4, '#e8473a', 0, 1.1, 0); B(cx, 1.0, 3.2, 0.4, '#e8473a', 0, 0, 0); B(cx, 3.6, 0.25, 0.6, '#f4f1ea', 0, -0.25, 0, NE);   // red cross on the roof edge
       CYL(g, 4, 4, 0.12, 16, '#5b5f66', -6, 0.15 + 3 * H + 0.5, -4); P(g, 2.4, 2.4, textMat('H', '#5b5f66', '#f2c14e'), -6, 0.15 + 3 * H + 0.65, -4, { rx: -Math.PI / 2 });   // helipad
-      bmVan(g, -8, 13.5, Math.PI, '#f4f1ea', '#f4f1ea', '#e8473a'); B(g, 0.4, 0.25, 1.2, '#3f7fbf', -8, 2.25, 13.5, NE);
+      bmVan(g, -8, 13.5, Math.PI, '#f4f1ea', '#f4f1ea', '#e8473a');
       [[-14, 11.5], [14, 11.5], [14, 4]].forEach(([x, z]) => tree(g, x, 0.15, z, 'canopy', 0.8)); return g; } });
 
   // ---- Police ----
@@ -935,7 +933,7 @@
       B(g, 4.5, 15, 4.5, R, 9.5, 0.15, -5); B(g, 5.2, 0.5, 5.2, T, 9.5, 15.15, -5); HIP(g, 5.4, 2.2, 5.4, '#5b5f66', 9.5, 15.65, -5);   // hose tower
       [6, 10].forEach(y => P(g, 1.4, 1.8, glowMat(PAL.glass, PAL.lampOn), 9.5, y, -2.73));
       CYL(g, 0.45, 0.45, 0.6, 8, '#e8473a', -3, 0.15 + 2 * H + 0.5, 2.5, { edge: false });                                                   // siren
-      const tr = bmVan(g, -3, 8.2, 0, '#e8473a', '#e8473a', '#f6f0e2'); B(tr, 1.6, 0.25, 3.6, '#d9dcd8', 0, 1.4, -0.6, NE); B(tr, 0.3, 0.3, 4.2, '#c3c8cc', 0, 1.7, -0.4, NE);   // ladder on the truck
+      bmVan(g, -3, 8.2, 0, '#e8473a', '#e8473a', '#f6f0e2');   // ladder on the truck
       [[-11.5, 7.5], [-12, 0]].forEach(([x, z]) => { CYL(g, 0.25, 0.3, 0.8, 8, '#e8473a', x, 0.15, z); CAP(g, 0.25, '#e8473a', x, 0.95, z, NE); });   // hydrants
       tree(g, 11, 0.15, 7, 'canopy', 0.8); return g; } });
 
@@ -964,7 +962,7 @@
       CYL(g, 1.6, 1.6, 4, 10, '#c3c8cc', 9, 0.15, -6); CAP(g, 1.6, '#a3abb1', 9, 4.15, -6, NE); CYL(g, 1.2, 1.2, 3, 10, '#c3c8cc', 12, 0.15, -3);   // silos
       [['#2f7a68', 0], ['#3f7fbf', 1], ['#f2c14e', 2], ['#8a5a3a', 3]].forEach(([c, i]) => { const x = 5 + i * 2.2; B(g, 1.6, 1.4, 1.4, c, x, 0.15, 5); B(g, 1.7, 0.15, 1.5, c, x, 1.55, 4.95, NE); });   // big bins
       for (let i = 0; i < 4; i++) bmS(g, ['#6b6f78', '#8a6a4a', '#5e7a5a', '#7a7a72'][i], 11 + (i % 2) * 2.2, 0.6, 2 + i * 1.4, [1.1, 0.7, 0.9], { ry: i });   // sorted piles
-      const lorry = bmVan(g, -6, 8, 0, '#2f7a68', '#f6f0e2'); B(lorry, 2.1, 1.4, 3.0, '#2f7a68', 0, 1.35, -0.9);
+      bmVan(g, -6, 8, 0, '#2f7a68', '#f6f0e2');
       for (let x = -14.6; x <= 14.6; x += 2.92) B(g, 0.1, 1.8, 0.1, PAL.iron, x, 0.15, -10.8, NE); B(g, 29.4, 0.08, 0.08, PAL.iron, 0, 1.9, -10.8, NE);   // back fence
       return g; } });
 
@@ -1980,14 +1978,7 @@
       BALL(g, 0.35, glowMat('#e8473a', '#ff3a20'), 0, H + 8.9, 0, NE); BALL(g, 0.3, glowMat('#e8473a', '#ff3a20'), 0, H + 4.4, 34.8, NE);
       return g; } });
   def({ key: 'cementMixer', name: 'Cement mixer', cat: 'Construction', part: 2, budget: 450, size: '2.5 \u00d7 8 m', opts: { body: colours('Cab', ['#e8b830', PAL.terra, '#3f7fbf', '#f6f0e2']) },
-    make(o) { const g = new THREE.Group(), b = slot('body', o.body || '#e8b830');
-      B(g, 2.3, 0.5, 7.6, PAL.iron, 0, 0.7, 0);
-      B(g, 2.4, 2.2, 2, b, 0, 1.2, 2.9); P(g, 2.0, 0.9, PAL.glass, 0, 2.3, 3.91); [-0.8, 0.8].forEach(x => P(g, 0.36, 0.2, HEAD(), x, 1.5, 3.91));
-      const d = grp(g, 0, 2.5, -1); d.rotation.x = -(Math.PI / 2 - 0.25);                                 // drum axis: back and a little up
-      CYL(d, 1.25, 0.7, 2.4, 10, '#f4f2ee', 0, -2.4, 0); CYL(d, 0.75, 1.25, 2.4, 10, '#f4f2ee', 0, 0, 0);
-      [-0.9, 0.7].forEach(y => CYL(d, 1.17, 1.2, 0.3, 10, b, 0, y, 0, { edge: false, open: true }));
-      TAPER(g, 0.8, 0.6, 1, '#9aa3a8', 0, 1.6, -3.8, { tw: 1.4, td: 1.4 });                            // chute
-      [[-1.05, 2.9], [1.05, 2.9], [-1.05, -1.4], [1.05, -1.4], [-1.05, -2.8], [1.05, -2.8]].forEach(([x, z]) => WHEEL(g, 0.5, 0.36, x, z, 8));
+    make(o) { const g = new THREE.Group(); if (window.VCARS) VCARS.mark(g, 'pickup', 0, 0, 0, 0, 1.2);   // 1 Dec: a real work truck (cars/vcars.js) in place of the code-made mixer
       return g; } });
   def({ key: 'materials', name: 'Materials stack', cat: 'Construction', part: 2, budget: 400, size: '8 \u00d7 5 m', opts: {},
     make() { const g = new THREE.Group();
@@ -2888,13 +2879,10 @@
   const svFlag = (p, x, z, h) => { B(p, 0.14, h || 9, 0.14, '#c9ced2', x, 0.2, z, NE); B(p, 2.2, 1.4, 0.04, PAL.terra, x + 1.15, (h || 9) - 1.4, z, FLAT); };
   const svRoofFlat = (p, w, d, x, y, z) => { B(p, w + 0.4, 0.7, d + 0.4, SV.STONE, x, y, z, NE); B(p, w - 0.4, 0.06, d - 0.4, '#9a948a', x, y + 0.66, z, FLAT); };   // parapet + roof deck
   // a vehicle from the kit, parked: 'amb' (white van, red stripe, blue lights), 'police' (blue + white stripe, light bar)
-  function svCar(p, kind, x, z, ry) {
-    const c = kind === 'amb' ? KIT.carVan({ body: SV.WHITE }) : KIT.carSedan({ body: SV.BLUE }); c.position.set(x, 0.2, z); c.rotation.y = ry || 0; p.add(c);
-    const b = new THREE.Box3().setFromObject(c), top = b.max.y - 0.2, L = kind === 'amb' ? 4.9 : 4.6, W = kind === 'amb' ? 2.04 : 1.94;
-    B(c, W, 0.22, L - 0.6, kind === 'amb' ? '#c8303a' : SV.WHITE, 0, top * (kind === 'amb' ? 0.55 : 0.45), 0, NE);
-    B(c, 1.0, 0.2, 0.32, SV.BLUEL, 0, top, kind === 'amb' ? 1.6 : 0, NE); if (kind === 'amb') B(c, 0.3, 0.2, 0.3, SV.REDL, 0.5, top, -2.0, NE);
-    return c;
+  function svCar(p, kind, x, z, ry) {   // 1 Dec: a real ambulance / police car (cars/vcars.js)
+    const c = grp(p, x, 0.2, z, ry || 0); if (window.VCARS) VCARS.mark(c, kind === 'amb' ? 'ambulance' : 'police', 0, 0, 0, 0); return c;
   }
+
 
   // ---------- SMALL DISTRICT SERVICES ----------
   // 1. svClinic: a neighbourhood clinic, 2 floors, 20 x 14 m, green cross signs, entrance canopy, covered ambulance bay + 1 ambulance. 32 x 26 m lot.
@@ -3299,12 +3287,7 @@
       B(g, 6, 0.06, 7.4, DRV, 8.8, 0.2, ZC, FLAT);                                                                          // carport pad off the circle
       [[6.1, ZC - 3.4], [11.5, ZC - 3.4], [6.1, ZC + 3.4], [11.5, ZC + 3.4]].forEach(([x, z]) => B(g, 0.3, 2.8, 0.3, W, x, 0.2, z, NE));
       B(g, 6.6, 0.35, 7.8, R, 8.8, 3.0, ZC, NE); put(g, geo('ico0', () => new THREE.IcosahedronGeometry(1, 0)), BOUG[1], 11.7, 2.4, ZC, { s: [0.4, 1.4, 2.8], edge: false });
-      { const c = grp(g, 8.8, 0.2, ZC, 0), CW = glowMat('#fbfaf5', '#141210');                                            // the white convertible, under the carport
-        TAPER(c, 2.1, 0.55, 4.7, CW, 0, 0.25, 0, { tw: 0.94, td: 0.96 }); TAPER(c, 1.8, 0.16, 1.5, CW, 0, 0.8, 1.45, { tw: 0.9, td: 0.8, tz: -0.1 });
-        put(c, geo('box', () => new THREE.BoxGeometry(1, 1, 1)), PAL.glass, 0, 1.12, 0.55, { rx: -0.5, s: [1.7, 0.55, 0.05], edge: false });
-        [-0.45, 0.45].forEach(x => { B(c, 0.6, 0.3, 0.7, '#a0522d', x, 0.8, -0.35, NE); B(c, 0.6, 0.6, 0.15, '#a0522d', x, 0.8, -0.75, NE); });
-        [-0.7, 0.7].forEach(x => { P(c, 0.46, 0.12, PAL.lampOn, x, 0.55, 2.36); P(c, 0.5, 0.12, PAL.tail, x, 0.6, -2.36, { ry: Math.PI }); });
-        [[-1, 1.5], [1, 1.5], [-1, -1.5], [1, -1.5]].forEach(([s2, z]) => WHEEL(c, 0.42, 0.36, s2 * 1.02, z, 6)); }
+      if (window.VCARS) VCARS.mark(g, 'racer', 8.8, 0.2, ZC, 0);   // 1 Dec: the car under the carport is a real model now (Designersoup racer, cars/vcars.js)
       palm(g, -4.6, 0.2, ZS + 6.5, 2.0, 0.14); palm(g, 4.6, 0.2, ZS + 6.5, 2.0, 0.14);                                        // palms either side of the drive
       [-1, 1].forEach(s => { B(g, 1.2, 0.35, 8, '#e05a8a', s * 4.4, 0.2, ZS + 9, NE); });                                  // flower strips along the drive
       // ---- the house: back wing, side wings (2 tall floors), loggia wing (1 floor, rooftop garden), mirador
@@ -3634,6 +3617,14 @@
   // ---------- tools ----------
   // how many triangles an asset has (outline lines are not counted)
   KIT.tris = function (g) { let n = 0; g.traverse(o => { if (o.isMesh) { const ge = o.geometry; n += (ge.index ? ge.index.count : ge.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); return Math.round(n); };
+  // 1 Dec (Dev: "make sure there is no car from previous Vinland builds"): every vehicle piece is a real CC0 model now (cars/vcars.js). The old
+  // code-made shapes above stay in the file for history but are not used. A parked piece is a placeholder that joins one shared model; o.live = a
+  // real mesh you can move (the bus on its route). Scooters and auto-rickshaws have no real model yet, so they are left out.
+  const VEH = { carHatch: 'hatch', carSedan: 'sedan', carSUV: 'suv', carPickup: 'pickup', carVan: 'van', carTaxi: 'taxi', bus: 'bus', carSports: 'sport', scooter: null, autoRickshaw: null };
+  Object.keys(VEH).forEach(key => { KIT[key] = (o = {}) => { const g = new THREE.Group(); g.name = key; g.userData.asset = key; const V = window.VCARS;
+    let m = o.model || VEH[key]; if (!m || !V) return g;
+    if (m === 'sport') m = String(o.body || '').toLowerCase() === '#d8231f' ? 'sedanSport' : 'racer';   // the red sports car (Villa) = Kenney sports, the others = Designersoup racer
+    if (o.live) g.add(V.live(m)); else V.mark(g, m, 0, 0, 0, 0); return g; }; });
   KIT.make = (key, o) => KIT[key](o);
   // passport portrait: the citizen's head and shoulders, straight on, on the passport's pale blue.
   // VinlandKit.portrait({ skin, hairStyle, hair, outfit, top, hat, hatColor }, { w: 220, h: 280, bg }) returns a PNG data URL
@@ -3656,6 +3647,8 @@
   KIT.bake = function (g) {
     g.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), M = new THREE.Matrix4(), parts = new Map(), lines = [];
+    const vcars = []; g.traverse(o => { if (o.userData && o.userData.vcar && !o.isMesh) vcars.push(o); });   // 1 Dec: real car placeholders (cars/vcars.js) go with the bake, one per copy
+    vcars.forEach(o => { vcars[vcars.indexOf(o)] = [o.userData.vcar, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)]; if (window.VCARS) VCARS.drop(o); });
     const cat = a => { const out = new Float32Array(a.reduce((t, x) => t + x.length, 0)); let k = 0; a.forEach(x => { out.set(x, k); k += x.length; }); return out; };
     g.traverse(o => {
       if (!o.isMesh && !o.isLineSegments) return; M.multiplyMatrices(inv, o.matrixWorld);
@@ -3673,7 +3666,7 @@
       ge.setAttribute('position', new THREE.BufferAttribute(cat(pt.pos), 3)); ge.setAttribute('normal', new THREE.BufferAttribute(cat(pt.nor), 3));
       if (pt.map || pt.emissiveMap) ge.setAttribute('uv', new THREE.BufferAttribute(cat(pt.uv), 2)); ge.computeBoundingSphere();
       return Object.assign({}, pt, { geo: ge, pos: undefined, nor: undefined, uv: undefined }); });
-    return { parts: list, lines: cat(lines) };
+    return { parts: list, lines: cat(lines), vcars };
   };
   // instances: draw many copies. matrices = array of THREE.Matrix4; tints(i) = { slotName: '#hex' } for copy i (optional).
   KIT.instances = function (baked, matrices, tints) {
@@ -3690,6 +3683,7 @@
     matrices.forEach((m, i) => { for (let k = 0; k < L.length; k += 3) { v.set(L[k], L[k + 1], L[k + 2]).applyMatrix4(m); all[i * L.length + k] = v.x; all[i * L.length + k + 1] = v.y; all[i * L.length + k + 2] = v.z; } });
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(all, 3));
     const ls = new THREE.LineSegments(lg, ink); ls.frustumCulled = false; out.add(ls);
+    if (baked.vcars && baked.vcars.length && window.VCARS) { const W = new THREE.Matrix4(); matrices.forEach(m => baked.vcars.forEach(([k, L]) => { W.multiplyMatrices(m, L); const o = VCARS.mark(out, k); W.decompose(o.position, o.quaternion, o.scale); })); }
     return out;
   };
 
@@ -3832,7 +3826,7 @@
     make() { const g = new THREE.Group(), C = '#c9c4ba', H = 3.0, cols = SETS.cars;
       bmPave(g, 24, 30, '#bdb8ad');
       for (let d = 0; d < 4; d++) { const y = 0.15 + d * H; B(g, 24, 0.4, 30, C, 0, y + H - 0.4, 0); B(g, 24, 1.0, 0.3, C, 0, y + H, 14.85, NE); B(g, 24, 1.0, 0.3, C, 0, y + H, -14.85, NE); B(g, 0.3, 1.0, 30, C, 11.85, y + H, 0, NE); B(g, 0.3, 1.0, 30, C, -11.85, y + H, 0, NE);
-        for (let k = 0; k < 6; k++) { const ci = (d * 3 + k * 5) % 8; if ((d + k) % 3 !== 0) { const c = grp(g, -9 + k * 3.6, y + (d ? H : 0), 10.5); B(c, 2.0, 0.9, 4.2, cols[ci], 0, 0.15, 0); B(c, 1.8, 0.6, 2.0, cols[ci], 0, 1.0, -0.2, NE); P(c, 1.6, 0.45, PAL.glass, 0, 1.05, 0.81); } } }
+        for (let k = 0; k < 6; k++) { if ((d + k) % 3 !== 0 && window.VCARS) VCARS.mark(g, VCARS.pick('car', d * 3 + k * 5), -9 + k * 3.6, y + (d ? H : 0), 10.5, 0); } }   // 1 Dec: real car models
       [-11.7, -4, 4, 11.7].forEach(x => [-14.7, 0, 14.7].forEach(z => B(g, 0.6, 4 * H, 0.6, '#b3ada2', x, 0.15, z, NE)));
       B(g, 6, 0.3, 18, '#a39e94', 7, 0.15 + H * 0.5, -4, { rx: 0.16 }); B(g, 3.4, 3.4, 0.3, '#3f7fbf', -10, 4 * H + 0.4, 15.05); P(g, 2.6, 2.6, textMat('P', '#3f7fbf', '#ffffff'), -10, 4 * H + 0.8, 15.22);
       B(g, 4, 3.5, 4, '#e9e3d6', 9, 4 * H + 0.15, -12); return g; } });

@@ -687,12 +687,8 @@
     k.add(cbox(3.5, 0.4, 3.5, 0.05), trim, { at: [-W / 2 + 1.6, Y0 + 10, -FZ + 1.6] }); k.add(lathe([[2.2, 0], [0.05, 1.4]], 4), PAL.slate2, { at: [-W / 2 + 1.6, Y0 + 10.4, -FZ + 1.6, Math.PI / 4], to: PAL.slate });
     k.add(cbox(0.6, 0.4, 0.06, 0), '#f3e7cf', { at: [-W / 2 + 1.6, Y0 + 8.4, -FZ + 3.13], ao: false });   // a round clock-ish plaque
     // vehicles: fire engine on the apron, a police car by the wing
-    const truck = (x, z, ry, body, cab, long, h) => { k.push().at(x, 0, z, ry); k.add(cbox(2.1, h, long, 0.08), body, { at: [0, 0.55, -0.6], grad: [0.85, 1.05] }); k.add(cbox(2.1, h * 0.8, 1.6, 0.1), cab, { at: [0, 0.55, long / 2 - 0.2], grad: [0.85, 1.05] });
-      k.add(cbox(1.8, 0.55, 0.05, 0), PAL.glass, { at: [0, 0.55 + h * 0.45, long / 2 + 0.6], bucket: 'glass', to: PAL.glass2, ao: false });
-      [-1, 1].forEach(s => [-long / 2 + 0.6, long / 2 - 0.4].forEach(wz => k.add(lathe([[0.42, -0.14], [0.42, 0.14]], o.lod ? 6 : 10), PAL.ink, { at: [s * 1.06, 0.42, wz, 0, 0, Math.PI / 2], ao: false })));
-      k.add(cbox(0.9, 0.18, 0.3, 0.02), '#ff6a5a', { at: [0, 0.55 + h * 0.8 + 0.02, long / 2 - 0.4], bucket: 'glow', ao: false }); k.pop(); };
-    truck(-4.5, FZ + 4.6, 0, FR, FR, 6.2, 1.9); if (!k.lod) { k.add(cbox(0.15, 0.15, 5, 0), '#d9dcd8', { at: [-5.2, 2.55, FZ + 4.0] }); k.add(cbox(0.15, 0.15, 5, 0), '#d9dcd8', { at: [-3.8, 2.55, FZ + 4.0] }); }   // ladder on top
-    truck(6, FZ + 4.2, 0.15, '#f4f1ea', BL, 3.4, 1.0);
+    // 1 Dec (Dev: real cars only): a real fire engine and police car (cars/vcars.js, Kenney Car Kit, CC0)
+    if (root.VCARS && !(k.lod >= 2 && VCARS.fast)) { VCARS.toKit(k, 'firetruck', [-4.5, 0, FZ + 4.6, 0]); VCARS.toKit(k, 'police', [6, 0, FZ + 4.2, 0.15]); }
     lantern(k, 2.6, Y0 + 2.2, FZ + 0.05, 0); if (!k.lod) { k.add(lathe([[0.22, 0], [0.22, 0.7], [0.12, 0.8]], 8), FR, { at: [1.2, 0, FZ + 1.6] }); flowers(k, 6.4, 0.1, FZ + 0.6, 3.6, 6, [PAL.flowerYellow, PAL.flowerWhite]); }   // a hydrant, flowers under the windows
     return wrap(k, { shadow: [W + 6, D + 10, 0.5] }); }
 
@@ -742,17 +738,11 @@
 
 
   // 1 Dec (Dev: "the town centre is boring, add cars, parking, make it lively"): parked cars and pickups, a parking lot, bunting, flower beds
-  function car(o = {}) { const k = new Kit(o.seed || 91, o.lod), body = o.body || PAL.barn, pick = !!o.pickup, dark = '#2c2f33', W = 1.9;
-    k.add(cbox(W, 0.62, 4.5, 0.14), body, { at: [0, 0.32, 0], grad: [0.78, 1.04] });   // body (faces +z)
-    k.add(cbox(W - 0.14, 0.62, pick ? 1.9 : 2.5, 0.14), body, { at: [0, 0.92, pick ? 0.35 : -0.15], grad: [0.92, 1.06] });   // cab / cabin
-    k.add(cbox(W - 0.1, 0.46, 0.06, 0), PAL.glass, { at: [0, 0.98, pick ? 1.32 : 1.12, 0, -0.35], bucket: 'glass', to: PAL.glass2, ao: false });   // windscreen
-    [-1, 1].forEach(sd => k.add(cbox(0.05, 0.4, pick ? 1.5 : 2.1, 0), PAL.glass, { at: [sd * (W / 2 - 0.05), 1.0, pick ? 0.35 : -0.15], bucket: 'glass', to: PAL.glass2, ao: false }));
-    if (!pick) k.add(cbox(W - 0.2, 0.4, 0.06, 0), PAL.glass, { at: [0, 1.0, -1.42, 0, 0.3], bucket: 'glass', to: PAL.glass2, ao: false });
-    else { k.add(cbox(W - 0.3, 0.06, 1.75, 0), '#4a3a2c', { at: [0, 0.94, -1.25] }); if (o.load) k.add(cbox(1.1, 0.55, 0.9, 0.08), o.load, { at: [0, 0.96, -1.3], grad: [0.85, 1.05] }); }
-    [[-1, 1.42], [1, 1.42], [-1, -1.42], [1, -1.42]].forEach(([sx, z]) => k.add(cbox(0.32, 0.66, 0.66, 0.12), dark, { at: [sx * (W / 2 - 0.12), 0, z], ao: false }));
-    [-0.62, 0.62].forEach(x => { k.add(cbox(0.36, 0.18, 0.05, 0), PAL.warm, { at: [x, 0.66, 2.25], ao: false }); k.add(cbox(0.3, 0.14, 0.05, 0), '#c0392b', { at: [x, 0.7, -2.25], ao: false }); });
-    k.add(cbox(W + 0.06, 0.14, 0.12, 0.03), PAL.tin2, { at: [0, 0.34, 2.26] }); k.add(cbox(W + 0.06, 0.14, 0.12, 0.03), PAL.tin2, { at: [0, 0.34, -2.26] });
-    return wrap(k, { shadow: [W + 0.5, 1.4, 4.9] }); }
+  // 1 Dec (Dev: "no car from previous Vinland builds"): a real car model (cars/vcars.js: Kenney Car Kit + Designersoup, CC0). o.model picks one,
+  // else o.pickup gives a pickup / farm truck and the seed picks a town car. Nothing is drawn if the car models have not loaded.
+  function car(o = {}) { const k = new Kit(o.seed || 91, o.lod), V = root.VCARS;
+    if (V && V.loaded && !(k.lod >= 2 && V.fast)) V.toKit(k, o.model || V.pick(o.pickup ? 'farm' : 'parked', o.seed || 0));
+    return wrap(k, { shadow: [2.4, 1.4, 4.6] }); }
   function parkingLot(o = {}) { const k = new Kit(o.seed || 92, o.lod), n = o.n || 5, bw = 2.9, L = 5.6, w = n * bw + 1, d = L + 6.5;
     k.add(cbox(w + 0.6, 0.12, d + 0.6, 0.03), PAL.stone, { at: [0, 0, 0], grad: [0.85, 1] }); k.add(cbox(w, 0.06, d, 0), '#6c7077', { at: [0, 0.1, 0], ao: false, jit: 0.02 });
     for (let i = 0; i <= n; i++) k.add(cbox(0.14, 0.02, L, 0), '#f2efe6', { at: [-w / 2 + 0.5 + i * bw, 0.16, -d / 2 + L / 2 + 0.4], ao: false });

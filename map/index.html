@@ -435,7 +435,7 @@ let started3d = false, mode = null, samples = [], judged = false;
 async function start3D() {
   if (started3d) return; started3d = true; showLoad();
   try { progress(8, 'Loading the 3D engine…'); await loadScript(CDN[0]); progress(30); await loadScript(CDN[1]);
-    await Promise.all(['roads.js', 'kit.js'].map(f => loadScript(f).catch(() => null)));   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
+    await Promise.all(['roads.js', 'kit.js', 'cars/vcars.js?v=1dec'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
     if (!window.VIN_LAYOUT) { const txt = await fetch('layout.json', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
       let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0; window.VIN_LAYOUT_BASE = String(h);   // fingerprint of the layout on the site
       let site = null; try { site = txt ? JSON.parse(txt) : null; } catch (e) {}
@@ -706,6 +706,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, FAST ? 1.25 : 2));   // l
 renderer.shadowMap.enabled = !FAST; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 wrap.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
+if (window.VCARS) { VCARS.root = scene; VCARS.fastHint = FAST; }   // 1 Dec: real car models join this scene (one draw per model)
 // (Dev, 23 Nov) BIG COUNTRY: a clear blue sky, no beige haze. Only a soft blue haze far out at the horizon, so the land runs on and on.
 scene.background = new THREE.Color('#dcEEF8');
 scene.fog = new THREE.Fog('#dceef8', 4500, 16000);
@@ -821,9 +822,7 @@ function tree(p, x, y, z, kind = 'canopy', s = 1) {
 }
 function hedge(p, w, d, x, z) { B(p, w, 0.9, d, C.leaf, x, 0.2, z); }
 function lamp(p, x, z) { B(p, 0.12, 3.2, 0.12, C.iron, x, 0.2, z, { edge: false }); add(p, new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd98a' }), x, 3.55, z, { edge: false, shadow: false }); }
-function car(p, x, z, ry, col) { const g = new THREE.Group(); g.position.set(x, 0.2, z); g.rotation.y = ry; p.add(g);
-  B(g, 1.8, 0.8, 4, col, 0, 0.35, 0); B(g, 1.6, 0.7, 2, C.glass, 0, 1.15, -0.2);
-  [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]].forEach(([a, b]) => add(g, new THREE.CylinderGeometry(0.38, 0.38, 0.3, 12), C.iron, a, 0.38, b, { rz: Math.PI / 2, edge: false })); }
+function car(p, x, z, ry, col) { if (window.VCARS) VCARS.mark(p, VCARS.pick('parked', (x * 7 + z * 3) | 0), x, 0.2, z, ry); }   // 1 Dec: a real car model (cars/vcars.js)
 function stoneWall(p, x1, z1, x2, z2, h = 0.7) {
   const len = Math.hypot(x2 - x1, z2 - z1); B(p, len, h, 0.35, C.sand2, (x1 + x2) / 2, 0.2, (z1 + z2) / 2, { ry: Math.atan2(-(z2 - z1), x2 - x1) });
 }
@@ -1152,7 +1151,8 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
         K.blocks[kind]({ x, z }).forEach(([n, o, lx, lz, r]) => { if (/bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; put(n, o, x + lx, z + lz, r); }); });
       const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
       const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
-    if (window.VCK && window.VCK.blocks) kitGo(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo(); document.head.appendChild(sc); } }
+    const kitGo2 = () => (window.VCARS && VCARS.ready ? VCARS.ready : Promise.resolve()).then(kitGo);   // 1 Dec: wait for the real car models (cars/vcars.js) so the town car parks get them
+    if (window.VCK && window.VCK.blocks) kitGo2(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo2(); document.head.appendChild(sc); } }
   // low hills (flat-shaded, green, pine forest on top)
   const hillMats = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), lo = new THREE.Color('#86ad5c'), hi = new THREE.Color('#5e8f45'), top = new THREE.Color('#9db86a');
   HILLS.forEach(([hx, hz, r, hh]) => { const g = new THREE.PlaneGeometry(r * 2.1, r * 2.1 / 1.3, 36, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position, col = [];
@@ -1638,7 +1638,7 @@ road(90, 5, 0, -48); road(90, 5, 0, 48); road(5, 90, -48, 0); road(5, 90, 48, 0)
 // Citizens' Hall goes up in the middle, one stage per 100 citizens, from the LIVE citizen count.
 // Everything here is merged into one mesh per colour (+ one outline batch), so it costs ~20 draws total.
 function bakeGroup(g, place) {
-  g.updateMatrixWorld(true); const parts = new Map(), lines = [];
+  g.updateMatrixWorld(true); g.userData.baked = true; const parts = new Map(), lines = [];   // 1 Dec: baked = real car placeholders inside (cars/vcars.js) still count
   g.traverse(o => {
     if (o.isMesh) { const key = o.material.uuid + (o.castShadow ? 's' : 'n');
       if (!parts.has(key)) parts.set(key, { m: o.material, shadow: o.castShadow, pos: [], nor: [] });
@@ -2133,8 +2133,8 @@ function fxArea(r) {   // film mode: every home near the screen centre, in a wav
   const c = controls.target, list = []; FX.reg.forEach((e, k) => { const x = e.m.elements[12], z = e.m.elements[14], d = Math.hypot(x - c.x, z - c.z); if (d < r) list.push([d, k]); });
   list.sort((p, q) => p[0] - q[0]); list.slice(0, 160).forEach(([d, k], i) => fxPlay(k, 0.3 + d * 0.018 + (i % 3) * 0.05)); return list.length; }
 window.VinBuildFX = { play: k => fxPlay(k, 0), area: fxArea, key: fxKey, live: () => FX.live.length,
-  manual: on => { FX.manual = !!on; }, step: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; renderer.render(scene, camera); },
-  shot: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };   // step(): frame-exact renders for the reel clip
+  manual: on => { FX.manual = !!on; }, step: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; if (window.VCARS) VCARS.lod(camera); renderer.render(scene, camera); },
+  shot: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; if (window.VCARS) VCARS.lod(camera); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };   // step(): frame-exact renders for the reel clip
 // ?film=1: a "Build this area" button for filming (hides itself while the wave plays); ?fps=1: a small FPS counter for phone tests
 const FXQ = (() => { try { return new URLSearchParams(location.search); } catch (e) { return { get: () => null }; } })();
 if (FXQ.get('film')) { const b = document.createElement('button'); b.textContent = '🏗 Build this area';
@@ -2264,12 +2264,8 @@ const SHOP_PROPS = {
     for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; add(g, new THREE.SphereGeometry(0.42, 10, 8), '#f29bb8', Math.cos(a) * 0.55, 8.2 + Math.sin(a) * 0.55, -0.4, NE); }
     add(g, new THREE.SphereGeometry(0.36, 10, 8), '#f2c230', 0, 8.2, -0.15, NE); propAsset(g, 'p_florist'); },
   mechanic() { const g = new THREE.Group(), NE = { edge: false };
-    // car parked in front (sideways), red body, glass cabin, black wheels
-    const car = new THREE.Group(); car.position.set(-1.75, 0.2, 3.55); g.add(car);
-    B(car, 3.6, 0.75, 1.7, '#c8403a', 0, 0.3, 0); B(car, 1.9, 0.65, 1.5, '#c8403a', -0.2, 1.05, 0);
-    B(car, 1.95, 0.5, 1.52, C.glass, -0.2, 1.1, 0, NE);
-    [[-1.15, 0.85], [1.15, 0.85], [-1.15, -0.85], [1.15, -0.85]].forEach(([x, z]) => add(car, new THREE.CylinderGeometry(0.38, 0.38, 0.3, 12), C.iron, x, 0.38, z, { rx: Math.PI / 2, edge: false }));
-    B(car, 0.08, 0.2, 0.4, '#f2e6a0', 1.8, 0.6, 0.5, NE); B(car, 0.08, 0.2, 0.4, '#f2e6a0', 1.8, 0.6, -0.5, NE);
+    // a real car parked in front, sideways (1 Dec, cars/vcars.js)
+    if (window.VCARS) VCARS.mark(g, 'hatch', -1.75, 0.2, 3.55, Math.PI / 2);
     // stack of tyres and a tool box
     for (let k = 0; k < 3; k++) add(g, new THREE.TorusGeometry(0.42, 0.18, 6, 14), C.iron, 3.6, 0.38 + k * 0.34, 3.2, { rx: Math.PI / 2, edge: false });
     B(g, 0.9, 0.55, 0.5, '#c8603f', 3.3, 0.2, 2.1);
@@ -2870,11 +2866,7 @@ const SCHOOL_INFO = { wishedBy: 'tuffbtw', likes: 7, others: 5, principal: 'feli
   B(sc, 0.18, 10, 0.18, C.iron, -7, 0.2, 14.5, { edge: false }); add(sc, new THREE.SphereGeometry(0.3, 10, 8), '#e2b04a', -7, 10.4, 14.5, { edge: false }); B(sc, 3, 1.8, 0.08, C.terra, -5.4, 8.2, 14.5, { edge: false });
   [[-3.5, 15.5], [3.5, 15.5]].forEach(([x, z]) => { B(sc, 2.6, 0.5, 0.8, C.wood, x, 0.2, z); B(sc, 2.6, 0.7, 0.15, C.wood, x, 0.7, z - 0.35); });
   [[-17, 15], [-11, 16.5], [17, 15]].forEach(([x, z], i) => tree(sc, x, 0.2, z, i === 1 ? 'canopy' : 'pink', 1.0));
-  { const bus = new THREE.Group(); bus.position.set(13, 0.2, 15.2); bus.rotation.y = Math.PI / 2; sc.add(bus);
-    B(bus, 2.6, 2.6, 8.4, YEL, 0, 0.5, 0); B(bus, 2.7, 0.3, 8.5, '#2f2b28', 0, 1.3, 0, { edge: false });
-    for (let k = -3; k <= 2; k++) { B(bus, 2.72, 0.8, 1.0, C.glass, 0, 2.0, k * 1.25, { edge: false, shadow: false }); }
-    B(bus, 2.4, 1.0, 0.1, C.glass, 0, 2.0, 4.22, { edge: false, shadow: false });
-    [[-1.3, 2.8], [1.3, 2.8], [-1.3, -2.8], [1.3, -2.8]].forEach(([a, b]) => add(bus, new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12), C.iron, a, 0.55, b, { rz: Math.PI / 2, edge: false })); }
+  if (window.VCARS) VCARS.mark(sc, 'bus', 13, 0.2, 15.2, Math.PI / 2, 0.8);   // the school bus: a real bus model (1 Dec)
   // back yard: football pitch with goals, swings, a bin
   B(sc, 16, 0.12, 9, '#8fc26a', -9, 0.06, -12, { shadow: false, edge: false });
   const line = new THREE.MeshBasicMaterial({ color: '#ffffff' });
@@ -3147,8 +3139,7 @@ const TRAIN = { x: 241, z: NORTH.zc + 6 + 67, day: 9, asked: '@krishischronicall
   const glassRoof = new THREE.MeshToonMaterial({ color: '#bfe0ea', gradientMap: grad, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
   // shared helpers: parked cars, trees, flower beds, a pond
   const CARS = ['#c8603f', '#3d6be0', '#f4efe4', '#2f5d4a', '#e0a33a', '#6b6f78', '#a084c8'];
-  const car = (g, x, z, ry, k) => { const c = new THREE.Group(); c.position.set(x, 0.14, z); c.rotation.y = ry; g.add(c); const col = CARS[k % CARS.length];
-    B(c, 1.9, 0.75, 4, col, 0, 0.25, 0); B(c, 1.7, 0.6, 2.1, col, 0, 1.0, -0.2); B(c, 1.75, 0.45, 2, C.glass, 0, 1.05, -0.2, N); };
+  const car = (g, x, z, ry, k) => { if (window.VCARS) VCARS.mark(g, VCARS.pick('parked', k), x, 0.14, z, ry); };   // 1 Dec: real car models (cars/vcars.js)
   const tree = (g, x, z, k = 0) => { const sc = 0.85 + (k % 4) * 0.12; add(g, new THREE.CylinderGeometry(0.22 * sc, 0.3 * sc, 2.2 * sc, 6), C.wood, x, 1.1 * sc, z, N);
     add(g, new THREE.IcosahedronGeometry(2.1 * sc, 0), [C.leaf, C.leaf2, C.cypress, C.pink][k % 4], x, 3.4 * sc, z); };
   const bed = (g, x, z, w, d, k) => { B(g, w, 0.35, d, '#7a5a3a', x, 0.03, z, N); for (let a = -w / 2 + 0.6; a < w / 2; a += 1.1) for (let b = -d / 2 + 0.6; b < d / 2; b += 1.1) add(g, new THREE.SphereGeometry(0.42, 6, 4), ['#e0457b', '#f39c1f', '#f6e27a', '#a084c8'][(k + Math.round(a + b)) & 3], x + a, 0.55, z + b, N); };
@@ -3231,9 +3222,7 @@ const TRAIN = { x: 241, z: NORTH.zc + 6 + 67, day: 9, asked: '@krishischronicall
       B(g, 8, 0.35, 80, '#2f7d6a', x, 4.3, 0); for (let z = -30; z <= 30; z += 15) bench(g, x, z, Math.PI / 2); });
     // bay lines + buses
     for (const x of [-13, 1, 15, 29]) for (let z = -36; z <= 36; z += 13) B(g, 3.4, 0.02, 0.14, LINE, x, 0.17, z, N);
-    const bus = (x, z, col) => { const b = new THREE.Group(); b.position.set(x, 0.12, z); g.add(b);
-      B(b, 2.6, 2.9, 11, col, 0, 0.45, 0); B(b, 2.65, 1.0, 9.6, C.glass, 0, 1.9, 0.3, N); B(b, 2.3, 0.9, 0.1, C.glass, 0, 2.1, 5.52, N); B(b, 2.2, 0.3, 9, '#eef0f2', 0, 3.35, 0, N);
-      [[-1.2, 3.4], [1.2, 3.4], [-1.2, -3.4], [1.2, -3.4]].forEach(([a, c]) => add(b, new THREE.CylinderGeometry(0.5, 0.5, 0.35, 12), C.iron, a, 0.5, c, { rz: Math.PI / 2, edge: false })); };
+    const bus = (x, z, col) => { if (window.VCARS) VCARS.mark(g, 'bus', x, 0.12, z, 0); };   // 1 Dec: the real bus model
     bus(-13, -29.5, '#2f7d6a'); bus(-13, 3, '#e0a33a'); bus(1, -16.5, '#3d6be0'); bus(15, 16, '#c8603f'); bus(15, -29.5, '#2f7d6a'); bus(29, 3, '#e0a33a'); bus(29, 29, '#3d6be0');
     // waiting garden at the north end: lawn, trees, flower beds, benches
     park(g, -6, -56.5, 84, 21); [[-40, -62], [-30, -51], [-18, -62], [-6, -50], [8, -62], [20, -51], [32, -62], [42, -50]].forEach(([x, z], k) => tree(g, x, z, k + 1));
@@ -3347,8 +3336,7 @@ const AMBASSADORS = [['orchestraboii', 10], ['bhaskar_26.01', 3]];   // [usernam
   add(g, new THREE.CylinderGeometry(3.2, 3.2, 0.6, 24), '#d8c8a2', 17, 0.3, 18, N); add(g, new THREE.CylinderGeometry(2.8, 2.8, 0.2, 24), C.water, 17, 0.62, 18, N); add(g, new THREE.CylinderGeometry(0.35, 0.5, 2, 10), '#d8c8a2', 17, 1.3, 18, N);
   [[-28, 6], [-28, 30], [28, 6], [28, 30], [-26, -30], [26, -30], [-28, -14], [28, -14]].forEach(([x, z], k) => { add(g, new THREE.CylinderGeometry(0.25, 0.32, 2.2, 6), C.wood, x, 1.1, z, N); add(g, new THREE.IcosahedronGeometry(2.1, 0), [C.leaf, C.pink, C.leaf2, C.cypress][k & 3], x, 3.4, z); });
   [[-8, 8], [8, 8], [8, 28], [-8, 28]].forEach(([x, z], k) => { B(g, 4, 0.35, 1.8, '#7a5a3a', x, 0.03, z, N); for (let a = -1.5; a <= 1.5; a += 1) add(g, new THREE.SphereGeometry(0.4, 6, 4), ['#e0457b', '#f39c1f', '#f6e27a', '#a084c8'][(k + Math.round(a + 2)) & 3], x + a, 0.55, z, N); });
-  B(g, 40, 0.13, 8, '#4f5259', 0, 0.03, -29.5, N); for (let k = 0; k < 5; k++) { const c = new THREE.Group(); c.position.set(-14 + k * 7, 0.14, -29.5); g.add(c); const col = ['#2f2b28', '#f4efe4', '#2f4f6f', '#6b6f78', '#2f2b28'][k];
-    B(c, 1.9, 0.75, 4, col, 0, 0.25, 0); B(c, 1.7, 0.6, 2.1, col, 0, 1.0, -0.2); B(c, 1.75, 0.45, 2, C.glass, 0, 1.05, -0.2, N); }
+  B(g, 40, 0.13, 8, '#4f5259', 0, 0.03, -29.5, N); for (let k = 0; k < 5; k++) if (window.VCARS) VCARS.mark(g, ['suvLux', 'sedan', 'suvLux', 'sedanSport', 'sedan'][k], -14 + k * 7, 0.14, -29.5, 0);   // 1 Dec: real cars
   window.EMB_OBJ = bakeKeep(g, 'embassy');
 })();
 // ================= CENTRAL BANK OF VINLAND (16 Nov, Dev): west of the Embassy, same row. Where Vinland's coins "live": the card shows how coins work,
@@ -3491,8 +3479,7 @@ function smallOffice(name, roofCol, accent) {   // Passport Office / Post Office
   door(g, 0, 0.1, -9.55, Math.PI, 2, 3);
   [-12, 12].forEach(x => { B(g, 0.16, 9, 0.16, C.iron, x, 0.1, 10, NE0); B(g, 2.8, 1.6, 0.08, x < 0 ? C.terra : '#2f5d4a', x + 1.5, 7.4, 10, NE0); });
   if (name === 'Post Office') { [-17, 17].forEach(x => { B(g, 1.1, 1.8, 1.1, '#c8603f', x, 0.1, 9.5); add(g, new THREE.CylinderGeometry(0.55, 0.55, 1.1, 12), '#c8603f', x, 1.9, 9.5, { rz: Math.PI / 2, edge: false }); });
-    const van = new THREE.Group(); van.position.set(-17, 0.1, -12.5); van.rotation.y = Math.PI / 2; g.add(van); B(van, 2.4, 2.4, 5, '#c8603f', 0, 0.5, 0); B(van, 2.42, 0.9, 1.4, C.glass, 0, 1.6, 1.8, NE0);
-    [[-1.2, 1.6], [1.2, 1.6], [-1.2, -1.6], [1.2, -1.6]].forEach(([a, b]) => add(van, new THREE.CylinderGeometry(0.5, 0.5, 0.35, 12), C.iron, a, 0.5, b, { rz: Math.PI / 2, edge: false })); }
+    if (window.VCARS) VCARS.mark(g, 'delivery', -17, 0.1, -12.5, Math.PI / 2); }   // the post van: a real model (1 Dec)
   else { add(g, new THREE.CylinderGeometry(1.15, 1.15, 0.2, 24), accent, 0, 10.7, 7.35, { rx: Math.PI / 2, edge: false }); add(g, new THREE.CylinderGeometry(0.8, 0.8, 0.25, 24), '#e2b04a', 0, 10.7, 7.45, { rx: Math.PI / 2, edge: false });
     [-17, 17].forEach(x => { B(g, 2.4, 0.5, 0.8, C.wood, x, 0.1, 9.5); }); }
   [[-20, 11, 'pink'], [20, 11, 'pink'], [-21, -12, 'canopy'], [21, -12, 'cypress']].forEach(([x, z, k]) => tree(g, x, 0.1, z, k, 0.95));
@@ -3542,20 +3529,14 @@ const POL = { x: 186.5, z: -226, w: 64, d: 72, day: 8, asked: '@bhaskar_26.01 +4
   for (let i = 0; i <= 8; i++) { const x = -30 + i * 3.2; bayLine(x, 8, 5.2); bayLine(x, 26, 5.2); }
   for (let i = 0; i <= 6; i++) { const x = 5 + i * 4.2; bayLine(x, 8, 6.4); bayLine(x, 27, 6.4); }
   B(g, 0.14, 0.02, 33, LINE, -3.2, 0.17, 17.5, N); B(g, 0.14, 0.02, 33, LINE, 3.2, 0.17, 17.5, N);   // the driveway edges
-  const patrol = (x, z, ry) => { const c = new THREE.Group(); c.position.set(x, 0.12, z); c.rotation.y = ry; g.add(c);
-    B(c, 2.2, 0.9, 4.4, WHITE, 0, 0.35, 0); B(c, 1.9, 0.75, 2.3, WHITE, 0, 1.25, -0.2); B(c, 1.95, 0.55, 2.2, C.glass, 0, 1.35, -0.2, N);
-    B(c, 2.24, 0.28, 4.42, NAVY, 0, 0.62, 0, N); B(c, 0.7, 0.22, 0.4, '#e04848', -0.36, 2.0, -0.2, N); B(c, 0.7, 0.22, 0.4, '#3d6be0', 0.36, 2.0, -0.2, N);
-    [[-1.05, 1.4], [1.05, 1.4], [-1.05, -1.4], [1.05, -1.4]].forEach(([a, b]) => add(c, new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12), C.iron, a, 0.42, b, { rz: Math.PI / 2, edge: false })); };
-  const van = (x, z, ry) => { const c = new THREE.Group(); c.position.set(x, 0.12, z); c.rotation.y = ry; g.add(c);
-    B(c, 2.6, 2.5, 5.8, WHITE, 0, 0.4, -0.2); B(c, 2.62, 0.5, 5.82, NAVY, 0, 1.3, -0.2, N); B(c, 2.3, 0.8, 0.1, C.glass, 0, 1.9, 2.66, N);
-    B(c, 1.0, 0.22, 0.45, '#e04848', -0.5, 2.9, 1.8, N); B(c, 1.0, 0.22, 0.45, '#3d6be0', 0.5, 2.9, 1.8, N);
-    [[-1.2, 1.8], [1.2, 1.8], [-1.2, -1.9], [1.2, -1.9]].forEach(([a, b]) => add(c, new THREE.CylinderGeometry(0.48, 0.48, 0.32, 12), C.iron, a, 0.48, b, { rz: Math.PI / 2, edge: false })); };
+  const patrol = (x, z, ry) => { if (window.VCARS) VCARS.mark(g, 'police', x, 0.12, z, ry); };   // 1 Dec: real police cars + vans (cars/vcars.js)
+  const van = (x, z, ry) => { if (window.VCARS) VCARS.mark(g, 'van', x, 0.12, z, ry, 1.1); };
   const LIGHTS = [];   // world spots for the night glow (red, blue)
   const lit = (x, y, z) => LIGHTS.push([POL.x + x, y, POL.z + z]);
-  [0, 1, 2, 4, 5, 6, 7].forEach(i => { const x = -28.4 + i * 3.2; patrol(x, 8, Math.PI); lit(x, 2.2, 7.8); });
-  [0, 2, 3, 5, 6].forEach(i => { const x = -28.4 + i * 3.2; patrol(x, 26, 0); lit(x, 2.2, 25.8); });
-  [0, 1, 3, 4, 5].forEach(i => { const x = 7.1 + i * 4.2; van(x, 8, Math.PI); lit(x, 3.1, 6.2); });
-  [0, 2, 3, 5].forEach(i => { const x = 7.1 + i * 4.2; van(x, 27, 0); lit(x, 3.1, 28.8); });
+  [0, 1, 2, 4, 5, 6, 7].forEach(i => { const x = -28.4 + i * 3.2; patrol(x, 8, Math.PI); lit(x, 1.95, 8); });
+  [0, 2, 3, 5, 6].forEach(i => { const x = -28.4 + i * 3.2; patrol(x, 26, 0); lit(x, 1.95, 26); });
+  [0, 1, 3, 4, 5].forEach(i => { const x = 7.1 + i * 4.2; van(x, 8, Math.PI); lit(x, 2.25, 6.6); });
+  [0, 2, 3, 5].forEach(i => { const x = 7.1 + i * 4.2; van(x, 27, 0); lit(x, 2.25, 28.4); });
   // the HQ, in the same classic style as Government Row (cream stone, columns, hip roofs) but its own: a navy slate roof,
   // a central clock tower with the police star, and long wings. Faces south, like the Fire HQ next door.
   const HS = 0.82, hq = new THREE.Group(); hq.position.set(0, 0, -22); hq.scale.setScalar(HS); g.add(hq);   // a bit smaller than the Parliament
@@ -3643,24 +3624,16 @@ const FIRE = { x: 255.5, z: -226, w: 64, d: 72, day: 8, asked: '@bhaskar_26.01 +
   for (let i = 0; i < 6; i++) B(fb, 1.0, 13, 0.6, CREAM, -27 + i * 10.8, 0.1, -34.25, N); door(fb, -3, 1.1, -34.05, Math.PI, 2.2, 3.2); door(fb, 3, 1.1, -34.05, Math.PI, 2.2, 3.2);
   flagPole(g, -24, -5.5, C.terra); flagPole(g, 24, -5.5, '#2f5d4a');
   // fire engines out on the apron, nose to the road
-  const engine = (x, z, ladder) => { const c = new THREE.Group(); c.position.set(x, 0.14, z); g.add(c);
-    B(c, 2.8, 2.6, 8.4, '#c8302a', 0, 0.45, 0); B(c, 2.82, 0.35, 8.42, '#f1eee6', 0, 1.3, 0, N); B(c, 2.4, 1.0, 0.1, C.glass, 0, 2.0, 4.22, N);
-    B(c, 1.6, 0.25, 0.45, '#e04848', 0, 3.08, 3.6, N); lit(x, 3.4, z + 3.6);
-    if (ladder) { B(c, 0.9, 0.35, 8.6, '#d6d9dd', 0, 3.1, -0.8, N); for (let k = -3; k <= 3; k++) B(c, 0.95, 0.1, 0.12, '#9aa0a8', 0, 3.47, -0.8 + k * 1.2, N); }
-    else B(c, 2.2, 0.6, 3, '#9aa0a8', 0, 3.05, -2, N);
-    [[-1.4, 2.6], [1.4, 2.6], [-1.4, -1.8], [1.4, -1.8], [-1.4, -3.2], [1.4, -3.2]].forEach(([a, b]) => add(c, new THREE.CylinderGeometry(0.55, 0.55, 0.35, 12), C.iron, a, 0.55, b, { rz: Math.PI / 2, edge: false })); };
+  const engine = (x, z, ladder) => { if (window.VCARS) VCARS.mark(g, 'firetruck', x, 0.14, z, 0, 1.35); lit(x, 3.3, z + 1.4); };   // 1 Dec: real fire engines (cars/vcars.js), a size up
   engine(-20, 2, true); engine(-10, 1, false); engine(0, 2, true); engine(10, 1, false);
   // ambulances (west) and fire cars (east)
   const bay = (x, z) => B(g, 0.14, 0.02, 5.6, LINE, x, 0.17, z, N);
   for (let i = 0; i <= 5; i++) { bay(-29 + i * 3.6, 21); bay(-29 + i * 3.6, 30); bay(9 + i * 3.6, 21); bay(9 + i * 3.6, 30); }
-  const amb = (x, z, ry) => { const c = new THREE.Group(); c.position.set(x, 0.14, z); c.rotation.y = ry; g.add(c);
-    B(c, 2.4, 2.3, 5.4, '#f6f4ef', 0, 0.4, 0); B(c, 2.42, 0.4, 5.42, '#d33a2c', 0, 1.2, 0, N); B(c, 2.1, 0.7, 0.1, C.glass, 0, 1.8, 2.72, N);
-    B(c, 1.2, 0.22, 0.4, '#e04848', 0, 2.82, 2.2, N);
-    [[-1.1, 1.7], [1.1, 1.7], [-1.1, -1.7], [1.1, -1.7]].forEach(([a, b]) => add(c, new THREE.CylinderGeometry(0.46, 0.46, 0.3, 12), C.iron, a, 0.46, b, { rz: Math.PI / 2, edge: false })); };
+  const amb = (x, z, ry) => { if (window.VCARS) VCARS.mark(g, 'ambulance', x, 0.14, z, ry, 1.1); };   // 1 Dec: real ambulances
   [0, 1, 3].forEach(i => { const x = -27.2 + i * 3.6; amb(x, 21, Math.PI); lit(x, 2.9, 19); });
   [0, 2].forEach(i => { const x = -27.2 + i * 3.6; amb(x, 30, 0); lit(x, 2.9, 32); });
-  [0, 1, 2, 4].forEach(i => { const x = 10.8 + i * 3.6; carModel(g, x, 21, Math.PI, '#c8302a'); });
-  [1, 3].forEach(i => { const x = 10.8 + i * 3.6; carModel(g, x, 30, 0, '#c8302a'); });
+  [0, 1, 2, 4].forEach(i => { const x = 10.8 + i * 3.6; carModel(g, x, 21, Math.PI, '#c8302a', 'firetruck'); });
+  [1, 3].forEach(i => { const x = 10.8 + i * 3.6; carModel(g, x, 30, 0, '#c8302a', 'firetruck'); });
   // low wall with the gap for the drive, hydrants, lamps, trees
   const wall = (x, z, w, d) => B(g, w, 0.9, d, '#cfc6b3', x, 0.1, z, { shadow: false });
   wall(0, -D, FIRE.w, 0.5); wall(-W, 0, 0.5, FIRE.d); wall(W, 0, 0.5, FIRE.d); wall(-(W + 8) / 2, D, W - 8, 0.5); wall((W + 8) / 2, D, W - 8, 0.5);
@@ -4993,12 +4966,9 @@ function updateEduLabels() { const W = wrap.clientWidth, H = wrap.clientHeight;
     l.el.hidden = !show; if (show) { l.el.style.left = ((vv.x + 1) / 2 * W) + 'px'; l.el.style.top = ((1 - vv.y) / 2 * H) + 'px'; } }); }
 // ================= BIG BUSINESSES on the Commercial Lane lots (sheet: shop column "B1".."B12", staff "staff B11") =================
 // Each lot is 27 x 40 m; buildings are drawn in a local frame where +z is the front (it faces the canal walk).
-function carModel(p, x, z, ry, col) {
-  const c = new THREE.Group(); c.position.set(x, 0.1, z); c.rotation.y = ry; p.add(c);
-  B(c, 2.2, 0.9, 4.4, col, 0, 0.35, 0); B(c, 1.9, 0.75, 2.3, col, 0, 1.25, -0.2);
-  B(c, 1.95, 0.55, 2.2, C.glass, 0, 1.35, -0.2, NE0);
-  [[-1.05, 1.4], [1.05, 1.4], [-1.05, -1.4], [1.05, -1.4]].forEach(([a, b]) => add(c, new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12), C.iron, a, 0.42, b, { rz: Math.PI / 2, edge: false }));
-}
+function carModel(p, x, z, ry, col, model, y) {   // 1 Dec (Dev: real cars only): a real car model (cars/vcars.js). The colour now only helps pick which car.
+  if (!window.VCARS) return; const h = (String(col).split('').reduce((t, c) => t * 31 + c.charCodeAt(0), 7) + Math.round(x * 3 + z * 5)) | 0;
+  VCARS.mark(p, model || VCARS.pick('parked', h), x, y == null ? 0.1 : y, z, ry); }
 const BIG_KINDS = [
   [/journal|newspaper|spark/i, 'news'], [/startup|\bai\b|founder|office|real estate/i, 'hub'], [/gym/i, 'gym'],
   [/daycare|day care|nursery/i, 'daycare'], [/\bgas\b|petrol|fuel/i, 'gas'], [/\bcars?\b|showroom|dealer/i, 'cars'], [/dance/i, 'dance'],
@@ -5041,8 +5011,8 @@ function bigBuilding(kind, name) {
     B(g, 30, 0.5, 15, '#d6d0c4', 0, 0.1, -3); B(g, 32, 0.8, 17, '#f6f3ec', 0, 7.4, -3);
     [[-15, 4.5], [15, 4.5], [-15, -10.5], [15, -10.5]].forEach(([x, z]) => B(g, 0.6, 6.8, 0.6, '#f6f3ec', x, 0.6, z));
     const gl = new THREE.Mesh(new THREE.BoxGeometry(29.4, 6.8, 14.4), new THREE.MeshLambertMaterial({ color: '#9fd0e0', transparent: true, opacity: 0.35 })); gl.position.set(0, 4.0, -3); g.add(gl);
-    [[-9, -3, '#c8603f'], [0, -3, '#3f7fbf'], [9, -3, '#f2b632']].forEach(([x, z, c]) => carModel(g, x, z, 0.5, c));
-    [[-8, 9, '#2f2b28'], [8, 9, '#f6f3ec']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c));
+    [[-9, -3, '#c8603f', 'racer'], [0, -3, '#3f7fbf', 'beetle'], [9, -3, '#f2b632', 'timecar']].forEach(([x, z, c, m]) => carModel(g, x, z, 0.5, c, m, 0.6));
+    [[-8, 9, '#2f2b28'], [8, 9, '#f6f3ec']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c, null, 0.36));
     signBoard(g, name.toUpperCase(), 0, 8.4, 5.6, 14, 1.6, '#2f2b28', '#f6f3ec');
     [-17, 17].forEach(x => { B(g, 0.15, 7, 0.15, C.iron, x, 0.1, 11, NE0); B(g, 1.2, 3, 0.06, C.terra, x + 0.65, 3.6, 11, NE0); });
   } else if (kind === 'dance') {               // pastel studio with tall windows and music notes
@@ -5079,15 +5049,15 @@ function bizXL(kind, name, W, D) {
     B(g, 30, 0.5, 16, '#d9d4cb', -19, 0.3, 2); B(g, 32, 1.0, 18, WH, -19, 9.4, 2); B(g, 32.4, 0.25, 18.4, '#2f2b28', -19, 9.2, 2, N);
     [[-34, 10.5], [-4, 10.5], [-34, -6.5], [-4, -6.5], [-19, 10.5]].forEach(([x, z]) => B(g, 0.7, 9, 0.7, WH, x, 0.6, z));
     const gl = new THREE.Mesh(new THREE.BoxGeometry(29.4, 8.8, 15.4), new THREE.MeshLambertMaterial({ color: '#9fd0e0', transparent: true, opacity: 0.32 })); gl.position.set(-19, 5, 2); g.add(gl);
-    [[-27, 4, '#d8231f', 0.6], [-19, 6, '#3f7fbf', 0.4], [-11, 4, '#f2b632', 0.6], [-23, -3, '#2f2b28', 1.57], [-14, -3, '#f6f3ec', 1.57]].forEach(([x, z, c, r]) => carModel(g, x, z, r, c));
+    [[-27, 4, '#d8231f', 0.6, 'racer'], [-19, 6, '#3f7fbf', 0.4, 'beetle'], [-11, 4, '#f2b632', 0.6, 'timecar'], [-23, -3, '#2f2b28', 1.57, 'roamer'], [-14, -3, '#f6f3ec', 1.57, 'highlight']].forEach(([x, z, c, r, m]) => carModel(g, x, z, r, c, m, 0.8));
     signBoard(g, name.toUpperCase(), -19, 11.1, 11.25, 18, 2.0, '#2f2b28', '#f6f3ec');
-    [[-29, 14.2, '#c8603f'], [-12, 14.2, '#2f5d4a']].forEach(([x, z, c]) => { add(g, new THREE.CylinderGeometry(2.4, 2.4, 0.35, 20), '#d9d4cb', x, 0.45, z, N); carModel(g, x, z, 0.9, c); });
-    B(g, 30, 0.06, 6, ASPH, -19, 0.3, -11.5, N); [[-28, '#7d8389'], [-21, '#c8603f'], [-14, '#3f7fbf']].forEach(([x, c]) => carModel(g, x, -11.5, 0, c));
+    [[-29, 14.2, '#c8603f', 'racer'], [-12, 14.2, '#2f5d4a', 'roamer']].forEach(([x, z, c, m]) => { add(g, new THREE.CylinderGeometry(2.4, 2.4, 0.35, 20), '#d9d4cb', x, 0.45, z, N); carModel(g, x, z, 0.9, c, m, 0.63); });
+    B(g, 30, 0.06, 6, ASPH, -19, 0.3, -11.5, N); [[-28, '#7d8389'], [-21, '#c8603f'], [-14, '#3f7fbf']].forEach(([x, c]) => carModel(g, x, -11.5, 0, c, null, 0.36));
     B(g, 34, 0.06, 24, ASPH, 19, 0.3, 4, N);                                                                     // gas forecourt
     B(g, 26, 1.4, 12, WH, 19, 7.4, 5); B(g, 26.2, 0.5, 12.2, RD, 19, 7.8, 5, N);
     [[7, 0], [31, 0], [7, 10], [31, 10]].forEach(([x, z]) => B(g, 0.7, 7.2, 0.7, WH, x, 0.3, z));
     [13, 25].forEach(x => { B(g, 2.2, 0.3, 9, '#d9d4cb', x, 0.33, 5); [2, 8].forEach(z => { B(g, 1.1, 2.2, 0.8, RD, x, 0.6, z); B(g, 0.8, 0.6, 0.1, '#2f2b28', x, 2.0, z + 0.42, N); }); });
-    [[19, 3, '#3f7fbf', 0], [9.5, 6, '#f2b632', 0]].forEach(([x, z, c, r]) => carModel(g, x, z, r, c));
+    [[19, 3, '#3f7fbf', 0], [9.5, 6, '#f2b632', 0]].forEach(([x, z, c, r]) => carModel(g, x, z, r, c, null, 0.36));
     signBoard(g, 'GAS STATION', 19, 7.8, 11.15, 13, 1.3, RD, WH);
     B(g, 22, 4.6, 8, '#f3e6cc', 19, 0.3, -12); B(g, 22.6, 0.5, 8.6, RD, 19, 4.9, -12); B(g, 12, 2.6, 0.15, C.glass, 17, 0.9, -7.95, N); door(g, 26, 0.3, -7.9, 0, 2, 2.6);
     signBoard(g, 'SHOP · CAFÉ', 17, 3.9, -7.8, 8, 0.9, RD, WH);
@@ -5108,7 +5078,7 @@ function bizXL(kind, name, W, D) {
     add(g, new THREE.CylinderGeometry(2.6, 2.6, 0.3, 28), '#fbf6ec', 0, 20.8, fz - 2.4, { rx: Math.PI / 2, edge: false }); add(g, new THREE.TorusGeometry(2.6, 0.18, 6, 28), '#e2b04a', 0, 20.8, fz - 2.25, N);
     B(g, 0.22, 1.9, 0.1, '#2f2b28', 0, 20.8, fz - 2.2, N); B(g, 1.5, 0.22, 0.1, '#2f2b28', 0.6, 20.8, fz - 2.2, N);
     B(g, 40, 6, 9, '#8d867b', 0, 0.3, -F + 6.5); B(g, 40.6, 0.5, 9.6, '#6f6a62', 0, 6.3, -F + 6.5); signBoard(g, 'PRINT WORKS', 0, 4.4, -F + 11.1, 9, 1.0, '#2f2b28', '#f6efe0');   // print works behind
-    [-1, 1].forEach(sx => { const v = new THREE.Group(); v.position.set(sx * 28, 0.35, -F + 6); g.add(v); B(v, 2.6, 2.6, 5.4, '#f7f0e1', 0, 0.4, 0); B(v, 2.66, 0.7, 3.2, BR, 0, 1.6, -0.8, N); });   // delivery vans
+    [-1, 1].forEach(sx => { if (window.VCARS) VCARS.mark(g, 'delivery', sx * 28, 0.35, -F + 6, 0); });   // delivery vans (1 Dec: real models)
     B(g, W - 6, 0.12, 8, '#e2d6bb', 0, 0.3, F - 5, N);                                                               // front plaza
     [-1, 1].forEach(sx => { B(g, 4, 2.4, 2.2, '#2f5d4a', sx * 16, 0.3, F - 4); B(g, 4.6, 0.3, 2.8, BR, sx * 16, 2.7, F - 4, N);   // newsstands
       tree(g, sx * 28, 0.3, F - 5, 'pink', 0.9); tree(g, sx * 9, 0.3, F - 3, 'canopy', 0.7); bench(g, sx * 22, F - 3, 0);
@@ -5134,7 +5104,7 @@ function bizXL(kind, name, W, D) {
     for (let x = -14; x <= 14; x += 2) add(g, new THREE.SphereGeometry(0.16, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffe9a8' }), x, 4.8 - Math.abs(Math.sin(x / 9)) * 0.6, 16.4, N);   // string lights
     [-1, 1].forEach(sx => { B(g, 3, 0.9, 1.2, '#b5543a', sx * 13.5, 0.6, 17, N); tree(g, sx * 13.5, 1.5, 17, 'pink', 0.55); });
     for (let x = -14; x <= 14; x += 4) B(g, 1.0, 0.7, 1.0, '#b5543a', x, 0.6, 2.6, N);
-    B(g, W - 6, 0.06, 10, ASPH, 0, 0.3, -F + 6, N); [[-8, -F + 6, '#3f7fbf'], [0, -F + 6, '#f2b632'], [8, -F + 6, '#e7e2d6']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c));
+    B(g, W - 6, 0.06, 10, ASPH, 0, 0.3, -F + 6, N); [[-8, -F + 6, '#3f7fbf'], [0, -F + 6, '#f2b632'], [8, -F + 6, '#e7e2d6']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c, null, 0.36));
     lamp(g, -hw + 3, F - 1.5); lamp(g, hw - 3, F - 1.5);
   } else if (kind === 'pizza') {               // (deep lot, Dev 18 Nov) Pizza Place: a brick pizzeria with a wood-fired oven chimney, red + white awning, an outdoor patio, delivery scooters
     const BR = '#b5543a', CR = '#f3e6cc', RD = '#d8402f';
@@ -5149,8 +5119,8 @@ function bizXL(kind, name, W, D) {
     [[-10, 9], [-5, 12], [0, 9], [5, 12], [10, 9]].forEach(([x, z], k) => { add(g, new THREE.CylinderGeometry(0.6, 0.6, 0.75, 8), '#f6f3ea', x, 0.8, z, N);
       [-1, 1].forEach(s2 => B(g, 0.5, 0.45, 0.5, '#2f5d4a', x + s2 * 1.0, 0.42, z, N)); if (k % 2 === 0) { B(g, 0.08, 2.4, 0.08, '#2f2b28', x, 0.42, z, N); add(g, new THREE.ConeGeometry(1.6, 0.6, 8), k % 4 ? '#f6f3ea' : RD, x, 3.0, z, { edge: false }); } });
     [-1, 1].forEach(sx => { B(g, 1.0, 1.0, 1.0, BR, sx * 14.5, 0.3, 15.5, N); tree(g, sx * 14.5, 1.3, 15.5, 'canopy', 0.5); });
-    [[-12, -12], [-9.5, -12], [-7, -12]].forEach(([x, z]) => { const v = new THREE.Group(); v.position.set(x, 0.35, z); g.add(v); B(v, 0.5, 0.7, 1.6, RD, 0, 0.3, 0); B(v, 0.7, 0.6, 0.6, '#f6f3ea', 0, 1.0, -0.5); });   // delivery scooters
-    B(g, W - 6, 0.06, 9, ASPH, 4, 0.3, -F + 5.5, N); carModel(g, 6, -F + 5.5, Math.PI / 2, '#2f2b28');
+    // (1 Dec) the code-made delivery scooters are gone (Dev: real vehicles only)
+    B(g, W - 6, 0.06, 9, ASPH, 4, 0.3, -F + 5.5, N); carModel(g, 6, -F + 5.5, Math.PI / 2, '#2f2b28', null, 0.36);
     lamp(g, -hw + 3, F - 1.5); lamp(g, hw - 3, F - 1.5);
   } else if (kind === 'cars') {                       // (deep lot) glass showroom at the front, service workshop, customer car park at the back
     const WH = '#f6f3ec';
@@ -5159,15 +5129,15 @@ function bizXL(kind, name, W, D) {
     [[-hw + 2.5, 31.5], [hw - 2.5, 31.5], [-hw + 2.5, 10.5], [hw - 2.5, 10.5], [0, 31.5]].forEach(([x, z]) => B(g, 0.7, 10, 0.7, WH, x, 0.6, z));
     const gl = new THREE.Mesh(new THREE.BoxGeometry(W - 5.4, 10, 19.4), new THREE.MeshLambertMaterial({ color: '#9fd0e0', transparent: true, opacity: 0.32 })); gl.position.set(0, 5.6, 21); g.add(gl);
     B(g, W - 6, 0.3, 7, WH, 0, 5.6, 14.5);
-    [[-9, 24, '#d8231f', 0.6], [0, 26, '#3f7fbf', 0.4], [9, 24, '#f2b632', 0.6], [-6, 15, '#2f2b28', 1.57], [6, 15, '#f6f3ec', 1.57]].forEach(([x, z, c, r]) => carModel(g, x, z, r, c));
-    [[-7.5, 34.6, '#c8603f'], [7.5, 34.6, '#2f5d4a']].forEach(([x, z, c]) => { add(g, new THREE.CylinderGeometry(2.6, 2.6, 0.35, 20), '#d9d4cb', x, 0.45, z, N); carModel(g, x, z, 0.9, c); });
+    [[-9, 24, '#d8231f', 0.6, 'racer'], [0, 26, '#3f7fbf', 0.4, 'beetle'], [9, 24, '#f2b632', 0.6, 'timecar'], [-6, 15, '#2f2b28', 1.57, 'roamer'], [6, 15, '#f6f3ec', 1.57, 'highlight']].forEach(([x, z, c, r, m]) => carModel(g, x, z, r, c, m, 0.8));
+    [[-7.5, 34.6, '#c8603f', 'racer'], [7.5, 34.6, '#2f5d4a', 'beetle']].forEach(([x, z, c, m]) => { add(g, new THREE.CylinderGeometry(2.6, 2.6, 0.35, 20), '#d9d4cb', x, 0.45, z, N); carModel(g, x, z, 0.9, c, m, 0.63); });
     signBoard(g, name.toUpperCase(), 0, 12.3, 32.25, 18, 2.2, '#2f2b28', '#f6f3ec');
     B(g, W - 6, 7, 13, '#c9c2b3', 0, 0.3, 0); B(g, W - 5.4, 0.5, 13.6, '#8d867b', 0, 7.3, 0);
     [-8, 0, 8].forEach(x => { B(g, 6, 4.6, 0.15, '#7d8389', x, 0.3, 6.55, N); for (let y = 0.9; y < 4.8; y += 0.6) B(g, 6, 0.06, 0.18, '#6b7076', x, y, 6.6, N); });
     signBoard(g, 'SERVICE', 0, 5.6, 6.7, 7, 1.1, '#2f2b28', '#f2b632');
     B(g, W - 4, 0.06, 26, ASPH, 0, 0.3, -23, N);
     for (let z = -34; z <= -12; z += 5.5) [-1, 1].forEach(sx => B(g, 6, 0.02, 0.18, '#f1eee6', sx * 7.5, 0.37, z, N));
-    [[-7.5, -31, '#7d8389'], [-7.5, -20, '#c8603f'], [7.5, -25.5, '#3f7fbf'], [7.5, -14.5, '#e7e2d6'], [-7.5, -14.5, '#2f5d4a']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c));
+    [[-7.5, -31, '#7d8389'], [-7.5, -20, '#c8603f'], [7.5, -25.5, '#3f7fbf'], [7.5, -14.5, '#e7e2d6'], [-7.5, -14.5, '#2f5d4a']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c, null, 0.36));
     pylon(hw - 3, F - 2, '#2f2b28', '#f6f3ec');
   } else if (kind === 'gas') {                 // (deep lot) pump canopy on the forecourt, shop + café, car wash, EV chargers at the back
     const RD = '#d8402f', WH = '#f6f3ec';
@@ -5176,7 +5146,7 @@ function bizXL(kind, name, W, D) {
     [[-hw + 5, 17], [hw - 5, 17], [-hw + 5, 29], [hw - 5, 29]].forEach(([x, z]) => B(g, 0.7, 8, 0.7, WH, x, 0.3, z));
     for (let k = 0; k < 4; k++) add(g, new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3c4' }), -9 + k * 6, 8.05, 23, N);
     [-6, 6].forEach(x => { B(g, 2.2, 0.3, 11, '#d9d4cb', x, 0.33, 23); [19.5, 26.5].forEach(z => { B(g, 1.1, 2.2, 0.8, RD, x, 0.6, z); B(g, 0.8, 0.6, 0.1, '#2f2b28', x, 2.0, z + 0.42, N); }); });   // two pump islands
-    [[-12, 21, '#3f7fbf', 0], [0, 25, '#f2b632', 0], [12, 20, '#2f2b28', 0]].forEach(([x, z, c, r]) => carModel(g, x, z, r, c));
+    [[-12, 21, '#3f7fbf', 0], [0, 25, '#f2b632', 0], [12, 20, '#2f2b28', 0]].forEach(([x, z, c, r]) => carModel(g, x, z, r, c, null, 0.36));
     signBoard(g, name.toUpperCase(), 0, 8.6, 30.65, 14, 1.4, RD, WH);
     // fuel price-free totem: just the brand colours and a drop
     B(g, 2.4, 7, 0.6, RD, -hw + 3, 0.3, F - 3); add(g, new THREE.SphereGeometry(0.7, 10, 8), WH, -hw + 3, 5.2, F - 2.6, N);
@@ -5192,7 +5162,7 @@ function bizXL(kind, name, W, D) {
     // EV chargers + air/water, and parking at the back
     B(g, 12, 0.06, 26, ASPH, 8.5, 0.3, -21, N);
     [-30, -24, -18, -12].forEach(z => { B(g, 0.8, 1.8, 0.5, '#2f5d4a', 14, 0.3, z); B(g, 0.5, 0.4, 0.1, '#7ddc8a', 14, 1.6, z + 0.28, N); B(g, 5, 0.02, 0.15, '#f1eee6', 9, 0.37, z + 3, N); });
-    [[9, -27, '#e7e2d6'], [9, -15, '#2f5d4a']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c));
+    [[9, -27, '#e7e2d6'], [9, -15, '#2f5d4a']].forEach(([x, z, c]) => carModel(g, x, z, Math.PI / 2, c, null, 0.36));
     pylon(hw - 3, F - 2, RD, WH);
   } else if (kind === 'news') {                // (half lot) 3-storey brick HQ with a clock tower, print works behind
     const BR = '#b5543a', BR2 = '#8a3d29', fz = F - 12;                                                         // HQ centre
@@ -5209,7 +5179,7 @@ function bizXL(kind, name, W, D) {
     B(g, W - 12, 8, 13, '#8d867b', -2, 0.3, -F + 9); B(g, W - 11.4, 0.5, 13.6, '#6f6a62', -2, 8.3, -F + 9);       // print works
     for (let k = -1; k <= 1; k++) B(g, W - 14, 0.4, 1.4, '#c9c2b3', -2, 8.8, -F + 9 + k * 4, N);
     add(g, new THREE.CylinderGeometry(0.9, 1.2, 12, 12), '#6f6a62', -hw + 5, 14.3, -F + 5);
-    const v = new THREE.Group(); v.position.set(hw - 4, 0.35, -F + 9); g.add(v); B(v, 2.6, 2.6, 5.4, '#f7f0e1', 0, 0.4, 0); B(v, 2.65, 0.9, 1.4, C.glass, 0, 1.6, 2.1, N); B(v, 2.66, 0.7, 3.2, BR, 0, 1.6, -0.8, N);   // delivery van
+    if (window.VCARS) VCARS.mark(g, 'delivery', hw - 4, 0.35, -F + 9, 0);   // delivery van (1 Dec: real model)
     pylon(hw - 3, F - 2, '#2f2b28', '#f6d27a');
   } else if (kind === 'arcade') {              // (half lot, Dev 18 Nov) NEON ARCADE: a 1980s beach-city deco block in pastel pink + white with teal bands,
     // neon tubes (pink / cyan) on every edge, a round corner tower with a sunset-striped fin, a glass front full of glowing game cabinets,
@@ -5246,7 +5216,7 @@ function bizXL(kind, name, W, D) {
       for (let i = 0; i < 6; i++) add(p, new THREE.CylinderGeometry(0.28 * s, 0.34 * s, 1.25 * s, 7), '#9a7650', i * 0.25 * s, 0.6 * s + i * 1.18 * s, 0, { rz: -0.1, edge: false });
       for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(p, new THREE.ConeGeometry(0.6 * s, 3.8 * s, 4), k % 2 ? '#4f8a42' : '#5e9a4e', 1.5 * s + Math.cos(a) * 1.7 * s, 7 * s, Math.sin(a) * 1.7 * s, { rz: Math.cos(a) * 1.7, rx: -Math.sin(a) * 1.7, edge: false }); } };
     palmA(-hw + 2.5, F - 2, 1); palmA(hw - 2.5, F - 2.5, 1.1); palmA(-1, F - 1.6, 0.9);
-    carModel(g, 8.5, F - 4.5, Math.PI / 2, '#ff8fc4'); B(g, 4.8, 0.02, 2.8, '#ff4fa3', 8.5, 0.44, F - 4.5, N);
+    carModel(g, 8.5, F - 4.5, Math.PI / 2, '#ff8fc4', 'beetle', 0.46); B(g, 4.8, 0.02, 2.8, '#ff4fa3', 8.5, 0.44, F - 4.5, N);
     flowerBed(g, -9, F - 2, C.pink);
     // back: a small open-air court with neon-lit benches (the garden of the half lot)
     B(g, W - 4, 0.08, D - 30, '#a9cf78', 0, 0.3, -F + (D - 30) / 2 + 1, N);
@@ -5402,9 +5372,7 @@ function makeHospital() {    // a hospital campus; local frame: +z is the front 
   [[7, -4], [10, 1], [3, -24], [-3, -14]].forEach(([x, z]) => B(g, 2.2, 1.1, 1.6, '#c9c2b3', x, z < -8 ? 10.8 : 13.8, z, NE0));
   // ambulance bay on the east side
   B(g, 8, 0.13, 14, PV, 11, 0.035, -16, { shadow: false, edge: false }); B(g, 8, 0.4, 7, G, 11, 3.6, -14, NE0);
-  [0, 1].forEach(k => { const amb = new THREE.Group(); amb.position.set(9.3 + k * 3.4, 0.1, -16); g.add(amb);
-    B(amb, 2.4, 2.6, 5.2, W, 0, 0.5, 0); B(amb, 2.45, 0.6, 5.25, R, 0, 1.4, 0, NE0); B(amb, 2.42, 0.9, 1.3, C.glass, 0, 1.8, 2.0, NE0); B(amb, 0.7, 0.3, 0.5, '#3f7fbf', 0, 3.1, 1.2, NE0);
-    [[-1.1, 1.6], [1.1, 1.6], [-1.1, -1.6], [1.1, -1.6]].forEach(([a, b]) => add(amb, new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12), C.iron, a, 0.45, b, { rz: Math.PI / 2, edge: false })); });
+  [0, 1].forEach(k => { if (window.VCARS) VCARS.mark(g, 'ambulance', 9.3 + k * 3.4, 0.1, -16, 0); });   // 1 Dec: real ambulances
   // healing garden behind the wards
   B(g, 26, 0.13, 2.4, PV, 0, 0.035, -38, NE0); B(g, 2.4, 0.13, 18, PV, 0, 0.035, -40, NE0);
   [[-8, -36], [8, -36], [-8, -44], [8, -44]].forEach(([x, z], k) => flowerBed(g, x, z, k % 2 ? C.pink : C.purple));
@@ -5697,6 +5665,7 @@ let last = performance.now();
 const RUN = { until: 0, lastDraw: 0, lastTags: 0, tagsFor: null, homes: false, shown: 0, wasBusy: false, stopped: false, lastMove: 0, cam: new Float64Array(6) };
 window.VIN3D_KICK = () => kick(1500);
 const kick = (ms = 700) => { RUN.until = Math.max(RUN.until, performance.now() + ms); if (RUN.stopped && !(BOOT && BOOT.paused) && !window.PEN_ON) { RUN.stopped = false; last = performance.now(); requestAnimationFrame(frame); } };
+window.__vinKick = () => kick(800);   // 1 Dec: cars/vcars.js redraws once the real cars are placed
 controls.addEventListener('change', () => kick(350));
 ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click', 'resize'].forEach(ev => window.addEventListener(ev, () => kick(), { passive: true, capture: true }));
 function frame(now) {
@@ -5722,7 +5691,7 @@ function frame(now) {
   const busy = !FAST || moving;
   const due = busy || now - RUN.lastDraw >= (reduce ? 1000 : NIGHT.on ? 33 : 100);
   if (!panelOpen && RUN.homes && due) {
-    updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); renderer.render(scene, camera);
+    updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); if (window.VCARS) VCARS.lod(camera); renderer.render(scene, camera);
     if (moving || !FAST || now - RUN.lastTags >= 100 || RUN.tagsFor !== selected) { RUN.lastTags = now; RUN.tagsFor = selected; updateLabels(); updateLayoutLabels(); updateEduLabels(); updateSupTags(); if (window.__vinPerf) window.__vinPerf.tags++; }
     if (BOOT) { if (RUN.wasBusy && moving && RUN.shown > 2) BOOT.frameTime(now - RUN.lastDraw); if (++RUN.shown === 2) BOOT.ready(); }
     RUN.lastDraw = now; RUN.wasBusy = moving;
@@ -6371,7 +6340,7 @@ function streetLife() {
   // parked scooters on the verge in front of homes; parked cars at the kerb, only on the wide roads (6 m and more), where two lanes stay free
   R.forEach(r => { if (r.L < 40 || !ROADS_NEW.on || (FAST && !core(r))) return;
     for (let a = -r.L / 2 + 9; a <= r.L / 2 - 9; a += 6.5) { const sgn = rnd() < 0.5 ? -1 : 1;
-      if (r.W <= 5.5) { if (rnd() > (FAST ? 0.03 : 0.07)) continue; const side = sgn * (r.W / 2 + 2.1), [x, z] = at(r, a, side); if (inRoad(x, z, 5, r) || !nearPlot(x, z, 9)) continue; put('scooter', x, z, (r.ax ? Math.PI / 2 : 0) + (rnd() < 0.5 ? Math.PI : 0), { body: PAINT[(rnd() * 8) | 0] }); }
+      if (r.W <= 5.5) { if (rnd() > (FAST ? 0.03 : 0.07)) continue; const side = sgn * (r.W / 2 + 2.1), [x, z] = at(r, a, side); if (inRoad(x, z, 5, r) || !nearPlot(x, z, 9)) continue; rnd(); rnd(); }   // (1 Dec) no scooters: no real model yet (the dice still roll, so nothing else moves)
       else { if (FAST || rnd() > 0.45) continue;   // phones: no parked cars (each car type costs draw calls)
         const side = sgn * (r.W / 2 - 1.05), [x, z] = at(r, a, side); if (inRoad(x, z, 3, r)) continue; put(['carHatch', 'carSedan', 'carSUV', 'carVan', 'carPickup'][(rnd() * 5) | 0], x, z, (r.ax ? Math.PI / 2 : 0) + (sgn > 0 ? 0 : Math.PI), { body: PAINT[(rnd() * 8) | 0] }); } } });
   // chai stalls: a few on free ground next to the Market, the New Market and the beach shops (never on a road, a plot or a shop)
@@ -6388,11 +6357,12 @@ function streetLife() {
   R.filter(r => r.L > 240 && r.W <= 5.5).sort((a, b) => b.L - a.L).slice(0, FAST ? 2 : 8).forEach(r => { const a = at(r, -r.L / 2 + 6, 0), b = at(r, r.L / 2 - 6, 0), lx = r.ax ? 0 : 1.25, lz = r.ax ? -1.25 : 0;   // out in one lane, back in the other
     paths.push({ pts: [[a[0] + lx, a[1] + lz], [b[0] + lx, b[1] + lz], [b[0] - lx, b[1] - lz], [a[0] - lx, a[1] - lz]], loop: true }); });
   paths.forEach(p => { p.seg = []; p.len = 0; for (let i = 0; i < p.pts.length; i++) { const a = p.pts[i], b = p.pts[(i + 1) % p.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); p.seg.push([a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, p.len, l]); p.len += l; } });
-  const TYPES = FAST ? ['carHatch'] : ['carHatch', 'carSedan', 'carSUV', 'carTaxi', 'autoRickshaw', 'scooter', 'carVan', 'carPickup', 'carSports'], perType = FAST ? 4 : 3;
-  if (paths.length) TYPES.forEach((k, ti) => { if (!K[k]) return; const n = perType, baked = K.bake(K[k]({})), cols = Array.from({ length: n }, () => PAINT[(rnd() * 8) | 0]);
-    const inst = K.instances(baked, Array.from({ length: n }, () => new THREE.Matrix4()), k === 'carTaxi' || k === 'autoRickshaw' ? null : i => ({ body: cols[i] }));
-    inst.children.filter(c => c.isLineSegments).forEach(c => inst.remove(c));   // ink lines are fixed in place, so moving cars go without them
-    g.add(inst); for (let i = 0; i < n; i++) { const p = paths[(ti * 3 + i * 5) % paths.length]; LIFE.cars.push({ meshes: inst.children, i, p, s: rnd() * p.len, v: k === 'scooter' || k === 'autoRickshaw' ? 5 + rnd() * 2 : 6.5 + rnd() * 3.5 }); } });
+  // 1 Dec (Dev: real cars only): the moving cars are real models (cars/vcars.js), one InstancedMesh per model, added once the models have loaded
+  const TYPES = FAST ? ['hatch'] : ['hatch', 'sedan', 'suv', 'taxi', 'van', 'pickup', 'sedanSport', 'delivery', 'police', 'suvLux'], perType = FAST ? 4 : 3, speeds = [];
+  const plan = TYPES.map((m, ti) => Array.from({ length: perType }, (_, i) => ({ p: paths[(ti * 3 + i * 5) % paths.length], s: rnd(), v: 6.5 + rnd() * 3.5 })));
+  if (paths.length && window.VCARS) VCARS.ready.then(() => { if (!VCARS.loaded) return; TYPES.forEach((m, ti) => { const n = perType, im = new THREE.InstancedMesh(VCARS.geo(m), VCARS.mat(), n), w = new THREE.Group();
+    im.frustumCulled = false; im.castShadow = !FAST; im.name = 'traffic:' + m; w.add(im); g.add(w); (LIFE.inst = LIFE.inst || {})['traffic_' + m] = w;
+    plan[ti].forEach((q, i) => LIFE.cars.push({ meshes: [im], i, p: q.p, s: q.s * q.p.len, v: q.v })); }); LIFE.stats.moving = LIFE.cars.length; updateTraffic(0); kick(600); });
   scene.add(g); LIFE.on = true; LIFE.group = g; LIFE.mats = mats; LIFE.tints = tints; LIFE.stats = { pieces, moving: LIFE.cars.length, kinds: Object.fromEntries(Object.keys(mats).map(k => [k, mats[k].length])), drawCalls: g.children.reduce((t, c) => t + c.children.length, 0) };
   updateTraffic(0);
 }
@@ -6987,36 +6957,20 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) walkD
 // Stops at the level crossings (stop, look, go). Name tags on the homes you pass. Live since 19 Nov: other people see your car, and one walker can ride with you.
 // The car look is per citizen: carLook(user) -> { model, colour }. Later the Coin Shop fills window.CAR_SHOP[user].
 const CAR_COLOURS = ['#c8603f', '#3d6be0', '#f4efe4', '#2f5d4a', '#e0a33a', '#6b6f78', '#a084c8', '#d23b2c', '#2a9d8f'];
-const CAR_MODELS = {   // L/W = footprint used for the road check; build() draws the body (front = +z)
-  hatch: { name: 'Hatchback', L: 3.7, W: 1.76, build: (g, c, NE) => { B(g, 1.76, 0.62, 3.7, c, 0, 0.3, 0); B(g, 1.6, 0.6, 2.0, c, 0, 0.92, -0.35); B(g, 1.64, 0.44, 1.8, C.glass, 0, 0.99, -0.35, NE); B(g, 1.4, 0.42, 2.04, C.glass, 0, 0.99, -0.35, NE); } },
-  sedan: { name: 'Sedan', L: 4.4, W: 1.82, build: (g, c, NE) => { B(g, 1.82, 0.58, 4.4, c, 0, 0.3, 0); B(g, 1.64, 0.56, 2.2, c, 0, 0.88, -0.25); B(g, 1.68, 0.42, 2.0, C.glass, 0, 0.94, -0.25, NE); B(g, 1.44, 0.4, 2.24, C.glass, 0, 0.94, -0.25, NE); } },
-  jeep: { name: 'Jeep', L: 4.0, W: 1.96, build: (g, c, NE) => { B(g, 1.96, 0.76, 4.0, c, 0, 0.42, 0); B(g, 1.86, 0.78, 2.5, c, 0, 1.18, -0.35); B(g, 1.9, 0.52, 2.3, C.glass, 0, 1.3, -0.35, NE); B(g, 1.6, 0.5, 2.54, C.glass, 0, 1.3, -0.35, NE);
-    add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12), '#2b2b2b', 0, 1.0, -2.14, { rx: Math.PI / 2, edge: false }); } },
-  van: { name: 'Mini van', L: 4.6, W: 1.9, build: (g, c, NE) => { B(g, 1.9, 1.6, 4.6, c, 0, 0.3, -0.05); B(g, 1.94, 0.5, 2.9, C.glass, 0, 1.25, -0.5, NE); B(g, 1.7, 0.55, 0.06, C.glass, 0, 1.2, 2.2, NE); B(g, 1.5, 0.5, 0.06, C.glass, 0, 1.3, -2.36, NE); } }
+const CAR_MODELS = {   // 1 Dec (Dev: real cars only): every drivable car is a real CC0 model (cars/vcars.js). L/W = footprint for the road check, front = +z.
+  hatch: { name: 'Hatchback', real: 'hatch', L: 4.0, W: 1.82 }, sedan: { name: 'Sedan', real: 'sedan', L: 3.6, W: 2.1 }, jeep: { name: 'Jeep', real: 'roamer', L: 4.6, W: 1.9 }, van: { name: 'Mini van', real: 'van', L: 3.85, W: 2.1 },
+  beetle: { name: 'Beetle', real: 'beetle', L: 4.3, W: 1.65 }, roamer: { name: 'Roamer', real: 'roamer', L: 4.6, W: 1.9 }, racer: { name: 'Racer', real: 'racer', L: 4.6, W: 2.05 },
+  highlight: { name: 'Pickup', real: 'highlight', L: 4.9, W: 2.3 }, timecar: { name: 'Time car', real: 'timecar', L: 4.7, W: 2.2 }
 };
+const CAR_HERO = ['beetle', 'roamer', 'racer', 'highlight', 'beetle', 'roamer', 'timecar'];   // the cool Designersoup cars Dev liked: each driver gets one (by name) until the Coin Shop picks
 function carLook(user) {   // the one place the Coin Shop will plug into
   const shop = window.CAR_SHOP && user && window.CAR_SHOP[user];
   const seed = hashStr(user || DRV.seed);
-  return { model: (shop && CAR_MODELS[shop.model]) ? shop.model : 'hatch', colour: (shop && shop.colour) || CAR_COLOURS[seed % CAR_COLOURS.length] };
+  return { model: (shop && CAR_MODELS[shop.model]) ? shop.model : (FAST ? 'hatch' : CAR_HERO[seed % CAR_HERO.length]), colour: (shop && shop.colour) || CAR_COLOURS[seed % CAR_COLOURS.length] };
 }
-function buildCar(look) {   // one merged mesh per material + one set of outlines: about 5 draw calls for the whole car
-  const M = CAR_MODELS[look.model] || CAR_MODELS.hatch, NE = { edge: false, shadow: false }, g = new THREE.Group();
-  M.build(g, look.colour, NE);
-  const wx = M.W / 2 - 0.08, wz = M.L / 2 - 0.78;
-  [[-wx, wz], [wx, wz], [-wx, -wz], [wx, -wz]].forEach(([x, z]) => add(g, new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12), '#26262a', x, 0.34, z, { rz: Math.PI / 2, edge: false, shadow: false }));
-  [-1, 1].forEach(s => { B(g, 0.36, 0.16, 0.06, '#fff3c4', s * (M.W / 2 - 0.32), 0.5, M.L / 2 - 0.01, NE); B(g, 0.32, 0.14, 0.06, '#d23b2c', s * (M.W / 2 - 0.3), 0.55, -M.L / 2 + 0.01, NE); });
-  g.updateMatrixWorld(true); const parts = new Map(), lines = [];
-  g.traverse(o => {
-    if (o.isMesh) { const k = o.material.uuid; if (!parts.has(k)) parts.set(k, { m: o.material, pos: [], nor: [] });
-      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); if (!geo.attributes.normal) geo.computeVertexNormals();
-      parts.get(k).pos.push(geo.attributes.position.array); parts.get(k).nor.push(geo.attributes.normal.array); }
-    else if (o.isLineSegments) { const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); lines.push(geo.attributes.position.array); } });
-  const cat = arrs => { const n = arrs.reduce((t, x) => t + x.length, 0), out = new Float32Array(n); let k = 0; arrs.forEach(x => { out.set(x, k); k += x.length; }); return out; };
-  const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
-  parts.forEach(P => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(cat(P.pos), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(cat(P.nor), 3)); geo.computeBoundingSphere();
-    const m = new THREE.Mesh(geo, P.m); m.castShadow = !PHONE; m.receiveShadow = false; body.add(m); });
-  if (lines.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(cat(lines), 3)); lg.computeBoundingSphere(); body.add(new THREE.LineSegments(lg, ink)); }
-  g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+function buildCar(look) {   // 1 Dec: the real model, one mesh (cars/vcars.js)
+  const M = CAR_MODELS[look.model] || CAR_MODELS.hatch, car = new THREE.Group(), body = new THREE.Group(); car.add(body);
+  if (window.VCARS) body.add(VCARS.live(M.real || 'hatch'));
   car.userData = { L: M.L, W: M.W, body, look }; return car;
 }
 const DRV = { on: false, x: 0, z: 43, y: 0, a: 0, v: 0, steer: 0, camYaw: 0, camH: 4.4, lookOff: 0, look: null, joy: { x: 0, y: 0, id: null }, keys: {}, car: null, user: null,
@@ -7226,7 +7180,7 @@ const TRANSIT = { list: [], ready: false };
 function transitScene() { if (TRANSIT.ready || FAST) return; const K = window.VinlandKit; if (!K || !K.bus || !K.trainEngine || !K.ferry) return; TRANSIT.ready = true;
   const line = pts => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; };
   const add = (kind, keys, pts, y, speed) => { if (pts.length < 2) return; const ln = line(pts), cars = []; let off = 0;
-    keys.forEach((k, i) => { const m = K[k]({}), len = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).z; if (i) off += len / 2; m.traverse(o => { o.frustumCulled = false; }); scene.add(m); cars.push({ m, off }); off += len / 2 + 0.6; });
+    keys.forEach((k, i) => { const m = K[k](k === 'bus' ? { live: true } : {}), len = k === 'bus' && window.VCARS && VCARS.size('bus') ? VCARS.size('bus')[2] : new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).z;   /* 1 Dec: the bus is the real model (cars/vcars.js) */ if (i) off += len / 2; m.traverse(o => { o.frustumCulled = false; }); scene.add(m); cars.push({ m, off }); off += len / 2 + 0.6; });
     TRANSIT.list.push({ kind, ln, cars, y, T: Math.min(120, Math.max(20, ln.L / speed)), tail: off }); };
   // bus: Bus Station → Market over the real roads
   try { driveRoads(); const R = DRV.rects, near = (x, z) => { let bi = 0, bd = 1e9, bp = [x, z]; R.forEach((r, i) => { const px = Math.max(r.x0, Math.min(x, r.x1)), pz = Math.max(r.z0, Math.min(z, r.z1)), d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; bi = i; bp = [px, pz]; } }); return [bi, bp]; };

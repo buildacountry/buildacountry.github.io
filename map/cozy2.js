@@ -119,6 +119,7 @@ const lt = { set textContent(t) { lt0.textContent = t; const b = $('czLb'); if (
 const t0 = performance.now();
 while (!(LIFE.on || performance.now() - t0 > 9000)) await wait(250);
 await wait(1200);
+try { if (window.VCARS) { await VCARS.ready; VCARS.flush(); VCARS.lod(null, 'near'); } } catch (e) {}   // 1 Dec: the real car models are in the scene before we copy it
 try { if (window.VIN_CITY && VIN_CITY.buildKit) VIN_CITY.buildKit(0); } catch (e) { console.warn('cozy: new city kit', e); }   // 1 Dec: the New City's buildings (cozy kit, near version) join the map before we copy it
 const skip = new Set();   // things the game does not draw: walkers, moving and parked cars, scooters, buses, the train, the ferry
 try { const wb = walkers.batches || {}; Object.values(wb).forEach(list => (list || []).forEach(x => skip.add(x.im || x))); } catch (e) {}
@@ -782,9 +783,16 @@ const driveCss = document.createElement('style'); driveCss.textContent = `#czDri
 const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game screen (section 6g)
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
-const carLib = await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);
+const carLib = window.VCARS && VCARS.loaded ? null : await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);   // 1 Dec: only a fallback now (cars/vcars.js)
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
-function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
+function makeCar() { if (car) return car;
+  // 1 Dec (Dev: "those cars are so cool"): you drive a real Designersoup / Kenney model (cars/vcars.js); the old Kenney glTF sedan is only the fallback
+  if (window.VCARS && VCARS.loaded) { const lk = carLook(DRV.user), M = CAR_MODELS[lk.model] || CAR_MODELS.hatch, id = M.real || 'hatch', sz = VCARS.size(id) || [2, 1.5, 4.4];
+    const mat = new T.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); };
+    car = new T.Group(); const me = new T.Mesh(VCARS.geo(id), mat); me.castShadow = !PH; car.add(me); CAR.W = sz[0]; CAR.L = sz[2]; car.userData.faceX = false; car.userData.model = id;
+    if (PH) { const sh = new T.Mesh(new T.PlaneGeometry(CAR.W * 1.05, CAR.L + 0.2), blobM); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; car.add(sh); }
+    S3.add(car); return car; }
+  if (!carLib) return car; car = carLib.scene.clone(true);
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
   const b = new T.Box3().setFromObject(car), sz = b.getSize(new T.Vector3()), long = Math.max(sz.x, sz.z), k = 4.4 / long; car.scale.setScalar(k);
   CAR.W = Math.min(sz.x, sz.z) * k; CAR.L = 4.4; car.userData.faceX = sz.x > sz.z;   // Kenney cars point along +z; if not, turn them
