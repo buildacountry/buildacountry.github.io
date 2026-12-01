@@ -45,7 +45,8 @@
     for (let i = pend.length - 1; i >= 0; i--) { const o = pend[i]; let r = o, vis = true; while (r.parent) { if (!r.visible) vis = false; r = r.parent; }
       const ok = (r === V.root && vis) || (r.userData && r.userData.baked);
       if (!ok) { if (++o.userData.tries > 40) pend.splice(i, 1); continue; }
-      o.updateWorldMatrix(true, false); const m = V.id(o.userData.vcar); (mats[m] = mats[m] || []).push(o.matrixWorld.clone()); if (o.parent) o.parent.remove(o); pend.splice(i, 1); added++; }
+      let owner = null; if (r === V.root) { let q = o; while (q.parent && q.parent !== V.root) q = q.parent; owner = q; } else owner = r.userData.bakedInto || null;   // when the owner leaves the map (a villa redrawn), its cars go too
+      o.updateWorldMatrix(true, false); const m = V.id(o.userData.vcar), M = o.matrixWorld.clone(); M.owner = owner; (mats[m] = mats[m] || []).push(M); if (o.parent) o.parent.remove(o); pend.splice(i, 1); added++; }
     if (pend.length) setTimeout(V.kick, 500);
     if (!added) return; V.build(); };
   // the parked cars, cut into 250 m squares (only the squares in view are drawn); each square has the full model near the camera and the
@@ -54,6 +55,8 @@
   const wrapGeo = (g, sph) => { const w = new T.BufferGeometry(); ['position', 'color', 'normal'].forEach(a => w.setAttribute(a, g.attributes[a])); w.boundingSphere = sph; return w; };
   V.build = () => { if (!group) { group = new T.Group(); group.name = 'vcars'; V.root.add(group); V.group = group; }
     group.children.slice().forEach(c => group.remove(c)); chunks.length = 0; let tris = 0, cars = 0;
+    const live = M => { if (!M.owner || M.owner === group) return true; let q = M.owner; while (q.parent) q = q.parent; return q === V.root; };
+    Object.keys(mats).forEach(m => { mats[m] = mats[m].filter(live); if (!mats[m].length) delete mats[m]; });
     Object.keys(mats).forEach(m => { const by = new Map(); mats[m].forEach(M => { const e = M.elements, k = Math.floor(e[12] / TILE) + ',' + Math.floor(e[14] / TILE); (by.get(k) || by.set(k, []).get(k)).push(M); });
       by.forEach(L => { const c = new T.Vector3(); L.forEach(M => c.add(new T.Vector3().setFromMatrixPosition(M))); c.divideScalar(L.length); let r = 0; L.forEach(M => r = Math.max(r, new T.Vector3().setFromMatrixPosition(M).distanceTo(c))); const sph = new T.Sphere(c, r + 12);
         const mk = (g, near) => { const im = new T.InstancedMesh(wrapGeo(g, sph), V.mat(), L.length); L.forEach((M, i) => im.setMatrixAt(i, M)); im.instanceMatrix.needsUpdate = true; im.castShadow = near && !FAST; im.name = 'vcar:' + m + (near ? '' : ':far'); im.userData.vcar = m; group.add(im); return im; };
@@ -64,7 +67,7 @@
     for (const ch of chunks) { const near = force === 'near' || (!force && p && ch.near && p.distanceTo(ch.c) < NEAR + ch.near.geometry.boundingSphere.radius); if (ch.near) ch.near.visible = !!near && !!ch.near; ch.far.visible = !(near && ch.near); } };
   // ---- load ----
   const base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'cars/';
-  const get = f => fetch(base + f + '?v=1dec').then(r => r.json()).then(j => Object.assign(D, j));
+  const get = f => fetch(base + f + '?v=1dec2').then(r => r.json()).then(j => Object.assign(D, j));
   V.ready = get(FAST ? 'town-lite.json' : 'town.json').then(() => FAST ? null : get('hero.json').catch(e => console.warn('vcars hero', e))).then(() => { V.loaded = true; V.kick(); }).catch(e => console.warn('vcars', e));
   root.VCARS = V;
 })(window);

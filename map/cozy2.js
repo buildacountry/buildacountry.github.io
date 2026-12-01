@@ -789,7 +789,7 @@ function makeCar() { if (car) return car;
   // 1 Dec (Dev: "those cars are so cool"): you drive a real Designersoup / Kenney model (cars/vcars.js); the old Kenney glTF sedan is only the fallback
   if (window.VCARS && VCARS.loaded) { const lk = carLook((typeof meName !== 'undefined' && meName) || DRV.user), M = CAR_MODELS[lk.model] || CAR_MODELS.hatch, id = M.real || 'hatch', sz = VCARS.size(id) || [2, 1.5, 4.4];
     const mat = new T.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); };
-    car = new T.Group(); const me = new T.Mesh(VCARS.geo(id), mat); me.rotation.y = Math.PI; me.castShadow = !PH; car.add(me);   // the game drives along -z (like the Kenney glTF it used before); our models face +z CAR.W = sz[0]; CAR.L = sz[2]; car.userData.faceX = false; car.userData.model = id;
+    car = new T.Group(); const me = new T.Mesh(VCARS.geo(id), mat); me.castShadow = !PH; car.add(me);   // every model faces +z, the way the game drives CAR.W = sz[0]; CAR.L = sz[2]; car.userData.faceX = false; car.userData.model = id;
     if (PH) { const sh = new T.Mesh(new T.PlaneGeometry(CAR.W * 1.05, CAR.L + 0.2), blobM); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; car.add(sh); }
     S3.add(car); return car; }
   if (!carLib) return car; car = carLib.scene.clone(true);

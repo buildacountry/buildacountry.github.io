@@ -435,7 +435,7 @@ let started3d = false, mode = null, samples = [], judged = false;
 async function start3D() {
   if (started3d) return; started3d = true; showLoad();
   try { progress(8, 'Loading the 3D engine…'); await loadScript(CDN[0]); progress(30); await loadScript(CDN[1]);
-    await Promise.all(['roads.js', 'kit.js', 'cars/vcars.js?v=1dec'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
+    await Promise.all(['roads.js', 'kit.js?v=1dec2', 'cars/vcars.js?v=1dec2'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
     if (!window.VIN_LAYOUT) { const txt = await fetch('layout.json', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
       let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0; window.VIN_LAYOUT_BASE = String(h);   // fingerprint of the layout on the site
       let site = null; try { site = txt ? JSON.parse(txt) : null; } catch (e) {}
@@ -624,7 +624,7 @@ const penTeamOf = u => { const h = V.byUser ? V.byUser.get(String(u || '').toLow
 const penTeamSize = () => { const n = {}; (V.homes || []).forEach(h => { if (h.status === 'active' || h.status === 'founding') { const k = penTeamKey(h); n[k] = (n[k] || 0) + 1; } }); return n; };   // citizens per district: the Cup is per 1,000 citizens
 const penJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 window.VinPenStart = async (game = 'pen') => { if (window.PEN_ON) return; const G = game === 'cricket' ? ['VinCricket', 'cricket.js?v=16nov'] : ['VinPenalty', 'penalty.js?v=20nov'];
-  try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js'); if (!window[G[0]]) await penJS(G[1]); }
+  try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js?v=1dec2'); if (!window[G[0]]) await penJS(G[1]); }
   catch (e) { toast('The game could not load. Check your internet and try again.'); return; }
   const se = socSess(), lk = se && window.VLOOKS ? window.VLOOKS[String(se.user).toLowerCase()] : null; window.PEN_ON = true;
   window[G[0]].open({ api: socApi, session: se, look: lk || null, teamOf: penTeamOf, teamSize: penTeamSize, onClose: () => { window.PEN_ON = false; if (window.VIN3D_KICK) window.VIN3D_KICK(); } }); };
@@ -1031,7 +1031,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       const c = Math.cos(r), s = Math.sin(r); ['main', 'glass', 'glow'].forEach(b => { const P = R[b].p, Q = R[b].c; for (let i = 0; i < P.length; i += 3) { const lx = P[i], lz = P[i + 2]; Kp.push(x + lx * c + lz * s, P[i + 1] + Y, z - lx * s + lz * c); Kc.push(Q[i], Q[i + 1], Q[i + 2]); } }); });
     const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
     const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
-  if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } }
+  if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } }
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -1152,7 +1152,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
       const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
     const kitGo2 = () => (window.VCARS && VCARS.ready ? VCARS.ready : Promise.resolve()).then(kitGo);   // 1 Dec: wait for the real car models (cars/vcars.js) so the town car parks get them
-    if (window.VCK && window.VCK.blocks) kitGo2(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo2(); document.head.appendChild(sc); } }
+    if (window.VCK && window.VCK.blocks) kitGo2(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo2(); document.head.appendChild(sc); } }
   // low hills (flat-shaded, green, pine forest on top)
   const hillMats = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), lo = new THREE.Color('#86ad5c'), hi = new THREE.Color('#5e8f45'), top = new THREE.Color('#9db86a');
   HILLS.forEach(([hx, hz, r, hh]) => { const g = new THREE.PlaneGeometry(r * 2.1, r * 2.1 / 1.3, 36, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position, col = [];
@@ -1652,7 +1652,7 @@ function bakeGroup(g, place) {
     const m = new THREE.Mesh(geo, P.m); m.castShadow = P.shadow; m.receiveShadow = true; if (place) { m.userData.place = place; pickables.push(m); } out.add(m); });
   if (lines.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(cat(lines), 3)); lg.computeBoundingSphere(); out.add(new THREE.LineSegments(lg, ink)); }
   g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  scene.add(out); return out;
+  g.userData.bakedInto = out; scene.add(out); return out;
 }
 const BENCHES = [];   // 28 Nov: every bench, so the cozy game can let you sit on any of them
 function bench(p, x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0.42, z); g.rotation.y = ry; p.add(g); BENCHES.push(g);
@@ -2027,7 +2027,7 @@ function makeTemplate(make) {
 }
 // load map/kit.js once, then run every waiting job
 function whenKit(cb) { if (window.VinlandKit) return cb(); (window.__kitCbs = window.__kitCbs || []).push(cb);
-  if (!window.__kitLoading) { window.__kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js'; sc.onload = () => (window.__kitCbs || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); document.head.appendChild(sc); } }
+  if (!window.__kitLoading) { window.__kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=1dec2'; sc.onload = () => (window.__kitCbs || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); document.head.appendChild(sc); } }
 window.whenKit = whenKit;
 // GARDEN DISTRICT buildings (16 Nov): one template per kind (kit gd* pieces), every building drawn once, each in its own shades of the
 // kit colour sets (walls, roof, doors); a detached house takes its owner's chosen colours. Ink outlines go into the shared outline piece.
@@ -2660,14 +2660,14 @@ function rsDrawBlds(occupied) {
   const WALLS = ['#f6ead3', '#f3dcc4', '#efe3cf', '#f5e1cf'], wallM = mat('#fffffe'), Q = new THREE.Quaternion(), UPv = new THREE.Vector3(0, 1, 0), SC = new THREE.Vector3(RS.SCALE, RS.SCALE, RS.SCALE);
   RS.tpl = RS.tpl || {};
   { const bl = RS.blds.filter(b => b.style === 'beach' && occupied.has(b.id));   // Beach Lane: Beach Flats from the asset kit (loaded only when needed)
-    if (bl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    if (bl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=1dec2'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
     else if (bl.length) { const K = window.VinlandKit; RS.beachBaked = RS.beachBaked || K.bake(K.make ? K.make('beachFlats', {}) : K.beachFlats({}));
       const SETS = K.SETS.beachSets, order = RS.blds.filter(b => b.style === 'beach').sort((a, c) => a.x - c.x || a.z - c.z), ix = new Map(order.map((b, i) => [b.id, i]));
       const mats = bl.map(b => new THREE.Matrix4().compose(new THREE.Vector3(b.x, 0, b.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(2.1, 2.1, 2.1)));
       const grp = K.instances(RS.beachBaked, mats, i => { const j = ix.get(bl[i].id), st = SETS[(j + (Math.round(bl[i].z) < -640 ? 2 : 0)) % SETS.length]; return { wall: st[1], accent: st[2] }; });
       [...grp.children].forEach(ch => { ch.userData.blds = bl; if (ch.isMesh) pickables.push(ch); scene.add(ch); RS.bldMeshes.push(ch); }); } }
   { const tl = RS.blds.filter(b => b.style === 'tower' && occupied.has(b.id));   // City Centre Towers: the kit's penthouse tower, one shared drawing for all
-    if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=1dec2'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
     else if (tl.length && DTN.MOVE) { const K = window.VinlandKit; RS.redrawTowers = () => rsDrawBlds(occupied);
       if (!K.dtResClad && !RS.dtLoading) { RS.dtLoading = true; const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { RS.dtLoading = false; rsDrawBlds(occupied); }; document.head.appendChild(sc); }
       if (K.dtResClad) { const TY = ['dtResClad', 'dtResWood', 'dtResGlass']; RS.dtBaked = RS.dtBaked || TY.map(k => K.bake(K[k]({ floors: 12 })));
@@ -2907,7 +2907,7 @@ function bakeKeep(g, place) {
   g.updateMatrixWorld(true); const keep = []; g.traverse(o => { if (o.isMesh && o.userData.keep) keep.push(o); });
   const holder = new THREE.Group();
   keep.forEach(m => { const w = m.matrixWorld.clone(); m.parent.remove(m); w.decompose(m.position, m.quaternion, m.scale); if (place) { m.userData.place = place; pickables.push(m); } holder.add(m); });
-  const out = bakeGroup(g, place); scene.remove(out); holder.add(out); scene.add(holder); return holder;
+  const out = bakeGroup(g, place); scene.remove(out); holder.add(out); scene.add(holder); g.userData.bakedInto = holder; return holder;
 }
 function triPrism(p, w, h, d, m, x, y, z) {   // a pediment: triangle w wide, h tall, d deep
   const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.closePath();
@@ -7251,7 +7251,7 @@ if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('B
 if (/[?&](reel|film)\b/.test(location.search)) { const runR = code => eval(code); (function wR() { if (RUN.homes && homes.length) fetch('reel.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runR(t + '\n//# sourceURL=reel.js')).catch(e => console.error(e)); else setTimeout(wR, 300); })(); }
 // LIFE IN VINLAND (24 Nov): /map/?life (the /play page sends you here) opens the map straight into walking, with the game's screen on top. life.js is downloaded only then.
 if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 28 Nov: ?cozy&hud = TEST LINK for the new sideways game screen (cozy2.js); plain ?cozy unchanged */ // ?cozy (27 Nov): the whole country redrawn in the cozy low-poly style, on its own screen (cozy.js). The normal map is unchanged.
-  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=1', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
+  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=1dec2', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }
