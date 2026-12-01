@@ -628,7 +628,9 @@ tick(); setInterval(tick, 5000);
 lt.textContent = 'waking you up';
 if (!window.loadGLB) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'kenney/glb.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 const DONORS = ['female-a', 'female-b', 'female-d', 'male-a', 'male-b', 'male-e'];
-const lib = {}; await Promise.all(['anim', ...DONORS].map(async n => { lib[n] = await loadGLB(`kenney/chars/${n}.gltf.json`); }));
+// 1 Dec: you are the citizen you picked in the lobby's My look (saved look.char, or this phone's vin_char); female-b until you pick
+const MYCHAR = (() => { const ok = c => /^(fe)?male-[a-f]$/.test(c || '') && c !== 'male-c'; let c = null; try { c = localStorage.getItem('vin_char'); } catch (e) {} if (ok(c)) return c; const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return l && ok(l.char) ? l.char : 'female-b'; })();
+const lib = {}; await Promise.all(['anim', ...new Set([...DONORS, MYCHAR])].map(async n => { lib[n] = await loadGLB(`kenney/chars/${n}.gltf.json`); }));
 let ctex; lib.anim.scene.traverse(o => { if (o.isSkinnedMesh && !ctex) ctex = o.material.map; }); if (ctex) ctex.encoding = T.sRGBEncoding;
 const cmat = PH ? new T.MeshLambertMaterial({ map: ctex, skinning: true }) : new T.MeshStandardMaterial({ map: ctex, skinning: true, roughness: 0.86, metalness: 0 });
 const LOOK = { arm: 0.8, head: 0.78 };   // Dev chose option 3 (27 Nov): person-sized next to our homes, small arms, smaller head
@@ -646,7 +648,7 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
     play(n) { if (c.cur === n || !acts[n]) return; acts[n].reset().setLoop(T.LoopRepeat).fadeIn(0.2).play(); if (c.cur && acts[c.cur]) acts[c.cur].fadeOut(0.2); c.cur = n; },
     once(n) { const a = acts[n]; if (!a) return; if (c.cur && acts[c.cur]) acts[c.cur].fadeOut(0.15); a.reset().setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.fadeIn(0.15).play(); c.cur = n; c.busy = a.getClip().duration; } };
   c.play('idle'); return c; }
-const me = makeCitizen('female-b', true);
+const me = makeCitizen(MYCHAR, true);
 let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
 { const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String((SESS() || {}).user || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
   if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
