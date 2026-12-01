@@ -109,6 +109,7 @@ const $ = id => document.getElementById(id), lt = $('czLt');
 const t0 = performance.now();
 while (!(LIFE.on || performance.now() - t0 > 9000)) await wait(250);
 await wait(1200);
+try { if (window.VIN_CITY && VIN_CITY.buildKit) VIN_CITY.buildKit(0); } catch (e) { console.warn('cozy: new city kit', e); }   // 1 Dec: the New City's buildings (cozy kit, near version) join the map before we copy it
 const skip = new Set();   // things the game does not draw: walkers, moving and parked cars, scooters, buses, the train, the ferry
 try { const wb = walkers.batches || {}; Object.values(wb).forEach(list => (list || []).forEach(x => skip.add(x.im || x))); } catch (e) {}
 try { LIFE.cars.forEach(c => (c.meshes || []).forEach(m => { skip.add(m); if (m.parent) skip.add(m.parent); })); ['carHatch', 'carSedan', 'carSUV', 'carTaxi', 'carVan', 'carPickup', 'carSports', 'scooter', 'autoRickshaw'].forEach(k => LIFE.inst && LIFE.inst[k] && skip.add(LIFE.inst[k])); } catch (e) {}
@@ -118,7 +119,7 @@ const hidW = []; skip.forEach(o => { if (o && o.isObject3D && o.visible) { o.vis
 try { const t0 = performance.now(); buildWalkGrid({ step: 0.85, slopes: true }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
 hidW.forEach(o => { o.visible = true; });
 let forestFree = null, ranchFree = null, FARMA = null;   // FARMA: the real animated farm animals once they load (29 Nov)   // 28 Nov: Vinland Forest (6i) has its own walking rule, outside the built land
-const G2 = WALK.grid2, blocked2 = (x, z) => { if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !((forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z))); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
+const G2 = WALK.grid2, blocked2 = (x, z) => { if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !((forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) || (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z))); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
 const walkFree = (x, z) => !blocked2(x - RAD, z - RAD) && !blocked2(x + RAD, z - RAD) && !blocked2(x - RAD, z + RAD) && !blocked2(x + RAD, z + RAD) && !blocked2(x, z);   // you (the player) walk by grid2; trees, flowers and walkers keep the old grid   // the map's own "where can you walk" rule, built before we take its meshes away
 renderer.render = () => {};   // the map stops drawing: everything below is drawn by the cozy screen
 renderer.domElement.style.visibility = 'hidden';
