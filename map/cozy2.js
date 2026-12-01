@@ -813,8 +813,9 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; walkPitch = pitch; pitch = MOB ? 0.3 : 0.26; /* 1 Dec (Dev: 'why so top view'): a low chase camera behind the car */ me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
 function leaveCar() { driving = false; CAR.v = 0; if (walkPitch != null) { pitch = walkPitch; walkPitch = null; } const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
 driveBtn.onclick = () => driving ? leaveCar() : enterCar();
-function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6; CAR.thr = thr;
-  CAR.v += (thr > 0.1 ? thr * 9 : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
+const CAR_PACE = { racer: [26, 13], highlight: [21, 11], roamer: [20, 10.5], sedanSport: [22, 11.5] };   // 1 Dec (Dev: 'it's a sports car, it should be faster'): top speed m/s and pull; the rest 17 and 9
+function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, P = CAR_PACE[car && car.userData.model] || [17, 9], MAX = P[0], REV = -6; CAR.thr = thr; CAR.max = MAX;
+  CAR.v += (thr > 0.1 ? thr * P[1] : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
   CAR.v = Math.max(REV, Math.min(MAX, CAR.v));
   if (Math.abs(CAR.v) > 0.5) { const fx = Math.sin(CAR.a) * Math.sign(CAR.v), fz = Math.cos(CAR.a) * Math.sign(CAR.v); let cap = 1e9;   // people on the pavement ahead: brake gently (nobody gets hit, ever)
     for (const w of walkersK) { if (!w.c) continue; const p = w.c.root.position, ox = p.x - CAR.x, oz = p.z - CAR.z, ahead = ox * fx + oz * fz;
@@ -834,7 +835,7 @@ function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6; 
     S.vp += ((tp - S.p) * 70 - S.vp * 8) * dt; S.p += S.vp * dt; S.vr += ((tr - S.r) * 60 - S.vr * 7) * dt; S.r += S.vr * dt; if (Math.abs(dy) > 0.015) S.vy -= dy * 6; S.vy += (-S.y * 90 - S.vy * 9) * dt; S.y += S.vy * dt;
     const hum = Math.sin(performance.now() * 0.031) * 0.004 * Math.min(1, Math.abs(CAR.v) / 10); car.rotation.order = 'YXZ'; car.position.y += S.y + hum;
     if (car.userData.faceX) { car.rotation.z = S.p; car.rotation.x = -S.r; } else { car.rotation.x = S.p; car.rotation.z = S.r; } }
-  px = CAR.x; pz = CAR.z; let d = CAR.a - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 2.5); }
+  px = CAR.x; pz = CAR.z; let d = CAR.a - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * (1 - Math.exp(-dt * 3)); }
 
 // ---------- 6f. flags, butterflies and fireflies (Dev, 27 Nov: "flags and butterflies, in parks and natural dense areas more") ----------
 // Bunting on poles around the plaza and along every park's edge, swaying in the wind (one mesh, moved by the GPU).
@@ -2081,8 +2082,8 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
         HANN = new Float32Array(32); for (let i = 0; i < 32; i++) HANN[i] = Math.sin(Math.PI * i / 31) ** 2; }
       eBus = eF; eNext = t + 0.02; gear = 0; }
     const v = Math.abs(CAR.v), th = Math.max(0, Math.abs(CAR.thr || 0));
-    while (gear < GEARS.length - 1 && v > GEARS[gear][1]) gear++; while (gear > 0 && v < GEARS[gear][0]) gear--;   // shift up and down like a real gearbox
-    const [lo, hi] = GEARS[gear], wob = 1 + 0.02 * Math.sin(t * 2.3) * Math.sin(t * 0.71 + 1), rpm = Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * (gear ? 1 : 0.85) + (gear ? 0.15 : 0) + th * 0.08;
+    const gk = (CAR.max || 17) / 17; while (gear < GEARS.length - 1 && v > GEARS[gear][1] * gk) gear++; while (gear > 0 && v < GEARS[gear][0] * gk) gear--;   // shift up and down like a real gearbox
+    const lo = GEARS[gear][0] * gk, hi = GEARS[gear][1] * gk, wob = 1 + 0.02 * Math.sin(t * 2.3) * Math.sin(t * 0.71 + 1), rpm = Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * (gear ? 1 : 0.85) + (gear ? 0.15 : 0) + th * 0.08;
     eRate += (( 0.9 + rpm * 1.5) * wob - eRate) * Math.min(1, dt * (gear && rpm < 0.3 ? 14 : 7));
     eF.frequency.setTargetAtTime(700 + rpm * 2200 + th * 2500, t, 0.1); eG.gain.setTargetAtTime((0.16 + th * 0.16 + rpm * 0.08) * 0.75, t, 0.1);
     if (eNext < t) eNext = t + 0.01;
@@ -2668,7 +2669,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz); if (driving && !DC && !MC) camLook.set(cx + Math.sin(cyaw) * 4, 2.2 + rise, cz + Math.cos(cyaw) * 4);   // driving: look a little ahead of the car
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
-  else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
+  else { if (first) { CAM.position.copy(camPos); first = false; } else if (driving && !DC && !MC && !(MOB && CCOL.s < 0.98)) CAM.position.copy(camPos); else CAM.position.lerp(camPos, 1 - Math.exp(-dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }   // 1 Dec (Dev: 'the screen wiggles, motion feels delayed'): while driving the camera rides with the car (only the turn is smoothed), no rubber band
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
