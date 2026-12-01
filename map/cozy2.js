@@ -815,14 +815,18 @@ function leaveCar() { driving = false; CAR.v = 0; if (walkPitch != null) { pitch
 driveBtn.onclick = () => driving ? leaveCar() : enterCar();
 const CAR_PACE = { racer: [26, 13], highlight: [21, 11], roamer: [20, 10.5], sedanSport: [22, 11.5] };   // 1 Dec (Dev: 'it's a sports car, it should be faster'): top speed m/s and pull; the rest 17 and 9
 function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, P = CAR_PACE[car && car.userData.model] || [17, 9], MAX = P[0], REV = -6; CAR.thr = thr; CAR.max = MAX;
-  CAR.v += (thr > 0.1 ? thr * P[1] : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
+  CAR.v += (thr > 0.1 ? thr * P[1] * (CAR.v > 0 ? 1 - 0.65 * (CAR.v / MAX) ** 2 : 1) : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
   CAR.v = Math.max(REV, Math.min(MAX, CAR.v));
   if (Math.abs(CAR.v) > 0.5) { const fx = Math.sin(CAR.a) * Math.sign(CAR.v), fz = Math.cos(CAR.a) * Math.sign(CAR.v); let cap = 1e9;   // people on the pavement ahead: brake gently (nobody gets hit, ever)
     for (const w of walkersK) { if (!w.c) continue; const p = w.c.root.position, ox = p.x - CAR.x, oz = p.z - CAR.z, ahead = ox * fx + oz * fz;
       if (ahead > 0 && ahead < CAR.L / 2 + 6 && Math.abs(ox * fz - oz * fx) < 1.6) cap = Math.min(cap, Math.max(0, (ahead - CAR.L / 2 - 1.2) * 1.4)); }
     if (Math.abs(CAR.v) > cap) CAR.v = Math.sign(CAR.v) * cap; }
   // 27 Nov (Dev: "stuck on the bridge ... sticking when it touches the pavement"): steer only if the car still fits; at a kerb, slide along it and slow down a little (like the map's car)
-  const na = Math.abs(CAR.v) > 0.2 ? CAR.a - steer * 1.6 * dt * Math.min(1, Math.abs(CAR.v) / 6) * Math.sign(CAR.v) : CAR.a;
+  // 1 Dec eve (Dev: 'something is off driving this car'): the car used to spin on its middle at one fixed rate, at any speed, the instant you pressed a key.
+  // Now it steers like a real car: the wheel turns in over ~0.15 s, the turn comes from speed / wheelbase (slow = tight, fast = wide and calm).
+  CAR.st = (CAR.st || 0) + (steer - (CAR.st || 0)) * (1 - Math.exp(-dt * (Math.abs(steer) > Math.abs(CAR.st || 0) ? 9 : 12)));
+  const spd = Math.abs(CAR.v), lock = 0.6 - 0.43 * Math.min(1, spd / 26), WB = CAR.L * 0.6, yawR = CAR.v / WB * Math.tan(CAR.st * lock);
+  const na = spd > 0.2 ? CAR.a - yawR * dt : CAR.a;
   const nx = CAR.x + Math.sin(na) * CAR.v * dt, nz = CAR.z + Math.cos(na) * CAR.v * dt, here = corners(CAR.x, CAR.z, CAR.a);
   const ok = (x, z, a) => { const n = corners(x, z, a); return n === 4 || (here < 4 && n >= here); };   // a car already part off the road may make any move that is not worse, so it never gets stuck
   const scrape = ax => { const t = ax ? Math.round((CAR.a - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2 : Math.round(CAR.a / Math.PI) * Math.PI, d = t - CAR.a, sa = CAR.a + d * Math.min(1, dt * 4);   // scraping along a kerb: lose a little speed (more when you hit it steeply) and turn to run along it
@@ -2660,7 +2664,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
   const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
-  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 0 : 1) + (driving && !DC && !MC ? (MOB ? 12 : 13.5) : 0), cp = Math.cos(cpit);
+  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 0 : 1) + (driving && !DC && !MC ? (MOB ? 12 : 13.5) + Math.min(1, Math.abs(CAR.v) / 26) * 2.5 : 0), cp = Math.cos(cpit);
+  { const fv = camFov() + (driving ? Math.min(1, Math.abs(CAR.v) / 26) * 9 : 0); if (Math.abs(CAM.fov - fv) > 0.05) { CAM.fov += (fv - CAM.fov) * (1 - Math.exp(-dt * 3)); CAM.updateProjectionMatrix(); } }   // speed feel: the view widens and pulls back a little as you go faster
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
