@@ -5271,12 +5271,7 @@ function villaModel(user) {
   B(hg, 2.2, 0.15, 2.2, '#e8d9b8', 10.8, 6.0, -4.5); B(hg, 0.12, 2.0, 0.12, '#7a5a3a', 10.8, 3.9, -4.5, NE);   // terrace parasol
   B(hg, 3.2, 0.06, 7.4, '#d9c7a5', 9.6, 0.2, 8.2, { shadow: false, edge: false });                              // driveway
   // the supercar: low red wedge, no brand, on the driveway in front of the garage
-  { const sc = new THREE.Group(); sc.position.set(9.6, 0.2, 6.4); sc.rotation.y = 0; hg.add(sc); const RED = '#d8231f', BLK = '#1e1e22';
-    B(sc, 2.2, 0.55, 4.8, RED, 0, 0.25, 0); B(sc, 1.9, 0.18, 1.5, RED, 0, 0.8, 1.55);                                 // body + bonnet slope
-    B(sc, 1.7, 0.45, 1.9, BLK, 0, 0.78, -0.25); B(sc, 1.74, 0.36, 1.7, C.glass, 0, 0.84, -0.2, NE);                   // low cabin
-    B(sc, 2.3, 0.1, 0.5, BLK, 0, 1.15, -2.25); [-0.8, 0.8].forEach(x => B(sc, 0.1, 0.35, 0.2, BLK, x, 0.8, -2.25, NE));   // rear spoiler
-    [-0.75, 0.75].forEach(x => { B(sc, 0.45, 0.12, 0.06, '#fff3c4', x, 0.55, 2.41, NE); B(sc, 0.5, 0.12, 0.06, '#ff5a3a', x, 0.62, -2.41, NE); });
-    [[-1, 1.45, 0.42], [1, 1.45, 0.42], [-1, -1.45, 0.48], [1, -1.45, 0.48]].forEach(([sx, z, r]) => add(sc, new THREE.CylinderGeometry(r, r, 0.38, 14), BLK, sx * 1.06, r, z, { rz: Math.PI / 2, edge: false })); }
+  if (window.VCARS) VCARS.mark(hg, 'racer', 9.6, 0.2, 6.4, 0);   // 1 Dec (Dev): the villa's super car is the real Designersoup racer now
   // pool with deck and loungers (left garden)
   B(g, 8, 0.25, 11, '#e9dcc0', -14, 0.2, 2.5, { shadow: false });
   B(g, 5.4, 0.3, 8, '#3fb6d8', -14, 0.25, 2.5, { shadow: false, edge: false });
@@ -6962,11 +6957,13 @@ const CAR_MODELS = {   // 1 Dec (Dev: real cars only): every drivable car is a r
   beetle: { name: 'Beetle', real: 'beetle', L: 4.3, W: 1.65 }, roamer: { name: 'Roamer', real: 'roamer', L: 4.6, W: 1.9 }, racer: { name: 'Racer', real: 'racer', L: 4.6, W: 2.05 },
   highlight: { name: 'Pickup', real: 'highlight', L: 4.9, W: 2.3 }, timecar: { name: 'Time car', real: 'timecar', L: 4.7, W: 2.2 }
 };
-const CAR_HERO = ['beetle', 'roamer', 'racer', 'highlight', 'beetle', 'roamer', 'timecar'];   // the cool Designersoup cars Dev liked: each driver gets one (by name) until the Coin Shop picks
+const CAR_HERO = ['racer', 'beetle', 'roamer', 'racer', 'highlight'];   // (Dev, 1 Dec: no time car to drive; villa owners always get the super car)   // the cool Designersoup cars Dev liked: each driver gets one (by name) until the Coin Shop picks
 function carLook(user) {   // the one place the Coin Shop will plug into
   const shop = window.CAR_SHOP && user && window.CAR_SHOP[user];
   const seed = hashStr(user || DRV.seed);
-  return { model: (shop && CAR_MODELS[shop.model]) ? shop.model : (FAST ? 'hatch' : CAR_HERO[seed % CAR_HERO.length]), colour: (shop && shop.colour) || CAR_COLOURS[seed % CAR_COLOURS.length] };
+  const pick = (location.search.match(/[?&]car=([a-zA-Z]+)/) || [])[1]; if (pick && CAR_MODELS[pick]) return { model: pick, colour: CAR_COLOURS[0] };   // test link: ?car=racer picks the car you drive
+  const villa = user && homes.some(h => h.villa && h.user && h.user.toLowerCase() === String(user).replace(/^@/, '').toLowerCase());
+  return { model: (shop && CAR_MODELS[shop.model]) ? shop.model : villa ? 'racer' : (FAST ? 'hatch' : CAR_HERO[seed % CAR_HERO.length]), colour: (shop && shop.colour) || CAR_COLOURS[seed % CAR_COLOURS.length] };
 }
 function buildCar(look) {   // 1 Dec: the real model, one mesh (cars/vcars.js)
   const M = CAR_MODELS[look.model] || CAR_MODELS.hatch, car = new THREE.Group(), body = new THREE.Group(); car.add(body);
