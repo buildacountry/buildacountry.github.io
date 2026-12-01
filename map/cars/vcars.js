@@ -1,7 +1,7 @@
 /* Vinland cars (map/cars/vcars.js), 1 Dec 2026. Dev: "use these assets for cars ... no car from previous Vinland builds".
    Every vehicle on the map is a real CC0 model now (credits: map/vkit/CREDITS.md):
      town.json  Kenney Car Kit 3.1 (sedan, hatch, SUV, taxi, van, delivery, pickup, police, ambulance, fire truck, bin lorry, tractor) + Rgsdev bus
-     hero.json  Designersoup Low Poly Car Pack (beetle, roamer, highlight, timecar, racer). Laptops only; phones get a Kenney car in its place.
+     (1 Dec late, Dev: "Kenney cars only, not any other for now": the Designersoup hero cars are gone; old names fall back to Kenney models. The Rgsdev bus stays until Kenney has a bus.)
    Models are stored small: Int16 vertices (mm), Uint16 index, one palette colour per triangle. Length runs along z, the front faces +z, wheels on y = 0.
    API: VCARS.mark(parent, model, x, y, z, ry)  a placeholder in any group; after the group is built (and baked) every placeholder becomes one
           instance of that model (one draw call per model for the whole map).
@@ -11,10 +11,10 @@
 (function (root) {
   'use strict';
   const T = root.THREE, FAST = !/[?&]old=1/.test(location.search) && matchMedia('(hover: none) and (pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;   // the map's own phone rule (index.html FAST)
-  const HERO_FALLBACK = { beetle: 'hatch', roamer: 'suv', highlight: 'pickup', timecar: 'sedanSport', racer: 'sedanSport' };
-  const ROLES = { car: ['sedan', 'hatch', 'suv', 'suvLux', 'sedanSport', 'van', 'pickup', 'sedan', 'hatch'], parked: ['sedan', 'hatch', 'suv', 'suvLux', 'sedanSport', 'van', 'pickup', 'beetle', 'roamer'],
-    sport: ['racer', 'sedanSport', 'beetle', 'timecar', 'hatch'], police: ['police'], ambulance: ['ambulance'], fire: ['firetruck'], bus: ['bus'], taxi: ['taxi'], van: ['van', 'delivery'],
-    pickup: ['pickup', 'highlight'], bin: ['garbage'], tractor: ['tractor'], delivery: ['delivery'], farm: ['pickup', 'roamer', 'tractor', 'highlight'] };
+  const HERO_FALLBACK = { beetle: 'hatch', roamer: 'suv', highlight: 'pickup', timecar: 'suvLux', racer: 'sedanSport' };   // old names -> Kenney
+  const ROLES = { car: ['sedan', 'hatch', 'suv', 'suvLux', 'sedanSport', 'van', 'pickup', 'sedan', 'hatch'], parked: ['sedan', 'hatch', 'suv', 'suvLux', 'sedanSport', 'van', 'pickup', 'sedan', 'suv'],
+    sport: ['sedanSport', 'hatch', 'suvLux'], police: ['police'], ambulance: ['ambulance'], fire: ['firetruck'], bus: ['bus'], taxi: ['taxi'], van: ['van', 'delivery'],
+    pickup: ['pickup'], bin: ['garbage'], tractor: ['tractor'], delivery: ['delivery'], farm: ['pickup', 'suv', 'tractor', 'pickup'] };
   const D = {}, geos = {}, V = {
     data: D, fast: FAST, root: null, ready: null,
     pick(role, seed) { const l = ROLES[role] || [role]; return l[Math.abs((seed | 0) * 7 + 3) % l.length]; },
@@ -67,7 +67,7 @@
     for (const ch of chunks) { const near = force === 'near' || (!force && p && ch.near && p.distanceTo(ch.c) < NEAR + ch.near.geometry.boundingSphere.radius); if (ch.near) ch.near.visible = !!near && !!ch.near; ch.far.visible = !(near && ch.near); } };
   // ---- load ----
   const base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'cars/';
-  const get = f => fetch(base + f + '?v=1dec2').then(r => r.json()).then(j => Object.assign(D, j));
-  V.ready = get(FAST ? 'town-lite.json' : 'town.json').then(() => FAST ? null : get('hero.json').catch(e => console.warn('vcars hero', e))).then(() => { V.loaded = true; V.kick(); }).catch(e => console.warn('vcars', e));
+  const get = f => fetch(base + f + '?v=1dec3').then(r => r.json()).then(j => Object.assign(D, j));
+  V.ready = get(FAST ? 'town-lite.json' : 'town.json').then(() => { V.loaded = true; V.kick(); }).catch(e => console.warn('vcars', e));
   root.VCARS = V;
 })(window);

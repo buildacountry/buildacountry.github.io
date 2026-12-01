@@ -3287,7 +3287,7 @@
       B(g, 6, 0.06, 7.4, DRV, 8.8, 0.2, ZC, FLAT);                                                                          // carport pad off the circle
       [[6.1, ZC - 3.4], [11.5, ZC - 3.4], [6.1, ZC + 3.4], [11.5, ZC + 3.4]].forEach(([x, z]) => B(g, 0.3, 2.8, 0.3, W, x, 0.2, z, NE));
       B(g, 6.6, 0.35, 7.8, R, 8.8, 3.0, ZC, NE); put(g, geo('ico0', () => new THREE.IcosahedronGeometry(1, 0)), BOUG[1], 11.7, 2.4, ZC, { s: [0.4, 1.4, 2.8], edge: false });
-      if (window.VCARS) VCARS.mark(g, 'racer', 8.8, 0.2, ZC, 0);   // 1 Dec: the car under the carport is a real model now (Designersoup racer, cars/vcars.js)
+      if (window.VCARS) VCARS.mark(g, 'sedanSport', 8.8, 0.2, ZC, 0);   // 1 Dec: the car under the carport is a real model now (Kenney sports car, cars/vcars.js)
       palm(g, -4.6, 0.2, ZS + 6.5, 2.0, 0.14); palm(g, 4.6, 0.2, ZS + 6.5, 2.0, 0.14);                                        // palms either side of the drive
       [-1, 1].forEach(s => { B(g, 1.2, 0.35, 8, '#e05a8a', s * 4.4, 0.2, ZS + 9, NE); });                                  // flower strips along the drive
       // ---- the house: back wing, side wings (2 tall floors), loggia wing (1 floor, rooftop garden), mirador
@@ -3623,7 +3623,7 @@
   const VEH = { carHatch: 'hatch', carSedan: 'sedan', carSUV: 'suv', carPickup: 'pickup', carVan: 'van', carTaxi: 'taxi', bus: 'bus', carSports: 'sport', scooter: null, autoRickshaw: null };
   Object.keys(VEH).forEach(key => { KIT[key] = (o = {}) => { const g = new THREE.Group(); g.name = key; g.userData.asset = key; const V = window.VCARS;
     let m = o.model || VEH[key]; if (!m || !V) return g;
-    if (m === 'sport') m = String(o.body || '').toLowerCase() === '#d8231f' ? 'sedanSport' : 'racer';   // the red sports car (Villa) = Kenney sports, the others = Designersoup racer
+    if (m === 'sport') m = 'sedanSport';   // Kenney sports car (Dev, 1 Dec late: Kenney cars only)
     if (o.live) g.add(V.live(m)); else V.mark(g, m, 0, 0, 0, 0); return g; }; });
   KIT.make = (key, o) => KIT[key](o);
   // passport portrait: the citizen's head and shoulders, straight on, on the passport's pale blue.

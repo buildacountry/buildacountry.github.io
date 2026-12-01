@@ -738,7 +738,7 @@
 
 
   // 1 Dec (Dev: "the town centre is boring, add cars, parking, make it lively"): parked cars and pickups, a parking lot, bunting, flower beds
-  // 1 Dec (Dev: "no car from previous Vinland builds"): a real car model (cars/vcars.js: Kenney Car Kit + Designersoup, CC0). o.model picks one,
+  // 1 Dec (Dev: "no car from previous Vinland builds"): a real car model (cars/vcars.js: Kenney Car Kit, CC0). o.model picks one,
   // else o.pickup gives a pickup / farm truck and the seed picks a town car. Nothing is drawn if the car models have not loaded.
   function car(o = {}) { const k = new Kit(o.seed || 91, o.lod), V = root.VCARS;
     if (V && V.loaded && !(k.lod >= 2 && V.fast)) V.toKit(k, o.model || V.pick(o.pickup ? 'farm' : 'parked', o.seed || 0));

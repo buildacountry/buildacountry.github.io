@@ -12,6 +12,5 @@ meshes (map/cars/town.json, map/cars/hero.json) by the studio; the shapes and co
 |---|---|---|---|---|
 | Car Kit 3.1 | Kenney (www.kenney.nl) | https://kenney-assets.itch.io/car-kit | CC0 1.0 | sedan, sedanSport, hatch, suv, suvLux, taxi, van, delivery, pickup, police, ambulance, firetruck, garbage, tractor |
 | Free Low Poly Vehicles Pack | Raphael Gonçalves (Rgsdev) | https://rgsdev.itch.io/free-low-poly-vehicles-pack | CC0 | bus |
-| Low Poly Car Pack | Designersoup | (zip shared by Dev, 1 Dec 2026) | CC0 (do not resell the pack itself) | beetle (Beatall), roamer (Landyroamer), highlight (Toyoyo Highlight), timecar (docLorean), racer (Tristar Racer) |
 
-Also received on 1 Dec (CC0, not used yet): Kenney Starter Kit Racing (assets CC0, code MIT), Quaternius Modular Street Pack (CC0).
+Also received on 1 Dec (CC0, not used): Designersoup Low Poly Car Pack (tried on 1 Dec, removed the same night: Dev chose Kenney cars only), Kenney Starter Kit Racing (assets CC0, code MIT), Quaternius Modular Street Pack (CC0).

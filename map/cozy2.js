@@ -789,7 +789,7 @@ const CAR_K = 1.5;
 let walkPitch = null;
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car) return car;
-  // 1 Dec (Dev: "those cars are so cool"): you drive a real Designersoup / Kenney model (cars/vcars.js); the old Kenney glTF sedan is only the fallback
+  // 1 Dec (Dev: "those cars are so cool"): you drive a real Kenney model (cars/vcars.js); the old Kenney glTF sedan is only the fallback
   if (window.VCARS && VCARS.loaded) { const lk = carLook((typeof meName !== 'undefined' && meName) || DRV.user), M = CAR_MODELS[lk.model] || CAR_MODELS.hatch, id = M.real || 'hatch', sz = VCARS.size(id) || [2, 1.5, 4.4];
     const mat = new T.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); };
     car = new T.Group(); const me = new T.Mesh(VCARS.geo(id), mat); me.castShadow = !PH; me.scale.setScalar(CAR_K); car.add(me);   // every model faces +z, the way the game drives
@@ -813,7 +813,7 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; walkPitch = pitch; pitch = MOB ? 0.3 : 0.26; /* 1 Dec (Dev: 'why so top view'): a low chase camera behind the car */ me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
 function leaveCar() { driving = false; CAR.v = 0; if (walkPitch != null) { pitch = walkPitch; walkPitch = null; } const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
 driveBtn.onclick = () => driving ? leaveCar() : enterCar();
-const CAR_PACE = { racer: [26, 13], highlight: [21, 11], roamer: [20, 10.5], sedanSport: [22, 11.5] };   // 1 Dec (Dev: 'it's a sports car, it should be faster'): top speed m/s and pull; the rest 17 and 9
+const CAR_PACE = { sedanSport: [26, 13], suvLux: [19, 10], hatch: [18, 9.5] };   // 1 Dec (Dev: 'it's a sports car, it should be faster'): top speed m/s and pull; the rest 17 and 9
 function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, P = CAR_PACE[car && car.userData.model] || [17, 9], MAX = P[0], REV = -6; CAR.thr = thr; CAR.max = MAX;
   CAR.v += (thr > 0.1 ? thr * P[1] * (CAR.v > 0 ? 1 - 0.65 * (CAR.v / MAX) ** 2 : 1) : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
   CAR.v = Math.max(REV, Math.min(MAX, CAR.v));
@@ -825,7 +825,7 @@ function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, P = CAR_PACE[car && 
   // 1 Dec eve (Dev: 'something is off driving this car'): the car used to spin on its middle at one fixed rate, at any speed, the instant you pressed a key.
   // Now it steers like a real car: the wheel turns in over ~0.15 s, the turn comes from speed / wheelbase (slow = tight, fast = wide and calm).
   CAR.st = (CAR.st || 0) + (steer - (CAR.st || 0)) * (1 - Math.exp(-dt * (Math.abs(steer) > Math.abs(CAR.st || 0) ? 9 : 12)));
-  const spd = Math.abs(CAR.v), lock = 0.6 - 0.43 * Math.min(1, spd / 26), WB = CAR.L * 0.6, yawR = CAR.v / WB * Math.tan(CAR.st * lock);
+  const spd = Math.abs(CAR.v), lock = 0.75 - 0.47 * Math.min(1, spd / 26), WB = CAR.L * 0.55,   /* Dev 1 Dec late: 'steering is not too tight' -> more lock */ yawR = CAR.v / WB * Math.tan(CAR.st * lock);
   const na = spd > 0.2 ? CAR.a - yawR * dt : CAR.a;
   const nx = CAR.x + Math.sin(na) * CAR.v * dt, nz = CAR.z + Math.cos(na) * CAR.v * dt, here = corners(CAR.x, CAR.z, CAR.a);
   const ok = (x, z, a) => { const n = corners(x, z, a); return n === 4 || (here < 4 && n >= here); };   // a car already part off the road may make any move that is not worse, so it never gets stuck
