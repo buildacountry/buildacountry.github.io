@@ -1014,8 +1014,21 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   for (let x = C.link + 14; x < xTop - 10; x += 26) if (Math.abs(x - C.cx) > C.RX + 4 && Math.abs(x - C.x0) > 14) tree(x, C.cz, 0.8); for (let z = zL + 16; z < zR - 10; z += 26) if (Math.abs(z - C.cz) > C.RZ + 4) tree(C.cx, z, 0.8);
   [-1, 1].forEach(s => { quad(C.link, C.cz + s * (AH - 0.6) - 0.15, xTop, C.cz + s * (AH - 0.6) + 0.15, YA + 0.03, LINE); quad(C.cx + s * (AH - 0.6) - 0.15, zL, C.cx + s * (AH - 0.6) + 0.15, zR, YA + 0.03, LINE); });
   const RX = C.RX, RZ = C.RZ; quad(C.cx - RX, C.cz - RZ, C.cx + RX, C.cz + RZ, YA + 0.015, ASP); quad(C.cx - RX + 13, C.cz - RZ + 13, C.cx + RX - 13, C.cz + RZ - 13, YA + 0.04, KERB);
-  quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e'); quad(C.cx - 62, C.cz - 40, C.cx + 40, C.cz + 40, YA + 0.08, '#e3d8be');   // City Hall plaza, and paths across the park
-  quad(C.cx - RX + 15, C.cz - 4, C.cx - 62, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx + 40, C.cz - 4, C.cx + RX - 15, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz - RZ + 15, C.cx + 4, C.cz - 40, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz + 40, C.cx + 4, C.cz + RZ - 15, YA + 0.08, '#e3d8be');
+  quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e');
+  // 4 Dec (Dev's sketch): City Square. The hall block in the exact centre with a ring road round it, 4 roads out to the outer ring (on the avenues),
+  // 4 service corner blocks (police, hospital, post office, transport: buildings come next), the rest stays park / parking.
+  { const Q = C.sq = { hx: 46, hz: 42, rw: 12, aw: 24, cx0: 75, cz0: 72 }, X = C.cx, Z = C.cz, oX = Q.hx + Q.rw, oZ = Q.hz + Q.rw, aH = Q.aw / 2, y = YA + 0.09;
+    quad(X - oX, Z - oZ, X + oX, Z + oZ, y, ASP);                                                       // inner ring road (the hall block is drawn on top)
+    quad(X - RX + 13, Z - aH, X - oX, Z + aH, y, ASP); quad(X + oX, Z - aH, X + RX - 13, Z + aH, y, ASP);  // west + east roads
+    quad(X - aH, Z - RZ + 13, X + aH, Z - oZ, y, ASP); quad(X - aH, Z + oZ, X + aH, Z + RZ - 13, y, ASP);  // north + south roads
+    quad(X - Q.hx - 1.5, Z - Q.hz - 1.5, X + Q.hx + 1.5, Z + Q.hz + 1.5, y + 0.01, KERB); quad(X - Q.hx, Z - Q.hz, X + Q.hx, Z + Q.hz, y + 0.02, '#e3d8be');   // hall block
+    for (let t = X - RX + 16; t < X + RX - 16; t += 9) if (Math.abs(t - X) > oX + 2) quad(t, Z - 0.15, t + 4.5, Z + 0.15, y + 0.01, LINE);   // dashed centre lines
+    for (let t = Z - RZ + 16; t < Z + RZ - 16; t += 9) if (Math.abs(t - Z) > oZ + 2) quad(X - 0.15, t, X + 0.15, t + 4.5, y + 0.01, LINE);
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const xa = X + sx * Q.cx0, xb = X + sx * (RX - 15), za = Z + sz * Q.cz0, zb = Z + sz * (RZ - 15);   // service corner lots
+      quad(Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb), y + 0.01, KERB); quad(Math.min(xa, xb) + 1.5, Math.min(za, zb) + 1.5, Math.max(xa, xb) - 1.5, Math.max(za, zb) - 1.5, y + 0.02, '#d9cdb1'); }));
+    const D = window.VIN_DRIVE; if (D) { const R = (x0, z0, x1, z1) => D.push({ x0: x0 - 1.5, z0: z0 - 1.5, x1: x1 + 1.5, z1: z1 + 1.5 });
+      R(X - oX, Z - oZ, X + oX, Z - Q.hz); R(X - oX, Z + Q.hz, X + oX, Z + oZ); R(X - oX, Z - oZ, X - Q.hx, Z + oZ); R(X + Q.hx, Z - oZ, X + oX, Z + oZ);
+      R(X - RX, Z - aH, X - oX, Z + aH); R(X + oX, Z - aH, X + RX, Z + aH); R(X - aH, Z - RZ, X + aH, Z - oZ); R(X - aH, Z + oZ, X + aH, Z + RZ); } }
   // blocks: home plots (lawn squares with corner posts), parks (lawn, paths, trees), squares (paving)
   C.open.forEach(b => { quad(b.xa, b.za, b.xb, b.zb, YA - 0.02, KERB);
     if (b.kind === 'plaza') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#e3d8be'); quad(b.x - 16, b.z - 20, b.x + 16, b.z + 20, YA + 0.02, '#d9cdb1'); return; }
@@ -1034,7 +1047,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
   if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=4dec'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } 
   // 4 Dec (Dev: "place it here in middle"): the cozy City Hall (map/vkit/toykit.js, soft cozy look) on the City Hall plaza, facing the first city (west). One group, 5 draws.
-  C.hall = { x: C.cx - 11, z: C.cz, r: -Math.PI / 2, s: 1.5 };
+  C.hall = { x: C.cx, z: C.cz, r: -Math.PI / 2, s: 1.5 };
   const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=4dec')).then(() => {
     if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
