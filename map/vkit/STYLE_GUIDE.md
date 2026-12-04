@@ -81,3 +81,32 @@ Tour notes: the next cheapest on the map are the park trees (big flat balls, use
 2. Forest: log cabin, treehouse, campfire, pines and oaks swapped for the new trees.
 3. Dream Home builder pieces: walls, windows, doors, roofs, porch, fences, garden bits.
 4. New City: townhouses and modern homes with far versions from day one.
+
+## 8. City set (4 Dec 2026, preview only: `vkit/citykit.js` + `vkit/citylab.html`)
+Same recipe as the cozy kit (bevels, baked shading, one material, near + far versions). Not loaded by the map or game yet.
+**Look: "warm brick and sandstone city".** Brick and cream stone at street level, painted shopfronts with striped awnings,
+pastel stucco homes, flat roofs with parapets, cornices, rooftop water tanks and roof gardens; towers in sandstone + blue-green
+glass with stepped copper crowns. Cozy, not corporate. No brands: signs say plain words (BAKERY, BOOKS, CAFE).
+
+City colours (VCK.CITY_PAL): brick `#b8664a`/`#9a5340`, sandstone `#e2cfa6`/`#cdb68a`, stone `#d8d0c2`, tar roof `#6b6660`,
+copper `#5f9c88`, tower glass `#4c7a8c`→`#a8d2dc`; stucco pairs mint, butter, rose, sky, cream, lilac.
+Rules: storeys 3.0 m (homes, shops above) / 3.6 m (offices); shop ground floor 4.6 m; every building faces the street (+z);
+one shop sign = 1 extra draw (canvas texture); repeats (trees, lights) get instanced when placed.
+
+| Piece | Near tris | Far tris |
+|---|---|---|
+| Townhouse (3 floors, flat or mansard, bay window, stoop) | ~3,800 | ~1,000 |
+| Shop house (shop + 2 flats, corner option) | ~4,500–6,100 | ~1,500–1,900 |
+| Apartments (7 floors, 5 bays, balconies) | ~12,600 | ~4,500 |
+| Office tower (16–24 floors, podium + crown) | ~4,900 | ~2,100–2,400 |
+| Street tree / traffic light / kiosk | 458 / 464 / 516 | 122 / 272 / 188 |
+A full lab street (14 buildings + props): 57k near, 19.5k far.
+
+### Asset list (proposed order)
+1. **Downtown + New City core (batch 1 done as preview):** townhouse, shop house, apartments, office tower, street tree, traffic light, kiosk.
+2. **City batch 2:** modern home (flat roof, wood + white render), corner café with terrace, small hotel, cinema/theatre (Vinland words only),
+   library, clinic, metro/bus stop, plaza pieces (clock, statue plinth, steps), crosswalk + road paint kit, bike rack, parking garage.
+3. **Landmarks:** Vinland Tower (the "rises every 1,000 citizens" tower: floors added by count), City Hall (New City), Central Station.
+4. **House parts for the builder (other thread builds the mechanic):** wall panel 1/2/3 m (cream, brick, wood, stucco), window (3 sizes),
+   door, bay window, porch, roof pieces (gable, hip, flat + parapet, mansard), chimney, balcony, fence runs. All on a 1 m grid, same colours.
+5. **Farm + ranch fill-ins:** barn v2, silo, greenhouse, farm stand, chicken coop, tractor shed (the ranch set already exists in cozykit).
