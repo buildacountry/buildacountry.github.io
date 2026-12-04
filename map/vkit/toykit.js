@@ -388,13 +388,13 @@
 
   // ================= City Square service buildings (Dev's 5 pictures, 5 Dec). Our own versions: Vinland signs, no real logos or flags. =================
   // Each sits on a corner lot of about 76 x 58 m (no tile: the lot is already paved on the map); o.tile = true adds a lab tile. Front = +z.
-  function vehicle(k, x, z, ry, kind, col) { k.push().at(x, 0, z, ry); const L = { bus: 11, van: 5.2, amb: 5.6 }[kind] || 4.4, Wd = kind === 'bus' ? 2.5 : 1.9, Hb = { bus: 3.0, van: 2.3, amb: 2.5 }[kind] || 1.45, body = col || C.white;
+  function vehicle(k, x, z, ry, kind, col, to) { k.push().at(x, 0, z, ry); const L = { bus: 11, van: 5.2, amb: 5.6 }[kind] || 4.4, Wd = kind === 'bus' ? 2.5 : 1.9, Hb = { bus: 3.0, van: 2.3, amb: 2.5 }[kind] || 1.45, body = col || C.white;
     const wheels = kind === 'bus' ? [-3.6, 3.6] : [-L / 2 + 0.9, L / 2 - 0.9]; wheels.forEach(w => [-1, 1].forEach(sd => k.add(lathe([[0.42, 0], [0.42, 0.3]], 8), C.dark, { at: [sd * (Wd / 2 - 0.1), 0.42, w, 0, 0, Math.PI / 2], ao: false })));
     if (kind === 'car' || kind === 'police' || kind === 'taxi') { box(k, Wd, 0.85, L, body, [0, 0.35, 0], { r: 0.22 }); box(k, Wd - 0.2, 0.7, L * 0.52, kind === 'police' ? C.white : body, [0, 1.1, -0.2], { r: 0.2 });
       box(k, Wd - 0.15, 0.5, L * 0.48, C.glass, [0, 1.18, -0.2], { r: 0.05, bucket: 'glass', to: C.glass2, ao: false });
       if (kind === 'police') { box(k, Wd + 0.02, 0.45, L * 0.5, C.white, [0, 0.6, 0.1], { r: 0.05 }); box(k, 0.5, 0.18, 0.3, C.red, [-0.28, 1.82, -0.2], { r: 0.04, bucket: 'glow' }); box(k, 0.5, 0.18, 0.3, C.blue, [0.28, 1.82, -0.2], { r: 0.04, bucket: 'glow' }); }
       if (kind === 'taxi') box(k, 0.7, 0.25, 0.3, C.white, [0, 1.85, -0.2], { r: 0.05 }); }
-    else { box(k, Wd, Hb, L, body, [0, 0.4, 0], { r: 0.25, grad: [0.9, 1.04] }); box(k, Wd + 0.02, 1.0, kind === 'bus' ? L - 2.2 : 0.06, C.glass, [0, 0.4 + Hb - 1.35, kind === 'bus' ? -0.4 : L / 2 - 0.02], { r: 0.04, bucket: 'glass', to: C.glass2, ao: false });
+    else { box(k, Wd, Hb, L, body, [0, 0.4, 0], { r: 0.25, grad: [0.9, 1.04], to }); box(k, Wd + 0.02, 1.0, kind === 'bus' ? L - 2.2 : 0.06, C.glass, [0, 0.4 + Hb - 1.35, kind === 'bus' ? -0.4 : L / 2 - 0.02], { r: 0.04, bucket: 'glass', to: C.glass2, ao: false });
       box(k, Wd - 0.2, 0.9, 0.06, C.glass, [0, 0.4 + Hb - 1.2, L / 2 + 0.01], { r: 0, bucket: 'glass', to: C.glass2, ao: false });
       if (kind === 'amb') { box(k, Wd + 0.03, 0.35, L, C.red, [0, 1.2, 0], { r: 0 }); box(k, 0.6, 0.18, 0.3, C.red, [-0.3, 0.4 + Hb, 1.6], { r: 0.04, bucket: 'glow' }); box(k, 0.6, 0.18, 0.3, C.blue, [0.3, 0.4 + Hb, 1.6], { r: 0.04, bucket: 'glow' }); }
       if (kind === 'van') { box(k, Wd + 0.03, 0.25, L, C.red, [0, 1.0, 0], { r: 0 }); box(k, Wd + 0.03, 0.12, L, C.blue, [0, 1.3, 0], { r: 0 }); } }
@@ -402,7 +402,7 @@
   function heli(k, x, y, z, ry, col) { k.push().at(x, y, z, ry); [-0.7, 0.7].forEach(sd => { box(k, 0.1, 0.1, 3.2, C.grey2, [sd, 0, 0], { r: 0 }); box(k, 0.08, 0.5, 0.08, C.grey2, [sd, 0.05, -0.8], { r: 0 }); box(k, 0.08, 0.5, 0.08, C.grey2, [sd, 0.05, 0.8], { r: 0 }); });
     k.add(blob(1.1, { detail: 1, sy: 0.75 }), col || C.white, { at: [0, 1.25, 0.2, 0, 0, 0, new T.Vector3(0.85, 1, 1.4)] }); k.add(blob(0.75, { detail: 0, sy: 0.7 }), C.glass, { at: [0, 1.4, 1.0, 0, 0, 0, new T.Vector3(0.95, 1, 1)], bucket: 'glass', to: C.glass2, ao: false });
     box(k, 0.25, 0.3, 3.4, col || C.white, [0, 1.3, -2.6], { r: 0.08 }); box(k, 0.1, 0.9, 0.5, col || C.white, [0, 1.3, -4.1], { r: 0.03 }); box(k, 0.06, 0.06, 7.2, C.dark, [0, 2.25, 0, 0.6], { r: 0 }); box(k, 0.06, 0.06, 7.2, C.dark, [0, 2.25, 0, -0.97], { r: 0 }); k.add(lathe([[0.12, 0], [0.12, 0.3]], 6), C.dark, { at: [0, 1.95, 0] }); k.pop(); }
-  function flagPole(k, x, z, h, cols) { k.add(lathe([[0.3, 0], [0.3, 0.2], [0.08, 0.25], [0.06, h]], 8), C.grey2, { at: [x, 0, z] }); cols.forEach((c, i) => box(k, 1.7, 1.1 / cols.length, 0.04, c, [x + 0.9, h - 1.2 + (cols.length - 1 - i) * 1.1 / cols.length, z], { r: 0 })); k.add(blob(0.1, { detail: 0 }), C.yellow, { at: [x, h + 0.08, z], ao: false }); }
+  function flagPole(k, x, z, h, cols) { k.add(lathe([[0.3, 0], [0.3, 0.2], [0.08, 0.25], [0.06, h]], 8), C.grey2, { at: [x, 0, z] }); cols.forEach((c, i) => box(k, 2.6, 1.7 / cols.length, 0.06, c, [x + 1.35, h - 1.8 + (cols.length - 1 - i) * 1.7 / cols.length, z], { r: 0 })); k.add(blob(0.1, { detail: 0 }), C.yellow, { at: [x, h + 0.08, z], ao: false }); }
   function parkLines(k, x, z, n, ry, cars) { k.push().at(x, 0, z, ry); const bw = 2.9, L = 5.4; box(k, n * bw + 0.6, 0.04, L + 1, C.dark, [0, 0, 0], { r: 0, ao: false, jit: 0 });
     for (let i = 0; i <= n; i++) box(k, 0.12, 0.05, L, C.white, [-n * bw / 2 + i * bw, 0.01, 0], { r: 0, ao: false });
     (cars || []).forEach((c, i) => { if (c) vehicle(k, -n * bw / 2 + (i + 0.5) * bw, 0.2, 0, c[0], c[1]); }); k.pop(); }
@@ -411,124 +411,180 @@
   const VFLAG = () => [C.teal, C.yellow, C.teal];   // our flag (Vinland colours), never a real country's
   function lotTile(k, o, w, d) { if (o.tile) tile(k, w, d, 'pave'); }
 
-  // P1. Police station: navy frame, white upper floor, blue lower floor, raised entrance tower with the sign and badge, helipad, radio mast, garage, car park
-  function policeStation(o = {}) { const k = new Kit(o.seed || 430, o.lod), NAVY = '#2f4572', NAVY2 = '#243759', BLU = '#5e7fb8', W = 30, D = 16, H = 7.6, bx = -4, bz = -6;
-    lotTile(k, o, 76, 58);
-    k.push().at(bx, 0, bz);
-    const top = block(k, W, H, D, C.white, NAVY, { rim: 0.7 }); box(k, W + 0.08, H / 2, D + 0.08, BLU, [0, 0, 0], { grad: [0.85, 1.02] });
-    box(k, W + 0.1, 0.35, D + 0.1, NAVY, [0, H / 2 - 0.15, 0], { r: 0.08 }); box(k, W + 0.06, 0.6, D + 0.06, NAVY2, [0, 0, 0], { r: 0.1 });
-    [-W / 2, W / 2].forEach(x => [-D / 2, D / 2].forEach(z => box(k, 0.9, H + 0.2, 0.9, NAVY, [x, 0, z], { r: 0.12 })));
-    [-12, -8.5, -5, 5, 8.5, 12].forEach(x => { win(k, x, 1.1, D / 2, 0, 1.6, 1.6, { frame: '#e8edf5' }); win(k, x, 4.7, D / 2, 0, 1.6, 1.6); win(k, x, 4.7, -D / 2, Math.PI, 1.6, 1.6); win(k, x, 1.1, -D / 2, Math.PI, 1.6, 1.6, { frame: '#e8edf5' }); });
-    [-4.5, 0, 4.5].forEach(z => { win(k, -W / 2, 1.1, z, -Math.PI / 2, 1.6, 1.6, { frame: '#e8edf5' }); win(k, -W / 2, 4.7, z, -Math.PI / 2, 1.6, 1.6); });
-    // entrance tower
-    k.push().at(0, 0, D / 2 + 1.6); box(k, 9, 10.2, 3.4, C.white, [0, 0, 0], { grad: [0.9, 1.03] }); [-4.5, 4.5].forEach(x => box(k, 0.9, 10.4, 3.6, NAVY, [x, 0, 0], { r: 0.12 })); box(k, 9.8, 0.7, 4.0, NAVY, [0, 10.2, 0], { r: 0.15 });
-      box(k, 9, 0.6, 3.5, NAVY, [0, 3.6, 0.05], { r: 0.08 }); door(k, 0, 1.7, 0, 2.6, 2.9, '#e8edf5', true); win(k, 0, 4.9, 1.7, 0, 5.6, 1.2, { plain: true });
-      box(k, 6.4, 1.5, 0.3, NAVY, [0, 6.9, 1.75], { r: 0.1 }); k.add(lathe([[0.9, 0], [0.9, 0.25]], 8), C.yellow, { at: [0, 9.2, 1.75, 0, Math.PI / 2], grad: [0.9, 1.05] });
-      box(k, 3.4, 0.5, 1.2, C.grey, [0, 3.0, 2.1], { r: 0.08 }); box(k, 0.9, 0.3, 0.4, C.blue, [-0.7, 3.5, 2.3], { r: 0.05, bucket: 'glow' }); box(k, 0.9, 0.3, 0.4, C.red, [0.7, 3.5, 2.3], { r: 0.05, bucket: 'glow' });
-      for (let i = 0; i < 3; i++) box(k, 5 - i * 0.3, 0.2 * (3 - i), 0.5, C.grey, [0, 0, 2.0 + i * 0.45], { r: 0.04 }); k.pop();
-    // roof: helipad (left), AC + vents, radio mast (back right)
-    box(k, 10, 0.12, 10, C.grey2, [-8.5, top, -1], { r: 0, ao: false }); box(k, 9, 0.13, 9, C.yellow, [-8.5, top, -1], { r: 0, ao: false }); box(k, 8.4, 0.14, 8.4, C.grey2, [-8.5, top, -1], { r: 0, ao: false });
-    box(k, 0.6, 0.15, 3.2, C.white, [-9.6, top, -1], { r: 0, ao: false }); box(k, 0.6, 0.15, 3.2, C.white, [-7.4, top, -1], { r: 0, ao: false }); box(k, 2.2, 0.15, 0.5, C.white, [-8.5, top, -1], { r: 0, ao: false });
-    heli(k, -8.5, top + 0.15, -1, 0.6, C.white); ac(k, 5, top, -2); ac(k, 7, top, -2); ac(k, 6, top, 1.5, Math.PI / 2); lattice(k, 11, top, -5, 9);
+  // ===== v2 (Dev, 5 Dec: "exactly like the pictures"): each building fills its whole corner block (76 x 59 m), like the reference tiles.
+  // Light grey pavement all round, the building big in the middle, the picture's parts in the picture's places. Front = +z.
+  const SW = '#dcdad5', SW2 = '#c4c1ba', ASPH = '#5d5f63';
+  function slab(k, w, d) { box(k, w, 0.3, d, SW2, [0, -0.15, 0], { r: 0.1 }); box(k, w - 0.5, 0.04, d - 0.5, SW, [0, 0.15, 0], { r: 0, ao: false, jit: 0.01 });
+    if (!k.lod) { for (let x = -w / 2 + 3; x < w / 2 - 1; x += 3) box(k, 0.05, 0.02, d - 0.8, SW2, [x, 0.19, 0], { r: 0, ao: false }); } }
+  function asph(k, x0, z0, x1, z1) { box(k, x1 - x0, 0.05, z1 - z0, ASPH, [(x0 + x1) / 2, 0.17, (z0 + z1) / 2], { r: 0, ao: false, jit: 0.01 }); }
+  function lawn(k, x0, z0, x1, z1) { box(k, x1 - x0, 0.35, z1 - z0, SW2, [(x0 + x1) / 2, 0.1, (z0 + z1) / 2], { r: 0.08 }); box(k, x1 - x0 - 0.5, 0.06, z1 - z0 - 0.5, C.grass, [(x0 + x1) / 2, 0.45, (z0 + z1) / 2], { r: 0, ao: false }); }
+  function tLight(k, x, z, ry) { k.push().at(x, 0.2, z, ry); k.add(lathe([[0.14, 0], [0.11, 5.2]], 6), '#8d9096', { at: [0, 0, 0] }); box(k, 0.12, 0.12, 3.2, '#8d9096', [0, 5.0, 1.6], { r: 0 });
+    [[0, 4.2, 3.0], [0, 2.6, 0.25]].forEach(([a, y, z2]) => { box(k, 0.45, 1.2, 0.4, '#2e3033', [a, y, z2], { r: 0.06 }); [[C.red, 0.95], ['#f2c14e', 0.6], ['#4fbf6a', 0.25]].forEach(([c, h]) => box(k, 0.24, 0.24, 0.06, c, [a, y + h, z2 + 0.2], { r: 0, bucket: 'glow' })); }); k.pop(); }
+  function hydrant(k, x, z) { k.add(lathe([[0.22, 0], [0.22, 0.6], [0.28, 0.65], [0.1, 0.85]], 8), '#d9433a', { at: [x, 0.2, z] }); }
+  function bins3(k, x, z, ry) { k.push().at(x, 0.2, z, ry); ['#4f7fc0', '#5aa95a', '#8d9096'].forEach((c, i) => { box(k, 0.7, 1.0, 0.6, c, [(i - 1) * 0.8, 0, 0], { r: 0.08 }); box(k, 0.74, 0.08, 0.64, '#3a3d42', [(i - 1) * 0.8, 1.0, 0], { r: 0 }); }); k.pop(); }
+  function stLamp(k, x, z, ry) { k.push().at(x, 0.2, z, ry); k.add(lathe([[0.12, 0], [0.09, 6]], 6), '#8d9096', { at: [0, 0, 0] }); box(k, 0.1, 0.1, 1.6, '#8d9096', [0, 5.9, 0.8], { r: 0 }); box(k, 0.4, 0.15, 0.7, '#8d9096', [0, 5.8, 1.6], { r: 0.04 }); box(k, 0.3, 0.05, 0.5, '#fff2c0', [0, 5.76, 1.6], { r: 0, bucket: 'glow' }); k.pop(); }
+  function fence(k, x0, z0, x1, z1, h) { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.5));
+    k.push().at(x0, 0.2, z0, a); for (let i = 0; i <= n; i++) box(k, 0.1, h, 0.1, '#9aa0a6', [0, 0, i * L / n], { r: 0 }); box(k, 0.06, 0.06, L, '#9aa0a6', [0, h, L / 2], { r: 0 }); box(k, 0.03, h * 0.9, L, '#b9bec4', [0, 0.05, L / 2], { r: 0, ao: false }); k.pop(); }
+  function hedge(k, x0, z0, x1, z1) { box(k, Math.abs(x1 - x0) || 1.2, 1.1, Math.abs(z1 - z0) || 1.2, '#4f9a45', [(x0 + x1) / 2, 0.2, (z0 + z1) / 2], { r: 0.12, to: '#7cc25e' }); }
+  function cubeTree(k, x, z, s) { s = s || 1; k.push().at(x, 0.2, z, 0, 0, 0, s); box(k, 0.35, 2.0, 0.35, C.bark, [0, 0, 0], { r: 0 }); box(k, 2.2, 1.6, 2.2, C.leaf2, [0, 1.8, 0], { r: 0.2, to: C.leaf }); box(k, 1.6, 1.3, 1.6, C.leaf, [0, 3.2, 0], { r: 0.2, to: C.leafY }); k.pop(); }
+  function colTree(k, x, z) { k.push().at(x, 0.2, z); box(k, 0.4, 1.5, 0.4, C.bark, [0, 0, 0], { r: 0 }); box(k, 1.8, 2.6, 1.8, '#4f8f45', [0, 1.4, 0], { r: 0.2, to: '#6fb05a' }); box(k, 1.4, 2.4, 1.4, '#5a9c4d', [0, 3.9, 0], { r: 0.2, to: '#7cbc62' }); box(k, 0.9, 1.4, 0.9, '#6fb05a', [0, 6.2, 0], { r: 0.2 }); k.pop(); }
+  function bikeRack(k, x, z, n, ry) { if (k.lod) return; k.push().at(x, 0.2, z, ry || 0); for (let i = 0; i < n; i++) k.add(lathe([[0.4, 0], [0.4, 0.06]], 10), '#8d9096', { at: [i * 0.8, 0.4, 0, Math.PI / 2, 0, Math.PI / 2] }); k.pop(); }
+  function winRow(k, x0, x1, step, y, z, ry, w, h, fr) { for (let x = x0; x <= x1 + 0.01; x += step) win(k, x, y, z, ry, w, h, { frame: fr, plain: true, sill: false }); }
+
+  // P1. POLICE (picture 1): 2 floors, blue ground floor, white first floor, a navy frame; the tall navy entrance tower in the middle of the front
+  // with the badge, the big POLICE sign, a window band, red + blue lights over the glass doors, 2 flags; helipad on the left roof, radio mast at the back,
+  // garage wing on the right with a roller door, police cars in the bays on the right, fenced garden on the left, traffic lights on the corners.
+  function policeStation(o = {}) { const k = new Kit(o.seed || 430, o.lod), NV = '#1f3566', BL = '#4a6aa6', WH = '#f4f3ef', W = 44, D = 20, H = 8.4, cz = -3, SY = 1.45;
+    slab(k, 76, 59);
+    k.push().at(0, 0.2, cz, 0, 0, 0, new T.Vector3(1, SY, 1));
+    box(k, W, H, D, WH, [0, 0, 0], { grad: [0.94, 1.02] }); box(k, W + 0.12, H / 2, D + 0.12, BL, [0, 0, 0], { grad: [0.86, 1.0] });
+    box(k, W + 0.3, 0.35, D + 0.3, NV, [0, H / 2 - 0.1, 0], { r: 0.06 }); box(k, W + 0.2, 0.5, D + 0.2, '#16264a', [0, 0, 0], { r: 0.08 });
+    box(k, W + 1.0, 0.9, 1.0, NV, [0, H, D / 2], { r: 0.2 }); box(k, W + 1.0, 0.9, 1.0, NV, [0, H, -D / 2], { r: 0.2 }); box(k, 1.0, 0.9, D, NV, [W / 2, H, 0], { r: 0.2 }); box(k, 1.0, 0.9, D, NV, [-W / 2, H, 0], { r: 0.2 });
+    box(k, W - 0.4, 0.1, D - 0.4, '#b9bcc2', [0, H, 0], { r: 0, ao: false }); k.shade(-W / 2, H - 0.5, -D / 2, W / 2, H, D / 2, 0.88);
+    [-W / 2, -14, 14, W / 2].forEach(x => [D / 2, -D / 2].forEach(z => box(k, 1.1, H + 0.2, 1.1, NV, [x, 0, z], { r: 0.15 })));
+    [[-21, -16], [16, 21]].forEach(([a, b]) => { winRow(k, a, b, 5, 1.3, D / 2, 0, 1.6, 1.7, WH); winRow(k, a, b, 5, 5.3, D / 2, 0, 1.6, 1.7, '#e8ebf0'); });
+    [-11, -7.5].forEach(x => { win(k, x, 1.3, D / 2, 0, 1.6, 1.7, { frame: WH, plain: true, sill: false }); win(k, x, 5.3, D / 2, 0, 1.6, 1.7, { frame: '#e8ebf0', plain: true, sill: false }); win(k, -x, 1.3, D / 2, 0, 1.6, 1.7, { frame: WH, plain: true, sill: false }); win(k, -x, 5.3, D / 2, 0, 1.6, 1.7, { frame: '#e8ebf0', plain: true, sill: false }); });
+    [-6, -2, 2, 6].forEach(z => { win(k, -W / 2, 1.3, z, -Math.PI / 2, 1.6, 1.7, { frame: WH, plain: true, sill: false }); win(k, -W / 2, 5.3, z, -Math.PI / 2, 1.6, 1.7, { frame: '#e8ebf0', plain: true, sill: false }); win(k, W / 2, 5.3, z, Math.PI / 2, 1.6, 1.7, { frame: '#e8ebf0', plain: true, sill: false }); });
+    for (let x = -20; x <= 20; x += 5) { win(k, x, 1.3, -D / 2, Math.PI, 1.6, 1.7, { frame: WH, plain: true, sill: false }); win(k, x, 5.3, -D / 2, Math.PI, 1.6, 1.7, { frame: WH, plain: true, sill: false }); }
+    // the entrance tower: front corners cut at 45 degrees, like the picture
+    const TW = 13, TD = 8, TH = 12.2; k.push().at(0, 0, D / 2 - TD / 2 + 4);
+      box(k, TW, TH, TD, WH, [0, 0, 0], { grad: [0.92, 1.03] }); box(k, TW + 0.1, 4.3, TD + 0.1, '#e9e9e6', [0, 0, 0], { r: 0.1 });
+      [-1, 1].forEach(sd => { box(k, 2.0, TH + 0.4, 2.0, NV, [sd * (TW / 2 - 0.3), 0, TD / 2 - 0.3, sd * Math.PI / 4], { r: 0.15 }); box(k, 1.2, TH + 0.4, 1.2, NV, [sd * (TW / 2), 0, -TD / 2 + 0.6], { r: 0.15 }); });
+      box(k, TW + 1.2, 1.0, 1.0, NV, [0, TH, TD / 2 + 0.1], { r: 0.2 }); box(k, TW + 1.2, 1.0, 1.0, NV, [0, TH, -TD / 2 - 0.1], { r: 0.2 }); box(k, 1.0, 1.0, TD + 1.2, NV, [TW / 2 + 0.1, TH, 0], { r: 0.2 }); box(k, 1.0, 1.0, TD + 1.2, NV, [-TW / 2 - 0.1, TH, 0], { r: 0.2 }); box(k, TW - 0.2, 0.15, TD - 0.2, '#b9bcc2', [0, TH, 0], { r: 0, ao: false }); ac(k, 2, TH + 0.1, -1); ac(k, 4, TH + 0.1, -1);
+      box(k, TW - 2.6, 2.4, 0.4, NV, [0, 8.0, TD / 2 + 0.05], { r: 0.15 }); box(k, TW - 3.2, 1.9, 0.1, WH, [0, 8.25, TD / 2 + 0.26], { r: 0.06 }); box(k, TW - 3.6, 1.5, 0.1, NV, [0, 8.45, TD / 2 + 0.33], { r: 0.04 });
+      // the badge: a gold shield (our own shape) with a star
+      k.push().at(0, 10.75, TD / 2 + 0.1, 0, 0, 0, 1.5); k.add(prism([[-0.75, 0.6], [0.75, 0.6], [0.75, -0.1], [0, -0.85], [-0.75, -0.1]], 0.3), '#d9a93a', { at: [0, 0, 0], grad: [0.9, 1.1] }); k.add(prism([[-0.5, 0.42], [0.5, 0.42], [0.5, -0.05], [0, -0.58], [-0.5, -0.05]], 0.12), '#f0c95a', { at: [0, 0, 0.3] }); k.pop();
+      box(k, TW - 3.6, 1.5, 0.2, NV, [0, 5.0, TD / 2 + 0.05], { r: 0.05 }); box(k, TW - 4.2, 1.1, 0.1, C.glass, [0, 5.2, TD / 2 + 0.2], { r: 0, bucket: 'glass', to: C.glass2, ao: false }); [-2.4, 0, 2.4].forEach(x => box(k, 0.12, 1.1, 0.1, NV, [x, 5.2, TD / 2 + 0.27], { r: 0 }));
+      box(k, 5.2, 3.6, 0.3, NV, [0, 0, TD / 2 + 0.05], { r: 0.08 }); box(k, 4.0, 3.0, 0.1, C.glass, [0, 0.1, TD / 2 + 0.22], { r: 0, bucket: 'glass', to: C.glass2, ao: false }); box(k, 0.12, 3.0, 0.1, NV, [0, 0.1, TD / 2 + 0.3], { r: 0 });
+      box(k, 5.8, 0.4, 1.6, '#e9e9e6', [0, 3.6, TD / 2 + 0.8], { r: 0.08 }); box(k, 1.3, 0.45, 0.5, '#3d7bff', [-0.9, 4.0, TD / 2 + 0.9], { r: 0.1, bucket: 'glow' }); box(k, 1.3, 0.45, 0.5, '#ff3b3b', [0.9, 4.0, TD / 2 + 0.9], { r: 0.1, bucket: 'glow' });
+      for (let i = 0; i < 3; i++) box(k, 6.6 - i * 0.4, 0.18 * (3 - i), 0.55, '#cfd1d4', [0, 0, TD / 2 + 0.6 + i * 0.55], { r: 0.03 }); k.pop();
+    k.pop(); k.push().at(0, 0.2 + H * SY - H, cz);
+    // roof: helipad on the left wing (yellow square, H), the helicopter; AC + vents on the right; radio mast at the back right
+    box(k, 13, 0.08, 12, '#7d8088', [-14.5, H + 0.1, -1], { r: 0, ao: false }); [[0, 5.5, 12, 0.4], [0, -5.5, 12, 0.4], [6, 0, 0.4, 11.4], [-6, 0, 0.4, 11.4]].forEach(([x, z, w, d]) => box(k, w, 0.1, d, '#f2c14e', [-14.5 + x, H + 0.14, -1 + z], { r: 0, ao: false }));
+    heli(k, -14.5, H + 0.2, -1, 0.5, WH); ac(k, 10, H + 0.1, 0); ac(k, 12, H + 0.1, 0); [14, 15, 16].forEach(x => k.add(lathe([[0.25, 0], [0.25, 0.5]], 8), '#9aa0a6', { at: [x, H + 0.1, 4] }));
+    lattice(k, 15, H + 0.1, -7, 11);
     k.pop();
-    // garage annex (right) with a roller door, flags, car park with 4 police cars, fenced yard with green (back left), lamps and bins
-    k.push().at(bx + W / 2 + 5.5, 0, bz - 1); box(k, 11, 5, 12, C.white, [0, 0, 0], { grad: [0.9, 1.03] }); box(k, 11.4, 0.6, 12.4, NAVY, [0, 5, 0], { r: 0.12 });
-      box(k, 6, 3.8, 0.2, C.grey2, [0, 0, 6.02], { r: 0.02 }); if (!k.lod) for (let i = 1; i < 9; i++) box(k, 6, 0.05, 0.05, C.grey, [0, i * 0.42, 6.14], { r: 0, ao: false }); box(k, 6.6, 0.35, 0.35, NAVY, [0, 3.85, 6.1], { r: 0.05 }); k.pop();
-    parkLines(k, 16, 14, 4, 0, [['police', '#2b2f3a'], ['police', '#2b2f3a'], null, ['police', '#2b2f3a']]);
-    flagPole(k, -5.5, 6.5, 8, VFLAG()); flagPole(k, 5.5, 6.5, 8, [C.white, NAVY, C.white]);
-    k.push().at(-27, 0, -10); box(k, 14, 0.06, 18, C.grass, [0, 0, 0], { r: 0, ao: false }); [[0, 9, 14, 0], [0, -9, 14, 0], [-7, 0, 0.1, 18], [7, 0, 0.1, 18]].forEach(([x, z, w, d]) => { box(k, w || 0.1, 2.2, d || 0.1, '#9aa3ad', [x, 0, z], { r: 0, ao: false }); }); bush(k, -3, -4); bush(k, 3, 3, 1.2); treeAt(k, -2, 4, 1.1); k.pop();
-    [[-20, 12], [-10, 16], [10, 22], [26, 22]].forEach(([x, z]) => lamp(k, x, z)); bin(k, -14, 12, C.grey2); bin(k, -13, 12, C.green2); [[-30, 18], [30, -24], [-34, -24]].forEach(([x, z]) => treeAt(k, x, z, 1.1)); bush(k, -18, 6); bush(k, -22, 6);
-    const g = wrap(k, { shadow: [52, 34, 0.45, 2, -4] });
-    text(g, o.title || 'POLICE', NAVY, '#ffffff', 5.8, 1.2, bx, 7.65, bz + D / 2 + 1.6 + 1.92, 0);
+    // garage wing (right, at the back), roller door facing the bays
+    k.push().at(W / 2 + 6.5, 0.2, cz - 3, 0, 0, 0, new T.Vector3(1, 1.35, 1)); box(k, 13, 5.2, 14, WH, [0, 0, 0], { grad: [0.9, 1.03] }); [[0, 7, 13.6, 0.7], [0, -7, 13.6, 0.7], [6.6, 0, 0.7, 14], [-6.6, 0, 0.7, 14]].forEach(([x, z, w, d]) => box(k, w, 0.7, d, NV, [x, 5.2, z], { r: 0.15 })); box(k, 12.6, 0.1, 13.6, '#b9bcc2', [0, 5.2, 0], { r: 0, ao: false }); box(k, 13.4, 0.5, 14.4, BL, [0, 0, 0], { r: 0.05 });
+      box(k, 7, 4.2, 0.2, '#9aa0a6', [0, 0, 7.02], { r: 0.02 }); if (!k.lod) for (let i = 1; i < 10; i++) box(k, 7, 0.05, 0.06, '#7d8088', [0, i * 0.42, 7.14], { r: 0, ao: false }); box(k, 7.6, 0.4, 0.4, NV, [0, 4.2, 7.1], { r: 0.06 }); k.pop();
+    // the bays with 3 police cars (right front)
+    asph(k, 16, 9, 37, 28); for (let i = 0; i < 5; i++) box(k, 0.14, 0.03, 6, WH, [20 + i * 3.6, 0.21, 18.5, -0.5], { r: 0, ao: false });
+    [21.8, 25.4, 29].forEach(x => vehicle(k, x, 18.3, -0.5 + Math.PI, 'police', '#1b1e26'));
+    // fenced garden (left, at the back) + hedges along the front + street things
+    lawn(k, -37, -22, -25, 4); fence(k, -37, -22, -37, 4, 2.4); fence(k, -37, 4, -25, 4, 2.4); fence(k, -25, -22, -37, -22, 2.4); bush(k, -31, -12, 1.3); bush(k, -29, -4, 1.1); bush(k, -33, 0); cubeTree(k, -32, -18, 1.1);
+    hedge(k, -21, 9.6, -8, 9.6); hedge(k, 8, 9.6, 14, 9.6); bush(k, -18, 11, 0.8); bush(k, -12, 11, 0.8);
+    flagPole(k, -7.5, 14, 8.5, VFLAG()); flagPole(k, 7.5, 14, 8.5, [WH, NV, WH]);
+    tLight(k, -35, 27.5, Math.PI / 2); tLight(k, 35, 27.5, -Math.PI / 2); tLight(k, -35, -27.5, Math.PI / 2); stLamp(k, -18, 26, Math.PI); stLamp(k, 10, 26, Math.PI); hydrant(k, -26, 25); hydrant(k, 33, 7); bins3(k, -14, 24, 0);
+    const g = wrap(k, {});
+    text(g, o.title || 'POLICE', NV, '#ffffff', 8.2, 1.4 * SY, 0, 0.2 + (8.45 + 0.75) * SY, cz + D / 2 + 4 + 0.39, 0, { size: 0.62 });
     return g; }
 
-  // P2. Hospital: grey + white, 3 floors, a taller corner block with red crosses, a roof tower with a helipad, ambulance bay, lawns and a car park
-  function hospital(o = {}) { const k = new Kit(o.seed || 431, o.lod), G1 = '#d9d7d2', G2 = '#9a9a98', G3 = '#7c7d80', W = 34, D = 16, H = 10.5, bx = -2, bz = -8;
-    lotTile(k, o, 76, 58);
-    k.push().at(bx, 0, bz);
-    const top = block(k, W, H, D, G1, G2, { rim: 0.6 }); box(k, W + 0.06, 1.0, D + 0.06, G2, [0, 0, 0], { r: 0.1 });
-    [3.5, 7.0].forEach(y => box(k, W + 0.08, 0.3, D + 0.08, C.white, [0, y - 0.2, 0], { r: 0.06 }));
-    for (let x = -14; x <= 14; x += 3.5) [1.2, 4.6, 8.0].forEach(y => { if (!(Math.abs(x - 3.5) < 2 && y < 3)) win(k, x, y, D / 2, 0, 2.2, 1.7, { plain: true }); win(k, x, y, -D / 2, Math.PI, 2.2, 1.7, { plain: true }); });
-    [-4, 0, 4].forEach(z => [1.2, 4.6, 8.0].forEach(y => { win(k, -W / 2, y, z, -Math.PI / 2, 2.2, 1.7, { plain: true }); win(k, W / 2, y, z, Math.PI / 2, 2.2, 1.7, { plain: true }); }));
-    // corner block (front right) taller, darker, with crosses
-    k.push().at(W / 2 - 4, 0, D / 2 - 3); box(k, 8.6, H + 2.5, 8.6, G3, [0, 0, 0], { r: 0.15, grad: [0.88, 1.03] }); box(k, 9.0, 0.5, 9.0, G2, [0, H + 2.5, 0], { r: 0.12 });
-      [[0, 4.3, 0], [4.3, 0, Math.PI / 2]].forEach(([x, z, ry]) => { k.push().at(x, H - 0.5, z, ry); box(k, 2.6, 2.6, 0.3, C.white, [0, 0, 0.1], { r: 0.15 }); box(k, 1.9, 0.6, 0.2, C.red, [0, 1.0, 0.3], { r: 0.05 }); box(k, 0.6, 1.9, 0.2, C.red, [0, 0.35, 0.3], { r: 0.05 }); k.pop(); }); k.pop();
-    // main entrance (front centre right) with a glass box + canopy
-    k.push().at(3.5, 0, D / 2); box(k, 6, 3.4, 1.4, C.glass, [0, 0, 0.7], { r: 0.05, bucket: 'glass', to: C.glass2, ao: false }); box(k, 7, 0.4, 3.4, C.white, [0, 3.4, 1.5], { r: 0.1 }); [-3.2, 3.2].forEach(x => box(k, 0.25, 3.4, 0.25, C.white, [x, 0, 3.0], { r: 0.05 })); k.pop();
-    // roof tower with a helipad + helicopter
-    k.push().at(-6, top, -1); box(k, 11, 4, 9, C.white, [0, 0, 0], { grad: [0.9, 1.03] }); box(k, 12, 0.4, 10, G2, [0, 4, 0], { r: 0.1 }); box(k, 9.5, 0.1, 8.5, C.grey2, [0, 4.4, 0], { r: 0, ao: false });
-      k.add(lathe([[3.6, 0], [3.6, 0.12], [3.3, 0.12], [3.3, 0]], 20), C.white, { at: [0, 4.45, 0], ao: false }); heli(k, 0, 4.5, 0, 0.9, C.red); door(k, 3, 4.5, 0, 1.0, 2.2, G3, false); k.pop();
-    ac(k, 8, top, -4); ac(k, 10, top, -4); ac(k, 12, top, 2, Math.PI / 2);
-    // ambulance bay (left) with a canopy and 2 ambulances
-    k.push().at(-W / 2 - 5, 0, 2); box(k, 10, 0.45, 9, C.white, [0, 3.6, 0], { r: 0.12 }); [[-4.6, -4.2], [4.6, -4.2], [-4.6, 4.2], [4.6, 4.2]].forEach(([x, z]) => box(k, 0.3, 3.6, 0.3, G2, [x, 0, z], { r: 0.05 }));
-      vehicle(k, -2.2, 0, 0, 'amb'); vehicle(k, 2.2, 0.6, 0, 'amb'); k.shade(-5, 0, -4.5, 5, 3.6, 4.5, 0.85); k.pop();
-    k.pop();
-    // lawns, trees, car park, benches, lamps
-    box(k, 16, 0.06, 8, C.grass, [-16, 0, 10], { r: 0, ao: false }); box(k, 14, 0.06, 7, C.grass, [16, 0, 14], { r: 0, ao: false });
-    [[-22, 10], [-16, 12], [-10, 10], [12, 15], [20, 13]].forEach(([x, z], i) => treeAt(k, x, z, 1.0, i === 2 ? 'pine' : null)); [[-19, 8], [-13, 8], [16, 12]].forEach(([x, z]) => bush(k, x, z));
-    parkLines(k, 22, -22, 5, Math.PI, [['car', C.blue], null, ['car', C.yellow], ['car', C.red], null]); bench(k, -4, 12, 0); bench(k, 6, 12, 0); [[-28, 16], [0, 16], [28, 4]].forEach(([x, z]) => lamp(k, x, z));
-    const g = wrap(k, { shadow: [60, 36, 0.45, 0, -6] });
-    text(g, o.title || 'HOSPITAL', null, G3, 9, 1.4, bx - 6, H + 0.12 + 2.2, bz - 1 + 4.56, 0);
+  // P2. HOSPITAL (picture 2): grey 3-floor front wing with a rounded front corner and HOSPITAL on both faces + red crosses, a dark grey tower with a cross,
+  // a taller middle block with the helipad, a lower back wing, the ambulance canopy on the left, lawns + trees all round, a small car park.
+  function hospital(o = {}) { const k = new Kit(o.seed || 431, o.lod), G1 = '#e1e1df', G2 = '#a9aaad', G3 = '#6c6d71', RF = '#8e9095', FH = 3.6, H = 3 * FH + 0.4;
+    slab(k, 76, 59);
+    const cross = (x, y, z, ry, s) => { k.push().at(x, y, z, ry, 0, 0, s || 1); box(k, 2.4, 2.4, 0.25, '#ffffff', [0, 0, 0], { r: 0.12 }); box(k, 1.7, 0.55, 0.15, '#e0352b', [0, 0.92, 0.2], { r: 0.04 }); box(k, 0.55, 1.7, 0.15, '#e0352b', [0, 0.35, 0.2], { r: 0.04 }); k.pop(); };
+    const wing = (x0, z0, x1, z1, h, floors) => { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; box(k, w, h, d, G1, [cx, 0.2, cz], { grad: [0.92, 1.02] }); box(k, w + 0.1, 1.0, d + 0.1, G2, [cx, 0.2, cz], { r: 0.06 });
+      box(k, w + 0.5, 0.7, d + 0.5, RF, [cx, 0.2 + h, cz], { r: 0.15 }); box(k, w - 0.4, 0.1, d - 0.4, '#b9bbbf', [cx, 0.3 + h, cz], { r: 0, ao: false });
+      for (let f = 0; f < floors; f++) { const y = 0.2 + 1.2 + f * FH; for (let x = x0 + 2.2; x < x1 - 1.4; x += 3.2) { win(k, x, y, z1, 0, 2.2, 1.6, { frame: '#f4f4f2', plain: true, sill: false }); win(k, x, y, z0, Math.PI, 2.2, 1.6, { frame: '#f4f4f2', plain: true, sill: false }); }
+        for (let z = z0 + 2.2; z < z1 - 1.4; z += 3.2) { win(k, x0, y, z, -Math.PI / 2, 2.2, 1.6, { frame: '#f4f4f2', plain: true, sill: false }); win(k, x1, y, z, Math.PI / 2, 2.2, 1.6, { frame: '#f4f4f2', plain: true, sill: false }); } } };
+    wing(-24, -26, 24, -12, 2 * FH + 0.4, 2);       // back wing (lower)
+    wing(-6, -14, 12, 0, 4 * FH + 0.6, 4);            // the tall middle block
+    wing(-18, -1, 18, 13, H, 3);                      // front wing
+    // the rounded front corner (left) and the dark tower (right)
+    k.add(lathe([[5, 0], [5, H]], 12, { bottom: false }), G1, { at: [-18, 0.2, 13 - 5 + 0.0], grad: [0.92, 1.02] }); k.add(lathe([[5.3, 0], [5.3, 0.7], [0, 0.7]], 12), RF, { at: [-18, 0.2 + H, 8] }); k.add(lathe([[5.06, 0], [5.06, 1.0]], 12), G2, { at: [-18, 0.2, 8] });
+    for (let f = 0; f < 3; f++) [-Math.PI / 2 + 0.4, -Math.PI / 4, -0.4].forEach(a => win(k, -18 + Math.sin(a) * 5.02, 1.4 + f * FH, 8 + Math.cos(a) * 5.02, a, 2.0, 1.6, { frame: '#f4f4f2', plain: true, sill: false }));
+    box(k, 6, 13.6, 7, G3, [18.5, 0.2, 9], { r: 0.15, grad: [0.88, 1.03] }); box(k, 6.4, 0.6, 7.4, '#55565a', [18.5, 13.8, 9], { r: 0.12 }); cross(18.5, 10.2, 12.55, 0, 1.0); cross(21.55, 10.2, 9, Math.PI / 2, 1.0);
+    for (let f = 0; f < 3; f++) win(k, 18.5, 1.4 + f * FH, 12.5, 0, 2.6, 1.6, { frame: '#9a9ba0', plain: true, sill: false });
+    cross(-8.5, 8.0, 13.05, 0, 0.9); box(k, 13, 2.0, 0.3, '#6c6d71', [4, 8.0, 13.1], { r: 0.1 });
+    // the main doors (front, middle) with a flat canopy
+    k.push().at(4, 0.2, 13); box(k, 7, 3.2, 0.2, C.glass, [0, 0, 0.05], { r: 0, bucket: 'glass', to: C.glass2, ao: false }); box(k, 9, 0.5, 4, '#f4f4f2', [0, 3.4, 2], { r: 0.12 }); [-4.2, 4.2].forEach(x => box(k, 0.3, 3.4, 0.3, G2, [x, 0, 3.8], { r: 0.05 })); k.pop();
+    // helipad on the middle block
+    { const y = 0.9 + 4 * FH + 0.6; k.add(lathe([[6.2, 0], [6.2, 0.15], [0, 0.15]], 20), '#8b8e93', { at: [3, y, -7] }); k.add(lathe([[5.2, 0], [5.2, 0.18], [4.8, 0.18], [4.8, 0]], 20), '#ffffff', { at: [3, y, -7], ao: false });
+      [[-1, 0, 0.4, 3], [1, 0, 0.4, 3], [0, 0, 2.2, 0.4]].forEach(([x, z, w, d]) => box(k, w, 0.2, d, '#ffffff', [3 + x, y, -7 + z], { r: 0, ao: false })); heli(k, 3, y + 0.2, -7, 0.8, '#ffffff'); box(k, 2.4, 2.4, 2.4, G1, [-3, y - 0.15, -11], { r: 0.1 }); }
+    ac(k, 10, H + 0.9, 2); ac(k, 12, H + 0.9, 2); ac(k, -14, 2 * FH + 1.3, -20); ac(k, 16, 2 * FH + 1.3, -20);
+    // ambulance canopy (left) with 2 ambulances
+    k.push().at(-29, 0.2, -4); box(k, 12, 0.6, 11, '#ececea', [0, 4.0, 0], { r: 0.15 }); box(k, 12.2, 0.25, 11.2, '#e0352b', [0, 3.85, 0], { r: 0.03 }); [[-5.6, -5], [-5.6, 5], [5.6, 5]].forEach(([x, z]) => box(k, 0.4, 4, 0.4, G2, [x, 0, z], { r: 0.06 }));
+      vehicle(k, -2.6, 0.5, 0, 'amb'); vehicle(k, 2.6, 0.2, 0, 'amb'); k.shade(-6, 0, -5.5, 6, 4, 5.5, 0.85); k.pop(); asph(k, -35, 1.5, -23, 28);
+    // lawns + trees all round, hedges, a small car park (right front)
+    lawn(k, -22, 17, -2, 26); lawn(k, 10, 17, 22, 26); lawn(k, 26, -26, 37, 4); lawn(k, -37, -27, -26, -12);
+    [[-19, 21.5], [-12, 21], [-5, 22], [13, 21], [19, 22], [31, -20], [31, -10], [31, 0], [-32, -20]].forEach(([x, z], i) => cubeTree(k, x, z, 0.85 + (i % 3) * 0.1));
+    [[-16, 18.5], [-9, 18.5], [15, 18.5]].forEach(([x, z]) => bush(k, x, z, 0.8)); hedge(k, -14, 14.6, -4, 14.6); hedge(k, 12, 14.6, 16, 14.6);
+    asph(k, 24, 8, 37, 28); for (let i = 0; i < 5; i++) box(k, 0.14, 0.03, 5, '#ffffff', [25 + i * 2.9, 0.21, 21], { r: 0, ao: false }); vehicle(k, 26.45, 21, 0, 'car', '#4f7fc0'); vehicle(k, 32.25, 21, 0, 'car', '#e8c04a');
+    tLight(k, -35.5, 27.5, Math.PI / 2); tLight(k, 35.5, 27.5, -Math.PI / 2); stLamp(k, 0, 27, Math.PI); stLamp(k, -24, 27, Math.PI); hydrant(k, 23, 26); bins3(k, 7, 26, 0); bench(k, -8, 16.4, 0); bench(k, 13, 16.4, 0);
+    const g = wrap(k, {});
+    text(g, o.title || 'HOSPITAL', null, '#ffffff', 12, 1.7, 4, 0.2 + 8.0 + 1.0, 13.3, 0, { size: 0.85 });
     return g; }
 
-  // P3. Post office: red bands, dark grey + warm wood, an angled canopy over the steps, a glass corner with the envelope sign, loading dock with 2 vans, solar roof
-  function postOffice(o = {}) { const k = new Kit(o.seed || 432, o.lod), RED = '#d6493b', RED2 = '#b33a2e', DK = '#55575c', W = 24, D = 16, H = 6.8, bx = -6, bz = -6;
-    lotTile(k, o, 76, 58);
-    k.push().at(bx, 0, bz);
-    const top = block(k, W, H, D, DK, RED, { rim: 1.3, deck: C.grey }); box(k, W + 0.08, 0.9, D + 0.08, RED, [0, H - 0.9, 0], { r: 0.06 });
-    box(k, 8, 4.6, 0.3, C.wood, [-2, 0.6, D / 2 + 0.1], { r: 0.04, grad: [0.85, 1.05] }); if (!k.lod) for (let i = 0; i < 10; i++) box(k, 0.06, 4.4, 0.06, C.wood2, [-5.6 + i * 0.8, 0.7, D / 2 + 0.28], { r: 0, ao: false });
-    door(k, -2, D / 2 + 0.25, 0, 2.2, 2.8, '#e8edf5', true);
-    // the glass corner (front right) with the envelope sign
-    k.push().at(W / 2 - 4, 0, D / 2 - 2); box(k, 8.2, H + 1.6, 4.4, C.glass, [0, 0, 0], { r: 0.05, bucket: 'glass', to: C.glass2, ao: false }); for (let i = -2; i <= 2; i++) box(k, 0.15, H + 1.6, 0.15, DK, [i * 2, 0, 2.2], { r: 0 }); box(k, 8.6, 0.5, 4.8, DK, [0, H + 1.6, 0], { r: 0.1 });
-      box(k, 2.4, 1.8, 0.4, RED, [2.2, H - 1.0, 2.3], { r: 0.1 }); box(k, 1.8, 1.1, 0.1, C.yellow, [2.2, H - 0.65, 2.55], { r: 0.02, bucket: 'glow' }); k.add(prism([[-0.9, 0], [0.9, 0], [0, -0.55]], 0.05), RED2, { at: [2.2, H + 0.45, 2.62] }); k.pop();
-    // angled canopy + steps + ramp
-    k.push().at(-2, 3.6, D / 2 + 2.2, 0, -0.12); box(k, 12, 0.45, 5, '#6c6e73', [0, 0, 0], { r: 0.1 }); k.pop(); box(k, 0.6, 3.6, 0.6, DK, [-7.4, 0, D / 2 + 4.2], { r: 0.1 });
-    for (let i = 0; i < 3; i++) box(k, 7 - i * 0.3, 0.2 * (3 - i), 0.6, C.grey, [-2, 0, D / 2 + 1.0 + i * 0.5], { r: 0.04 }); box(k, 2, 0.4, 5, C.grey, [4.2, 0, D / 2 + 2.6, 0, -0.08], { r: 0.04 });
-    // loading dock (right) with 2 roller doors
-    k.push().at(W / 2 + 6, 0, -1); box(k, 12, 5.2, 14, RED, [0, 0, 0], { grad: [0.88, 1.03] }); box(k, 12.4, 0.5, 14.4, DK, [0, 5.2, 0], { r: 0.1 }); [-3, 3].forEach(x => { box(k, 4.2, 3.6, 0.2, C.grey2, [x, 1.0, 7.02], { r: 0.02 }); if (!k.lod) for (let i = 1; i < 8; i++) box(k, 4.2, 0.05, 0.05, C.grey, [x, 1.0 + i * 0.45, 7.14], { r: 0, ao: false }); });
-      box(k, 12, 1.0, 3, C.grey, [0, 0, 8.5], { r: 0.05 }); box(k, 12, 0.12, 0.1, C.yellow, [0, 1.0, 10.0], { r: 0, ao: false }); k.pop();
-    // roof: solar panels, skylights, AC
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) box(k, 2.6, 0.12, 1.6, '#2f4a7a', [2 + i * 2.8, top + 0.5, -3 + j * 2.2, 0, -0.25], { r: 0, bucket: 'glass', to: '#6f93c8' });
-    [-8, -5].forEach(x => box(k, 2, 0.4, 3, C.glass2, [x, top, -1], { r: 0.05, bucket: 'glass' })); ac(k, -9, top, -5); ac(k, -7, top, -5);
+  // P3. POST OFFICE (picture 3): dark grey body with red upper walls, the big sloping grey canopy over the front corner on a slanted column, warm wood panels,
+  // the glass tower with our envelope sign, POST OFFICE letters over the doors, steps + ramp with rails, parcel lockers + mailboxes, the loading dock with
+  // 2 roller doors and 2 vans (right), solar panels + skylights, column trees + flower beds on the left, bike racks.
+  function postOffice(o = {}) { const k = new Kit(o.seed || 432, o.lod), SY = 1.35, RED = '#d93a2e', DK = '#4b4d52', DK2 = '#3a3c40', GR = '#8b8d92', WD = '#b9773f';
+    slab(k, 76, 59);
+    k.push().at(-4, 0.2, -6, 0, 0, 0, new T.Vector3(1, SY, 1));
+    box(k, 40, 7, 24, DK, [0, 0, 0], { grad: [0.9, 1.02] }); box(k, 40.6, 2.0, 24.6, RED, [0, 6.6, 0], { r: 0.12 }); box(k, 39.4, 0.1, 23.4, '#b4b2ad', [0, 8.6, 0], { r: 0, ao: false });
+    box(k, 18, 3.0, 12, RED, [-10, 8.6, -4], { r: 0.12 }); box(k, 18.6, 0.6, 12.6, DK2, [-10, 11.6, -4], { r: 0.1 }); [-15, -11, -7].forEach(x => win(k, x, 9.4, 2.05, 0, 2.2, 1.0, { frame: DK2, plain: true, sill: false }));
+    // the sloping canopy: a big wedge over the front right, held up by one slanted column
+    k.push().at(5, 9.0, 13.5, 0, 0.18); box(k, 22, 0.9, 13, GR, [0, 0, 0], { r: 0.2, grad: [0.85, 1.02] }); if (!k.lod) for (let i = 0; i < 6; i++) box(k, 22.1, 0.1, 0.25, '#a3a5aa', [0, 0.85, -5 + i * 2], { r: 0, ao: false }); k.pop();
+    k.push().at(-5.2, 0, 18.5, 0, -0.22); box(k, 1.4, 9.6, 1.4, '#5a5c61', [0, 0, 0], { r: 0.12 }); k.pop();
+    box(k, 9, 6.4, 0.5, WD, [-1, 0, 12.1], { r: 0.06, grad: [0.85, 1.06] }); if (!k.lod) for (let i = 0; i < 12; i++) box(k, 0.08, 6.2, 0.08, '#9a5f2f', [-5.2 + i * 0.75, 0.1, 12.4], { r: 0, ao: false });
+    box(k, 3.2, 3.2, 0.2, C.glass, [2.2, 0, 12.2], { r: 0, bucket: 'glass', to: C.glass2, ao: false });
+    box(k, 14, 0.5, 3.2, '#f2f0ea', [3.2, 4.0, 13.8], { r: 0.15 });   // a ledge over the doors; the letters stand on it
+    // glass tower with the envelope sign
+    k.push().at(13, 0, 9); box(k, 7, 10.5, 6, C.glass, [0, 0, 0], { r: 0.05, bucket: 'glass', to: C.glass2, ao: false }); for (let i = -2; i <= 2; i++) box(k, 0.16, 10.5, 0.16, DK2, [i * 1.75, 0, 3.05], { r: 0 }); box(k, 7.5, 0.5, 6.5, DK2, [0, 10.5, 0], { r: 0.1 });
+      box(k, 2.8, 2.2, 0.4, RED, [1.3, 6.8, 3.2], { r: 0.12 }); box(k, 2.1, 1.4, 0.1, '#f2c14e', [1.3, 7.2, 3.45], { r: 0.03, bucket: 'glow' }); k.add(prism([[-1.05, 0], [1.05, 0], [0, -0.75]], 0.06), RED, { at: [1.3, 8.6, 3.52] }); k.pop();
+    // steps + ramp + rails
+    for (let i = 0; i < 4; i++) box(k, 9 - i * 0.4, 0.2 * (4 - i), 0.6, '#cfd1d4', [3, 0, 12.6 + 0.6 * (3 - i) + 0.0], { r: 0.03 }); box(k, 2.4, 0.5, 7, '#cfd1d4', [9.5, 0, 16, 0, -0.07], { r: 0.04 }); [8.3, 10.7].forEach(x => box(k, 0.08, 0.08, 7, '#9aa0a6', [x, 1.1, 16, 0, -0.07], { r: 0 }));
+    // roof: solar panels, a long skylight, AC
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) k.add(cbox(3.2, 0.12, 1.9, 0), '#2f4a7a', { at: [6 + i * 3.5, 9.2, -8 + j * 2.4, 0, -0.3], bucket: 'glass', to: '#7095cc' });
+    box(k, 7, 0.6, 2.4, C.glass2, [-12, 11.7, -5], { r: 0.1, bucket: 'glass' }); ac(k, 0, 8.6, -10); ac(k, 2, 8.6, -10);
     k.pop();
-    // vans, mailboxes, parcel lockers, benches, planters, column trees, bike rack, lamps
-    vehicle(k, bx + W / 2 + 3, bz + 15, 0.05, 'van'); vehicle(k, bx + W / 2 + 9, bz + 15, -0.05, 'van');
-    [[-4, RED], [-3, C.blue], [-6.8, C.blue]].forEach(([x, c]) => { box(k, 0.7, 1.2, 0.6, c, [bx + x, 0, bz + D / 2 + 5], { r: 0.15 }); k.add(lathe([[0.35, 0], [0.35, 0.1]], 8), c, { at: [bx + x, 1.2, bz + D / 2 + 5, 0, 0, Math.PI / 2] }); });
-    k.push().at(bx - W / 2 - 0.6, 0, bz + 2, -Math.PI / 2); for (let i = 0; i < 3; i++) { box(k, 1.2, 2.4, 0.7, '#8a8d92', [-1.3 + i * 1.3, 0, 0], { r: 0.05 }); if (!k.lod) for (let j = 0; j < 3; j++) box(k, 1.0, 0.6, 0.05, C.grey, [-1.3 + i * 1.3, 0.3 + j * 0.75, 0.36], { r: 0, ao: false }); } k.pop();
-    bench(k, -24, 4, Math.PI / 2); bench(k, -24, 9, Math.PI / 2); [[-22, -6], [-26, -6], [-30, -6]].forEach(([x, z]) => { box(k, 2.4, 0.5, 2.4, C.wood, [x, 0, z], { r: 0.08 }); box(k, 0.6, 3.5, 0.6, C.bark, [x, 0.5, z], { r: 0 }); box(k, 1.8, 4.0, 1.8, C.leaf2, [x, 3.5, z], { r: 0.25, to: C.leafY }); });
-    [[-12, 10], [-28, 12]].forEach(([x, z]) => { box(k, 2.6, 0.55, 1.0, C.wood, [x, 0, z], { r: 0.06 }); for (let i = 0; i < 6; i++) k.add(blob(0.2, { detail: 0 }), [C.pink, C.yellow, C.red][i % 3], { at: [x - 1 + i * 0.4, 0.7, z], ao: false }); });
-    if (!k.lod) for (let i = 0; i < 4; i++) k.add(lathe([[0.45, 0], [0.45, 0.06]], 10), C.grey2, { at: [-18 + i * 0.9, 0.45, 6, 0, 0, Math.PI / 2] });
-    [[-30, 18], [-12, 18], [14, 18], [30, -20]].forEach(([x, z]) => lamp(k, x, z));
-    const g = wrap(k, { shadow: [46, 30, 0.45, 0, -4] });
-    { const t = text(g, o.title || 'POST OFFICE', null, '#ffffff', 9.0, 1.4, bx - 2, 4.65, bz + D / 2 + 3.2, 0, { shadow: true }); t.rotation.x = -Math.PI / 2 + 0.12; }
+    // loading dock (right): red walls, 2 roller doors, dock edge, 2 vans
+    k.push().at(26, 0.2, -10, 0, 0, 0, new T.Vector3(1, 1.25, 1)); box(k, 20, 6.4, 16, RED, [0, 0, 0], { grad: [0.86, 1.02] }); box(k, 20.6, 0.7, 16.6, DK2, [0, 6.4, 0], { r: 0.12 });
+      [-4.5, 4.5].forEach(x => { box(k, 5.6, 4.6, 0.2, '#c8c9cc', [x, 1.2, 8.02], { r: 0.02 }); if (!k.lod) for (let i = 1; i < 10; i++) box(k, 5.6, 0.05, 0.06, '#a3a5aa', [x, 1.2 + i * 0.46, 8.14], { r: 0, ao: false }); box(k, 6.2, 0.4, 0.4, DK2, [x, 5.8, 8.1], { r: 0.05 }); });
+      box(k, 18, 1.2, 3.4, '#cfd1d4', [0, 0, 9.7], { r: 0.05 }); if (!k.lod) for (let i = 0; i < 18; i++) box(k, 0.5, 0.14, 0.12, i % 2 ? '#2e3033' : '#f2c14e', [-8.5 + i, 1.2, 11.4], { r: 0, ao: false }); k.pop();
+    asph(k, 15, 3.5, 37.5, 28.5); vehicle(k, 21.5, 9.5, Math.PI, 'van'); vehicle(k, 30.5, 9.8, Math.PI, 'van');
+    // left: lockers, mailboxes, benches, flower beds, column trees, bike racks
+    k.push().at(-25.5, 0.2, 2, Math.PI / 2); for (let i = 0; i < 4; i++) { box(k, 1.3, 2.6, 0.8, '#8a8d92', [-2 + i * 1.35, 0, 0], { r: 0.05 }); if (!k.lod) for (let j = 0; j < 4; j++) box(k, 1.1, 0.5, 0.05, '#b4b7bc', [-2 + i * 1.35, 0.3 + j * 0.6, 0.41], { r: 0, ao: false }); } k.pop();
+    [[-12, '#d93a2e'], [-10.8, '#2f5fae'], [-28, '#2f5fae'], [-26.8, '#3d8f4a']].forEach(([x, c]) => { box(k, 0.8, 1.3, 0.7, c, [x, 0.2, 10.5], { r: 0.15 }); k.add(lathe([[0.4, 0], [0.4, 0.1]], 8), c, { at: [x, 1.5, 10.5, 0, 0, Math.PI / 2] }); });
+    lawn(k, -37, -20, -29, 8); [-16, -10, -4].forEach(z => colTree(k, -33, z)); for (let i = 0; i < 10; i++) k.add(blob(0.3, { detail: 0 }), [C.pink, '#f2c14e', '#e0352b', '#ffffff', '#b28be0'][i % 5], { at: [-35.5 + (i % 2) * 5, 0.75, -19 + i * 2.6], ao: false });
+    bench(k, -22, 16, Math.PI / 2); bench(k, -22, 21, Math.PI / 2); bikeRack(k, -19, 24, 4);
+    [[-30, 18], [-15, 27], [6, 27]].forEach(([x, z]) => { box(k, 3.2, 0.6, 1.2, '#9a6a45', [x, 0.2, z], { r: 0.06 }); for (let i = 0; i < 6; i++) k.add(blob(0.24, { detail: 0 }), [C.pink, '#f2c14e', '#e0352b'][i % 3], { at: [x - 1.2 + i * 0.48, 0.95, z], ao: false }); });
+    tLight(k, -35.5, 27.5, Math.PI / 2); tLight(k, 13.5, 27.5, -Math.PI / 2); stLamp(k, -36, 10, Math.PI / 2); stLamp(k, 0, 27, Math.PI); hydrant(k, 12, 27); bins3(k, -6, 26, 0);
+    const g = wrap(k, {});
+    { const a = 0.18, yE = 0.2 + (9.0 - 6.5 * Math.sin(a) + 0.45) * SY, zE = -6 + 13.5 + 6.5 * Math.cos(a); text(g, o.title || 'POST OFFICE', null, '#c0612f', 15, 2.2, 1, yE + 1.1, zE - 0.4, 0, { size: 0.9, shadow: true }); }
     return g; }
 
-  // P4. Transit hub: cream walls, green + yellow bands, pilasters, a long canopy over 2 bus bays, a taxi bay, the bus sign on the corner
-  function transitHub(o = {}) { const k = new Kit(o.seed || 433, o.lod), CR = '#efe6d2', GR = '#3f9a6a', YL = '#e3b84a', W = 22, D = 18, H = 9, bx = -8, bz = -6;
-    lotTile(k, o, 76, 58);
-    k.push().at(bx, 0, bz);
-    const top = block(k, W, H, D, CR, C.white, { rim: 0.6 }); box(k, W + 0.4, 0.45, D + 0.4, YL, [0, H - 1.2, 0], { r: 0.06 }); box(k, W + 0.5, 0.55, D + 0.5, GR, [0, H - 0.7, 0], { r: 0.08 });
-    for (let x = -W / 2; x <= W / 2 + 0.01; x += W / 4) { box(k, 1.0, H - 1.2, 0.6, C.white, [x, 0, D / 2], { r: 0.1 }); box(k, 1.0, H - 1.2, 0.6, C.white, [x, 0, -D / 2], { r: 0.1 }); }
-    for (let z = -D / 2; z <= D / 2 + 0.01; z += D / 3) box(k, 0.6, H - 1.2, 1.0, C.white, [W / 2, 0, z], { r: 0.1 });
-    [-8.25, -2.75, 2.75, 8.25].forEach((x, i) => { if (i !== 1) win(k, x, 1.0, D / 2, 0, 3.4, 2.4, { plain: true }); win(k, x, 4.6, D / 2, 0, 3.4, 2.0, { plain: true }); });
-    door(k, -2.75, D / 2, 0, 2.6, 2.9, GR, true); box(k, 4.6, 0.4, 1.6, GR, [-2.75, 3.3, D / 2 + 0.8], { r: 0.08 });
-    [-6, 0, 6].forEach(z => { win(k, W / 2 + 0.3, 1.0, z, Math.PI / 2, 3.4, 2.4, { plain: true }); win(k, W / 2 + 0.3, 4.6, z, Math.PI / 2, 3.4, 2.0, { plain: true }); });
-    k.push().at(-W / 2 + 2.6, H - 3.4, D / 2 + 0.45); box(k, 2.6, 3.0, 0.4, GR, [0, 0, 0], { r: 0.12 }); box(k, 1.6, 1.3, 0.1, C.white, [0, 0.9, 0.25], { r: 0.15 }); box(k, 1.3, 0.4, 0.12, GR, [0, 1.6, 0.27], { r: 0 }); [-0.45, 0.45].forEach(x => k.add(lathe([[0.15, 0], [0.15, 0.1]], 8), C.dark, { at: [x, 0.95, 0.3, 0, Math.PI / 2] })); k.pop();
-    ac(k, -4, top, -3); ac(k, 4, top, -3); box(k, 2.4, 1.6, 2.0, C.grey2, [5, top, 3], { r: 0.1 });
+  // P4. TRANSIT (picture 4): a cream 2-floor box with white pilasters, green + yellow bands under the roof, the green bus sign on the corner,
+  // TRANSIT over the doors, a long grey canopy over the bus platform on the right with benches + info boards, 2 colourful buses in their bays,
+  // a taxi bay at the front with a yellow taxi, small green islands with trees, bike racks, traffic lights on the corners.
+  function transitHub(o = {}) { const k = new Kit(o.seed || 433, o.lod), CR = '#e7dcc4', CR2 = '#d6c9ad', WH = '#f6f3ec', GN = '#2f8a57', YL = '#e8b740', W = 30, D = 24, H = 9.4, bx = -8, bz = -6, SY = 1.35;
+    slab(k, 76, 59);
+    k.push().at(bx, 0.2, bz, 0, 0, 0, new T.Vector3(1, SY, 1));
+    box(k, W, H, D, CR, [0, 0, 0], { grad: [0.88, 1.02] }); box(k, W + 0.1, 0.8, D + 0.1, CR2, [0, 0, 0], { r: 0.06 });
+    box(k, W + 0.6, 0.5, D + 0.6, YL, [0, H - 1.2, 0], { r: 0.08 }); box(k, W + 0.8, 0.7, D + 0.8, GN, [0, H - 0.7, 0], { r: 0.1 }); box(k, W + 1.2, 0.8, D + 1.2, WH, [0, H, 0], { r: 0.2 }); box(k, W - 0.6, 0.1, D - 0.6, '#b4b2ad', [0, H + 0.8, 0], { r: 0, ao: false });
+    for (let i = 0; i <= 5; i++) { const x = -W / 2 + i * W / 5; box(k, 1.3, H - 1.2, 0.8, WH, [x, 0, D / 2], { r: 0.1 }); box(k, 1.3, H - 1.2, 0.8, WH, [x, 0, -D / 2], { r: 0.1 }); }
+    for (let i = 0; i <= 4; i++) { const z = -D / 2 + i * D / 4; box(k, 0.8, H - 1.2, 1.3, WH, [W / 2, 0, z], { r: 0.1 }); box(k, 0.8, H - 1.2, 1.3, WH, [-W / 2, 0, z], { r: 0.1 }); }
+    for (let i = 0; i < 5; i++) { const x = -W / 2 + (i + 0.5) * W / 5; if (i !== 1) win(k, x, 1.2, D / 2 + 0.05, 0, 4.0, 2.6, { frame: '#cfc4ab', plain: true, sill: false }); win(k, x, 5.0, D / 2 + 0.05, 0, 4.0, 2.2, { frame: '#cfc4ab', plain: true, sill: false }); box(k, 4.6, 0.25, 0.3, CR2, [x, 4.25, D / 2 + 0.1], { r: 0.04 }); }
+    for (let i = 0; i < 4; i++) { const z = -D / 2 + (i + 0.5) * D / 4; [W / 2 + 0.05, -W / 2 - 0.05].forEach((x, s2) => { win(k, x, 1.2, z, s2 ? -Math.PI / 2 : Math.PI / 2, 4.0, 2.6, { frame: '#cfc4ab', plain: true, sill: false }); win(k, x, 5.0, z, s2 ? -Math.PI / 2 : Math.PI / 2, 4.0, 2.2, { frame: '#cfc4ab', plain: true, sill: false }); }); }
+    // the doors + TRANSIT sign canopy (front, 2nd bay)
+    { const x = -W / 2 + 1.5 * W / 5; door(k, x, D / 2 + 0.05, 0, 3.2, 3.0, '#2f3a4a', true); box(k, 8.4, 1.5, 1.8, '#4a4e55', [x, 3.4, D / 2 + 0.9], { r: 0.1 }); box(k, 1.0, 1.3, 0.1, WH, [x + 3.8, 1.0, D / 2 + 0.45], { r: 0.04 }); box(k, 1.0, 0.5, 0.12, C.red, [x + 3.8, 2.0, D / 2 + 0.47], { r: 0, bucket: 'glow' }); }
+    // the bus sign on the front right corner
+    k.push().at(W / 2 - 3.4, H - 4.6, D / 2 + 0.55); box(k, 3.2, 3.4, 0.4, GN, [0, 0, 0], { r: 0.15 }); box(k, 2.4, 2.6, 0.1, WH, [0, 0.4, 0.25], { r: 0.2 }); box(k, 1.9, 1.3, 0.12, GN, [0, 1.5, 0.3], { r: 0.1 }); box(k, 1.5, 0.5, 0.14, WH, [0, 1.85, 0.32], { r: 0.05 }); [-0.55, 0.55].forEach(x => k.add(lathe([[0.2, 0], [0.2, 0.12]], 8), GN, { at: [x, 0.95, 0.3, 0, Math.PI / 2] })); k.pop();
+    ac(k, -8, H + 0.8, -4); box(k, 2.6, 1.4, 3.0, '#9aa0a6', [6, H + 0.8, -6], { r: 0.1 }); ac(k, 8, H + 0.8, 6, Math.PI / 2); [[-12, 8], [-10, 8]].forEach(([x, z]) => k.add(lathe([[0.08, 0], [0.06, 1.6]], 5), '#8d9096', { at: [x, H + 0.8, z] }));
     k.pop();
-    // the long canopy over the bus bays (right side), info boards, benches, 2 buses, the bus road
-    box(k, 14, 0.04, 36, C.dark, [bx + W / 2 + 13, 0, bz + 2], { r: 0, ao: false }); for (let z = -14; z <= 16; z += 3) box(k, 0.12, 0.05, 1.5, C.white, [bx + W / 2 + 13, 0.01, bz + z], { r: 0, ao: false });
-    k.push().at(bx + W / 2 + 4, 0, bz + 2); box(k, 6, 0.3, 30, '#8a929b', [0, 4.1, 0, 0, 0, -0.06], { r: 0.05 }); if (!k.lod) for (let i = 0; i < 12; i++) box(k, 6.1, 0.08, 0.12, '#6f7780', [0, 4.45, -14 + i * 2.6, 0, 0, -0.06], { r: 0 });
-      for (let z = -13; z <= 13; z += 6.5) { box(k, 0.3, 4.1, 0.3, '#6f7780', [2.4, 0, z], { r: 0.05 }); if (Math.abs(z) > 1) bench(k, -1.0, z + 2, -Math.PI / 2); } box(k, 0.2, 1.8, 1.6, C.white, [0.5, 0.3, -5], { r: 0.04 }); box(k, 0.05, 1.4, 1.3, C.sky, [0.62, 0.5, -5], { r: 0 }); k.pop();
-    vehicle(k, bx + W / 2 + 10, bz - 5, 0, 'bus', '#e8836a'); vehicle(k, bx + W / 2 + 10, bz + 9, 0, 'bus', '#86cbbd');
-    // taxi bay (front left), green islands with trees, bike racks, lamps, bins, hydrant
-    box(k, 10, 0.04, 6, C.dark, [bx - 2, 0, bz + D / 2 + 8], { r: 0, ao: false }); vehicle(k, bx - 4, bz + D / 2 + 8, Math.PI / 2, 'taxi', C.yellow);
-    [[bx - W / 2 - 4, bz + 6], [bx + 6, bz + D / 2 + 9]].forEach(([x, z]) => { box(k, 5, 0.4, 3, C.grass, [x, 0, z], { r: 0.1 }); treeAt(k, x - 1, z, 1.0); bush(k, x + 1.5, z, 0.8); });
-    if (!k.lod) for (let i = 0; i < 5; i++) k.add(lathe([[0.45, 0], [0.45, 0.06]], 10), C.grey2, { at: [bx - W / 2 - 3, 0.45, bz - 4 + i * 0.9, 0, 0, Math.PI / 2, 1] });
-    [[bx - W / 2 - 6, bz + 14], [bx + 2, bz + 22], [bx + W / 2 + 22, bz + 20]].forEach(([x, z]) => lamp(k, x, z)); bin(k, bx + 1, bz + D / 2 + 3, C.green2); bin(k, bx + 2, bz + D / 2 + 3, C.blue);
-    k.add(lathe([[0.22, 0], [0.22, 0.6], [0.28, 0.65], [0.1, 0.85]], 8), C.red, { at: [bx - W / 2 - 2, 0, bz + D / 2 + 3] }); [[-30, -24], [30, 22], [-32, 20]].forEach(([x, z]) => treeAt(k, x, z, 1.1));
-    const g = wrap(k, { shadow: [50, 36, 0.45, 2, -4] });
-    text(g, o.title || 'TRANSIT', GR, '#ffffff', 4.2, 0.85, bx - 2.75, 3.5 + 0.45 + 0.05, bz + D / 2 + 1.62, 0);
+    // the long platform canopy (right side) + benches + info boards; the bus bays with 2 buses
+    k.push().at(bx + W / 2 + 4.2, 0.2, bz + 1); box(k, 7, 0.4, 36, '#a3a8ae', [0, 4.6, 0, 0, 0, -0.1], { r: 0.08 }); if (!k.lod) for (let i = 0; i < 14; i++) box(k, 7.1, 0.1, 0.2, '#868b92', [0, 5.0, -17 + i * 2.6, 0, 0, -0.1], { r: 0 });
+      for (let z = -16; z <= 16; z += 8) box(k, 0.4, 4.4, 0.4, '#6f757c', [2.6, 0, z], { r: 0.06 }); [-12, -4, 4, 12].forEach(z => bench(k, -0.8, z, -Math.PI / 2)); [-8, 8].forEach(z => { box(k, 0.25, 2.2, 1.8, WH, [1.5, 0, z], { r: 0.05 }); box(k, 0.06, 1.6, 1.5, '#c3e2ef', [1.65, 0.4, z], { r: 0, bucket: 'glass' }); }); k.pop();
+    asph(k, bx + W / 2 + 8, -29, 38, 29); for (let z = -26; z <= 26; z += 4) box(k, 0.14, 0.03, 2, '#ffffff', [bx + W / 2 + 19, 0.21, z], { r: 0, ao: false }); for (let z = -24; z <= 24; z += 12) box(k, 7, 0.03, 0.14, '#ffffff', [bx + W / 2 + 12, 0.21, z, 0.5], { r: 0, ao: false });
+    vehicle(k, bx + W / 2 + 12, -10, 0.12, 'bus', '#4fb08a', '#e8c04a'); vehicle(k, bx + W / 2 + 12, 10, 0.12, 'bus', '#e05a6a', '#8fb8e3');
+    // taxi bay (front left) + islands + street things
+    asph(k, -30, 12.5, -14, 22); box(k, 16, 0.1, 0.25, '#ffffff', [-22, 0.22, 12.6], { r: 0, ao: false }); vehicle(k, -23, 17.2, Math.PI / 2 + 0.1, 'taxi', '#f2c14e');
+    lawn(k, -37, -24, -27, 8); cubeTree(k, -32, -16, 1); cubeTree(k, -32, -4, 0.9); bikeRack(k, -29.5, 3, 5, Math.PI / 2);
+    lawn(k, -6, 17, 6, 25); cubeTree(k, -3, 21, 0.9); cubeTree(k, 3, 21, 0.85); lawn(k, -37, 13, -32, 25); hedge(k, -35, 15, -35, 23);
+    tLight(k, -35.5, 27.5, Math.PI / 2); tLight(k, 8.5, 27.5, -Math.PI / 2); tLight(k, -35.5, -27.5, Math.PI / 2); stLamp(k, -12, 27, Math.PI); hydrant(k, -10, 26); hydrant(k, 7, 14); bins3(k, 0, 9, 0);
+    const g = wrap(k, {});
+    text(g, o.title || 'TRANSIT', '#4a4e55', '#ffffff', 7.8, 1.4 * SY, bx - W / 2 + 1.5 * W / 5, 0.2 + 4.15 * SY, bz + D / 2 + 1.82, 0, { size: 0.62 });
     return g; }
 
   // P5. Corner café: 3-floor warm brick, a dark teal shop floor with 2 striped awnings, window boxes, fire escape, roof tanks; a café plaza with umbrellas, fountain, string lights

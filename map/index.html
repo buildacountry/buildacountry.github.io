@@ -1053,21 +1053,14 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
     g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); scene.add(g);
     try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
-  // 5 Dec (Dev's sketch + 5 pictures): the City Square buildings. 4 service corners (police, post office, hospital, transit), shop rows on the
-  // north + south roads (cafes, clothing, bakery, books, restaurant, flowers, ice cream), 2 corner cafes, parks + car parks in the gaps.
+  // 5 Dec (Dev's sketch + pictures): the City Square corner buildings: police, post office, hospital, transit, each filling its corner block.
+  // (Dev: "first make those four, then we will talk": no shops / parks in the gaps yet.)
   // Everything is merged into ONE mesh (3 draws); only the sign words stay separate. Phones get the far versions (no bevels).
   C.sqSolid = [];
   C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
     const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: foot.map(v => v * k) }); };
-    const SV = { '-1,-1': ['policeStation', [-19, -14, 22, 5.5]], '-1,1': ['postOffice', [-18, -14, 18, 3]], '1,-1': ['hospital', [-19, -16, 15, 3]], '1,1': ['transitHub', [-19, -15, 3, 3]] };
-    const KINDS = { '-1,-1': ['clothes', 'bakery', 'books', 'cafe'], '1,-1': ['diner', 'flowers', 'icecream', 'clothes'], '-1,1': ['cafe', 'books', 'diner', 'bakery'], '1,1': ['flowers', 'clothes', 'cafe', 'icecream'] };
-    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, rz = sz < 0 ? 0 : Math.PI;
-      put(Y[SV[q][0]](o({})), sx * 115, sz * 103.5, rz, SV[q][1], 1.2);                                                          // service corner
-      if (sx < 0) put(Y.pocketPark(o({ w: 94, d: 55, play: sz < 0, fountain: sz > 0, seed: 452 + sz })), -107.5, sz * 42, 0);   // gaps along the main road: a big park in front (west),
-      else { put(Y.carPark(o({ w: 50, d: 55, seed: 453 + sz, full: 0.4 })), 85, sz * 42, 0); put(Y.pocketPark(o({ w: 42, d: 55, play: sz > 0, seed: 457 + sz })), 133, sz * 42, 0); }   // car park + small park behind
-      KINDS[q].forEach((kd, i) => put(Y.townShop(o({ kind: kd, noTree: i === 3, seed: 460 + i * 7 + (sx + 1) * 2 + (sz + 1) })), sx * 22.5, sz * (66 + i * 18), -sx * Math.PI / 2, [-6, -7, 6, 3], 1.1));   // shop row
-      if (sx * sz < 0) put(Y.cafeCorner(o({ seed: 470 + sx })), sx * 53, sz * 76, rz, [-19, -12, -5, 0], 1.1); else put(Y.pocketPark(o({ w: 40, d: 38, fountain: false, seed: 455 + sx })), sx * 53, sz * 76, 0);
-      put(Y.carPark(o({ w: 40, d: 38, seed: 456 + sx + sz * 3, full: 0.4 })), sx * 53, sz * 117, 0); }));
+    const SV = { '-1,-1': ['policeStation', [-23, -13.5, 35, 12]], '-1,1': ['postOffice', [-24, -18, 36, 8]], '1,-1': ['hospital', [-24, -26, 26, 13.5]], '1,1': ['transitHub', [-23, -18, 7, 6]] };
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz; put(Y[SV[q][0]](o({})), sx * 115, sz * 103.5, sz < 0 ? 0 : Math.PI, SV[q][1]); }));   // 5 Dec (Dev): only the 4 corners for now
     // merge every piece's main mesh into one (they share the kit's 3 materials); drop the soft shadow planes; keep the sign words
     root.updateMatrixWorld(true); const B = [[[], []], [[], []], [[], []]], v = new THREE.Vector3(); let mats = null;
     pcs.forEach(g => { const m = g.children[0]; if (!m || !m.geometry || !Array.isArray(m.material)) return; mats = mats || m.material; const P = m.geometry.attributes.position, Cl = m.geometry.attributes.color;
