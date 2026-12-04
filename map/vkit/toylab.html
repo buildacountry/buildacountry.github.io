@@ -10,10 +10,10 @@
 /* Toy kit lab (4 Dec, preview only). ?s=sheet | one&p=market  &lod=1 &shadow=1 */
 (() => { const T = THREE, Q = new URLSearchParams(location.search), SC = Q.get('s') || 'sheet', LOD = +(Q.get('lod') || 0), SH = Q.get('shadow') === '1';
 const R3 = new T.WebGLRenderer({ antialias: true }); R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = T.sRGBEncoding; R3.shadowMap.enabled = SH; R3.shadowMap.type = T.PCFSoftShadowMap; document.body.appendChild(R3.domElement);
-const S = new T.Scene(); S.background = new T.Color(Q.get('look') === 'cozy' ? '#dccfb9' : '#c6cbd1').convertSRGBToLinear();
-const CZ = Q.get('look') === 'cozy'; S.add(new T.HemisphereLight(CZ ? 0xfff1dc : 0xeef4ff, CZ ? 0xb59a7c : 0x8a8478, CZ ? 0.62 : 0.75)); const sun = new T.DirectionalLight(CZ ? 0xffe2bf : 0xfff6e8, CZ ? 0.9 : 1.25); sun.position.set(-40, 60, 50); S.add(sun); S.add(sun.target);
+const S = new T.Scene(); S.background = new T.Color(Q.get('bg') ? '#' + Q.get('bg') : Q.get('look') === 'cozy' ? '#dccfb9' : '#c6cbd1').convertSRGBToLinear();
+const CZ = Q.get('look') === 'cozy' && !Q.get('bg'); S.add(new T.HemisphereLight(CZ ? 0xfff1dc : 0xeef4ff, CZ ? 0xb59a7c : 0x8a8478, CZ ? 0.62 : 0.75)); const sun = new T.DirectionalLight(CZ ? 0xffe2bf : 0xfff6e8, CZ ? 0.9 : 1.25); sun.position.set(-40, 60, 50); S.add(sun); S.add(sun.target);
 if (SH) { sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const c = sun.shadow.camera; c.left = c.bottom = -60; c.right = c.top = 60; c.far = 300; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; }
-const fl = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({ color: new T.Color(CZ ? '#d4c6ae' : '#bfc4ca').convertSRGBToLinear() })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.5; fl.receiveShadow = true; S.add(fl);
+const fl = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({ color: new T.Color(Q.get('bg') ? '#' + Q.get('bg') : CZ ? '#d4c6ae' : '#bfc4ca').convertSRGBToLinear() })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.5; fl.receiveShadow = true; S.add(fl);
 const NEW = [], o = x => Object.assign({}, x, LOD ? { lod: 1 } : {});
 const put = (g, x, z, ry) => { g.position.set(x, 0.5, z); g.rotation.y = ry || 0; g.traverse(m => { if (m.isMesh) { m.castShadow = SH && !m.material.transparent; m.receiveShadow = SH; } }); S.add(g); NEW.push(g); return g; };
 const Y = VCK.toy, COZY = Q.get('look') === 'cozy'; if (COZY) Y.look('cozy'); let cam = [70, 70, 70], look = [0, 2, 0], zoom = 1;
