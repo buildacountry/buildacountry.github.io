@@ -17,5 +17,5 @@
     return { root: r, play(n) { if (cur === n || !acts[n]) return; acts[n].reset().fadeIn(0.2).play(); if (cur) acts[cur].fadeOut(0.2); cur = n; },
       step(dt) { sized.forEach(s => s[0].scale.copy(s[1])); mixer.update(dt); sized.forEach(s => s[0].scale.multiplyScalar(s[2])); } };
   }
-  window.VinCitizen = { CHARS, make };
+  window.VinCitizen = { CHARS, make, preload: names => Promise.all(['anim', ...names].map(n => get(n).catch(() => null))) };
 })();
