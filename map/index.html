@@ -1058,9 +1058,11 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   // Everything is merged into ONE mesh (3 draws); only the sign words stay separate. Phones get the far versions (no bevels).
   C.sqSolid = [];
   C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
-    const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: foot.map(v => v * k) }); };
-    const SV = { '-1,-1': ['policeStation', [-23, -13.5, 35, 12]], '-1,1': ['postOffice', [-24, -18, 36, 8]], '1,-1': ['hospital', [-24, -26, 26, 13.5]], '1,1': ['transitHub', [-23, -18, 7, 6]] };
-    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz; put(Y[SV[q][0]](o({})), sx * 115, sz * 103.5, sz < 0 ? 0 : Math.PI, SV[q][1]); }));   // 5 Dec (Dev): only the 4 corners for now
+    const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) (Array.isArray(foot[0]) ? foot : [foot]).forEach(f => C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: f.map(v => v * k) })); };
+    const SV = { '-1,-1': ['policeStation', [[2, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [-24, -18, 36, 8]], '1,-1': ['hospital', [-24, -26, 26, 13.5]], '1,1': ['transitHub', [-23, -18, 7, 6]] };
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, nm = SV[q][0];
+      if (nm === 'policeStation') { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5; put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1]); return; }   // corner building: faces its street corner
+      put(Y[nm](o({})), sx * 115, sz * 103.5, sz < 0 ? 0 : Math.PI, SV[q][1]); }));   // 5 Dec (Dev): only the 4 corners for now
     // merge every piece's main mesh into one (they share the kit's 3 materials); drop the soft shadow planes; keep the sign words
     root.updateMatrixWorld(true); const B = [[[], []], [[], []], [[], []]], v = new THREE.Vector3(); let mats = null;
     pcs.forEach(g => { const m = g.children[0]; if (!m || !m.geometry || !Array.isArray(m.material)) return; mats = mats || m.material; const P = m.geometry.attributes.position, Cl = m.geometry.attributes.color;

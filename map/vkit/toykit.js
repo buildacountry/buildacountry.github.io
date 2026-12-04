@@ -431,65 +431,69 @@
   function bikeRack(k, x, z, n, ry) { if (k.lod) return; k.push().at(x, 0.2, z, ry || 0); for (let i = 0; i < n; i++) k.add(lathe([[0.4, 0], [0.4, 0.06]], 10), '#8d9096', { at: [i * 0.8, 0.4, 0, Math.PI / 2, 0, Math.PI / 2] }); k.pop(); }
   function winRow(k, x0, x1, step, y, z, ry, w, h, fr) { for (let x = x0; x <= x1 + 0.01; x += step) win(k, x, y, z, ry, w, h, { frame: fr, plain: true, sill: false }); }
 
-  // P1 v3 (Dev, 5 Dec: "exactly like the picture, not cheap colours"): built from Dev's police picture, colours picked from it.
-  // Muted navy frame, blue-grey ground floor, warm white first floor, light grey roof; the cut-corner entrance tower in the middle of the front.
+  // P1 v4 (Dev, 5 Dec: "a corner office, facing two roads"): an L-shaped station on the street corner. The entrance tower stands ON the corner
+  // and faces the crossing at 45 degrees; one wing runs along each road. Colours picked from Dev's picture.
+  // The corner of the block is local (+x, +z); o.lotW / o.lotD = the block size in this frame (the map turns it to face its own corner).
   function vprism(k, pts, y0, h, col, o) { k.add(prism(pts.map(([x, z]) => [x, -z]), h), col, Object.assign({ at: [0, y0 + h / 2, 0, 0, -Math.PI / 2] }, o || {})); }
-  function policeStation(o = {}) { const k = new Kit(o.seed || 430, o.lod),
+  function policeStation(o = {}) { const k = new Kit(o.seed || 430, o.lod), LW = o.lotW || 76, LD = o.lotD || 59,
       NV = '#1e2d4a', NV2 = '#2a3b5c', BG = '#5a7398', WH = '#f2efea', RF = '#b9b5b2', FR = '#8f949c', GL = '#34496a', GL2 = '#7f9bbb', SWc = '#d3cdc5', SWd = '#aaa39b', GRN = '#6f9a45', HDG = '#3f7a2c', HDG2 = '#68a548';
-    const F = 4.6, H = 2 * F, W = 44, z0 = -12, z1 = 6, y = 0.2;
-    // ground: light pavement block
-    box(k, 76, 0.3, 59, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, 75.4, 0.04, 58.4, SWc, [0, 0.18, 0], { r: 0, ao: false, jit: 0.01 });
-    if (!k.lod) for (let x = -36; x <= 36; x += 3) box(k, 0.05, 0.02, 58, SWd, [x, 0.2, 0], { r: 0, ao: false });
+    const F = 4.6, H = 2 * F, y = 0.2, Q4 = Math.PI / 4;
+    box(k, LW, 0.3, LD, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, LW - 0.6, 0.04, LD - 0.6, SWc, [0, 0.18, 0], { r: 0, ao: false, jit: 0.01 });
+    if (!k.lod) for (let x = -LW / 2 + 3; x < LW / 2; x += 3) box(k, 0.05, 0.02, LD - 1, SWd, [x, 0.2, 0], { r: 0, ao: false });
+    k.push().at(LW / 2, 0, LD / 2);   // from here on (0, 0) is the street corner; the building is in -x, -z
     const win2 = (x, yy, z, ry) => { k.push().at(x, yy, z, ry); box(k, 1.7, 2.2, 0.2, FR, [0, 0, 0.05], { r: 0.05 }); box(k, 1.3, 1.8, 0.1, GL, [0, 0.2, 0.15], { r: 0, bucket: 'glass', to: GL2, ao: false }); if (!k.lod) box(k, 1.3, 0.08, 0.12, FR, [0, 1.05, 0.17], { r: 0 }); k.pop(); };
-    // main block: blue-grey ground floor, navy band, white first floor, thick navy parapet, grey roof
-    const cx = 0, cz = (z0 + z1) / 2, D = z1 - z0;
-    box(k, W, F, D, BG, [cx, y, cz], { r: 0.12, grad: [0.85, 1.0] }); box(k, W, H - F, D, WH, [cx, y + F, cz], { r: 0.12, grad: [0.93, 1.02] });
-    box(k, W + 0.3, 0.55, D + 0.3, NV2, [cx, y + F - 0.3, cz], { r: 0.08 }); box(k, W + 0.2, 0.45, D + 0.2, NV, [cx, y, cz], { r: 0.06 });
-    [[0, z1 + 0.05, W + 1.2, 1.1], [0, z0 - 0.05, W + 1.2, 1.1], [W / 2 + 0.05, cz, 1.1, D + 1.2], [-W / 2 - 0.05, cz, 1.1, D + 1.2]].forEach(([x, z, w, d]) => box(k, w, 1.3, d, NV, [x, y + H, z], { r: 0.25 }));
-    box(k, W - 0.6, 0.12, D - 0.6, RF, [cx, y + H, cz], { r: 0, ao: false }); k.shade(-W / 2, y + H - 0.4, z0, W / 2, y + H + 0.2, z1, 0.86);
-    [-W / 2, -15, 15, W / 2].forEach(x => [z1, z0].forEach(z => box(k, 1.3, H + 0.1, 1.3, NV, [x, y, z], { r: 0.18 })));
-    [z0 + 4.5, cz + 1, z1 - 4.5].forEach(z => [-W / 2, W / 2].forEach(x => box(k, 1.0, H, 1.0, NV, [x, y, z + 2.3], { r: 0.15 })));
-    // windows: 3 per wing per floor on the front + back, 3 on each side
-    [-19, -11, 11, 19].forEach(x => [1.3, F + 1.2].forEach(yy => { win2(x, y + yy, z1, 0); win2(x, y + yy, z0, Math.PI); }));
-    [-12.5 + 2.3 - 3.5, cz + 1 - 2.3, cz + 1 + 2.3 + 1].forEach(z => [1.3, F + 1.2].forEach(yy => { win2(-W / 2, y + yy, z, -Math.PI / 2); win2(W / 2, y + yy, z, Math.PI / 2); }));
-    [-6, -2, 2, 6].forEach(x => [1.3, F + 1.2].forEach(yy => win2(x, y + yy, z0, Math.PI)));
-    // the entrance tower (cut front corners), 3 storeys
-    const TH = 12.6, P = [[-7.5, 3], [7.5, 3], [7.5, 11.6], [4.6, 14.5], [-4.6, 14.5], [-7.5, 11.6]], Pp = [[-8.1, 2.6], [8.1, 2.6], [8.1, 11.85], [4.85, 15.1], [-4.85, 15.1], [-8.1, 11.85]], Pr = [[-7.0, 3.4], [7.0, 3.4], [7.0, 11.4], [4.4, 14.0], [-4.4, 14.0], [-7.0, 11.4]];
-    vprism(k, P, y, TH, WH); vprism(k, Pp, y + TH, 1.3, NV); vprism(k, Pr, y + TH + 1.3, 0.06, RF, { ao: false }); vprism(k, Pp, y + F - 0.3, 0.55, NV2); vprism(k, Pp, y, 0.45, NV);
-    [[-7.5, 11.6, 1], [7.5, 11.6, 1], [-4.6, 14.5, 1], [4.6, 14.5, 1], [-7.5, 6.2, 0], [7.5, 6.2, 0]].forEach(([x, z, c]) => box(k, 1.3, TH + 0.1, 1.3, NV, [x, y, z, c * Math.PI / 4], { r: 0.18 }));
-    // side + cut-corner windows on the tower
-    [-1, 1].forEach(sd => { [1.4, F + 1.2, 2 * F + 1.0].forEach(yy => win2(sd * 6.05, y + yy, 13.05, sd * Math.PI / 4)); [F + 1.2, 2 * F + 1.0].forEach(yy => win2(sd * 7.5, y + yy, 8.6, sd * Math.PI / 2)); });
-    // the front face: doors, canopy + light bar, window band, the sign, the badge
-    const fz = 14.5; k.push().at(0, y, fz);
-      box(k, 4.6, 3.6, 0.35, '#8a8790', [0, 0, 0.1], { r: 0.08 }); box(k, 3.6, 3.1, 0.12, GL, [0, 0.1, 0.3], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, 0.14, 3.1, 0.14, '#5b5a63', [0, 0.1, 0.36], { r: 0 }); [-0.35, 0.35].forEach(x => box(k, 0.08, 0.7, 0.1, '#d8d6d2', [x, 1.3, 0.42], { r: 0 }));
-      box(k, 5.8, 0.55, 1.5, '#b4b1b0', [0, 3.65, 0.75], { r: 0.1 }); box(k, 1.5, 0.55, 0.6, '#2e6cff', [-1.1, 4.2, 0.85], { r: 0.15, bucket: 'glow' }); box(k, 1.5, 0.55, 0.6, '#ff3030', [1.1, 4.2, 0.85], { r: 0.15, bucket: 'glow' });
-      box(k, 0.5, 0.5, 0.1, '#e33', [2.9, 2.2, 0.2], { r: 0.05, bucket: 'glow' }); box(k, 0.5, 0.5, 0.1, '#3c3', [2.9, 1.6, 0.2], { r: 0.05, bucket: 'glow' });
-      box(k, 6.6, 2.4, 0.3, NV, [0, F + 1.0, 0.08], { r: 0.08 }); box(k, 6.0, 1.9, 0.1, GL, [0, F + 1.25, 0.25], { r: 0, bucket: 'glass', to: GL2, ao: false }); [-1.5, 0, 1.5].forEach(x => box(k, 0.14, 1.9, 0.12, NV, [x, F + 1.25, 0.3], { r: 0 })); box(k, 6.0, 0.12, 0.12, NV, [0, F + 2.15, 0.3], { r: 0 });
-      box(k, 9.4, 0.45, 0.6, '#c9c6c3', [0, 2 * F - 1.0, 0.1], { r: 0.08 });
-      box(k, 8.2, 2.3, 0.45, '#f1eee9', [0, 2 * F - 0.1, 0.1], { r: 0.12 }); box(k, 7.6, 1.8, 0.2, NV, [0, 2 * F + 0.15, 0.3], { r: 0.08 });
-      k.push().at(0, TH + 1.0, 0.75); k.add(prism([[-1.35, 1.1], [1.35, 1.1], [1.35, -0.1], [0, -1.5], [-1.35, -0.1]], 0.45), '#6e6d76', { at: [0, 0, 0] }); k.add(prism([[-1.0, 0.85], [1.0, 0.85], [1.0, -0.05], [0, -1.12], [-1.0, -0.05]], 0.3), '#d4ae43', { at: [0, 0, 0.2], to: '#f0d070' }); k.pop();
-      for (let i = 0; i < 3; i++) box(k, 6.8 - i * 0.5, 0.2 * (3 - i), 0.6, '#c3bfba', [0, 0, 0.9 + i * 0.6], { r: 0.04 }); k.pop();
-    // roof: helipad (left wing), AC units on the tower + right wing, round vents
-    box(k, 11, 0.06, 11, '#a9a6a4', [-13, y + H + 0.13, cz], { r: 0, ao: false }); [[0, 4.6, 9.6, 0.5], [0, -4.6, 9.6, 0.5], [4.6, 0, 0.5, 9.6], [-4.6, 0, 0.5, 9.6]].forEach(([x, z, w, d]) => box(k, w, 0.06, d, '#e6c24a', [-13 + x, y + H + 0.17, cz + z], { r: 0, ao: false }));
-    heli(k, -13, y + H + 0.2, cz, 0.6, '#f2f2f0'); { const hy = y + TH + 1.36; [[-2.2, 7], [1.2, 7]].forEach(([x, z]) => { box(k, 3, 1.3, 2.4, '#efefed', [x, hy, z], { r: 0.15 }); k.add(lathe([[0.6, 0], [0.6, 0.06]], 12), '#8f949c', { at: [x - 0.7, hy + 1.32, z] }); k.add(lathe([[0.6, 0], [0.6, 0.06]], 12), '#8f949c', { at: [x + 0.7, hy + 1.32, z] }); }); }
-    box(k, 4, 1.4, 3, '#efefed', [12, y + H + 0.12, -6], { r: 0.15 }); [[16, -3], [17.2, -3], [18.4, -3]].forEach(([x, z]) => k.add(lathe([[0.45, 0], [0.45, 0.9], [0.5, 0.95]], 10), '#8f949c', { at: [x, y + H + 0.12, z] }));
-    lattice(k, 3, y, -17, 18);
-    // garage wing (right): white with a navy rim, grey roller door, small light
-    k.push().at(28.5, y, -6); box(k, 12, 6.2, 12, WH, [0, 0, 0], { r: 0.12, grad: [0.9, 1.02] }); box(k, 12.2, 0.45, 12.2, NV, [0, 0, 0], { r: 0.06 });
+    // a wing: blue-grey ground floor, navy band, white first floor, thick navy parapet, grey roof, navy pilasters, windows on the street side + ends
+    const wing = (x0, z0, x1, z1, front) => { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      box(k, w, F, d, BG, [cx, y, cz], { r: 0.12, grad: [0.85, 1.0] }); box(k, w, H - F, d, WH, [cx, y + F, cz], { r: 0.12, grad: [0.93, 1.02] });
+      box(k, w + 0.3, 0.55, d + 0.3, NV2, [cx, y + F - 0.3, cz], { r: 0.08 }); box(k, w + 0.2, 0.45, d + 0.2, NV, [cx, y, cz], { r: 0.06 });
+      [[cx, z1 + 0.05, w + 1.2, 1.1], [cx, z0 - 0.05, w + 1.2, 1.1], [x1 + 0.05, cz, 1.1, d + 1.2], [x0 - 0.05, cz, 1.1, d + 1.2]].forEach(([x, z, ww, dd]) => box(k, ww, 1.3, dd, NV, [x, y + H, z], { r: 0.25 }));
+      box(k, w - 0.6, 0.12, d - 0.6, RF, [cx, y + H, cz], { r: 0, ao: false }); k.shade(x0, y + H - 0.4, z0, x1, y + H + 0.2, z1, 0.86);
+      [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(([x, z]) => box(k, 1.3, H + 0.1, 1.3, NV, [x, y, z], { r: 0.18 }));
+      if (front === 'z') { for (let x = x0 + 4; x < x1 - 2; x += 4.2) { [1.3, F + 1.2].forEach(yy => { win2(x, y + yy, z1, 0); win2(x, y + yy, z0, Math.PI); }); if (x > x0 + 6 && x < x1 - 4 && Math.round((x - x0) / 4.2) % 2 === 0) box(k, 1.0, H, 1.0, NV, [x + 2.1, y, z1 + 0.1], { r: 0.15 }); } for (let z = z0 + 3.5; z < z1 - 2; z += 4.2) [1.3, F + 1.2].forEach(yy => win2(x0, y + yy, z, -Math.PI / 2)); }
+      else { for (let z = z0 + 4; z < z1 - 2; z += 4.2) { [1.3, F + 1.2].forEach(yy => { win2(x1, y + yy, z, Math.PI / 2); win2(x0, y + yy, z, -Math.PI / 2); }); if (z > z0 + 6 && z < z1 - 4 && Math.round((z - z0) / 4.2) % 2 === 0) box(k, 1.0, H, 1.0, NV, [x1 + 0.1, y, z + 2.1], { r: 0.15 }); } for (let x = x0 + 3.5; x < x1 - 2; x += 4.2) [1.3, F + 1.2].forEach(yy => win2(x, y + yy, z0, Math.PI)); } };
+    wing(-36, -21, -14, -8, 'z');     // the wing along the road in front (+z)
+    wing(-27, -42, -14, -14, 'x');    // the wing along the road on the right (+x)
+    // the entrance tower ON the corner, facing the crossing (45 degrees)
+    const TH = 12.6, tx = -15.6, tz = -9.6, P = [[-7, -5], [7, -5], [7, 2.6], [4.2, 5.4], [-4.2, 5.4], [-7, 2.6]], Pp = [[-7.6, -5.5], [7.6, -5.5], [7.6, 2.85], [4.45, 6.0], [-4.45, 6.0], [-7.6, 2.85]], Pr = [[-6.5, -4.6], [6.5, -4.6], [6.5, 2.4], [4.0, 4.9], [-4.0, 4.9], [-6.5, 2.4]];
+    k.push().at(tx, 0, tz, Q4);
+      vprism(k, P, y, TH, WH); vprism(k, Pp, y + TH, 1.3, NV); vprism(k, Pr, y + TH + 1.3, 0.06, RF, { ao: false }); vprism(k, Pp, y + F - 0.3, 0.55, NV2); vprism(k, Pp, y, 0.45, NV);
+      [[-7, 2.6, 1], [7, 2.6, 1], [-4.2, 5.4, 1], [4.2, 5.4, 1]].forEach(([x, z, c]) => box(k, 1.3, TH + 0.1, 1.3, NV, [x, y, z, c * Q4], { r: 0.18 }));
+      [-1, 1].forEach(sd => [1.4, F + 1.2, 2 * F + 1.0].forEach(yy => win2(sd * 5.65, y + yy, 4.05, sd * Q4)));
+      const fz = 5.4; k.push().at(0, y, fz);
+        box(k, 4.6, 3.6, 0.35, '#8a8790', [0, 0, 0.1], { r: 0.08 }); box(k, 3.6, 3.1, 0.12, GL, [0, 0.1, 0.3], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, 0.14, 3.1, 0.14, '#5b5a63', [0, 0.1, 0.36], { r: 0 }); [-0.35, 0.35].forEach(x => box(k, 0.08, 0.7, 0.1, '#d8d6d2', [x, 1.3, 0.42], { r: 0 }));
+        box(k, 5.8, 0.55, 1.5, '#b4b1b0', [0, 3.65, 0.75], { r: 0.1 }); box(k, 1.5, 0.55, 0.6, '#2e6cff', [-1.1, 4.2, 0.85], { r: 0.15, bucket: 'glow' }); box(k, 1.5, 0.55, 0.6, '#ff3030', [1.1, 4.2, 0.85], { r: 0.15, bucket: 'glow' });
+        box(k, 0.5, 0.5, 0.1, '#e33', [2.9, 2.2, 0.2], { r: 0.05, bucket: 'glow' }); box(k, 0.5, 0.5, 0.1, '#3c3', [2.9, 1.6, 0.2], { r: 0.05, bucket: 'glow' });
+        box(k, 6.6, 2.4, 0.3, NV, [0, F + 1.0, 0.08], { r: 0.08 }); box(k, 6.0, 1.9, 0.1, GL, [0, F + 1.25, 0.25], { r: 0, bucket: 'glass', to: GL2, ao: false }); [-1.5, 0, 1.5].forEach(x => box(k, 0.14, 1.9, 0.12, NV, [x, F + 1.25, 0.3], { r: 0 })); box(k, 6.0, 0.12, 0.12, NV, [0, F + 2.15, 0.3], { r: 0 });
+        box(k, 8.4, 0.45, 0.6, '#c9c6c3', [0, 2 * F - 1.0, 0.1], { r: 0.08 }); box(k, 8.2, 2.3, 0.45, '#f1eee9', [0, 2 * F - 0.1, 0.1], { r: 0.12 }); box(k, 7.6, 1.8, 0.2, NV, [0, 2 * F + 0.15, 0.3], { r: 0.08 });
+        k.push().at(0, TH + 1.0, 0.75); k.add(prism([[-1.35, 1.1], [1.35, 1.1], [1.35, -0.1], [0, -1.5], [-1.35, -0.1]], 0.45), '#6e6d76', { at: [0, 0, 0] }); k.add(prism([[-1.0, 0.85], [1.0, 0.85], [1.0, -0.05], [0, -1.12], [-1.0, -0.05]], 0.3), '#d4ae43', { at: [0, 0, 0.2], to: '#f0d070' }); k.pop();
+        for (let i = 0; i < 3; i++) box(k, 6.8 - i * 0.5, 0.2 * (3 - i), 0.6, '#c3bfba', [0, 0, 0.9 + i * 0.6], { r: 0.04 });
+        flagPole(k, -4.6, 3.4, 9.5, VFLAG()); flagPole(k, 4.6, 3.4, 9.5, [NV, '#d4ae43', NV]);
+        k.pop();
+      { const hy = y + TH + 1.36; [[-2.2, -1.5], [1.2, -1.5]].forEach(([x, z]) => { box(k, 3, 1.3, 2.4, '#efefed', [x, hy, z], { r: 0.15 }); [-0.7, 0.7].forEach(dx => k.add(lathe([[0.6, 0], [0.6, 0.06]], 12), '#8f949c', { at: [x + dx, hy + 1.32, z] })); }); }
+    k.pop();
+    // roof: helipad on the front wing, AC + round vents on the right wing; radio mast behind; garage at the end of the right wing
+    { const hx = -27.5, hz = -14.5; box(k, 10.5, 0.06, 11, '#a9a6a4', [hx, y + H + 0.13, hz], { r: 0, ao: false }); [[0, 4.6, 9.2, 0.5], [0, -4.6, 9.2, 0.5], [4.4, 0, 0.5, 9.6], [-4.4, 0, 0.5, 9.6]].forEach(([x, z, w, d]) => box(k, w, 0.06, d, '#e6c24a', [hx + x, y + H + 0.17, hz + z], { r: 0, ao: false })); heli(k, hx, y + H + 0.2, hz, 0.6, '#f2f2f0'); }
+    box(k, 4, 1.4, 3, '#efefed', [-20.5, y + H + 0.12, -30], { r: 0.15 }); [[-22, -22], [-20.8, -22], [-19.6, -22]].forEach(([x, z]) => k.add(lathe([[0.45, 0], [0.45, 0.9], [0.5, 0.95]], 10), '#8f949c', { at: [x, y + H + 0.12, z] }));
+    lattice(k, -33, y, -30, 18);
+    k.push().at(-20.5, y, -49); box(k, 12, 6.2, 12, WH, [0, 0, 0], { r: 0.12, grad: [0.9, 1.02] }); box(k, 12.2, 0.45, 12.2, NV, [0, 0, 0], { r: 0.06 });
       [[0, 6.05, 13, 1], [0, -6.05, 13, 1], [6.05, 0, 1, 12], [-6.05, 0, 1, 12]].forEach(([x, z, w, d]) => box(k, w, 0.9, d, NV, [x, 6.2, z], { r: 0.2 })); box(k, 11.4, 0.1, 11.4, RF, [0, 6.2, 0], { r: 0, ao: false });
-      box(k, 6.4, 4.8, 0.3, '#7d7f86', [0, 0.2, 6.05], { r: 0.06 }); if (!k.lod) for (let i = 1; i < 11; i++) box(k, 5.8, 0.06, 0.08, '#9ea1a8', [0, 0.2 + i * 0.42, 6.22], { r: 0, ao: false }); box(k, 0.6, 0.6, 0.1, '#5262c9', [-4.4, 3.4, 6.1], { r: 0.05, bucket: 'glow' }); k.pop();
-    // police car bays (right front), 3 cars nose-in at an angle
-    box(k, 22, 0.05, 15, '#6f6866', [26, 0.2, 15.5], { r: 0, ao: false, jit: 0.01 }); for (let i = 0; i < 5; i++) box(k, 0.16, 0.03, 6.5, '#f3f0ea', [18.6 + i * 3.7, 0.24, 13.5, -0.55], { r: 0, ao: false });
-    [20.5, 24.2, 27.9].forEach(x => vehicle(k, x, 13.5, Math.PI - 0.55, 'police', '#1d1d22'));
-    // fenced garden (left), the front lawn bed with round bushes, a lamp, bins, flags, traffic lights, hydrants
-    k.push().at(-30.5, y, -6); box(k, 11, 0.35, 18, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, 10.6, 0.06, 17.6, GRN, [0, 0.25, 0], { r: 0, ao: false }); k.pop();
-    fence(k, -36, -15, -36, 3, 2.8); fence(k, -36, 3, -25, 3, 2.8); fence(k, -25, -15, -36, -15, 2.8); [[-32, -11], [-28, -4], [-33, 0]].forEach(([x, z]) => bush(k, x, z, 1.2)); cubeTree(k, -30, -10, 1.1);
-    box(k, 13, 0.35, 4.2, SWd, [-15.5, 0.1, 9.2], { r: 0.1 }); box(k, 12.6, 0.06, 3.8, GRN, [-15.5, 0.45, 9.2], { r: 0, ao: false }); [-20, -16.5, -13, -10].forEach(x => k.add(blob(0.95, { detail: 1, sy: 0.75, seed: x }), HDG, { at: [x, 1.05, 9.2], to: HDG2 }));
-    flagPole(k, -6.2, 17.2, 9.5, VFLAG()); flagPole(k, 6.2, 17.2, 9.5, [NV, '#d4ae43', NV]);
-    stLamp(k, -24, 12, Math.PI / 2); bins3(k, -29, 22, 0); hydrant(k, -32, 16); hydrant(k, 9, 22.5);
-    tLight(k, -35.5, 27.5, Math.PI / 2); tLight(k, 35.5, 27.5, -Math.PI / 2); tLight(k, -35.5, -27.5, Math.PI / 2); tLight(k, 35.5, -27.5, -Math.PI / 2);
+      box(k, 0.3, 4.8, 6.4, '#7d7f86', [6.05, 0.2, 0], { r: 0.06 }); if (!k.lod) for (let i = 1; i < 11; i++) box(k, 0.08, 0.06, 5.8, '#9ea1a8', [6.22, 0.2 + i * 0.42, 0], { r: 0, ao: false }); box(k, 0.1, 0.6, 0.6, '#5262c9', [6.1, 3.4, 4.4], { r: 0.05, bucket: 'glow' }); k.pop();
+    // police car bays along the right wing (between it and the right-hand road), nose-in at an angle
+    box(k, 11, 0.05, 30, '#6f6866', [-6.5, 0.2, -30], { r: 0, ao: false, jit: 0.01 }); for (let i = 0; i < 6; i++) box(k, 6.2, 0.03, 0.16, '#f3f0ea', [-7, 0.24, -19 - i * 3.9, 0.55], { r: 0, ao: false });
+    [-21, -24.9, -28.8].forEach(z => vehicle(k, -7.5, z, -Math.PI / 2 + 0.55, 'police', '#1d1d22'));
+    // fenced garden at the end of the front wing, a lawn bed with round bushes along the front wing, lamp, bins, hydrants, traffic lights on the corner
+    k.push().at(-LW + 8, y, -14.5); box(k, 9, 0.35, 15, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, 8.6, 0.06, 14.6, GRN, [0, 0.25, 0], { r: 0, ao: false }); k.pop();
+    fence(k, -LW + 3.5, -22, -LW + 3.5, -7, 2.8); fence(k, -LW + 3.5, -7, -LW + 12.5, -7, 2.8); fence(k, -LW + 12.5, -22, -LW + 3.5, -22, 2.8); bush(k, -LW + 6, -18, 1.2); bush(k, -LW + 10, -11, 1.1); cubeTree(k, -LW + 7, -12, 1.0);
+    box(k, 14, 0.35, 3.6, SWd, [-28, 0.1, -5.6], { r: 0.1 }); box(k, 13.6, 0.06, 3.2, GRN, [-28, 0.45, -5.6], { r: 0, ao: false }); [-33, -29.5, -26, -22.5].forEach(x => k.add(blob(0.9, { detail: 1, sy: 0.75, seed: x }), HDG, { at: [x, 1.0, -5.6], to: HDG2 }));
+    stLamp(k, -36, -3, Math.PI); stLamp(k, -1.5, -38, Math.PI / 2); bins3(k, -22, -2.2, 0);
+    // staff car park behind the L, with a row of trees
+    { const ax0 = -LW + 3, ax1 = -31, az0 = -LD + 3, az1 = -27; box(k, ax1 - ax0, 0.05, az1 - az0, '#6f6866', [(ax0 + ax1) / 2, 0.2, (az0 + az1) / 2], { r: 0, ao: false, jit: 0.01 });
+      const cols = ['#4f6a8f', '#c9c4bc', '#8a3b33', '#3d3f45', '#e8e4dc', '#6d7f5a'], rr = rng(77); for (let x = ax0 + 2.5; x < ax1 - 2; x += 2.9) { box(k, 0.14, 0.03, 5, '#f3f0ea', [x - 1.45, 0.24, az0 + 3.5], { r: 0, ao: false }); if (rr() < 0.55) vehicle(k, x, az0 + 3.5, 0, 'car', cols[Math.floor(rr() * cols.length)]); }
+      for (let x = ax0 + 3; x < ax1 - 1; x += 7) cubeTree(k, x, az1 - 2, 0.9); } hydrant(k, -6, -2.5); hydrant(k, -2, -12);
+    tLight(k, -1.5, -1.5, Q4 + Math.PI); tLight(k, -LW + 2, -1.5, Math.PI / 2); tLight(k, -1.5, -LD + 2, Math.PI);
+    k.pop();
     const g = wrap(k, {});
-    text(g, o.title || 'POLICE', NV, '#ffffff', 7.4, 1.6, 0, y + 2 * F + 0.15 + 0.9, fz + 0.42, 0, { size: 0.86 });
+    { const lz = 5.4 + 0.42, a = Q4, X0 = LW / 2 + tx + Math.sin(a) * lz, Z0 = LD / 2 + tz + Math.cos(a) * lz; text(g, o.title || 'POLICE', NV, '#ffffff', 7.4, 1.6, X0, y + 2 * F + 0.15 + 0.9, Z0, a, { size: 0.86 }); }
     return g; }
 
   // P2. HOSPITAL (picture 2): grey 3-floor front wing with a rounded front corner and HOSPITAL on both faces + red crosses, a dark grey tower with a cross,
