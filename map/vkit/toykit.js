@@ -240,6 +240,58 @@
     treeAt(k, -4.6, -4.8, 1.0); treeAt(k, 4.6, -4.6, 0.9, 'pine');
     return wrap(k, { shadow: [12, 12, 0.5] }); }
 
+  // 9. City Hall: symmetric civic building, columned porch with a pediment, clock tower with a dome, plaza with a fountain, flags, hedges
+  function cityHall(o = {}) { const k = new Kit(o.seed || 410, o.lod), W = 24, D = 11, H = 7.6, wall = o.wall || C.cream, trim = C.white, roof = o.roof || C.teal, roof2 = C.teal2;
+    tile(k, 36, 34, 'pave'); k.push().at(0, 0, -6);
+    // plinth + main body with two wings
+    box(k, W + 1.2, 0.9, D + 1.2, C.grey, [0, 0, 0], { r: 0.15, grad: [0.85, 1] });
+    box(k, W, H, D, wall, [0, 0.9, 0], { grad: [0.9, 1.03] }); box(k, W + 0.2, 0.35, D + 0.2, trim, [0, 0.9 + 3.6, 0], { r: 0.08 });
+    box(k, W + 0.8, 0.45, D + 0.8, trim, [0, 0.9 + H, 0], { r: 0.12 });
+    hipRoof(k, W, D, 0.9 + H + 0.45, 2.2, 0.5, roof, roof2, null);
+    [-1, 1].forEach(s => { [-8.6, -4.4].forEach(x0 => { const x = s * -x0; [1.6, 5.1].forEach(y => win(k, x, 0.9 + y, D / 2, 0, 1.5, 1.9)); win(k, x, 0.9 + 5.1, -D / 2, Math.PI, 1.5, 1.9); win(k, x, 0.9 + 1.6, -D / 2, Math.PI, 1.5, 1.9); });
+      [-2.5, 2.5].forEach(z => [1.6, 5.1].forEach(y => win(k, s * W / 2, 0.9 + y, z, s * Math.PI / 2, 1.5, 1.9))); });
+    // centre block steps forward, with a porch of 6 columns and a pediment
+    k.push().at(0, 0.9, D / 2);
+    box(k, 9, H + 1.2, 2.6, wall, [0, 0, 1.0], { grad: [0.9, 1.03] }); box(k, 9.6, 0.45, 3.2, trim, [0, H + 1.2, 1.0], { r: 0.12 });
+    door(k, 0, 2.31, 0, 2.2, 3.2, C.brown, false); [-2.8, 2.8].forEach(x => { win(k, x, 1.6, 2.31, 0, 1.3, 2.0); }); [-2.8, 0, 2.8].forEach(x => win(k, x, 5.4, 2.31, 0, 1.3, 1.6));
+    // porch floor + columns + beam + pediment
+    box(k, 10.4, 0.25, 4.2, C.grey, [0, 0, 4.4], { r: 0.08 });
+    [-4.4, -2.65, -0.9, 0.9, 2.65, 4.4].forEach(x => { k.add(lathe([[0.5, 0], [0.5, 0.3], [0.36, 0.42], [0.32, 3.6], [0.4, 3.75], [0.48, 3.95]], 10), trim, { at: [x, 0.25, 5.9], grad: [0.88, 1.04] }); });
+    box(k, 10.4, 0.7, 1.2, trim, [0, 4.2, 5.4], { r: 0.1 }); box(k, 10.4, 0.6, 4.2, trim, [0, 4.9, 4.4], { r: 0.1 });
+    k.add(prism([[-5.6, 0], [5.6, 0], [0, 2.1]], 4.6), trim, { at: [0, 5.5, 4.2], grad: [0.92, 1.04] }); k.add(prism([[-5.9, 0], [5.9, 0], [0, 2.3]], 4.2), roof, { at: [0, 5.55, 4.1], to: roof2 });
+    k.add(prism([[-4.4, 0], [4.4, 0], [0, 1.45]], 0.1), C.cream2, { at: [0, 5.75, 6.52] }); k.add(lathe([[0.55, 0], [0.55, 0.1]], 12, { bottom: true }), C.yellow, { at: [0, 6.25, 6.55, 0, Math.PI / 2] });   // round medallion in the pediment
+    box(k, 4.6, 0.75, 0.22, C.teal2, [0, 4.15, 6.0], { r: 0.06 });   // name board on the beam
+    k.shade(-5.2, 0, 2.3, 5.2, 4.2, 6.5, 0.84);
+    k.pop();
+    // wide front steps
+    for (let i = 0; i < 4; i++) box(k, 11 - i * 0.3, 1.15 * (4 - i) / 4, 0.85, C.grey, [0, 0, D / 2 + 6.9 + i * 0.8], { r: 0.06 });
+    // clock tower: square base above the roof, clock faces, open belfry with columns, dome + lantern + flag
+    const ty = 0.9 + H + 0.45; k.push().at(0, ty, 0.6);
+    box(k, 5, 4.8, 5, wall, [0, 0, 0], { grad: [0.92, 1.03] }); box(k, 5.5, 0.4, 5.5, trim, [0, 4.8, 0], { r: 0.1 });
+    [[0, 2.5, 0], [0, -2.5, Math.PI], [2.5, 0, Math.PI / 2], [-2.5, 0, -Math.PI / 2]].forEach(([x, z, ry]) => { k.push().at(x, 2.6, z, ry);
+      k.add(lathe([[1.4, 0], [1.4, 0.22]], 18, { bottom: true }), trim, { at: [0, 0, 0, 0, Math.PI / 2] }); k.add(lathe([[1.15, 0], [1.15, 0.05]], 18), '#fffaf0', { at: [0, 0, 0.22, 0, Math.PI / 2] });
+      box(k, 0.14, 0.85, 0.06, C.dark, [0, -0.1, 0.3], { r: 0 }); box(k, 0.6, 0.12, 0.06, C.dark, [0.25, -0.06, 0.3], { r: 0 }); k.pop(); });
+    [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]].forEach(([x, z]) => box(k, 0.55, 2.6, 0.55, trim, [x, 5.2, z], { r: 0.1 }));
+    box(k, 3.0, 2.4, 3.0, C.cream2, [0, 5.2, 0], { r: 0.1 }); if (!k.lod) k.add(lathe([[0.55, 0], [0.7, 0.9], [0.75, 1.0]], 10), C.yellow2, { at: [0, 5.9, 0] });   // the bell
+    box(k, 4.6, 0.4, 4.6, trim, [0, 7.8, 0], { r: 0.1 });
+    k.add(lathe([[2.1, 0], [2.0, 0.6], [1.7, 1.4], [1.1, 2.1], [0.4, 2.5], [0.0, 2.6]], 12), roof, { at: [0, 8.2, 0], to: roof2, grad: [0.9, 1.05] });
+    k.add(lathe([[0.35, 0], [0.35, 0.7], [0.5, 0.8], [0.0, 1.3]], 8), C.yellow, { at: [0, 10.7, 0] }); k.add(lathe([[0.05, 0], [0.04, 2.2]], 5), C.dark, { at: [0, 11.9, 0] }); box(k, 1.1, 0.7, 0.04, C.red, [0.6, 13.3, 0], { r: 0 });
+    k.pop();
+    k.pop();
+    // plaza: fountain, flower beds, hedges, flags, lamps, benches, trees
+    k.push().at(0, 0, 12.4);
+    k.add(lathe([[3.4, 0], [3.4, 0.6], [3.0, 0.65], [3.0, 0.4]], 16), C.grey, { grad: [0.85, 1.02] }); k.add(lathe([[3.0, 0], [3.0, 0.02]], 16), C.water, { at: [0, 0.42, 0], to: C.water2, ao: false });
+    k.add(lathe([[0.5, 0], [0.35, 1.2], [1.2, 1.3], [1.2, 1.5], [0.25, 1.6], [0.2, 2.3], [0.45, 2.4], [0, 2.6]], 10), C.white, {});
+    if (!k.lod) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; k.add(blob(0.14, { detail: 0 }), C.water2, { at: [Math.cos(a) * 1.4, 1.2 + (i % 2) * 0.15, Math.sin(a) * 1.4], ao: false }); }
+    [[-7, 0], [7, 0]].forEach(([x, z]) => { box(k, 4.6, 0.45, 2.6, C.white, [x, 0, z], { r: 0.12 }); box(k, 4.0, 0.1, 2.0, C.leaf2, [x, 0.42, z], { r: 0, ao: false }); for (let i = 0; i < 10; i++) k.add(blob(0.2, { detail: 0 }), [C.pink, C.yellow, C.red, C.white][i % 4], { at: [x - 1.8 + (i % 5) * 0.9, 0.62, z - 0.5 + Math.floor(i / 5) * 1.0], ao: false }); });
+    k.pop();
+    [-1, 1].forEach(s => { box(k, 8, 1.0, 1.2, C.leaf2, [s * 12.5, 0, 2.4], { r: 0.4, to: C.leaf, grad: [0.85, 1.05] }); box(k, 1.2, 1.0, 9, C.leaf2, [s * 16.6, 0, -2], { r: 0.4, to: C.leaf, grad: [0.85, 1.05] });
+      k.add(lathe([[0.08, 0], [0.06, 9]], 6), C.white, { at: [s * 6.2, 0, 8.0] }); box(k, 1.6, 1.0, 0.04, s < 0 ? C.teal : C.red, [s * 6.2 + 0.85, 7.7, 8.0], { r: 0 }); k.add(blob(0.12, { detail: 0 }), C.yellow, { at: [s * 6.2, 9.1, 8.0], ao: false });
+      lamp(k, s * 9.5, 8); lamp(k, s * 9.5, 15.5); bench(k, s * 12.5, 12, -s * Math.PI / 2); treeAt(k, s * 15.5, 15, 1.15); treeAt(k, s * 15.5, 7.4, 1.0, 'pine'); bin(k, s * 12.5, 14.2); });
+    const g = wrap(k, { shadow: [36, 32, 0.4] });
+    text(g, o.title || 'CITY HALL', null, '#ffffff', 4.2, 0.62, 0, 0.9 + 4.15 + 0.375, -6 + D / 2 + 6.0 + 0.13, 0, { shadow: true });
+    return g; }
+
   function tree(o = {}) { const k = new Kit(o.seed || 409, o.lod); treeAt(k, 0, 0, o.s || 1, o.kind); return wrap(k, { shadow: [3.4, 3.4, 0.6] }); }
 
   // looks: 'toy' (bright, Dev's first pictures) and 'cozy' (Dev 4 Dec: "soft cozy and nice"): warm pastels, rounder edges, rounder trees, warm darks
@@ -251,5 +303,5 @@
     glass: '#6a91b3', glass2: '#cfe6f2', grass: '#9cc66e', grass2: '#85b35c', soil: '#b08d6a', pave: '#f1eadf', pave2: '#dcd2c3',
     road: '#7a7470', water: '#86cbe9', water2: '#c4ecf8', leaf: '#93cc72', leaf2: '#74b25e', leafY: '#c4e68a', bark: '#93694a' } };
   V.toy = { C, look: name => { Object.assign(C, LOOKS[name] || LOOKS.toy); R = name === 'cozy' ? 0.24 : 0.12; DT = name === 'cozy' ? 1 : 0; } };
-  Object.entries({ market, cafe, clinic, school, apartments, office, park, home, tree }).forEach(([n, f]) => V.toy[n] = lodWrap(f));
+  Object.entries({ market, cafe, clinic, school, apartments, office, park, home, tree, cityHall }).forEach(([n, f]) => V.toy[n] = lodWrap(f));
 })(typeof window !== 'undefined' ? window : globalThis);
