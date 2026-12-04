@@ -278,6 +278,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .pack.hot{box-shadow:0 0 0 3px var(--cz-y),0 3px 0 var(--cz-yd)}.pack .pe{font-size:44px;line-height:1.1}.pack b{font:800 24px var(--sans);margin-top:4px}.pack small{font:600 12px var(--sans);opacity:.6}
 .pack .pp{margin-top:10px;width:100%;background:#efe6d2;border-radius:12px;padding:8px;font:800 13px var(--sans);opacity:.8}.pbad{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#e4572e;color:#fff;border-radius:99px;padding:2px 9px;font:800 10.5px var(--sans)}
 .soonbox{margin-top:14px;background:#e3f1ec;border-radius:16px;padding:12px 14px}.soonbox b{display:block;font:800 14px var(--sans);color:var(--cz-gd)}.soonbox span{font:500 12.5px var(--sans)}
+.simh{font:800 13px var(--sans);margin:10px 2px 6px;color:var(--cz-gd)}.simr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:6px}.simr span{flex:1;min-width:0;font:600 13.5px var(--sans)}.simr small{display:block;font:500 11.5px var(--sans);opacity:.6}
 .vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
 </style>
 <script>
@@ -729,6 +730,14 @@ function supportCard() {
       <div class="grid2"><div class="mini">🧱<b>Name on the Wall</b></div><div class="mini">🏰<b>Your own villa</b></div></div>
       <div class="row" style="margin-top:12px"><button class="push g" data-a="sup-open">See how to support</button></div>
       <p class="sub" style="text-align:center;margin-top:8px">Never buys votes, jobs or power · Under 18? Ask a parent</p></div>` : ''}</div>`; }
+// 4 Dec (Dev OK): spot similar requests while you type, so support is not split between doubles ("shopping mall" twice)
+const RQSTOP = new Set('a an the and or of in on at to for with by near new some more please want need build make vinland we our my i is are be can could would should like have there place'.split(' '));
+const RQSYN = { shopping: 'mall', shop: 'mall', mall: 'mall', clinic: 'hospital', hospital: 'hospital', f1: 'race', motogp: 'race', racing: 'race', race: 'race', track: 'race', circuit: 'race', stadium: 'stadium', ground: 'ground', cinema: 'cinema', theatre: 'cinema', movie: 'cinema', zoo: 'zoo', airport: 'airport', library: 'library', boxing: 'boxing', arena: 'arena', gym: 'gym', park: 'park', bank: 'bank', school: 'school', college: 'college', university: 'college' };
+const rqWords = t => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).map(w => w.replace(/(es|s)$/, '')).filter(w => w.length > 1 && !RQSTOP.has(w)).map(w => RQSYN[w] || w));
+function rqSimilar(t) { const a = rqWords(t); if (!a.size) return []; return RQ.open.map(r => { const b = rqWords(r.text); let n = 0; a.forEach(w => { if (b.has(w)) n++; }); return { r, sc: n / Math.max(1, Math.min(a.size, b.size)) }; }).filter(x => x.sc >= 0.5).sort((x, y) => y.sc - x.sc || (y.r.supports || 0) - (x.r.supports || 0)).slice(0, 3); }
+function rqSimShow(t) { const el = $('#rqSim'); if (!el) return; const sim = t.trim().length >= 3 ? rqSimilar(t) : []; el.innerHTML = sim.length ? `<div class="simh">👀 Already asked. Support it instead?</div>${sim.map(x => `<div class="simr"><span>${esc(x.r.text)}<small>${num(x.r.supports || 0)} support</small></span><button type="button" class="supb${RQ.sup.has(x.r.id) ? ' on' : ''}" data-a="rq-sup" data-id="${x.r.id}">${RQ.sup.has(x.r.id) ? '✓ Supported' : '👍 Support'}</button></div>`).join('')}` : ''; }
+document.addEventListener('input', e => { if (e.target && e.target.id === 'rqT') rqSimShow(e.target.value); });
+const rqRender = () => { const t0 = $('#rqT'), v = t0 && t0.value; render(true); const t = $('#rqT'); if (t && v != null) { t.value = v; rqSimShow(v); } };   // keep what you typed when the board redraws
 // ---------- IDEAS: the requests board + Ask Vinland (23 Nov: Instagram paused our DMs, so questions and requests live here now) ----------
 const RQ = { open: [], done: [], sup: new Set(), view: 'now', sort: 'pop', q: '', form: false, err: '', msg: '', busy: false, loaded: false, failed: false, asks: [], unseen: 0, askErr: '', askMsg: '' };
 async function rqLoad() {
@@ -784,7 +793,7 @@ const P = {
       <div class="doc lob"><div class="cardh">🏗️ ${RQ.view === 'done' ? 'Built because you asked' : 'Top 3 get built every week'} <small><button class="lk" style="min-height:0;padding:0" data-a="rq-view" data-v="${RQ.view === 'done' ? 'now' : 'done'}">${RQ.view === 'done' ? 'See current' : 'Built ' + num(RQ.done.length)}</button></small></div>
         ${RQ.failed ? '<p class="err">Could not load the board.</p><div class="row"><button class="push sm" data-a="rq-retry">Try again</button></div>' : !RQ.loaded ? '<p class="sub">Loading the board…</p>' : list.length ? list.map((r, i) => rqRow(r, i, RQ.view === 'done')).join('') : `<p class="sub">${q ? 'Nothing matches.' : RQ.view === 'done' ? 'Built requests show here.' : 'No requests yet. Be the first!'}</p>`}</div>
       ${RQ.msg ? `<div class="okbox" style="margin-bottom:12px">${esc(RQ.msg)}</div>` : ''}
-      ${RQ.form ? `<form class="doc frame" data-a="rq-new"><div class="h" style="font-size:18px">What would you like in Vinland?</div><textarea class="rqta" id="rqT" maxlength="140" style="margin-top:8px" placeholder="A place, a shop, an event… something everyone can enjoy"></textarea>
+      ${RQ.form ? `<form class="doc frame" data-a="rq-new"><div class="h" style="font-size:18px">What would you like in Vinland?</div><textarea class="rqta" id="rqT" maxlength="140" style="margin-top:8px" placeholder="A place, a shop, an event… something everyone can enjoy"></textarea><div id="rqSim"></div>
         <ul class="sub" style="margin:8px 0 0 18px;padding:0"><li>Ask for something everyone can enjoy.</li><li>Check the board first and support similar requests.</li><li>Keep it kind. No links, no @mentions. It shows on the public board.</li><li>Real jobs and places only (our laws still apply).</li></ul>
         ${RQ.err ? `<p class="err">${esc(RQ.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="push sm" type="button" data-a="rq-form">Cancel</button><button class="push g" type="submit">Post request</button></div></form>`
         : se && h ? `<button class="bigb" data-a="rq-form">＋ Ask for something new</button>` : !se ? `<button class="bigb" data-a="code-me">Log in to ask and support</button>` : '<p class="sub">Once your home is on the map, you can post and support requests.</p>'}
@@ -1114,8 +1123,8 @@ document.addEventListener('click', e => {
   else if (a === 'rq-retry') { RQ.failed = false; render(true); }
   else if (a === 'rq-sup') { const se = readSession(), id = +el.dataset.id, on = !RQ.sup.has(id); if (!se) { lcOpen(); return; }
     const x = RQ.open.find(o => o.id === id), flip = v => { v ? RQ.sup.add(id) : RQ.sup.delete(id); if (x) x.supports = Math.max(0, (x.supports || 0) + (v ? 1 : -1)); };   // 4 Dec (Dev: "it takes time"): show it at once, the server confirms after
-    flip(on); render(true); track('rq-support');
-    socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { if (x && r.supports != null) x.supports = r.supports; } else { flip(!on); if (r && r.msg) RQ.msg = r.msg; } render(true); }).catch(() => { flip(!on); toast('No internet. Try again.'); render(true); }); }
+    flip(on); rqRender(); track('rq-support');
+    socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { if (x && r.supports != null) x.supports = r.supports; } else { flip(!on); if (r && r.msg) RQ.msg = r.msg; } rqRender(); }).catch(() => { flip(!on); toast('No internet. Try again.'); rqRender(); }); }
   else if (a === 'find') find(el.dataset.u);
   else if (a === 'retry') load();
   else if (a === 'pp-open') { if (!ppOpen(el.dataset.u, +el.dataset.i || 0)) find(el.dataset.u); }
@@ -1169,6 +1178,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('form[data
   if (f.dataset.a === 'find-form') find(f.querySelector('input').value);
   else if (f.dataset.a === 'rq-search') { RQ.q = f.querySelector('input').value; render(true); }
   else if (f.dataset.a === 'rq-new') { const se = readSession(), t = ($('#rqT') || {}).value || ''; if (!se) return lcOpen(); if (t.trim().length < 4) { RQ.err = 'Write a bit more (at least 4 letters).'; render(true); return; }
+    { const d = rqSimilar(t).find(x => x.sc >= 0.8); if (d && RQ.dupOk !== t) { RQ.dupOk = t; RQ.err = 'This is already asked: "' + d.r.text + '". Support it above so it climbs faster, or tap Post again to post yours anyway.'; render(true); setTimeout(() => { const ta = $('#rqT'); if (ta) { ta.value = t; rqSimShow(t); } }, 0); return; } }
     socApi({ action: 'req_new', token: se.token, text: t }).then(r => { if (r && r.ok) { RQ.form = false; RQ.err = ''; RQ.msg = '📌 Posted! Share it so other citizens support it.'; RQ.open.unshift(r.req); RQ.sup.add(r.req.id); RQ.view = 'now'; RQ.sort = 'new'; track('rq-new'); } else RQ.err = (r && r.msg) || 'Could not post. Try again.'; render(true); }).catch(() => { RQ.err = 'Could not post. Check your internet.'; render(true); }); }
   else if (f.dataset.a === 'ask-form') { const se = readSession(), t = ($('#askT') || {}).value || ''; if (!se) return lcOpen(); if (t.trim().length < 3) { RQ.askErr = 'Write your question first.'; render(true); return; }
     socApi({ action: 'ask_new', token: se.token, text: t }).then(r => { if (r && r.ok) { RQ.askErr = ''; RQ.askMsg = '✅ Sent! Our answer will show right here. Check back in a day or two.'; RQ.asks.unshift({ text: t.trim(), reply: null }); track('ask-new'); } else RQ.askErr = (r && r.msg) || 'Could not send. Try again.'; render(true); }).catch(() => { RQ.askErr = 'Could not send. Check your internet.'; render(true); }); }
