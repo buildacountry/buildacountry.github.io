@@ -1051,15 +1051,19 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec')).then(() => {
     if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
-    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); scene.add(g);
+    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(g); scene.add(g);
     try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
   // 5 Dec (Dev's sketch + pictures): the City Square corner buildings: police, post office, hospital, transit, each filling its corner block.
   // (Dev: "first make those four, then we will talk": no shops / parks in the gaps yet.)
   // Everything is merged into ONE mesh (3 draws); only the sign words stay separate. Phones get the far versions (no bevels).
   C.sqSolid = [];
+  // 5 Dec (Dev: "dark, hard, cheap colours"): the kit writes its colours for an sRGB screen (the game). The plain 3D map draws in linear,
+  // so on the map the kit's colours came out too dark and too contrasty. On the map, give kit meshes plain vertex-colour materials (no darkening).
+  C.mapMats = () => C._mm || (C._mm = [new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshBasicMaterial({ vertexColors: true })]);
+  C.flatten = g => { if (COZYG) return; g.traverse(m => { if (m.isMesh && Array.isArray(m.material) && m.geometry.attributes.color) m.material = C.mapMats(); }); };
   C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
     const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) (Array.isArray(foot[0]) ? foot : [foot]).forEach(f => C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: f.map(v => v * k) })); };
-    const SV = { '-1,-1': ['policeStation', [[2, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [-24, -18, 36, 8]], '1,-1': ['hospital', [-24, -26, 26, 13.5]], '1,1': ['transitHub', [-23, -18, 7, 6]] };
+    const SV = { '-1,-1': ['policeStation', [[-12, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [-24, -18, 36, 8]], '1,-1': ['hospital', [-24, -26, 26, 13.5]], '1,1': ['transitHub', [-23, -18, 7, 6]] };
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, nm = SV[q][0];
       if (nm === 'policeStation') { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5; put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1]); return; }   // corner building: faces its street corner
       put(Y[nm](o({})), sx * 115, sz * 103.5, sz < 0 ? 0 : Math.PI, SV[q][1]); }));   // 5 Dec (Dev): only the 4 corners for now
@@ -1072,7 +1076,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     B.forEach((b, mi) => { if (!b[0].length) return; pos.set(b[0], at * 3); col.set(b[1], at * 3); G.addGroup(at, b[0].length / 3, mi); at += b[0].length / 3; });
     G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.computeVertexNormals(); G.computeBoundingSphere();
     const M = new THREE.Mesh(G, mats); M.castShadow = M.receiveShadow = true; root.add(M); C.sqMesh = root; C.sqTris = np / 9;
-    root.position.y = YA + 0.08; root.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); scene.add(root); return root; };
+    root.position.y = YA + 0.08; root.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(root); scene.add(root); return root; };
   { const f0 = C.free, H = C.hall, X = H.x, Z = H.z, k = H.s;   // walking: the hall body and its porch are solid (local footprint turned to face west)
     C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X - 1 * k && x < X + 12.2 * k && Math.abs(z - Z) < 12.7 * k) || (x > X - 6.6 * k && x < X - 1 * k && Math.abs(z - Z) < 5.3 * k)));
     const inSq = (x, z) => C.sqMesh && C.sqSolid.some(q => { const dx = x - q.x, dz = z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; return lx > q.f[0] && lx < q.f[2] && lz > q.f[1] && lz < q.f[3]; });
