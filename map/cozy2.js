@@ -7,6 +7,7 @@
 (async () => {
 if (window.VCOZY) return;
 const CZ = window.VCOZY = { phase: 'start' };
+const afterStart = ms => new Promise(ok => { const w = () => CZ.phase === 'running' ? setTimeout(ok, ms) : setTimeout(w, 400); w(); });   // 4 Dec: nice-to-have things (farm animals) load after you can already walk
 const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
 const QS = new URLSearchParams(location.search);
 // 1 Dec (Dev's UI plan, step A): first visit, welcome home, the 3-step guide. LS0 reads this phone's saved things before LS exists.
@@ -113,6 +114,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
+if (!/[?&](fps|debug)\b/.test(location.search)) $('czFps').style.display = 'none';   // 4 Dec: the fps line is for us (?fps), not for players
 const LTIPS = ['Every home here belongs to a real follower of @buildacountry.', 'On a phone, tap anywhere on the ground to walk there.', 'Walk up to a bench and the big button turns into Sit.', 'Wave to citizens. Some of them wave back.', 'Comment HOME on our latest reel to get your own home.', 'Free buses go everywhere: open the menu.'];
 let ltI = Math.floor(Math.random() * LTIPS.length); const ltTip = () => { const e = $('czLtip'); if (e) e.textContent = LTIPS[ltI++ % LTIPS.length]; }; ltTip(); const ltTimer = setInterval(ltTip, 3500);
 const LOADP = { 'cutting the country into squares': 35, 'waking you up': 62, 'building the streets around you': 85 };
@@ -637,7 +639,8 @@ if (!window.loadGLB) await new Promise((ok, no) => { const s = document.createEl
 const DONORS = ['female-a', 'female-b', 'female-d', 'male-a', 'male-b', 'male-e'];
 // 1 Dec: you are the citizen you picked in the lobby's My look (saved look.char, or this phone's vin_char); female-b until you pick
 const MYCHAR = (() => { const ok = c => /^(fe)?male-[a-f]$/.test(c || '') && c !== 'male-c'; let c = null; try { c = localStorage.getItem('vin_char'); } catch (e) {} if (ok(c)) return c; const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return l && ok(l.char) ? l.char : 'female-b'; })();
-const lib = {}; await Promise.all(['anim', ...new Set([...DONORS, MYCHAR])].map(async n => { lib[n] = await loadGLB(`kenney/chars/${n}.gltf.json`); }));
+const lib = {}; await Promise.all(['anim', MYCHAR].map(async n => { lib[n] = await loadGLB(`kenney/chars/${n}.gltf.json`); }));   // 4 Dec (Dev: lighter first load): only you before the game starts; the other citizens come in the background
+const libMore = Promise.all(DONORS.filter(n => !lib[n]).map(n => loadGLB(`kenney/chars/${n}.gltf.json`).then(g => { lib[n] = g; }).catch(() => {})));
 let ctex; lib.anim.scene.traverse(o => { if (o.isSkinnedMesh && !ctex) ctex = o.material.map; }); if (ctex) ctex.encoding = T.sRGBEncoding;
 const cmat = PH ? new T.MeshLambertMaterial({ map: ctex, skinning: true }) : new T.MeshStandardMaterial({ map: ctex, skinning: true, roughness: 0.86, metalness: 0 });
 const LOOK = { arm: 0.8, head: 0.78 };   // Dev chose option 3 (27 Nov): person-sized next to our homes, small arms, smaller head
@@ -658,7 +661,7 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
 const me = makeCitizen(MYCHAR, true);
 let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
 { const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String((SESS() || {}).user || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
-  if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) pz = 6;   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
+  if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) { pz = 6; px = 4.5; }   /* 4 Dec: a step to the side, so the first view is the plaza and the city, not the flagpole */   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);   // 28 Nov: typing a name in the menu does not walk you
 const stick = $('czStick'), knob = $('czKnob'), joy = { x: 0, y: 0, id: null, cx: 0, cy: 0, t: 0, moved: 0 };
@@ -741,7 +744,7 @@ function drawSmoke(dt) { if (RM) return; smokeT += dt;
 // Shop owners at their shop door, staff beside them, police in front of HQ, people on the map's own benches, walkers on pavements.
 // A small pool is reused as you move, so a phone only ever animates a dozen people.
 const hashS = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const donorOf = u => DONORS[hashS(u || 'x') % DONORS.length];
+const donorOf = u => { const d = DONORS[hashS(u || 'x') % DONORS.length]; return lib[d] ? d : MYCHAR; };   // until the others load, people near you borrow your look
 const UPV3 = new T.Vector3(0, 1, 0), spots = [];
 try { shops.forEach(s => { if (!s.owner) return; const o = new T.Vector3(1.9, 0, 3.6).applyAxisAngle(UPV3, s.ry || 0); spots.push({ x: s.x + o.x, z: s.z + o.z, ry: (s.ry || 0) + 0.25, user: s.owner.user, role: s.job || 'Shop owner', pose: 'idle', own: !!s.el });
   (s.staff || []).forEach((w, j) => { const q = new T.Vector3(j ? 3.2 : -1.9, 0, j ? 4.2 : 3.6).applyAxisAngle(UPV3, s.ry || 0); spots.push({ x: s.x + q.x, z: s.z + q.z, ry: (s.ry || 0) - 0.3, user: w.user, role: 'works here', pose: 'idle' }); }); }); } catch (e) {}
@@ -751,10 +754,11 @@ const pickUser = () => activeUsers[Math.floor(Math.random() * activeUsers.length
 try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach((m, i) => { m.decompose(bp, bq, bs); const ry = new T.Euler().setFromQuaternion(bq, 'YXZ').y;
   if (i % 3 === 0) spots.push({ x: bp.x, z: bp.z, ry, user: activeUsers[hashS('bench' + i) % Math.max(1, activeUsers.length)], role: '', pose: 'sit', y: 0.22 }); }); } catch (e) {}
 const spotGrid = new Map(); spots.forEach(sp => { const k = Math.floor(sp.x / 50) * 100003 + Math.floor(sp.z / 50); (spotGrid.get(k) || spotGrid.set(k, []).get(k)).push(sp); });
-const freeBy = {}; DONORS.forEach(d => freeBy[d] = []);
-const take = d => freeBy[d].pop() || makeCitizen(d, false), give = (d, c) => { c.root.visible = false; freeBy[d].push(c); };
+const freeBy = {}, fb = d => freeBy[d] || (freeBy[d] = []);
+const take = d => { const c = fb(d).pop() || makeCitizen(d, false); c.d = d; return c; }, give = (d, c) => { c.root.visible = false; fb(c.d || d).push(c); };
 const STATIC_N = PH ? 6 : 12, WALK_N = PH ? 6 : 10, RD = ROADS.map(([w, d, x, z]) => ({ w, d, x, z, ax: w >= d, L: Math.max(w, d), W: Math.min(w, d) })).filter(r => r.L > 20 && r.W >= 4);
 const placed = new Map(), walkersK = [];
+libMore.then(() => { placed.forEach(c => give(c.d, c)); placed.clear(); });   // the real looks are here: re-place the people near you
 function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 50), near = [];
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) (spotGrid.get((gx + i) * 100003 + gz + j) || []).forEach(sp => { const d = Math.hypot(sp.x - px, sp.z - pz); if (d < 75) near.push([d, sp]); });
   near.sort((a, b) => a[0] - b[0]); const want = new Set(near.slice(0, STATIC_N).map(a => a[1]));
@@ -787,6 +791,7 @@ let peopleT = 0, lifeT = 0;
 
 // ---------- 6e. driving (Dev, 27 Nov): your own car on the real roads, with the map's own road rule ----------
 const driveCss = document.createElement('style'); driveCss.textContent = `#czDrive { position: absolute; right: calc(24px + env(safe-area-inset-right)); bottom: 104px; height: 46px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #1c2238; font: 800 15px Poppins, system-ui, sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.2); z-index: 3; cursor: pointer; }
+@media (orientation: landscape) and (max-height: 520px) { #czToast { max-width: max(220px, calc(100vw - 560px)) !important; } }   /* 4 Dec: never over the tasks card on a sideways phone */
 #czDrive:active { transform: translateY(2px); } #czToast { position: absolute; left: 50%; top: calc(60px + env(safe-area-inset-top)); transform: translateX(-50%); background: rgba(20,26,44,.8); color: #fff; border-radius: 12px; padding: 6px 14px; font: 600 14px Poppins, system-ui, sans-serif; z-index: 8; max-width: min(460px, 56vw); opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
 #czToast.on { opacity: 1; }`; document.head.appendChild(driveCss);
 const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game screen (section 6g)
@@ -1775,7 +1780,7 @@ if (RA) {
       if (L < 0.08) { a.walking = false; a.wait = 3 + Math.random() * 7; a.idle.reset().fadeIn(0.5).play(); a.walk.fadeOut(0.5); return; }
       const want = Math.atan2(dx, dz); let d = want - a.r.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); a.r.rotation.y += d * Math.min(1, dt * 3);
       if (Math.abs(d) < 0.6) { const s = Math.min(L, a.sp * dt); a.r.position.x += dx / L * s; a.r.position.z += dz / L * s; } }); }); };
-  Promise.all(['cow', 'horse', 'sheep', 'pig'].map(n => loadGLB('kenney/animals/' + n + '.gltf.json').then(src => { const idle = src.animations.find(c => c.name === 'Idle'), walk = src.animations.find(c => c.name === 'WalkSlow');
+  Promise.all(['cow', 'horse', 'sheep', 'pig'].map(n => afterStart(6000).then(() => loadGLB('kenney/animals/' + n + '.gltf.json')).then(src => { const idle = src.animations.find(c => c.name === 'Idle'), walk = src.animations.find(c => c.name === 'WalkSlow');
       if (idle) { const mx = new T.AnimationMixer(src.scene); mx.clipAction(idle).play(); mx.update(0.01); } src.scene.updateMatrixWorld(true);   // measure the real posed body (the sheep's rest pose is folded up)
       const lo = new T.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(), v = new T.Vector3(); src.scene.traverse(o => { if (!o.isSkinnedMesh) return; o.skeleton.update(); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); lo.min(v); hi.max(v); } });
       const h = hi.y - lo.y; return [n, { scene: src.scene, h, y0: lo.y, len: (hi.z - lo.z) * ASIZE[n] / h, idle, walk }]; })))
