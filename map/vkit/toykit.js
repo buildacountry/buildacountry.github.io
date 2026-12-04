@@ -19,7 +19,7 @@
     glass: '#33608c', glass2: '#7fc0ec', grass: '#7cc44e', grass2: '#5ea53b', soil: '#8a6a4a', pave: '#d9d6cf', pave2: '#bdb9b0',
     road: '#55595f', water: '#4fb0e6', water2: '#8fd8f6', leaf: '#5fb847', leaf2: '#3f8f35', leafY: '#8fd05a', bark: '#7a5236'
   };
-  const R = 0.12;   // standard bevel: every chunky edge catches light
+  let R = 0.12, DT = 0;   // standard bevel (every chunky edge catches light); tree crown detail
 
   // ---------- helpers ----------
   const box = (k, w, h, d, col, at, o = {}) => k.add(cbox(w, h, d, o.r == null ? R : o.r), col, Object.assign({ at }, o));
@@ -78,11 +78,11 @@
   function bench(k, x, z, ry) { k.push().at(x, 0, z, ry || 0); [-0.8, 0.8].forEach(s => box(k, 0.12, 0.45, 0.5, C.dark, [s, 0, 0], { r: 0.02 }));
     box(k, 2.0, 0.12, 0.55, C.wood, [0, 0.45, 0], { r: 0.04 }); box(k, 2.0, 0.42, 0.1, C.wood, [0, 0.6, -0.26], { r: 0.04 }); k.pop(); }
   function bin(k, x, z, col) { k.add(lathe([[0.3, 0], [0.33, 0.85], [0.36, 0.9], [0.36, 0.98], [0.0, 1.0]], 8), col || C.green2, { at: [x, 0, z], grad: [0.82, 1.05] }); }
-  function bush(k, x, z, s) { s = s || 1; k.add(blob(0.6 * s, { detail: 0, lump: 0.12, sy: 0.8, seed: Math.round(x * 13 + z * 7) }), C.leaf2, { at: [x, 0.45 * s, z], to: C.leafY, grad: [0.85, 1.05] }); }
+  function bush(k, x, z, s) { s = s || 1; k.add(blob(0.6 * s, { detail: k.lod ? 0 : DT, lump: 0.12, sy: 0.8, seed: Math.round(x * 13 + z * 7) }), C.leaf2, { at: [x, 0.45 * s, z], to: C.leafY, grad: [0.85, 1.05] }); }
   function treeAt(k, x, z, s, kind) { s = s || 1;
     k.add(lathe([[0.22, 0], [0.16, 1.6]].map(([r, y]) => [r * s, y * s]), 6), C.bark, { at: [x, 0, z] });
     if (kind === 'pine') { [0, 1, 2].forEach(i => k.add(lathe([[1.4 - i * 0.35, 0], [0, 1.6]].map(([r, y]) => [r * s, y * s]), 7, { twist: i }), C.leaf2, { at: [x, (1.2 + i * 0.9) * s, z], to: C.leafY, grad: [0.85, 1.05] })); return; }
-    k.add(blob(1.45 * s, { detail: 0, lump: 0.1, sy: 1.1, seed: Math.round(x * 3 + z * 5) }), C.leaf2, { at: [x, 2.9 * s, z], to: C.leafY, worldGrad: [1.6 * s, 4.4 * s] }); }
+    k.add(blob(1.45 * s, { detail: k.lod ? 0 : DT, lump: 0.1, sy: 1.1, seed: Math.round(x * 3 + z * 5) }), C.leaf2, { at: [x, 2.9 * s, z], to: C.leafY, worldGrad: [1.6 * s, 4.4 * s] }); }
   function crate(k, x, z, fruit) { box(k, 1.0, 0.45, 0.7, C.wood, [x, 0, z], { r: 0.04, grad: [0.85, 1.02] }); for (let i = 0; i < 6; i++) k.add(blob(0.14, { detail: 0 }), fruit, { at: [x - 0.3 + (i % 3) * 0.3, 0.55, z - 0.15 + Math.floor(i / 3) * 0.3], ao: false, jit: 0.08 }); }
   function chair(k, x, z, ry, col) { k.push().at(x, 0, z, ry); box(k, 0.45, 0.08, 0.45, col, [0, 0.45, 0], { r: 0 }); box(k, 0.45, 0.5, 0.08, col, [0, 0.5, -0.2], { r: 0 });
     [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].forEach(([a, b]) => box(k, 0.06, 0.45, 0.06, C.dark, [a, 0, b], { r: 0, ao: false })); k.pop(); }
@@ -242,6 +242,14 @@
 
   function tree(o = {}) { const k = new Kit(o.seed || 409, o.lod); treeAt(k, 0, 0, o.s || 1, o.kind); return wrap(k, { shadow: [3.4, 3.4, 0.6] }); }
 
-  V.toy = { C };
+  // looks: 'toy' (bright, Dev's first pictures) and 'cozy' (Dev 4 Dec: "soft cozy and nice"): warm pastels, rounder edges, rounder trees, warm darks
+  const LOOKS = { toy: Object.assign({}, C), cozy: {
+    white: '#fbf4e6', white2: '#ede3d0', cream: '#f7e7c9', cream2: '#ead3ab', grey: '#ddd6cb', grey2: '#c3baad', dark: '#5e504a',
+    red: '#e8836a', red2: '#cf6d56', orange: '#f3ae72', orange2: '#e3975c', yellow: '#f6d58f', yellow2: '#e9c277',
+    green: '#93c688', green2: '#79ad70', teal: '#86cbbd', teal2: '#6db3a5', blue: '#8fb8e3', blue2: '#759fcc', sky: '#c3e2ef',
+    brown: '#b07f5c', brown2: '#94664a', wood: '#d6a47a', wood2: '#bb8a62', peach: '#f6c7a8', peach2: '#e9b08e', pink: '#f3b0bf',
+    glass: '#6a91b3', glass2: '#cfe6f2', grass: '#9cc66e', grass2: '#85b35c', soil: '#b08d6a', pave: '#f1eadf', pave2: '#dcd2c3',
+    road: '#7a7470', water: '#86cbe9', water2: '#c4ecf8', leaf: '#93cc72', leaf2: '#74b25e', leafY: '#c4e68a', bark: '#93694a' } };
+  V.toy = { C, look: name => { Object.assign(C, LOOKS[name] || LOOKS.toy); R = name === 'cozy' ? 0.24 : 0.12; DT = name === 'cozy' ? 1 : 0; } };
   Object.entries({ market, cafe, clinic, school, apartments, office, park, home, tree }).forEach(([n, f]) => V.toy[n] = lodWrap(f));
 })(typeof window !== 'undefined' ? window : globalThis);

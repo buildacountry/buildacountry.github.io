@@ -10,13 +10,13 @@
 /* Toy kit lab (4 Dec, preview only). ?s=sheet | one&p=market  &lod=1 &shadow=1 */
 (() => { const T = THREE, Q = new URLSearchParams(location.search), SC = Q.get('s') || 'sheet', LOD = +(Q.get('lod') || 0), SH = Q.get('shadow') === '1';
 const R3 = new T.WebGLRenderer({ antialias: true }); R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = T.sRGBEncoding; R3.shadowMap.enabled = SH; R3.shadowMap.type = T.PCFSoftShadowMap; document.body.appendChild(R3.domElement);
-const S = new T.Scene(); S.background = new T.Color('#c6cbd1').convertSRGBToLinear();
-S.add(new T.HemisphereLight(0xeef4ff, 0x8a8478, 0.75)); const sun = new T.DirectionalLight(0xfff6e8, 1.25); sun.position.set(-40, 60, 50); S.add(sun); S.add(sun.target);
+const S = new T.Scene(); S.background = new T.Color(Q.get('look') === 'cozy' ? '#dccfb9' : '#c6cbd1').convertSRGBToLinear();
+const CZ = Q.get('look') === 'cozy'; S.add(new T.HemisphereLight(CZ ? 0xfff1dc : 0xeef4ff, CZ ? 0xb59a7c : 0x8a8478, CZ ? 0.62 : 0.75)); const sun = new T.DirectionalLight(CZ ? 0xffe2bf : 0xfff6e8, CZ ? 0.9 : 1.25); sun.position.set(-40, 60, 50); S.add(sun); S.add(sun.target);
 if (SH) { sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const c = sun.shadow.camera; c.left = c.bottom = -60; c.right = c.top = 60; c.far = 300; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; }
-const fl = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({ color: new T.Color('#bfc4ca').convertSRGBToLinear() })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.5; fl.receiveShadow = true; S.add(fl);
+const fl = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({ color: new T.Color(CZ ? '#d4c6ae' : '#bfc4ca').convertSRGBToLinear() })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.5; fl.receiveShadow = true; S.add(fl);
 const NEW = [], o = x => Object.assign({}, x, LOD ? { lod: 1 } : {});
 const put = (g, x, z, ry) => { g.position.set(x, 0.5, z); g.rotation.y = ry || 0; g.traverse(m => { if (m.isMesh) { m.castShadow = SH && !m.material.transparent; m.receiveShadow = SH; } }); S.add(g); NEW.push(g); return g; };
-const Y = VCK.toy; let cam = [70, 70, 70], look = [0, 2, 0], zoom = 1;
+const Y = VCK.toy, COZY = Q.get('look') === 'cozy'; if (COZY) Y.look('cozy'); let cam = [70, 70, 70], look = [0, 2, 0], zoom = 1;
 if (SC === 'sheet') { put(Y.school(o({})), -30, -18); put(Y.apartments(o({})), -10, -18); put(Y.office(o({ floors: 7 })), 7, -18); put(Y.clinic(o({})), 24, -18);
   put(Y.home(o({})), -40, 2); put(Y.home(o({ seed: 9, wall: Y.C.cream, roof: Y.C.red, acc: Y.C.green2 })), -26, 2); put(Y.market(o({})), -11, 2); put(Y.cafe(o({})), 4, 2); put(Y.park(o({})), 20, 2);
   cam = [8, 66, 70]; look = [-6, 2, -6]; }
