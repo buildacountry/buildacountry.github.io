@@ -825,7 +825,7 @@ function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, P = CAR_PACE[car && 
   // 1 Dec eve (Dev: 'something is off driving this car'): the car used to spin on its middle at one fixed rate, at any speed, the instant you pressed a key.
   // Now it steers like a real car: the wheel turns in over ~0.15 s, the turn comes from speed / wheelbase (slow = tight, fast = wide and calm).
   CAR.st = (CAR.st || 0) + (steer - (CAR.st || 0)) * (1 - Math.exp(-dt * (Math.abs(steer) > Math.abs(CAR.st || 0) ? 9 : 12)));
-  const spd = Math.abs(CAR.v), lock = 0.75 - 0.47 * Math.min(1, spd / 26), WB = CAR.L * 0.55,   /* Dev 1 Dec late: 'steering is not too tight' -> more lock */ yawR = CAR.v / WB * Math.tan(CAR.st * lock);
+  const spd = Math.abs(CAR.v), lock = 0.6 - 0.43 * Math.min(1, spd / 26), WB = CAR.L * 0.6,   /* 4 Dec (Dev: 'not tighter, let it be as it was'): back to the first real-car steering */ yawR = CAR.v / WB * Math.tan(CAR.st * lock);
   const na = spd > 0.2 ? CAR.a - yawR * dt : CAR.a;
   const nx = CAR.x + Math.sin(na) * CAR.v * dt, nz = CAR.z + Math.cos(na) * CAR.v * dt, here = corners(CAR.x, CAR.z, CAR.a);
   const ok = (x, z, a) => { const n = corners(x, z, a); return n === 4 || (here < 4 && n >= here); };   // a car already part off the road may make any move that is not worse, so it never gets stuck
@@ -1652,7 +1652,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   FOR.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of plotsNear(x, z)) { const d = inPlot(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4.5 && d < bd) { bd = d; best = p; } } return best; };
   { const m = FOR.mine(), r = m ? LS.get('vin_fdream_' + String(m.user).toLowerCase()) : null; if (m && r && r.plot === m.id && Array.isArray(r.b)) { FOR.designs.set(m.id, r); FOR.place(FOR.target(m), r); } }
   console.log('cozy: forest', FOR.plots.length, 'plots');
-  STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus();   // the bus list was drawn before the forest existed
+  if (!FO.off) { STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus(); }   // 4 Dec: no Forest stop while the forest is off   // the bus list was drawn before the forest existed
 }
 function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
   if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
