@@ -221,6 +221,63 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .mchips{position:absolute;left:12px;right:12px;top:66px;display:flex;gap:6px;flex-wrap:wrap}.mchips b{background:rgba(251,246,236,.95);border-radius:99px;padding:5px 11px;font-size:12px}
 .mpin{position:absolute;left:12px;right:12px;bottom:12px;background:var(--cz-cr);border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px}.mpin b{display:block;font-size:15px}.mpin small{display:block;font-size:12px;opacity:.6;font-weight:600}.mpin .go{margin-left:auto;border-radius:12px;background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd);font:800 14px var(--sans);padding:10px 14px;white-space:nowrap}
 .doc,.mlist,.mrow,.lrow,.mtile,.sub{font-weight:500}.mrow b,.mtile b,.lrow b{font-weight:800}.mlist a,.mlist button{font-weight:800!important}
+/* 1 Dec: My look, Wallet, Shop, Passport in the cozy style */
+#sh .lcbox{position:fixed;left:0;right:0;bottom:0;top:auto;transform:none;margin:0 auto;width:100%;max-width:480px;max-height:92vh;max-height:92dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + var(--sb));animation:shup .22s ease-out}
+@keyframes shup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#sh .grab{width:44px;height:5px;border-radius:9px;background:#e2d8c4;margin:0 auto 8px}
+#sh .x{top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:#efe6d2;font-size:22px;line-height:1;display:grid;place-items:center}
+.shh{display:flex;align-items:center;gap:10px;margin:2px 50px 12px 2px}.shh .h{font:800 24px var(--sans)}.shh .coinp{margin-left:auto}
+#sh .k{font:800 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.55;margin:14px 2px 8px}
+.whero{position:relative;border-radius:24px;background:linear-gradient(135deg,#ffd666,#ffb52e);box-shadow:0 5px 0 var(--cz-yd);padding:22px 20px;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.whero .wc{position:absolute;right:-8px;top:-10px;font-size:96px;opacity:.35;transform:rotate(-12deg)}.whero b{font:800 52px/1 var(--sans)}.whero small{font:800 16px var(--sans);opacity:.7}
+.wlist{background:#fff;border-radius:18px;padding:2px 12px}.wrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(43,36,32,.07)}.wrow:first-child{border-top:0}
+.wi{flex:none;width:38px;height:38px;border-radius:12px;background:#f6efe0;display:grid;place-items:center;font-size:19px}.wt{flex:1;min-width:0;font:700 14px var(--sans)}.wt small{display:block;font:500 12px var(--sans);opacity:.55}
+.wp{flex:none;background:#e3f1ec;color:var(--cz-gd);font:800 13px var(--sans);padding:5px 10px;border-radius:99px}.wp.neg{background:#f6efe0;color:var(--cz-ink)}
+.bigb.yel{background:var(--cz-y);color:var(--cz-ink);box-shadow:0 4px 0 var(--cz-yd);margin-top:16px}.bigb[disabled]{opacity:.6}
+#sh .lookpv{position:relative;display:flex;justify-content:center;margin:0 0 12px;border-radius:24px;background:linear-gradient(#bfe0f2,#e8f3e0 70%,#cfe3b4 70%);height:280px;overflow:hidden}
+#sh .lookpv:after{content:'';position:absolute;left:50%;bottom:60px;width:120px;height:18px;margin-left:-60px;border-radius:50%;background:rgba(43,36,32,.15)}
+#sh .look3d{width:210px;height:266px;border:0;background:none;margin-top:8px;position:relative;z-index:1}#sh .look3d svg{width:160px;height:204px;border:0}
+.lkhint{position:absolute;right:12px;top:12px;background:rgba(251,246,236,.9);border-radius:99px;padding:4px 10px;font:700 11.5px var(--sans);z-index:2}
+.lkseg{margin:0 0 4px}#sh .dots{display:flex;flex-wrap:wrap;gap:10px}#sh .dots button{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #e2d8c4}#sh .dots button.on{box-shadow:0 0 0 3px var(--cz-g)}
+#sh .chips{display:flex;flex-wrap:wrap;gap:8px}#sh .chips button{border-radius:14px;padding:10px 14px;font:700 13.5px var(--sans)}
+.lkshop{display:block;width:100%;margin-top:14px;border:0;background:#fff1c7;border-radius:14px;padding:12px;font:700 13.5px var(--sans);color:var(--cz-ink);text-align:left}
+.lkfoot{position:sticky;bottom:calc(-18px - var(--sb));background:var(--cz-cr);margin:12px -18px 0;padding:4px 18px calc(14px + var(--sb))}
+#sh .shcats{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -18px 12px;padding:2px 18px 6px;scrollbar-width:none}#sh .shcats::-webkit-scrollbar{display:none}#sh .shcats button{flex:none;white-space:nowrap}
+.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shgrid .shopit{flex-direction:column;align-items:stretch;gap:6px;padding:12px;border:0!important;border-radius:20px;background:#fff;text-align:center;box-shadow:0 2px 0 #eee3cc}
+.shgrid .shopit>span.sw{width:100%;height:78px;border-radius:14px;font-size:40px;border:0;background:#f6efe0}.shgrid .shopit b{font:800 14px var(--sans)}.shgrid .shopit small{font-size:11.5px;display:block;min-height:15px}
+.shgrid .shopit .push{width:100%;min-height:40px;border-radius:12px;font:800 13px var(--sans)}
+#pp{background:radial-gradient(circle at 50% 30%,#1d3a5c,#0b1528 70%)}#ppx{border-radius:50%}
+#ppdots{display:flex!important;gap:6px;background:rgba(255,255,255,.08);padding:5px;border-radius:16px;margin:14px 0 12px}
+#ppdots button{width:auto!important;height:auto!important;border:0!important;border-radius:12px!important;padding:9px 14px!important;background:none!important;color:#cfc3a0!important;font:700 13px var(--sans)!important;box-shadow:none!important}
+#ppdots button.on{background:var(--cz-y)!important;color:var(--cz-ink)!important}
+#pp .row .push.sm{box-shadow:none!important;border:2px solid rgba(207,195,160,.4)!important}
+.chgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chgrid button{border:0;padding:0;border-radius:16px;background:#fff;box-shadow:0 2px 0 #eee3cc;aspect-ratio:4/5;overflow:hidden}.chgrid button.on{background:#e3f1ec;box-shadow:0 0 0 3px var(--cz-g)}.chgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pg.czp{background:#FFF8EA;color:#2B2420;font-family:var(--sans)}.pg.czp:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(46,156,138,.07) 18%,transparent 20%) 0 0/calc(12 * var(--u)) calc(12 * var(--u));pointer-events:none}
+.czp .pin{z-index:1}.czh{display:flex;align-items:center;gap:calc(2 * var(--u));font:800 calc(4.2 * var(--u)) var(--sans);color:#1f7466;letter-spacing:.06em}.czh span{margin-left:auto;background:#e3f1ec;border-radius:99px;padding:calc(1.2 * var(--u)) calc(3 * var(--u));font-size:calc(3.4 * var(--u));letter-spacing:0;white-space:nowrap}
+.czph{position:relative;margin-top:calc(4 * var(--u));height:calc(54 * var(--u));border-radius:calc(6 * var(--u));background:linear-gradient(#bfe0f2,#e8f3e0 72%,#cfe3b4 72%);overflow:hidden;box-shadow:inset 0 0 0 calc(1.2 * var(--u)) #fff}
+.czph img{position:absolute;left:50%;bottom:calc(-1 * var(--u));height:calc(56 * var(--u));transform:translateX(-50%)}.czph .nm{position:absolute;left:calc(3 * var(--u));top:calc(3 * var(--u));background:rgba(255,248,234,.95);border-radius:99px;padding:calc(1.2 * var(--u)) calc(3.6 * var(--u));font-weight:800;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.czbest{position:absolute;right:calc(3 * var(--u));top:calc(42 * var(--u));width:calc(27 * var(--u));z-index:2}.czbest .czs{width:100%}
+.czg{display:grid;grid-template-columns:1fr 1fr;gap:calc(2.4 * var(--u));margin-top:calc(3.6 * var(--u))}.czf{background:#fff;border-radius:calc(4 * var(--u));padding:calc(2.2 * var(--u)) calc(3 * var(--u));min-width:0}
+.czf small{display:block;font:700 calc(2.8 * var(--u)) var(--sans);letter-spacing:.08em;opacity:.5;text-transform:uppercase}.czf b{display:block;font:800 calc(3.9 * var(--u))/1.25 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.czsg{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3.6 * var(--u));margin-top:calc(4 * var(--u))}
+.czs{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;color:#fff;font:800 calc(2.7 * var(--u))/1.15 var(--sans);box-shadow:0 calc(1.5 * var(--u)) 0 rgba(0,0,0,.18);border:calc(1.1 * var(--u)) dashed rgba(255,255,255,.55);padding:calc(1.8 * var(--u))}
+.czs i{font-style:normal;font-size:calc(8.5 * var(--u));display:block;margin-bottom:calc(.5 * var(--u))}.czs.e{background:#f1e8d4;color:#a89b80;box-shadow:none;border:calc(.9 * var(--u)) dashed #d8c9a8}.czs.e i{opacity:.45;filter:grayscale(1)}
+.czc{margin-top:auto;background:#fff;border-radius:calc(4.5 * var(--u));padding:calc(3 * var(--u)) calc(3.6 * var(--u));font:700 calc(3.4 * var(--u))/1.35 var(--sans)}
+.getc{position:absolute;top:58px;right:62px;border:0;background:var(--cz-g);color:#fff;border-radius:99px;padding:6px 12px;font:800 12.5px var(--sans);box-shadow:0 3px 0 var(--cz-gd)}
+.coinp .plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--cz-g);color:#fff;font-size:12px;margin-left:2px}
+.feat{position:relative;display:block;width:100%;border:0;text-align:left;border-radius:24px;padding:16px 18px;margin:4px 0 14px;color:#fff;background:linear-gradient(135deg,#7a5cff,#2e9c8a);box-shadow:0 5px 0 #1f7466;overflow:hidden;min-height:132px}
+.feat .ft{display:inline-block;background:rgba(255,255,255,.22);border-radius:99px;padding:3px 10px;font:800 11.5px var(--sans)}.feat .fe{position:absolute;right:10px;bottom:-6px;font-size:96px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.feat b{display:block;font:800 22px var(--sans);margin-top:8px}.feat small{display:block;font:600 12.5px var(--sans);opacity:.85;max-width:60%}.feat .fp{display:inline-block;margin-top:10px;background:var(--cz-y);color:var(--cz-ink);border-radius:12px;padding:6px 12px;font:800 14px var(--sans);box-shadow:0 3px 0 var(--cz-yd)}
+.shgrid .shopit{position:relative}.shgrid .shopit>span.sw{background:var(--tint)!important}.shgrid .shopit .sw .dot{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 4px #fff,0 4px 8px rgba(0,0,0,.15)}
+.shgrid .shopit .push.sm:not(.g):not([disabled]):not(.need){background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd)!important}
+.shgrid .push.need{display:flex;flex-direction:column;line-height:1.1;padding:4px 8px;opacity:.85}.shgrid .push.need small{font:700 10.5px var(--sans);opacity:.7}
+.ownb{position:absolute;top:8px;left:8px;background:var(--cz-g);color:#fff;border-radius:99px;padding:2px 8px;font:800 10.5px var(--sans);z-index:1}
+.lowc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff1c7;border-radius:18px;padding:12px 14px;margin-top:14px;text-align:left;color:var(--cz-ink)}.lowc>span:first-child{font-size:28px}.lowc b{display:block;font:800 14px var(--sans)}.lowc small{font:500 12px var(--sans);opacity:.7}.lowc i{margin-left:auto;font-style:normal;font-size:22px;opacity:.5}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pack{position:relative;background:#fff;border-radius:20px;padding:16px 10px 12px;text-align:center;box-shadow:0 3px 0 #eee3cc;display:flex;flex-direction:column;align-items:center}
+.pack.hot{box-shadow:0 0 0 3px var(--cz-y),0 3px 0 var(--cz-yd)}.pack .pe{font-size:44px;line-height:1.1}.pack b{font:800 24px var(--sans);margin-top:4px}.pack small{font:600 12px var(--sans);opacity:.6}
+.pack .pp{margin-top:10px;width:100%;background:#efe6d2;border-radius:12px;padding:8px;font:800 13px var(--sans);opacity:.8}.pbad{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#e4572e;color:#fff;border-radius:99px;padding:2px 9px;font:800 10.5px var(--sans)}
+.soonbox{margin-top:14px;background:#e3f1ec;border-radius:16px;padding:12px 14px}.soonbox b{display:block;font:800 14px var(--sans);color:var(--cz-gd)}.soonbox span{font:500 12.5px var(--sans)}
 .vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
 </style>
 <script>
@@ -494,7 +551,8 @@ async function psHost() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 
 // ---------- STEP 8: coins, My look, Vinland Shop. Coins are earned free; Supabase keeps the wallet. Looks never buy votes, jobs or wins (Law 7). ----------
 const KITC = { skins: ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'], hairs: ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#9a958c'], tops: ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0', '#f6f0e2'], bottoms: ['#3b3a46', '#4a3b2f', '#2f3e52', '#55504a', '#d9c49a'], hats: ['#c8603f', '#3f5866', '#f6f0e2', '#2f2b28', '#c9922e', '#47684a'] };
-const SHOPCATS = [['clothes', '🧢', 'Hats & more'], ['car', '🚗', 'Cars'], ['paint', '🎨', 'Car paints'], ['home', '🏡', 'Home colours'], ['yard', '🌷', 'Garden'], ['pet', '🐾', 'Pets'], ['party', '🎉', 'Party kit']];
+const SHOPCATS = [['car', '🚗', 'Cars'], ['home', '🏡', 'Home colours'], ['yard', '🌷', 'Garden'], ['pet', '🐾', 'Pets'], ['paint', '🎨', 'Car paints'], ['party', '🎉', 'Party kit'], ['clothes', '🧢', 'Hats (soon)']];
+const CATTINT = { car: '#dceefa', home: '#fde4d8', yard: '#e2f2d5', pet: '#fff0c9', paint: '#efe3fb', party: '#ffe0ea', clothes: '#efe9dc' };
 const ITEMS = {   // id: [category tab, emoji or colour, name, note]
   'hat:cap': ['clothes', '🧢', 'Cap', 'Hat'], 'hat:sunhat': ['clothes', '👒', 'Sun hat', 'Hat'], 'hat:beanie': ['clothes', '🧶', 'Beanie', 'Hat'], 'hat:tophat': ['clothes', '🎩', 'Top hat', 'Hat'], 'hat:turban': ['clothes', '👳', 'Turban', 'Hat'],
   'acc:glasses': ['clothes', '👓', 'Glasses', 'Accessory'], 'acc:sunglasses': ['clothes', '🕶️', 'Sunglasses', 'Accessory'], 'acc:scarf': ['clothes', '🧣', 'Scarf', 'Accessory'], 'acc:backpack': ['clothes', '🎒', 'Backpack', 'Accessory'], 'acc:necklace': ['clothes', '📿', 'Necklace', 'Accessory'],
@@ -507,7 +565,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
   'pet:dog': ['pet', '🐶', 'Dog', 'Lives in your yard'], 'pet:cat': ['pet', '🐱', 'Cat', 'Lives in your yard'],
   'party:lanterns': ['party', '🏮', 'Lanterns', 'For your own parties'], 'party:diwaliLights': ['party', '🪔', 'Diwali lights', 'For your own parties'] };
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
-const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'clothes', ask: '', busy: false, draft: null };
+const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
   try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
@@ -540,61 +598,74 @@ function lookSVG(l, xmlns) { const sk = KITC.skins[l.skin || 0], hc = KITC.hairs
   return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140">${o}</svg>`; }
 const itemBtn = (id, used, useKey) => { const own = SH.owned.has(id), price = SH.prices[id];
   if (own) return used ? `<button class="push sm" data-a="sh-use" data-k="${useKey}" data-v="${useKey === 'party' ? '-' + esc(id.split(':')[1]) : ''}">In use ✓</button>` : `<button class="push g sm" data-a="sh-use" data-k="${useKey}" data-v="${esc(id.split(':')[1])}">Use</button>`;
-  if (price === undefined) return ''; if (SH.coins < price) return `<button class="push sm" disabled>🪙 ${price} · need ${price - SH.coins} more</button>`;
+  if (price === undefined) return ''; if (ITEMS[id] && ITEMS[id][0] === 'clothes') return `<button class="push sm" disabled>Soon in the game</button>`;   // 1 Dec: hats don't show on the Kenney citizens yet, so they are not sold
+  if (SH.coins < price) return `<button class="push sm need" data-a="sh-open" data-v="coins">🪙 ${price}<small>Need ${price - SH.coins} more</small></button>`;
   return SH.ask === id ? `<button class="push g sm" data-a="sh-buy" data-i="${esc(id)}">Yes, get it</button>` : `<button class="push sm" data-a="sh-ask" data-i="${esc(id)}">🪙 ${price}</button>`; };
-function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`;
+function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<div class="grab"></div><button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`, hd = (t, c) => `<div class="shh"><div class="h" id="shT">${t}</div>${c ? `<button class="coinp" style="box-shadow:none;background:#fff1c7" data-a="sh-open" data-v="coins">🪙 ${num(SH.coins)} <span class="plus">＋</span></button>` : ''}</div>`;
   if (!SH.ready) return x + `<div class="h" id="shT" style="font-size:20px">One moment…</div><p class="sub">Opening your wallet.</p>`;
-  if (SH.view === 'wallet') return x + `<div class="h" id="shT" style="font-size:20px">Your wallet</div><p style="margin:8px 0 4px">${coin}</p><p class="sub">Coins are earned by living in Vinland. They are free, and they can never buy votes, jobs or wins.</p>
-    <div class="k" style="margin-top:12px">Latest</div>${SH.lines.map(l => `<div class="per"><span><b>${l.n > 0 ? '+' : ''}${l.n} · ${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)}</b><small>${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span></div>`).join('') || '<p class="sub">Nothing yet.</p>'}
-    <div class="k" style="margin-top:12px">How to earn</div><p class="sub" style="line-height:1.7">Every new stamp +50 · Daily visit +10 · A finished trip +15 · A shift at work +15 · A party you went to +20 · Hosting a party with guests +40 (once a week)</p>
-    <div class="row" style="margin-top:10px"><button class="push g" data-a="sh-open" data-v="shop">🛍️ Open the Vinland Shop</button></div>`;
+  if (SH.view === 'wallet') return x + `${hd('Wallet')}<div class="whero"><span class="wc">🪙</span><b>${num(SH.coins)}</b><small>coins</small></div>
+    <div class="k">How to earn</div><div class="wlist">${[['🎖️', 'Every new stamp', 50], ['☀️', 'Visit Vinland each day', 10], ['🚗', 'Finish a trip', 15], ['🧑‍🔧', 'A shift at work', 15], ['🎉', 'Go to a party', 20], ['🏡', 'Host a party with guests', 40]].map(e => `<div class="wrow"><span class="wi">${e[0]}</span><span class="wt">${e[1]}</span><span class="wp">+${e[2]}</span></div>`).join('')}</div>
+    <div class="k">Latest</div><div class="wlist">${SH.lines.map(l => `<div class="wrow"><span class="wi">${l.n > 0 ? '⬆️' : '🛍️'}</span><span class="wt">${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)}<small>${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><span class="wp${l.n > 0 ? '' : ' neg'}">${l.n > 0 ? '+' : ''}${l.n}</span></div>`).join('') || '<p class="sub" style="padding:10px 2px">Nothing yet. Play today and your first coins show here.</p>'}</div>
+    <button class="bigb yel" data-a="sh-open" data-v="shop">🛍️ Open the shop</button><p class="sub" style="text-align:center;margin-top:10px;font-size:12px">Coins can never buy votes, jobs, titles or wins.</p>`;
   if (SH.view === 'look') { const dots = (k, list) => `<div class="dots">${list.map((c, i) => `<button class="${(L[k] || 0) === i ? 'on' : ''}" style="background:${c}" data-a="lk-set" data-k="${k}" data-v="${i}" aria-label="Colour ${i + 1}" aria-pressed="${(L[k] || 0) === i}"></button>`).join('')}</div>`;
     const chips = (k, list, def) => `<div class="chips">${list.map(v => `<button class="${(L[k] || def) === v[0] ? 'on' : ''}" data-a="lk-set" data-k="${k}" data-v="${v[0]}" aria-pressed="${(L[k] || def) === v[0]}">${v[1]}</button>`).join('')}</div>`;
     const ownedOf = c => Object.keys(ITEMS).filter(i => i.startsWith(c + ':') && SH.owned.has(i)).map(i => [i.split(':')[1], ITEMS[i][1] + ' ' + ITEMS[i][2]]);
-    return x + `<div class="h" id="shT" style="font-size:20px">My look</div><div class="lookpv"><div class="look3d" id="look3d">${lookSVG(L)}</div><p class="sub" style="margin:0">This is you in Vinland: on your passport, in Play mode, at parties and at work. Everyone can see it.<br><small>Drag to turn.</small></p></div>
-      <div class="k">Skin</div>${dots('skin', KITC.skins)}<div class="k">Hair</div>${chips('hairStyle', [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['bald', 'Bald']], 'short')}<div class="k">Hair colour</div>${dots('hair', KITC.hairs)}
-      <div class="k">Outfit</div>${chips('outfit', [['tee', 'T-shirt'], ['shirt', 'Shirt'], ['kurta', 'Kurta'], ['dress', 'Dress'], ['saree', 'Saree']], 'tee')}<div class="k">Top colour</div>${dots('top', KITC.tops)}<div class="k">Bottom colour</div>${dots('bottom', KITC.bottoms)}
-      <div class="k">Hat</div>${chips('hat', [['none', 'None']].concat(ownedOf('hat')), 'none')}${(L.hat || 'none') !== 'none' ? `<div class="k">Hat colour</div>${dots('hatColor', KITC.hats)}` : ''}
-      <div class="k">Accessory</div>${chips('acc', [['none', 'None']].concat(ownedOf('acc')), 'none')}<p class="sub">More hats and accessories are in the Vinland Shop.</p>
-      <div class="row" style="margin-top:8px"><button class="push g" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><button class="push" data-a="sh-open" data-v="shop">🛍️ Shop</button></div>`; }
+    const cur = myChar(L);
+    return x + `${hd('My look')}<div class="lookpv"><div class="look3d" id="look3d"><img src="map/kenney/chars/thumbs/${cur}.png" alt="" style="width:170px;margin-top:14px"></div><span class="lkhint">↔ Drag to turn</span></div>
+      <div class="k">Choose your citizen</div><div class="chgrid">${CHARS.map(c => `<button class="${c === cur ? 'on' : ''}" data-a="lk-set" data-k="char" data-v="${c}" aria-pressed="${c === cur}" aria-label="Citizen ${CHARS.indexOf(c) + 1}"><img src="map/kenney/chars/thumbs/${c}.png" alt="" loading="lazy"></button>`).join('')}</div>
+      <p class="sub" style="margin:10px 2px 0;font-size:12.5px">More looks come with new jobs and the shop. Uniforms come with real jobs (police, doctors), never with coins.</p>
+      <div class="lkfoot"><button class="bigb yel" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><p class="sub" style="text-align:center;margin:6px 0 0;font-size:12px">Everyone sees this citizen: in the game, on your passport and at parties.</p></div>`; }
+  if (SH.view === 'coins') { const packs = [[100, '🪙', ''], [550, '💰', '+10% extra'], [1200, '🏦', '+20% extra'], [2600, '👑', 'Best value']];
+    return x + `${hd('Get coins', 1)}<p class="sub" style="margin:-2px 0 12px">Coins buy looks, decor, cars and party kits. Get them once, keep them forever.</p>
+      <div class="packs">${packs.map((p, i) => `<div class="pack${i === 2 ? ' hot' : ''}">${p[2] ? `<span class="pbad">${p[2]}</span>` : ''}<span class="pe">${p[1]}</span><b>${num(p[0])}</b><small>coins</small><span class="pp">Soon</span></div>`).join('')}</div>
+      <div class="soonbox"><b>🚧 Buying coins opens soon</b><span>Until then, earn them free by playing every day.</span></div>
+      <button class="bigb yel" data-a="sh-open" data-v="wallet">🪙 How to earn coins free</button>
+      <p class="sub" style="text-align:center;margin-top:10px;font-size:12px">Coins never buy votes, support, jobs, titles or wins. No cash-out. Under 18? Ask a parent first.</p>`; }
   const house = h && !h.bid && !h.villa, list = Object.keys(ITEMS).filter(i => ITEMS[i][0] === SH.cat), useKey = i => i.split(':')[0], inUse = i => { const [k, v] = i.split(':'); return k === 'party' ? (L.party || []).includes(v) : L[k] === v; };
-  const sw = it => it[1][0] === '#' ? `<span class="sw" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span>` : `<span class="sw">${it[1]}</span>`;
-  return x + `<div class="h" id="shT" style="font-size:20px">Vinland Shop</div><p style="margin:8px 0 4px">${coin}</p><p class="sub">Coins only, and coins are earned free. Get it once, keep it forever.</p>
-    <div class="chips" style="margin-top:10px">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
+  const sw = it => it[1][0] === '#' ? `<span class="sw"><span class="dot" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span></span>` : `<span class="sw">${it[1]}</span>`;
+  const feat = ['car:carSports', 'garden:fountain', 'home:Royal gold', 'pet:dog', 'paint:Gold'].find(i => ITEMS[i] && !SH.owned.has(i) && SH.prices[i] !== undefined), fi = feat && ITEMS[feat];
+  return x + `${hd('Shop', 1)}
+    ${fi ? `<button class="feat" data-a="sh-cat" data-v="${fi[0]}"><span class="ft">✨ Featured</span><span class="fe">${fi[1][0] === '#' ? '🏡' : fi[1]}</span><b>${esc(fi[2])}</b><small>${esc(fi[3] || 'Make your home stand out')}</small><span class="fp">🪙 ${num(SH.prices[feat])}</span></button>` : ''}
+    <div class="chips shcats">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
     ${(SH.cat === 'home' || SH.cat === 'yard' || SH.cat === 'pet') && !house ? '<p class="sub">These show on houses. Your home is a flat or a villa, so they will not show there yet.</p>' : ''}
-    ${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
-    ${list.map(i => `<div class="shopit">${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car parked at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}
-    ${SH.cat === 'car' ? '<p class="sub">Your car waits outside your home in Play mode (laptop). Time trials always use the same trial car for everyone.</p>' : ''}`; }
+    ${SH.cat === 'clothes' ? '<p class="sub" style="margin-bottom:8px">Hats are coming to the game citizens soon. You can get them then.</p>' : ''}
+    <div class="shgrid" style="--tint:${CATTINT[SH.cat] || '#f6efe0'}">${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
+    ${list.map(i => `<div class="shopit${SH.owned.has(i) ? ' own' : ''}">${SH.owned.has(i) ? '<span class="ownb">Owned</span>' : ''}${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}</div>
+    <button class="lowc" data-a="sh-open" data-v="coins"><span>🪙</span><span><b>Running low on coins?</b><small>Earn them free every day, or get more soon.</small></span><i>›</i></button>`; }
 function shRender() { $('#shIn').innerHTML = shHTML(); if (SH.view === 'look') look3dMount(); }
 // 3D "My look" (16 Nov): the real map character (map/kit.js) spinning in the panel. three.js + kit.js load only when My look is opened; the flat drawing stays as the fallback.
 const L3 = { st: '', r: null, sc: null, cam: null, me: null, key: '', rot: 0.5, drag: null, raf: 0 };
 const loadJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 function look3dOpts(l) { return { skin: KITC.skins[l.skin || 0], hairStyle: l.hairStyle || 'short', hair: KITC.hairs[l.hair || 0], outfit: l.outfit || 'tee', top: KITC.tops[l.top || 0], bottom: KITC.bottoms[l.bottom || 0],
   hat: l.hat || 'none', hatColor: KITC.hats[l.hatColor || 0], acc: l.acc || 'none', accColor: KITC.tops[l.top || 0] }; }
+// 1 Dec (Dev: "we have Kenney assets, why this character?"): My look shows the game's own Kenney citizens (map/kenney/citizen.js)
+const CHARS = ['female-b', 'female-a', 'female-c', 'female-d', 'female-e', 'female-f', 'male-a', 'male-b', 'male-d', 'male-e', 'male-f'];   // male-c (police uniform) left out: police is a job, not a look
+const myChar = L => CHARS.includes((L || {}).char) ? L.char : (() => { try { const c = localStorage.getItem('vin_char'); return CHARS.includes(c) ? c : 'female-b'; } catch (e) { return 'female-b'; } })();
 async function look3dMount() {
   const box = $('#look3d'); if (!box) return;
   if (L3.st === 'fail') return;
   if (L3.st === '') { L3.st = 'loading';
     try { const c = document.createElement('canvas'); if (!(c.getContext('webgl') || c.getContext('experimental-webgl'))) throw 0;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
-      if (!window.VinlandKit) await loadJS('map/kit.js?v=16nov');
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(150, 190);
-      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff3df', '#7a6a50', 0.85)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.8); sun.position.set(3, 6, 5); sc.add(sun);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 32), new THREE.MeshLambertMaterial({ color: '#e6dccb' })); pad.position.y = -0.04; sc.add(pad);
-      const cam = new THREE.PerspectiveCamera(30, 150 / 190, 0.1, 50); cam.position.set(0, 1.35, 5.2); cam.lookAt(0, 0.95, 0);
-      Object.assign(L3, { st: 'ready', r, sc, cam });
-      const cv = r.domElement; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; cv.setAttribute('aria-label', 'Your character in 3D. Drag to turn.');
+      if (!window.loadGLB) await loadJS('map/kenney/glb.js');
+      if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=1dec');
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266); r.outputEncoding = THREE.sRGBEncoding;
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6e8', '#8a7a60', 0.9)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.9); sun.position.set(2, 5, 6); sc.add(sun);
+      const cam = new THREE.PerspectiveCamera(26, 210 / 266, 0.01, 100);
+      Object.assign(L3, { st: 'ready', r, sc, cam, clock: new THREE.Clock() });
+      const cv = r.domElement; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; cv.setAttribute('aria-label', 'Your citizen in 3D. Drag to turn.');
       cv.addEventListener('pointerdown', e => { L3.drag = e.clientX; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener('pointermove', e => { if (L3.drag != null) { L3.rot += (e.clientX - L3.drag) * 0.02; L3.drag = e.clientX; } });
       ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { L3.drag = null; }));
     } catch (e) { L3.st = 'fail'; return; } }
   if (L3.st !== 'ready') { setTimeout(look3dMount, 150); return; }
   const b2 = $('#look3d'); if (!b2) return;
+  const key = myChar(SH.draft || SH.look);
+  if (key !== L3.key) { L3.key = key; const c = await VinCitizen.make(key); if (L3.key !== key) return; if (L3.me) L3.sc.remove(L3.me.root); L3.me = c; c.play('idle'); c.step(0.01); L3.sc.add(c.root);
+    const bx = new THREE.Box3().setFromObject(c.root), h = bx.max.y - bx.min.y || 1, cy = (bx.max.y + bx.min.y) / 2; L3.cam.position.set(0, cy + h * 0.12, h * 3.9); L3.cam.lookAt(0, cy - h * 0.02, 0); }
   if (L3.r.domElement.parentNode !== b2) { b2.innerHTML = ''; b2.appendChild(L3.r.domElement); }
-  const o = look3dOpts(SH.draft || SH.look), key = JSON.stringify(o);
-  if (key !== L3.key) { if (L3.me) L3.sc.remove(L3.me); L3.me = window.VinlandKit.make('person', o); L3.me.scale.setScalar(1.05); L3.sc.add(L3.me); L3.key = key; }
   if (!L3.raf) { const tick = () => { const open = !$('#sh').hidden && SH.view === 'look' && $('#look3d'); if (!open) { L3.raf = 0; return; }
-      if (L3.drag == null) L3.rot += 0.012; if (L3.me) L3.me.rotation.y = L3.rot; L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
+      const dt = Math.min(0.05, L3.clock.getDelta()); if (L3.drag == null) L3.rot += 0.008; if (L3.me) { L3.me.root.rotation.y = L3.rot; L3.me.step(dt); } L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
 }
 function shOpen(v) { SH.view = v; SH.ask = ''; SH.draft = v === 'look' ? Object.assign({}, SH.look) : null; shRender(); $('#sh').hidden = false; if (!SH.ready) shopLoad(); }
 async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; const before = SH.look; SH.look = look; shRender(); render(true);   // shows at once; goes back if Supabase says no
@@ -668,7 +739,7 @@ function rqCard(r, done) {
     <div class="sp"><span class="sub">${num(r.supports || 0)} ${r.supports === 1 ? 'citizen wants' : 'citizens want'} this</span>${done ? '' : `<button class="push sm${on ? ' g' : ''}" style="min-height:38px;padding:0 14px" data-a="rq-sup" data-id="${r.id}" aria-pressed="${on}">${on ? '✓ Supported' : '↑ Support'}</button>`}</div></div>`;
 }
 // ---------- 1 Dec: the lobby cards (Play, Today, this week's builds, news) ----------
-const PLAY_URL = 'map/?cozy&hud'; const ME = { sec: '' };
+const PLAY_URL = 'map/?cozy&hud&lt'; const ME = { sec: '' };
 const townSeg = () => `<div class="mast"><b>Town</b><span class="sub">You decide what Vinland builds next.</span></div><div class="seg s3" role="tablist">${[['req', 'Requests'], ['votes', 'Votes'], ['news', 'News']].map(([k, n]) => `<button class="${(RQ.town || 'req') === k ? 'on' : ''}" data-a="town" data-v="${k}">${n}</button>`).join('')}</div>`;
 function playCard(h) { return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? '<small>Welcome home, @' + esc(h.user) + '</small>Your home is waiting' : '<small>Life in Vinland</small>Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
 function todayCard() { let td = null; try { td = JSON.parse(localStorage.getItem('vin_today') || 'null'); } catch (e) {} const fresh = !td || td.d !== new Date().toLocaleDateString('en-CA'), n = fresh ? 0 : (td.done || []).length, of = fresh ? 6 : (td.list || []).length || 6;
@@ -777,10 +848,6 @@ const P = {
     const isBuilt = d => /^(built|opened|done)/i.test(d.status.trim()), todo = demands.filter(d => !isBuilt(d)).slice(0, 8), built = demands.filter(isBuilt), max = Math.max(1, ...todo.map(d => d.count + d.likes));
     const dayOf = d => parseInt((d.status.match(/day (\d+)/i) || [])[1] || 0, 10);
     return `<div class="doc frame"><span class="pill">Votes</span><div class="h" style="font-size:19px;margin-top:2px">No vote is open right now</div><p class="p">Votes run on our Instagram stories for now. Voting here opens with login: citizens only, one vote each.</p></div>
-      <div class="sec">Most asked by citizens</div>
-      <div class="doc">${todo.map(d => `<div class="li"><span style="font-size:20px" aria-hidden="true">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font:600 14px var(--serif)">${esc(d.demand)}</b><span class="sub" style="white-space:nowrap">${d.count} asked${d.likes ? ' · ' + d.likes + ' likes' : ''}</span></span><span class="bar2" style="display:block"><i style="width:${Math.round((d.count + d.likes) / max * 100)}%"></i></span>${d.status && !/^waiting$/i.test(d.status) ? `<span class="sub">${esc(d.status)}</span>` : ''}</span></div>`).join('') || '<p class="sub">Nothing is waiting right now.</p>'}</div>
-      <p class="sub" style="margin:-4px 2px 0">Ask for a building in the comments of our latest reel.</p>
-      ${built.length ? `<div class="sec">Built because citizens asked</div><div class="doc">${built.sort((a, b) => dayOf(b) - dayOf(a)).slice(0, 6).map(d => `<div class="li"><span style="font-size:20px" aria-hidden="true">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><b style="font:600 14px var(--serif)">${esc(d.demand)}</b><span class="sub" style="display:block">${esc(d.status.replace(/^(built|opened):?\s*/i, '').replace(/[()]/g, '') || 'Built')}${d.asked_by ? ' · asked by ' + esc(d.asked_by) : ''}</span></span><span class="tag">Built</span></div>`).join('')}</div>` : ''}
       <div class="sec">Elections</div>
       <div class="doc"><div class="h" style="overflow-wrap:anywhere">👮 Police Chief: @satviksgupta_1110</div><p class="p">Elected by the citizens in Vinland's first election. Department chiefs are always elected, never appointed. Roles are jobs, not rulers. The next election is announced in our stories.</p></div>
       <div class="sec">The laws of Vinland</div>
@@ -851,7 +918,11 @@ function find(u) {
 const SKINS = ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'], HAIRS = ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#1e1a18'], SHIRTS = ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0'];   // same colours as the walk-mode people
 // The citizen's own character. Default look comes from the username (so faces differ); "Customise look" will overwrite it later.
 function lookOf(h) { const s = hashStr(h.user.toLowerCase()); return { skin: SKINS[s % SKINS.length], hair: HAIRS[(s >> 2) % HAIRS.length], shirt: SHIRTS[(s >> 4) % SHIRTS.length], cut: (s >> 1) % 5 }; }
-function faceSVG(h, xmlns) { const sl = savedLook(h); if (sl) return lookSVG(sl, xmlns); const L = lookOf(h), hair = ['M27 52V34c0-8 6-12 12-12h32c8 0 12 5 12 12v18h-7V40H34v12z', 'M27 50V33c0-8 6-12 12-12h32c8 0 12 5 12 12v8H52l-18 6v3z', 'M25 96V34c0-8 6-13 14-13h32c8 0 14 5 14 13v62h-9V42H34v54z', 'M27 46V35c0-8 6-12 12-12h32c8 0 12 4 12 12v11h-6v-7H33v7zM43 23a12 9 0 0 1 24 0z', 'M30 40v-6c0-6 5-9 10-9h30c5 0 10 3 10 9v6z'][L.cut];
+// 1 Dec: everyone's passport photo is their Kenney citizen (the one from My look, or a fixed one picked from their name)
+const charOf = h => { const sl = savedLook(h), c = sl && sl.char; if (CHARS.includes(c)) return c; if (h.user.toLowerCase() === session()) return myChar(null); let n = 0; for (const ch of h.user.toLowerCase()) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return CHARS[n % CHARS.length]; };
+const charURL = h => new URL('map/kenney/chars/thumbs/' + charOf(h) + '.png', document.baseURI).href;
+function faceSVG(h, xmlns) { return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140"><rect width="110" height="140" fill="#e8f1f4"/><image href="${charURL(h)}" x="-6" y="0" width="122" height="152" preserveAspectRatio="xMidYMid slice"/></svg>`; }
+function faceSVG_old(h, xmlns) { const sl = savedLook(h); if (sl) return lookSVG(sl, xmlns); const L = lookOf(h), hair = ['M27 52V34c0-8 6-12 12-12h32c8 0 12 5 12 12v18h-7V40H34v12z', 'M27 50V33c0-8 6-12 12-12h32c8 0 12 5 12 12v8H52l-18 6v3z', 'M25 96V34c0-8 6-13 14-13h32c8 0 14 5 14 13v62h-9V42H34v54z', 'M27 46V35c0-8 6-12 12-12h32c8 0 12 4 12 12v11h-6v-7H33v7zM43 23a12 9 0 0 1 24 0z', 'M30 40v-6c0-6 5-9 10-9h30c5 0 10 3 10 9v6z'][L.cut];
   return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140"><rect width="110" height="140" fill="#d8e2e6"/><rect x="16" y="98" width="78" height="46" rx="6" fill="${L.shirt}"/><rect x="45" y="84" width="20" height="18" fill="${L.skin}"/><rect x="45" y="84" width="20" height="6" fill="#000" opacity=".12"/><rect x="29" y="30" width="52" height="58" rx="7" fill="${L.skin}"/><path d="${hair}" fill="${L.hair}"/><rect x="41" y="56" width="7" height="8" rx="2" fill="#1a2238"/><rect x="62" y="56" width="7" height="8" rx="2" fill="#1a2238"/><path d="M46 74q9 6 18 0" stroke="#000" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`; }
 // One small security pattern (SVG), made once and reused on every passport page and in the share image.
 const GUIL = (() => { let e = ''; for (let i = 0; i < 18; i++) e += `<ellipse cx="250" cy="150" rx="150" ry="52" transform="rotate(${i * 10} 250 150)"/>`; for (let i = 0; i < 12; i++) e += `<ellipse cx="60" cy="430" rx="110" ry="34" transform="rotate(${i * 15} 60 430)"/>`;
@@ -864,19 +935,18 @@ const mrz = h => { const pad = (s, n) => (s + '<'.repeat(n)).slice(0, n), u = h.
 const homeLine = h => h.villa ? (h.villa >= 111 ? 'Coral Bay #' + (h.villa - 110) : h.villa >= 101 ? 'Mansion Lane, plot ' + (h.villa - 100) : 'Villa Lane, plot ' + h.villa) : (h.area && h.area !== h.district ? h.area + ', ' + h.district : h.district);   // Coral Bay (20 Nov): beachfront mansions 111-116
 function pageHTML(h, i) {
   if (i === 0) return `<div class="pg cv" style="background-image:url(passport-cover.jpg)"></div>`;
-  if (i === 1) { const st = stampsOf(h).find(s => s.k === 'founding'), m = mrz(h);
-    return `<div class="pg"><div class="pin">
-      <div style="display:flex;align-items:center;gap:calc(2.2 * var(--u));margin-bottom:calc(3.4 * var(--u))">${crest(20, '#14233f').replace('width="20" height="25"', 'style="width:calc(5.6 * var(--u));height:calc(7 * var(--u))"')}<div><div style="font:500 calc(4.8 * var(--u))/1 var(--serif);letter-spacing:.24em">VINLAND</div><div class="pk" style="margin-top:calc(.9 * var(--u))">Passport &nbsp; A home for its people</div></div><div style="margin-left:auto;text-align:right"><div class="pk">Passport №</div><div style="font:700 calc(3.9 * var(--u)) var(--serif);color:var(--stamp)">VN ${String(h.cn || 0).padStart(6, '0')}</div></div></div>
-      <div style="display:flex;gap:calc(3.9 * var(--u))"><div style="width:calc(30.7 * var(--u));flex:none"><div style="border:1.5px solid var(--navy);border-radius:calc(1.1 * var(--u));overflow:hidden;line-height:0">${faceSVG(h).replace('width="110" height="140"', 'style="width:100%;height:auto"')}</div>
-        <div style="font:italic 500 calc(5.4 * var(--u))/1 var(--serif);margin-top:calc(3.6 * var(--u));border-bottom:1px solid rgba(20,35,63,.5);padding:0 calc(.5 * var(--u)) calc(.8 * var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.user)}</div><div class="pk" style="margin-top:calc(.9 * var(--u))">Signature</div></div>
-        <div style="flex:1;min-width:0"><div class="pk">Name</div><div class="pv" style="font-size:calc(${h.user.length > 16 ? 4.2 : 5.3} * var(--u))">@${esc(h.user)}</div><div class="pk">Citizen №</div><div class="pv">${h.cn ? num(h.cn) : '—'}</div><div class="pk">Home</div><div class="pv">${esc(homeLine(h))}</div><div class="pk">Nationality</div><div class="pv">Vinlandian</div><div class="pk">Moved in</div><div class="pv">Day ${h.joined}, ${dayDate(h.joined)}</div><div class="pk">Status</div><div class="pv" style="margin:0">${statusOf(h)}</div></div></div>
-      ${st ? `<div class="slot" style="position:absolute;right:calc(6 * var(--u));bottom:calc(21 * var(--u))"><span style="display:block;width:calc(25 * var(--u));height:calc(25 * var(--u))">${stampSVG(st, 'pf', -13).replace('<svg ', '<svg style="width:100%;height:100%;transform:rotate(-13deg)" ')}</span></div>` : ''}
-      <div class="mrz">${m.map(esc).join('<br>')}</div></div></div>`; }
-  const all = stampsOf(h), sts = all.length > 6 ? all.slice(all.length - 6) : all, rots = [-11, 8, -5, 9, -8, 6], cells = [];
-  for (let k = 0; k < 6; k++) cells.push(sts[k] ? `<div class="slot">${stampSVG(sts[k], 'ps' + k, rots[k])}</div>` : `<div class="slot"><div class="empty">Your next<br>stamp</div></div>`);
-  return `<div class="pg"><div class="pin"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:calc(1.5 * var(--u))"><div style="font:500 calc(4.2 * var(--u)) var(--serif);letter-spacing:.24em">STAMPS</div><div class="pk">${all.length} collected</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;flex:1">${cells.join('')}</div>
-    <div style="display:flex;justify-content:space-between;font:italic 500 calc(3.3 * var(--u)) var(--serif);color:rgba(20,35,63,.7);border-top:1px solid rgba(20,35,63,.25);padding-top:calc(2 * var(--u))"><span>Stamps are earned, never bought.</span><span>3</span></div></div></div>`;
+  // 1 Dec (Dev: "redesign the passport as per the game", cover stays): photo page + stamps in the cozy game style
+  const U = n => `calc(${n} * var(--u))`, all = stampsOf(h), emo = st => /^host/.test(st.k) ? '🎉' : /^guest/.test(st.k) ? '🎂' : /^tr/.test(st.k) ? '🗝️' : ({ pioneer: '🚀', founding: '🏛️', og: '⭐', diwali: '🪔', driver: '🚗', driver10: '🔟' })[st.k] || '🎖️';
+  const badge = (st, i) => `<div class="czs" style="background:${st.col};transform:rotate(${[-6, 5, -3, 7, -5, 4, -7, 3, 6][i % 9]}deg)"><span><i>${emo(st)}</i>${esc(st.top.length > 16 ? st.mid.join(' ') : st.top)}</span></div>`;
+  if (i === 1) { const best = all.find(s => s.k === 'founding') || all[0], tile = (k, v) => `<div class="czf"><small>${k}</small><b>${v}</b></div>`;
+    return `<div class="pg czp"><div class="pin"><div class="czh">🏰 VINLAND PASSPORT <span>VN ${String(h.cn || 0).padStart(6, '0')}</span></div>
+      <div class="czph"><img src="${charURL(h)}" alt=""><span class="nm" style="font-size:${U(h.user.length > 16 ? 3.6 : 4.4)}">@${esc(h.user)}</span></div>
+      ${best ? `<div class="czbest">${badge(best, 1)}</div>` : ''}
+      <div class="czg">${tile('Citizen №', h.cn ? num(h.cn) : '—')}${tile('Home', esc(homeLine(h)))}${tile('Moved in', 'Day ' + h.joined + ' · ' + esc(dayDate(h.joined)))}${tile('Job', h.job ? esc(h.job) : 'Looking')}${tile('Stamps', '🎖️ ' + all.length)}${tile('Status', statusOf(h))}</div></div></div>`; }
+  const have = new Set(all.map(s => s.k.replace(/\d.*$/, ''))), todo = [['driver', '🚗', 'FIRST TRIP', '#3f5866'], ['host', '🏡', 'HOST A PARTY', '#7a3f8c'], ['guest', '🎂', 'PARTY GUEST', '#2f6a52'], ['tr', '🗝️', 'TREASURE HUNT', '#b8860b'], ['driver10', '🔟', '10 TRIPS', '#3f5866']].filter(t => !have.has(t[0]));
+  const shown = all.slice(-9), cells = shown.map(badge).concat(todo.slice(0, Math.max(0, 9 - shown.length)).map(t => `<div class="czs e"><span><i>${t[1]}</i>${t[2]}</span></div>`));
+  return `<div class="pg czp"><div class="pin"><div class="czh">🎖️ MY STAMPS <span>${all.length} collected</span></div>
+    <div class="czsg">${cells.join('')}</div><div class="czc">🪙 +50 coins for every new stamp. Stamps are earned, never bought.</div></div></div>`;
 }
 const pp = $('#pp'), book = $('#book'); let ppH = null, ppI = 0, ppBusy = false;
 const LITE = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);   // weak phone: a quick fade, not a page turn
@@ -903,7 +973,7 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
 async function storyCanvas(h) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'), SER = 'Lora, Georgia, serif', SAN = 'Poppins, system-ui, sans-serif';
   try { if (document.fonts) await Promise.all(['700 40px Lora', '500 40px Lora', 'italic 500 40px Lora', '600 20px Poppins'].map(f => document.fonts.load(f))); } catch (e) {}
-  const [gu, face, cr] = await Promise.all([img(GUIL_URL), img('data:image/svg+xml,' + encodeURIComponent(faceSVG(h, true))), img('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" width="160" height="200">${crestPaths('#c9a24a')}</svg>`))]);
+  const [gu, face, cr] = await Promise.all([img(GUIL_URL), img(charURL(h)), img('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" width="160" height="200">${crestPaths('#c9a24a')}</svg>`))]);
   const sp = (t, x, y, ls, align) => { let w = 0; for (const ch of t) w += g.measureText(ch).width + ls; w -= ls; let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; g.textAlign = 'left'; for (const ch of t) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + ls; } };
   g.fillStyle = '#14233f'; g.fillRect(0, 0, 1080, 1920); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(36, 36, 1008, 1848); g.lineWidth = 1; g.strokeRect(48, 48, 984, 1824);
   g.drawImage(cr, 500, 96, 80, 100); g.fillStyle = '#c9a24a'; g.font = '500 76px ' + SER; sp('VINLAND', 540, 286, 22, 'center'); g.font = '500 30px ' + SER; sp('PASSPORT', 540, 340, 16, 'center');
@@ -1065,12 +1135,13 @@ document.addEventListener('click', e => {
   else if (a === 'find-toggle') { SOC.find = !SOC.find; render(true); if (SOC.find) { const q = $('#q'); if (q) q.focus(); } }
   else if (a === 'sh-open') shOpen(el.dataset.v);
   else if (a === 'sh-close') { $('#sh').hidden = true; SH.draft = null; }
+  else if (a === 'lk-tab') { SH.lt = el.dataset.v; shRender(); }
   else if (a === 'sh-cat') { SH.cat = el.dataset.v; SH.ask = ''; shRender(); }
   else if (a === 'sh-ask') { SH.ask = el.dataset.i; shRender(); }
   else if (a === 'sh-buy') shBuy(el.dataset.i);
   else if (a === 'sh-use') shUse(el.dataset.k, el.dataset.v);
   else if (a === 'lk-set') { const k = el.dataset.k, v = el.dataset.v; SH.draft[k] = /^\d+$/.test(v) && ['skin', 'hair', 'top', 'bottom', 'hatColor'].includes(k) ? +v : v; shRender(); }
-  else if (a === 'lk-save') shSave(Object.assign({}, SH.look, SH.draft), 'Saved. This is you in Vinland now ✨');
+  else if (a === 'lk-save') { try { if (SH.draft && SH.draft.char) localStorage.setItem('vin_char', SH.draft.char); } catch (e) {} shSave(Object.assign({}, SH.look, SH.draft), 'Saved. This is you in Vinland now ✨'); }
   else if (a === 'ps-open') psOpen();
   else if (a === 'ps-close') psClose();
   else if (a === 'ps-set') { PS[el.dataset.k] = el.dataset.k === 'day' || el.dataset.k === 'hour' ? +el.dataset.v : el.dataset.v; if (el.dataset.k === 'day') PS.hour = -1; PS.err = ''; $('#psIn').innerHTML = psHTML(); }
