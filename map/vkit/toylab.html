@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vinland toy kit lab</title>
+<style>html,body{margin:0;height:100%;background:#d9dde2;overflow:hidden;font-family:"Trebuchet MS",system-ui,sans-serif;color:#3b2f2f}canvas{display:block}
+#lbl{position:fixed;top:14px;right:16px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.9);font-weight:800;font-size:16px}#lbl small{font-weight:600;opacity:.7;font-size:12px;margin-left:6px}</style></head>
+<body><div id="lbl">Vinland toy kit<small id="s1"></small></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cozykit.js"></script><script src="toykit.js"></script>
+<script>
+/* Toy kit lab (4 Dec, preview only). ?s=sheet | one&p=market  &lod=1 &shadow=1 */
+(() => { const T = THREE, Q = new URLSearchParams(location.search), SC = Q.get('s') || 'sheet', LOD = +(Q.get('lod') || 0), SH = Q.get('shadow') === '1';
+const R3 = new T.WebGLRenderer({ antialias: true }); R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = T.sRGBEncoding; R3.shadowMap.enabled = SH; R3.shadowMap.type = T.PCFSoftShadowMap; document.body.appendChild(R3.domElement);
+const S = new T.Scene(); S.background = new T.Color('#c6cbd1').convertSRGBToLinear();
+S.add(new T.HemisphereLight(0xeef4ff, 0x8a8478, 0.75)); const sun = new T.DirectionalLight(0xfff6e8, 1.25); sun.position.set(-40, 60, 50); S.add(sun); S.add(sun.target);
+if (SH) { sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const c = sun.shadow.camera; c.left = c.bottom = -60; c.right = c.top = 60; c.far = 300; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; }
+const fl = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({ color: new T.Color('#bfc4ca').convertSRGBToLinear() })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.5; fl.receiveShadow = true; S.add(fl);
+const NEW = [], o = x => Object.assign({}, x, LOD ? { lod: 1 } : {});
+const put = (g, x, z, ry) => { g.position.set(x, 0.5, z); g.rotation.y = ry || 0; g.traverse(m => { if (m.isMesh) { m.castShadow = SH && !m.material.transparent; m.receiveShadow = SH; } }); S.add(g); NEW.push(g); return g; };
+const Y = VCK.toy; let cam = [70, 70, 70], look = [0, 2, 0], zoom = 1;
+if (SC === 'sheet') { put(Y.school(o({})), -30, -18); put(Y.apartments(o({})), -10, -18); put(Y.office(o({ floors: 7 })), 7, -18); put(Y.clinic(o({})), 24, -18);
+  put(Y.home(o({})), -40, 2); put(Y.home(o({ seed: 9, wall: Y.C.cream, roof: Y.C.red, acc: Y.C.green2 })), -26, 2); put(Y.market(o({})), -11, 2); put(Y.cafe(o({})), 4, 2); put(Y.park(o({})), 20, 2);
+  cam = [8, 66, 70]; look = [-6, 2, -6]; }
+if (SC === 'one') { put(Y[Q.get('p') || 'market'](o({})), 0, 0); cam = [18, 16, 24]; look = [0, 3, 0]; if (Q.get('p') === 'office' || Q.get('p') === 'apartments') { cam = [26, 30, 34]; look = [0, 12, 0]; } if (Q.get('p') === 'school' || Q.get('p') === 'park') { cam = [20, 18, 26]; look = [0, 2, 0]; } }
+const sum = NEW.reduce((a, g) => [a[0] + g.userData.tris, a[1] + g.userData.draws], [0, 0]); document.getElementById('s1').textContent = ' ' + Math.round(sum[0]).toLocaleString('en-IN') + ' triangles · ' + sum[1] + ' draws' + (LOD ? ' · far' : '');
+const CAM = new T.PerspectiveCamera(innerWidth > innerHeight ? 30 : 50, innerWidth / innerHeight, 1, 1000); CAM.position.set(...cam); if (innerWidth < innerHeight) CAM.position.sub(new T.Vector3(...look)).multiplyScalar(1.25).add(new T.Vector3(...look)); CAM.lookAt(...look);
+window.LAB = { neu: sum, per: NEW.map(g => [Math.round(g.userData.tris), g.userData.draws]), ready: false };
+(function loop() { R3.render(S, CAM); window.LAB.ready = true; requestAnimationFrame(loop); })(); })();
+</script></body></html>
