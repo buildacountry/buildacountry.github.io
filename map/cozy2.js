@@ -792,7 +792,9 @@ const driveCss = document.createElement('style'); driveCss.textContent = `#czDri
 const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game screen (section 6g)
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
-const carLib = await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);
+const CARF = { carHatch: 'hatchback-sports', carSedan: 'sedan', carSUV: 'suv', carVan: 'van', carSports: 'sedan-sports', carPickup: 'truck' };   // 4 Dec: the car you chose in the Shop (My look) is the car you drive
+const myCarF = () => { const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return CARF[l && l.car] || CARF.carHatch; };
+const carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
