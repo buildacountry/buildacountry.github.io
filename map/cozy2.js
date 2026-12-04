@@ -123,6 +123,7 @@ const lt = { set textContent(t) { lt0.textContent = t; const b = $('czLb'); if (
 const t0 = performance.now();
 while (!(LIFE.on || performance.now() - t0 > 9000)) await wait(250);
 await wait(1200);
+try { if (window.VIN_CITY && VIN_CITY.buildKit) VIN_CITY.buildKit(0); } catch (e) { console.warn('cozy: new city kit', e); }   // 1 Dec: the New City's buildings (cozy kit, near version) join the map before we copy it
 const skip = new Set();   // things the game does not draw: walkers, moving and parked cars, scooters, buses, the train, the ferry
 try { const wb = walkers.batches || {}; Object.values(wb).forEach(list => (list || []).forEach(x => skip.add(x.im || x))); } catch (e) {}
 try { LIFE.cars.forEach(c => (c.meshes || []).forEach(m => { skip.add(m); if (m.parent) skip.add(m.parent); })); ['carHatch', 'carSedan', 'carSUV', 'carTaxi', 'carVan', 'carPickup', 'carSports', 'scooter', 'autoRickshaw'].forEach(k => LIFE.inst && LIFE.inst[k] && skip.add(LIFE.inst[k])); } catch (e) {}
@@ -132,7 +133,7 @@ const hidW = []; skip.forEach(o => { if (o && o.isObject3D && o.visible) { o.vis
 try { const t0 = performance.now(); buildWalkGrid({ step: 0.85, slopes: true }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
 hidW.forEach(o => { o.visible = true; });
 let forestFree = null, ranchFree = null, FARMA = null;   // FARMA: the real animated farm animals once they load (29 Nov)   // 28 Nov: Vinland Forest (6i) has its own walking rule, outside the built land
-const G2 = WALK.grid2, blocked2 = (x, z) => { if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !((forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z))); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
+const G2 = WALK.grid2, blocked2 = (x, z) => { if (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z)) return false; if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !((forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) || (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z))); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
 // 1 Dec (Dev: "I can't come out of my villa"): the villa's name sign sits across the front path, so with a long @name it closed the only way out
 // of the front garden. Open a walking lane on the garden path (villa lots only; mansions and custom villas have their own gates).
 try { if (G2) (homes || []).filter(h => h.villa && LOTS[h.villa] && !LOTS[h.villa].mansion).forEach(h => { const L = LOTS[h.villa], c = Math.cos(L.ry || 0), sn = Math.sin(L.ry || 0);
@@ -1689,7 +1690,7 @@ if (RA) {
   const RT = TOWNS[0];
   const HUB = RAN.hub = { x: RT.x, z: RT.z, r: 41 };   // the first town's square
   const LANES = [], LW = [], LPAVE = [], lane = (pts, w, pave) => { LANES.push(crs(pts)); LW.push(w); LPAVE.push(!!pave); };
-  (RA.lanes || []).forEach(([pts, w]) => lane(pts, w));   // the country lanes (gentle bends, smoothed into curves)
+  (RA.lanes || []).forEach(([pts, w, , pv]) => lane(pts, w, pv));   // the country lanes (gentle bends, smoothed into curves)
   TOWNS.forEach(t => { const w = t.paved ? 4.6 : 3.4, e = TST / 2;
     for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * TP; lane([[t.xa - e, z], [t.xb + e, z]], w, t.paved); }
     for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * TP; lane([[x, t.za - e], [x, t.zb + e]], w, t.paved); } });
@@ -1704,14 +1705,17 @@ if (RA) {
   const toWorld = (p, lx, lz) => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return [p.x + lx * c + lz * s, p.z - lx * s + lz * c]; };
   const inPlot = (p, x, z, m) => { const [lx, lz] = toLocal(p, x, z); return Math.abs(lx) < PH2 + m && Math.abs(lz) < PH2 + m; }; RAN.inPlot = inPlot;
   // plots: each block has a north row facing the street above and a south row facing the street below; the two plots in a row are twins
-  TOWNS.forEach(t => { for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
+  // 1 Dec: a town opens its centre first and grows street by street inside its limit (t.lim). Ids and house numbers come from the block's place in the
+  // limit, so a plot keeps its id and address when new streets open round it.
+  let IDB = 0; TOWNS.forEach(t => { const lm = t.lim || t; t.idb = IDB; t.lc = lm.i1 - lm.i0 + 1; IDB += t.lc * (lm.j1 - lm.j0 + 1) * 4; });
+  TOWNS.forEach(t => { const lm = t.lim || t; for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const [bx, bz] = blockAt(t, i, j);
     if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => RA.d(a, b) > 0.95)) continue;
-    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t, st: j + v }));
-      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.id = 'RC' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
-  (RA.farms || []).forEach(f => { const p = { x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road }; p.where = p.addr; p.id = 'RC' + (RAN.plots.length + 1); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); });   // farm plots along the lanes
+    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t, st: j + v, col: (i - lm.i0) * 2 + u,
+        id: 'RC' + (t.idb + ((j - lm.j0) * t.lc + (i - lm.i0)) * 4 + v * 2 + u + 1) }));
+      row[0].twin = row[1]; row[1].twin = row[0]; row.forEach(p => { p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); }); } } });
+  let FID = IDB; (RA.farms || []).forEach(f => { const p = { x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road }; p.where = p.addr; p.id = 'RC' + (++FID); p.sign = toWorld(p, -PH2 + 1.4, PH2 + 1.8); RAN.plots.push(p); });   // farm plots along the lanes
   // addresses: numbered along each street from west to east, odd numbers on the north side, even on the south side
-  TOWNS.forEach(t => { for (let k = t.j0; k <= t.j1 + 1; k++) { const on = RAN.plots.filter(p => p.town === t && p.st === k).sort((a, b) => a.x - b.x); let o = 1, e = 2;
-    on.forEach(p => { const n = p.ry === 0 ? (o += 2) - 2 : (e += 2) - 2; p.addr = n + ' ' + t.ew[k - t.j0]; p.where = p.addr + ', ' + t.name; }); } });
+  RAN.plots.forEach(p => { if (!p.town) return; const t = p.town; p.addr = (p.ry === 0 ? 2 * p.col + 1 : 2 * p.col + 2) + ' ' + t.ew[p.st - (t.lim || t).j0]; p.where = p.addr + ', ' + t.name; });
   RAN.ps = PS; const PG = new Map(); RAN.plots.forEach(p => { const k = skey(Math.floor(p.x / 48), Math.floor(p.z / 48)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 48), j0 = Math.floor(z / 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   const anyPlot = (x, z, m) => plotsNear(x, z).some(p => inPlot(p, x, z, m));
@@ -1821,6 +1825,8 @@ if (RA) {
   function plotMarks(ox, oz, put) { RAN.plots.forEach(p => { if (p.x < ox || p.x >= ox + TILE || p.z < oz || p.z >= oz + TILE) return; const mine = RAN.claimed.includes(p), hold = !mine && p.held;
     [[-PH2, -PH2], [PH2, -PH2], [PH2, PH2], [-PH2, PH2]].forEach(([a, b]) => { const [x, z] = toWorld(p, a, b), o = []; cyl(o, 0.09, 1.1, 0, 0, 0, 5, 0x8a6440); box(o, 0.24, 0.14, 0.24, 0, 1.06, 0, mine ? 0xf2efe6 : hold ? 0xf2b630 : 0x3a78c2); emit(put, o, x, z, 0, 1); });
     const o = []; cyl(o, 0.07, 1.25, -0.4, 0, 0, 5, 0x7a5638); cyl(o, 0.07, 1.25, 0.4, 0, 0, 5, 0x7a5638); box(o, 1.15, 0.6, 0.08, 0, 1.05, 0, mine ? 0xf6d27a : 0xe9dcc0); emit(put, o, p.sign[0], p.sign[1], p.ry, 1);
+    if (!mine && !p.farm) { const o = [], L = PS - 3, H = L / 2, g = 0x557f3c; box(o, L, 0.1, L, 0, 0, 0, 0x93bd5c);   // 1 Dec: a free town plot reads as a plot from far away: a mown lawn inside a low hedge, gap for the gate
+      box(o, L, 0.8, 0.9, 0, 0, -H, g); box(o, 0.9, 0.8, L, -H, 0, 0, g); box(o, 0.9, 0.8, L, H, 0, 0, g); box(o, H - 3, 0.8, 0.9, -(H + 3) / 2, 0, H, g); box(o, H - 3, 0.8, 0.9, (H + 3) / 2, 0, H, g); emit(put, o, p.x, p.z, p.ry, 1); }
     if (!mine) for (let q = 0; q < 70; q++) { const lx = (hsh(q, p.x | 0, 21) - 0.5) * (PS - 2), lz = (hsh(q, p.z | 0, 22) - 0.5) * (PS - 2), [x, z] = toWorld(p, lx, lz), r = hsh(q, 7, 23); emit(put, r < 0.8 ? tuft : r < 0.92 ? flower : flower2, x, z, r * 9, 0.8 + r * 0.6); } }); }   // a free plot: tall meadow grass and wild flowers
   // the town's service buildings (29 Nov, Dev: "have some service buildings, a town centre"). Look-only for now: jobs need Dev's word first.
   const gable = (o, w, d, h, x, y, z, col) => { const A = [x - w / 2, y, z - d / 2], B = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], R1 = [x - w / 2, y + h, z], R2 = [x + w / 2, y + h, z];
@@ -1882,18 +1888,7 @@ if (RA) {
     [['main', B_MAIN], ['glass', lod ? B_MAIN : B_GLASS], ['glow', lod ? B_MAIN : B_LAMP]].forEach(([n, b]) => { const Pq = r[n].p, Cq = r[n].c;
       for (let i = 0; i < Pq.length; i += 9) { const v = []; for (let j = 0; j < 9; j += 3) { const lx = Pq[i + j], lz = Pq[i + j + 2]; v.push(x + lx * c + lz * sn, Pq[i + j + 1] + VY, z - lx * sn + lz * c); }
         const k = q => Math.min(255, Cq[i + q] * 255 | 0); put(b, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], k(0), k(1), k(2), k(3), k(4), k(5), k(6), k(7), k(8), null); } }); };
-  const STORES = { general: { body: '#e9bd62', body2: '#d29d45', awning: '#b4473a', sign: '#3f6b55' }, cafe: { body: '#f1b48a', body2: '#dc9a70', awning: '#7d5a78', sign: '#7d5a78' },
-    post: { body: '#cfe0e8', body2: '#b5cad4', awning: '#b4473a', sign: '#3f5f8a' }, feed: { body: '#9fbf8a', body2: '#82a370', awning: '#e9bd62', sign: '#7a5236' },
-    clinic: { body: '#f6f1e6', body2: '#e3dccb', awning: '#4f8a86', sign: '#b4473a' }, bakery: { body: '#f3d9b0', body2: '#e0c290', awning: '#e39aa8', sign: '#9c4a38' } };
-  const VKB = {   // [name, options, x, z, rot] per block kind (block-local metres)
-    square: v => [['townHall', {}, 0, -25, 0], ['fountain', {}, 0, 6, 0], ...[-6, 2, 10, 18].map((z, q) => ['marketStall', { seed: 86 + q, c1: ['#b4473a', '#3f78b5', '#e9bd62', '#5f9a48'][q] }, 30, z, -Math.PI / 2]),
-      ['bench', {}, -8, 6, Math.PI / 2], ['bench', {}, 8, 6, -Math.PI / 2], ['bench', {}, 0, 16, Math.PI], ...[[-14, -10], [14, -10], [-14, 22], [14, 22], [-34, 34], [34, -34]].map(([x, z]) => ['streetLamp', {}, x, z, 0]),
-      ['busShelter', {}, -24, 37, 0], ['bin', {}, -20, 37.5, 0], ...[[-33, -33], [33, 34], [-33, 12], [-20, 26]].map(([x, z], q) => ['oak', { seed: 3 + q, s: 0.95 + q * 0.06 }, x, z, q]), ['planter', {}, -5, 34, 0], ['planter', {}, 5, 34, 0]],
-    shops: v => [['generalStore', STORES.general, -25, 24, 0], ['generalStore', Object.assign({ seed: 12 }, STORES.cafe), 0, 24, 0], ['generalStore', Object.assign({ seed: 13 }, STORES.post), 25, 24, 0],
-      ['generalStore', Object.assign({ seed: 14 }, STORES.feed), -25, -24, Math.PI], ['generalStore', Object.assign({ seed: 15 }, STORES.clinic), 0, -24, Math.PI], ['generalStore', Object.assign({ seed: 16 }, STORES.bakery), 25, -24, Math.PI],
-      ['oak', { seed: 21 }, -12, 0, 0], ['bush', { seed: 2 }, 10, 3, 0], ['bush', { seed: 5 }, 14, -2, 1], ['pine', { seed: 7 }, 30, 0, 0], ['streetLamp', {}, -13, 36, 0], ['streetLamp', {}, 13, 36, 0], ['streetLamp', {}, -13, -36, 0], ['streetLamp', {}, 13, -36, 0]],
-    civic: v => [['school', {}, -18, 22, 0], ['fireStation', {}, 18, 21, 0], ['fuelStop', {}, 20, -25, Math.PI], ['waterTower', {}, -24, -22, 0.3], ['oak', { seed: 31 }, -4, -18, 0], ['pine', { seed: 33 }, -8, -30, 0], ['bush', { seed: 8 }, 2, -8, 0], ['bench', {}, -4, 2, 0]],
-    stables: v => [['stables', {}, 0, -20, 0], ...[[-17, 15.5, Math.PI / 2, 33], [17, 15.5, Math.PI / 2, 33], [0, -1, 0, 34], [0, 32, 0, 34]].map(([x, z, r, len]) => ['ranchFence', { len }, x, z, r]), ['oak', { seed: 41 }, 32, 30, 0], ['oak', { seed: 42 }, -32, 32, 1]] };
+  const VKB = (VK && VK.blocks) || {};   // 1 Dec: the block layouts live in the kit (VCK.blocks), shared with the plain 3D map
   const vkBlock = (put, v, lod) => VKB[v.kind](v).forEach(([n, o, x, z, r]) => { if (lod && /bench|bin|planter|streetLamp|bush/.test(n)) return; vput(put, n, o, lod, v.x + x, v.z + z, r); });
   const SOLIDB = []; SVC.forEach(v => { const R = (a, b, c, d) => SOLIDB.push([v.x + a, v.z + b, v.x + c, v.z + d]);   // walls you cannot walk through
     if (VK && VKB[v.kind]) { if (v.kind === 'square') { R(-13.5, -31.5, 13.5, -18.5); R(-4.6, 1.4, 4.6, 10.6); } if (v.kind === 'shops') [-25, 0, 25].forEach(x => { R(x - 5.4, 18.5, x + 5.4, 29.5); R(x - 5.4, -29.5, x + 5.4, -18.5); });
@@ -1902,7 +1897,7 @@ if (RA) {
     if (v.kind === 'shops') R(-35.5, -35, -23, 35); if (v.kind === 'market') { R(-28.4, -28.4, -23.6, -23.6); R(12, 14, 28, 30); } if (v.kind === 'pond') { R(-14, -10, 14, 18); R(-32, -33, -18, -23); } });
   RAN.solidB = (x, z) => SOLIDB.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]) && !(SVC.some(v => v.kind === 'pond' && Math.abs(x - v.x) < 1.2 && z - v.z > 10 && z - v.z < 22));   // (the jetty is walkable)
   function hubThings(ox, oz, put, lod) { SVC.forEach(v => { if (v.x < ox || v.x >= ox + TILE || v.z < oz || v.z >= oz + TILE) return; if (VK && VKB[v.kind]) { vkBlock(put, v, lod); return; } if (lod) return; const o = []; BUILD[v.kind](o); emit(put, o, v.x, v.z, 0, 1); });
-    if (VK) (RA.bridges || []).forEach(b => { if (b.x >= ox && b.x < ox + TILE && b.z >= oz && b.z < oz + TILE) vput(put, 'bridge', { len: Math.round(b.len) }, lod, b.x, b.z, Math.PI / 2); }); }
+    if (VK) (RA.bridges || []).forEach(b => { if (b.x >= ox && b.x < ox + TILE && b.z >= oz && b.z < oz + TILE) vput(put, 'bridge', b.road ? { len: Math.round(b.len), w: b.w, road: true } : { len: Math.round(b.len) }, lod, b.x, b.z, Math.PI / 2); }); }
   // 30 Nov: the farm fields (a patchwork, each field a little turned), with crop rows; orchards are rows of fruit trees; hay fields have bales
   const CROPC = { wheat: [0xe3c766, 0xcfae4c], mustard: [0xe9c43a, 0xd3a92a], green: [0x9cc65f, 0x86b04c], ploughed: [0xb8925e, 0x9c7a4a], hay: [0xd2b26e, 0xbf9c58], sunflower: [0x8fae4e, 0xf2c83a], orchard: [0x93b862, 0x86ab58], veg: [0x7eb04e, 0xa88a5c] };
   function fieldsIn(ox, oz, put, lod) { FLD.forEach(f => { if (f.x < ox || f.x >= ox + TILE || f.z < oz || f.z >= oz + TILE) return; const [c0, c1] = CROPC[f.crop], W2 = f.w / 2, D2 = f.d / 2;

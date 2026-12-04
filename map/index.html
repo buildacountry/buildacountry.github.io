@@ -849,6 +849,7 @@ const NEWLAND = /[?&]hud\b/.test(location.search), COZYG = NEWLAND && /[?&]cozy\
 const VIN_FOREST = window.VIN_FOREST = { cx: -2700, cz: 1000, a: 740, b: 1720, n: 4.5 };
 VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
   return r / (1 + 0.17 * (0.55 * Math.sin(3 * t + 1.3) + 0.3 * Math.sin(7 * t + 2.6) + 0.15 * Math.sin(13 * t + 3.9)) + 0.03 * Math.sin(29 * t + 1)); };
+// 1 Dec: TWO BIG TOWNS (Dev's two boxes), Brookhaven (north bank) and Ashford (south bank), built from the same town blocks as before, joined by the Town Bridge.
 // 30 Nov (Dev OK'd "Countryside layout v2"): THE VINLAND COUNTRYSIDE replaces the Ranches (Ranch Town, Haybrook, Willow Bend and the farm fields are gone).
 // Farmland on both banks of the river north of town, 6 small towns beside the river or out in the fields (never on the water), farm plots along
 // curving country lanes with fields, hedgerows, woods and orchards behind them, two wooden bridges. Every town has the same basics round its square.
@@ -861,35 +862,35 @@ VIN_RANCH.d = (x, z) => { const F = VIN_RANCH, u = (x - F.cx) / F.a, v = (z - F.
 VIN_RANCH.block = { TG: 2, TBW: 82, TST: 12, TP: 94, PS: 40 };
 // the towns: a grid of blocks (4 plots each) round the town square. svc: square = Town Hall + fountain + market + bus stop; shops = General Store, Cafe,
 // Post Office, Feed & Seed, Clinic, Bakery; civic = school, Police + Fire, fuel stop, water tower; plus one thing of its own (market barn, stables or pond)
-VIN_RANCH.towns = [
-  { name: 'Millstone', kind: 'river town', x: 120, z: 2040, i0: -2, i1: 1, j0: -2, j1: 2, svc: { '0,0': 'square', '-1,0': 'shops', '0,-1': 'civic', '-1,1': 'market' }, ew: ['Mill Lane', 'Wheel Street', 'Main Street', 'Weir Street', 'Grain Street', 'Brook Lane'], road: 'Millstone Road' },
-  { name: 'Amberfield', kind: 'farm town', x: -650, z: 2560, i0: -1, i1: 2, j0: -2, j1: 1, svc: { '0,0': 'square', '1,0': 'shops', '0,-1': 'civic', '1,-1': 'stables' }, ew: ['Barley Lane', 'Harvest Street', 'Main Street', 'Haystack Street', 'Sunset Lane'], road: 'Amberfield Road' },
-  { name: 'Sunridge', kind: 'hill town', x: 1130, z: 2420, i0: -2, i1: 1, j0: -1, j1: 2, svc: { '0,0': 'square', '-1,0': 'shops', '0,1': 'civic', '-1,1': 'pond' }, ew: ['Ridge Lane', 'High Street', 'Main Street', 'Lookout Street', 'Skyline Lane'], road: 'Sunridge Road' },
-  { name: 'Fernley', kind: 'crossroads town', x: -420, z: 3460, i0: -2, i1: 1, j0: -2, j1: 1, svc: { '0,0': 'square', '-1,0': 'shops', '0,-1': 'civic', '-1,-1': 'market' }, ew: ['Fern Lane', 'Crossway', 'Main Street', 'Lantern Street', 'Willow Lane'], road: 'Fernley Road' },
-  { name: 'Oakhollow', kind: 'orchard town', x: 1150, z: 3700, i0: -1, i1: 2, j0: -2, j1: 1, svc: { '0,0': 'square', '1,0': 'shops', '0,-1': 'civic', '1,1': 'pond' }, ew: ['Acorn Lane', 'Orchard Street', 'Main Street', 'Cider Street', 'Hollow Lane'], road: 'Oakhollow Road' },
-  { name: 'Larkspur', kind: 'river town', x: 120, z: 3900, i0: -2, i1: 1, j0: -1, j1: 2, svc: { '0,0': 'square', '-1,0': 'shops', '0,1': 'civic', '-1,1': 'stables' }, ew: ['Reed Lane', 'Boat Street', 'Main Street', 'Heron Street', 'Lark Lane'], road: 'Larkspur Road' }];
+// 1 Dec (Dev chose "centre now, grow with people"): lim = the town limit (his orange box). Only the centre (i0..i1, j0..j1) is open now; the rest of the
+// limit stays fields and opens street by street as citizens join (widen i0..i1 / j0..j1; plot ids and house numbers do not change).
+VIN_RANCH.towns = [   // 1 Dec (Dev: "two major big towns, one on both sides of the river", his two orange boxes; "like how we had towns earlier"): the old town blocks, two big towns
+  { name: 'Brookhaven', kind: 'market town', x: 1185, z: 2867, i0: -2, i1: 2, j0: -3, j1: 3, lim: { i0: -2, i1: 2, j0: -8, j1: 7 }, road: 'Market Street',
+    svc: { '0,0': 'square', '-1,0': 'shops', '1,0': 'shops', '0,-1': 'shops', '0,1': 'shops', '1,-1': 'civic', '-1,-1': 'market', '1,2': 'pond', '-2,3': 'stables' },
+    ew: ['Mill Lane', 'Barley Street', 'Wheel Street', 'Chapel Street', 'Orchard Street', 'Kings Row', 'Weavers Street', 'Corn Street', 'Market Street', 'High Street', 'Fair Street', 'Ferry Street', 'Brook Street', 'Ridge Street', 'Willow Street', 'Heron Street', 'Brook End'] },
+  { name: 'Ashford', kind: 'market town', x: -290, z: 2867, i0: -2, i1: 2, j0: -3, j1: 3, lim: { i0: -5, i1: 5, j0: -8, j1: 8 }, road: 'Bridge Road',
+    svc: { '0,0': 'square', '-1,0': 'shops', '1,0': 'shops', '0,1': 'shops', '0,-1': 'shops', '1,-1': 'civic', '-1,-1': 'market', '2,2': 'pond', '-2,-3': 'stables' },
+    ew: ['North Street', 'Bakers Lane', 'Well Street', 'Hay Street', 'Cart Street', 'Kiln Street', 'Ash Street', 'Church Street', 'Bridge Road', 'Town Street', 'Green Street', 'School Street', 'Hollow Lane', 'Oak Street', 'Linden Street', 'Fern Street', 'Meadow Street', 'South Street'] }];
 (() => { const P = VIN_RANCH, B = P.block, T = B.TP, PH = B.PS / 2, R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(3017);
-  P.towns.forEach(t => { t.xa = t.x + (t.i0 - 0.5) * T; t.xb = t.x + (t.i1 + 0.5) * T; t.za = t.z + (t.j0 - 0.5) * T; t.zb = t.z + (t.j1 + 0.5) * T; });
+  P.towns.forEach(t => { const m = t.lim; t.la = t.x + (m.i0 - 0.5) * T; t.lb = t.x + (m.i1 + 0.5) * T; t.lza = t.z + (m.j0 - 0.5) * T; t.lzb = t.z + (m.j1 + 0.5) * T;
+    t.xa = t.x + (t.i0 - 0.5) * T; t.xb = t.x + (t.i1 + 0.5) * T; t.za = t.z + (t.j0 - 0.5) * T; t.zb = t.z + (t.j1 + 0.5) * T; });
   const inTown = (x, z, m) => P.towns.find(t => x > t.xa - m && x < t.xb + m && z > t.za - m && z < t.zb + m);
+  const inLim = (x, z, m) => P.towns.find(t => x > t.la - m && x < t.lb + m && z > t.lza - m && z < t.lzb + m);   // farm plots and woods stay out of the town limits (room to grow)
   // lanes: [points, half width, name, paved]. Gentle bends: every lane gets a soft sideways wobble between its ends.
   const L = P.lanes = [], bend = (a, b, k, n = 4) => { const out = [a], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), nx = -dz / len, nz = dx / len;
     for (let q = 1; q < n; q++) { const t = q / n, o = Math.sin(t * Math.PI) * k * len * (0.6 + 0.4 * Math.sin(q * 2.3 + a[0] * 0.01)); out.push([a[0] + dx * t + nx * o, a[1] + dz * t + nz * o]); } out.push(b); return out; };
-  const lane = (pts, w, name) => L.push([pts, w, name]);
+  const lane = (pts, w, name, paved) => L.push([pts, w, name, !!paved]);
   const bankW = z => RIVER_C(z) - RIVER_H(z) - 78, bankE = z => RIVER_C(z) + RIVER_H(z) + 78;
-  const RW = []; for (let z = 1190; z <= 4200; z += 100) RW.push([bankW(z), z]); lane(RW, 3.4, 'River Road');
-  const RE = []; for (let z = 1880; z <= 4200; z += 100) RE.push([bankE(z), z]); lane(RE, 3.4, 'Far Bank Road');
-  const [MI, AM, SU, FE, OA, LA] = P.towns, mid = t => [(t.xa + t.xb) / 2, (t.za + t.zb) / 2], e = B.TST / 2;
-  // each town joins the river road from its side of the river, and the towns join each other across the fields
-  const toRiver = t => { const zc = (t.za + t.zb) / 2, west = t.x < RIVER_C(zc); lane(bend([west ? t.xb + e : t.xa - e, zc], [west ? bankW(zc) : bankE(zc), zc], 0.08, 3), 3.0, t.road); };
-  [MI, SU, OA, LA].forEach(toRiver);
-  lane(bend([-200, 1190], [AM.x + T / 2, AM.za - e], 0.06, 6), 3.4, 'Old Country Road'); lane(bend([AM.x + T / 2, AM.zb + e], [FE.x, FE.za - e], 0.1, 6), 3.4, 'Old Country Road');
-  lane(bend([FE.x, FE.zb + e], [-560, 4230], 0.08, 4), 3.4, 'Old Country Road');
-  lane(bend([AM.xb + e, AM.z], [MI.xa - e, MI.z + T], -0.12, 5), 3.0, 'Amberfield Road');
-  lane(bend([FE.xb + e, FE.z], [bankW(FE.z + 60), FE.z + 60], 0.1, 4), 3.0, 'Fernley Road');
-  lane(bend([SU.x - T / 2, SU.zb + e], [OA.x + T / 2, OA.za - e], 0.12, 6), 3.4, 'Orchard Road'); lane(bend([OA.x + T / 2, OA.zb + e], [1260, 4230], -0.08, 4), 3.4, 'Orchard Road');
-  lane(bend([SU.xb + e, SU.z + T], [1560, 2200], 0.1, 3), 3.0, 'Sunridge Road');
-  // two wooden bridges carry the lanes over the river (at Millstone and Larkspur)
-  P.bridges = [MI.z + T * 0.5, LA.z + T * 0.5].map(z => { const a = bankW(z) + 50, b = bankE(z) - 50; lane([[bankW(z), z], [a, z]], 3.0, 'Bridge'); lane([[b, z], [bankE(z), z]], 3.0, 'Bridge'); return { x: (a + b) / 2, z, len: b - a + 8 }; });
+  // 1 Dec (Dev): no extra roads into the towns from the highway, no second bridge. The Town Bridge joins the two towns on his line (z 2820, the street
+  // beside both town squares); each town's Market Street / Bridge Road runs on to the cross road. Farm lanes branch off the cross roads and the town edges.
+  const [BH, AF] = P.towns, BZ = 2820, e = B.TST / 2;
+  { const a = RIVER_C(BZ) - RIVER_H(BZ) - 26, b = RIVER_C(BZ) + RIVER_H(BZ) + 26; lane([[AF.xb + e, BZ], [a, BZ]], 6, 'Bridge Road', true); lane([[b, BZ], [BH.xa - e, BZ]], 6, 'Market Street', true);
+    P.bridges = [{ x: (a + b) / 2, z: BZ, len: b - a + 6, w: 12, road: true, name: 'Town Bridge' }]; }
+  lane([[BH.xb + e, BZ], [1600, BZ]], 6, 'Market Street', true); lane([[AF.xa - e, BZ], [-1150, BZ]], 6, 'Bridge Road', true);
+  lane(bend([-1150, 1700], [330, 1700], 0.03, 6), 3.4, 'Long Lane'); lane(bend([-300, 1700], [-300, AF.za - e], 0.05, 3), 3.4, 'Meadow Lane');
+  lane(bend([-1150, 3960], [560, 3960], -0.03, 6), 3.4, 'Wood Lane'); lane(bend([-290, AF.zb + e], [-290, 3960], 0.06, 3), 3.4, 'Church Lane');
+  lane(bend([1600, 1700], [700, 1700], 0.04, 5), 3.4, 'Orchard Road'); lane(bend([1185, 1700], [1185, BH.za - e], -0.05, 3), 3.4, 'Orchard Lane');
+  lane(bend([1600, 3900], [980, 3900], 0.04, 4), 3.4, 'Ridge Way'); lane(bend([1185, BH.zb + e], [1185, 3900], 0.05, 3), 3.4, 'Ridge Lane');
   // the lanes as short segments, for distance checks
   const SEG = []; L.forEach(([pts, w]) => { for (let q = 0; q < pts.length - 1; q++) SEG.push([...pts[q], ...pts[q + 1], w]); });
   const laneD = (x, z) => { let b = 1e9; for (const [x1, z1, x2, z2, w] of SEG) { const ux = x2 - x1, uz = z2 - z1, l2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - x1) * ux + (z - z1) * uz) / l2)); b = Math.min(b, Math.hypot(x1 + ux * t - x, z1 + uz * t - z) - w); } return b; };
@@ -897,8 +898,8 @@ VIN_RANCH.towns = [
   // farms: a 40 x 40 m farm plot by the lane (front gate on the lane), and 1 to 3 fields behind it. Every 120 m or so, both sides, never in a town.
   const F = P.farms = [], FL = P.fields = [], CROPS = ['wheat', 'mustard', 'green', 'ploughed', 'hay', 'sunflower', 'orchard', 'veg'];
   const rot = (cx, cz, ry, lx, lz) => [cx + lx * Math.cos(ry) + lz * Math.sin(ry), cz - lx * Math.sin(ry) + lz * Math.cos(ry)];
-  const free = (x, z, r, lm = r * 0.9) => P.d(x, z) < 0.96 && !inTown(x, z, r + 14) && laneD(x, z) > lm && F.every(f => Math.hypot(f.x - x, f.z - z) > r + 30) && FL.every(f => Math.hypot(f.x - x, f.z - z) > r + f.r - 8);
-  L.forEach(([pts, w, name]) => { if (name === 'Bridge') return; let acc = 60 + R() * 60, n = 0;
+  const free = (x, z, r, lm = r * 0.9) => P.d(x, z) < 0.96 && !inLim(x, z, r + 14) && laneD(x, z) > lm && F.every(f => Math.hypot(f.x - x, f.z - z) > r + 30) && FL.every(f => Math.hypot(f.x - x, f.z - z) > r + f.r - 8);
+  L.forEach(([pts, w, name, paved]) => { if (paved) return; let acc = 60 + R() * 60, n = 0;
     for (let q = 0; q < pts.length - 1; q++) { const [x1, z1] = pts[q], [x2, z2] = pts[q + 1], sl = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / sl, uz = (z2 - z1) / sl;
       for (let s = 0; s < sl; s += 10) { acc -= 10; if (acc > 0) continue; acc = 95 + R() * 70;
         [-1, 1].forEach(side => { const nx = -uz * side, nz = ux * side, off = w + 4 + PH, x = x1 + ux * s + nx * off, z = z1 + uz * s + nz * off;
@@ -912,7 +913,7 @@ VIN_RANCH.towns = [
     parts.forEach(([a, b, c, d], q) => { if (near(a, b, c, d)) return; const w = c - a, dd = d - b; FL.push({ x: (a + c) / 2, z: (b + d) / 2, w, d: dd, ry: 0, r: Math.hypot(w, dd) / 2, crop: CROPS[(strip + (R() < 0.25 ? 1 + q : 0)) % CROPS.length] }); }); }
   // woods: soft clumps of trees in the meadow the farms left free; a few big ones near the edges
   const W = P.woods = []; for (let i = 0; i < 900 && W.length < 26; i++) { const x = P.cx + (R() - 0.5) * 2 * P.a, z = P.cz + (R() - 0.5) * 2 * P.b, r = 22 + R() * (P.d(x, z) > 0.75 ? 70 : 35);
-    if (P.d(x, z) > 0.94 || inTown(x, z, r + 20) || laneD(x, z) < r * 0.8 + 6 || F.some(f => Math.hypot(f.x - x, f.z - z) < r + 34) || FL.some(f => Math.hypot(f.x - x, f.z - z) < r + f.r * 0.8) || W.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 40)) continue; W.push([x, z, r]); }
+    if (P.d(x, z) > 0.94 || inLim(x, z, r + 20) || laneD(x, z) < r * 0.8 + 6 || F.some(f => Math.hypot(f.x - x, f.z - z) < r + 34) || FL.some(f => Math.hypot(f.x - x, f.z - z) < r + f.r * 0.8) || W.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 40)) continue; W.push([x, z, r]); }
   // farm plots get ids after the town plots (the game numbers them); addresses: "Farm 3, River Road"
   console.log('countryside:', P.towns.length, 'towns,', F.length, 'farms,', FL.length, 'fields,', W.length, 'woods,', L.length, 'lanes'); })();
 // 30 Nov (Dev's sketch, the black lines): THE VINLAND HIGHWAY past the north edge of the first city, with two big roundabouts as the gateways and a
@@ -946,6 +947,92 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
     [-1, 1].forEach(s => box(a, H.z + s * (H.hw + 1.5) - 0.3, b, H.z + s * (H.hw + 1.5) + 0.3, Y, Y + 1.1, '#cfcac0')); for (let x = a + 12; x < b - 6; x += 22) box(x - 1, H.z - H.hw, x + 1, H.z + H.hw, -3, Y - 0.05, '#9a958c'); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
   const hw = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); hw.receiveShadow = true; hw.userData.place = 'land'; scene.add(hw); }
+// 1 Dec (Dev's sketch, plan v4 OK'd: "do it"): THE NEW CITY, north of the first city between the sea and the highway. City Hall in the middle on a
+// ring road (the big one-of-a-kind buildings round it wait for Dev's layout), two avenues crossing there split the city into 4 districts, each an
+// even grid of 10-home blocks (plots 24 x 32 m) round its own District Square (shops, clinic, school, fire station, market, car park). Parks dotted in.
+// Opens like the Countryside towns: City Hall and the 4 district squares with the streets round them first, more streets as people join
+// (C.open below). Plot ids ('NC' + n) come from the block's place in the full plan, so they never change. Test link only (?hud).
+const VIN_CITY = window.VIN_CITY = { x0: 1600, x1: 3500, z0: -822, z1: 1255, cx: 2750, cz: 0, PW: 24, PD: 32, ST: 12, AV: 24, RZ: 150, RX: 170, za: -730, zb: 1165, xa: 1660, xb: 3440, name: 'New City', layoutOnly: true, link: 1408 };   // link: Vinland Avenue starts at the first city's top road (x 1404, Dev 1 Dec: "connect this road ... walk, drive from this city to that city")   // layoutOnly (Dev, 1 Dec: "just make the layout, no buildings right now"): roads, plots, squares and parks only; C.things stay as the plan for later
+VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1), dz = Math.max(C.z0 + 40 - z, 0, z - (C.z1 - 14)); return dx || dz ? 1 + Math.hypot(dx, dz) / 50 : 0.5; };   // < 1 inside; old farms, woods and villages stay out
+(() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW + C.ST, TX = BD + C.ST, hsh = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  C.districts = [['Southgate', -1, -1], ['Seaview', 1, -1], ['Parkside', -1, 1], ['Highfield', 1, 1]].map(([name, sx, sz], di) => ({ name, sx, sz, di }));
+  C.blocks = []; C.plots = []; C.squares = []; let pid = 0;
+  C.districts.forEach(D => { const { sx, sz } = D, cells = [];
+    for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue;
+      for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue;
+        if (za < C.cz + C.RZ && zb > C.cz - C.RZ && xa < C.cx + C.RX && xb > C.cx - C.RX) continue; cells.push({ D, i, j, xa, xb, za, zb }); } }
+    const I = Math.max(...cells.map(c => c.i)), J = Math.max(...cells.map(c => c.j)), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
+    cells.forEach(c => { c.x = (c.xa + c.xb) / 2; c.z = (c.za + c.zb) / 2; c.D = D; if (c.i === mi && c.j >= mj && c.j <= mj + 2) { c.kind = ['shops', 'plaza', 'services'][c.j - mj]; c.open = true; C.blocks.push(c); C.squares.push(c); pid += 10; } });
+    cells.forEach(c => { if (c.kind) return; const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
+      c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = near || byHall; C.blocks.push(c);
+      if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
+      else pid += 10; }); });
+  C.open = C.blocks.filter(b => b.open);
+  // the things on the squares (cozy kit pieces): [name, options, x, z, rot]. Pieces face +z at rot 0.
+  const ST = [{ body: '#e9bd62', body2: '#d29d45', awning: '#b4473a', sign: '#3f6b55' }, { body: '#f1b48a', body2: '#dc9a70', awning: '#7d5a78', sign: '#7d5a78' }, { body: '#cfe0e8', body2: '#b5cad4', awning: '#b4473a', sign: '#3f5f8a' },
+    { body: '#9fbf8a', body2: '#82a370', awning: '#e9bd62', sign: '#7a5236' }, { body: '#f6f1e6', body2: '#e3dccb', awning: '#4f8a86', sign: '#b4473a' }, { body: '#f3d9b0', body2: '#e0c290', awning: '#e39aa8', sign: '#9c4a38' }];
+  const CARS = ['#b4473a', '#8fb5c9', '#e9bd62', '#f3efe6', '#6d7f9c', '#4f8a86'], TH = C.things = [], SOL = C.solids = [], put = (n, o, x, z, r, sw, sd) => { TH.push([n, o, x, z, r]); if (sw) SOL.push([x - sw / 2, z - sd / 2, x + sw / 2, z + sd / 2]); };
+  C.squares.forEach((q, qi) => { const P = (v, u) => [q.x + v, q.z + u], sx = q.D.sx, di = q.D.di;
+    if (q.kind === 'plaza') { put('fountain', {}, ...P(0, 0), 0, 9, 9); [[-11, -14], [11, -14], [-11, 14], [11, 14]].forEach(([v, u], k) => put('flowerBed', { seed: k + di }, ...P(v, u), 0));
+      [-40, -20, 20, 40].forEach((u, k) => put('marketStall', { seed: 86 + k + di, c1: ['#b4473a', '#3f78b5', '#e9bd62', '#5f9a48'][(k + di) % 4] }, ...P(-18, u), Math.PI / 2));
+      put('car', { seed: 140 + di, body: CARS[(di + 2) % 6], pickup: true, load: '#c49a6c' }, ...P(-25, -52), 0); put('bunting', { len: 56, seed: 97 + di }, ...P(14, 0), Math.PI / 2); put('bunting', { len: 56, seed: 99 + di }, ...P(-8, 0), Math.PI / 2);
+      [[-26, -54], [26, -54], [-26, 54], [26, 54]].forEach(([v, u], k) => put('oak', { seed: 60 + k + di, s: 0.95 + k * 0.05 }, ...P(v, u), k)); [[0, -26], [0, 26], [-24, 0], [24, 0]].forEach(([v, u]) => put('streetLamp', {}, ...P(v, u), 0));
+      put('busShelter', {}, ...P(26, -30), -Math.PI / 2); [[0, -8], [0, 8]].forEach(([v, u], k) => put('bench', {}, ...P(v + (k ? 6 : -6), u), k ? -Math.PI / 2 : Math.PI / 2)); return; }
+    if (q.kind === 'shops') { [-48, -24, 0, 24, 48].forEach((u, k) => { put('generalStore', Object.assign({ seed: 40 + di * 11 + k }, ST[(k + di) % 6]), ...P(-22, u), -Math.PI / 2, 11, 11); put('generalStore', Object.assign({ seed: 50 + di * 11 + k }, ST[(k + di + 3) % 6]), ...P(22, u), Math.PI / 2, 11, 11); });
+      [-36, -12, 12, 36].forEach((u, k) => put(k % 2 ? 'oak' : 'pine', { seed: 80 + k + di }, ...P(0, u), k)); return; }
+    const f = -sx * Math.PI / 2; put('school', {}, ...P(-sx * 20, -38), f, 12, 20); put('generalStore', Object.assign({ seed: 60 + di }, ST[4]), ...P(-sx * 22, 0), f, 11, 11); put('fireStation', {}, ...P(-sx * 19, 38), f, 15, 22);   // school, clinic, fire station face the plaza
+    put('parkingLot', { n: 6 }, ...P(sx * 16, 0), 0); [0, 1, 3, 4].forEach((b, k) => put('car', { seed: 130 + di * 5 + k, body: CARS[(b + di) % 6], pickup: (b + di) % 3 === 2 }, ...P(sx * 16 - 9.2 + 0.5 + (b + 0.5) * 2.9, -2.85), 0));
+    [[sx * 20, -50], [sx * 20, 50]].forEach(([v, u], k) => put('oak', { seed: 90 + k + di }, ...P(v, u), k)); });
+  // City Hall in the middle, facing the first city, on a paved plaza in a big lawn (the rest waits for Dev's big-building layout)
+  put('townHall', { seed: 7 }, C.cx + 12, C.cz, -Math.PI / 2, 16, 30); put('fountain', { r: 5 }, C.cx - 34, C.cz, 0, 11, 11);
+  [[-34, -16], [-34, 16], [-58, -26], [-58, 26]].forEach(([dx, dz], k) => put('flowerBed', { seed: 9 + k, w: 4.2, d: 2 }, C.cx + dx, C.cz + dz, 0));
+  put('parkingLot', { n: 7 }, C.cx + 62, C.cz, -Math.PI / 2); [0, 2, 3, 5, 6].forEach((b, k) => put('car', { seed: 150 + k, body: CARS[k % 6], pickup: k === 3 }, C.cx + 62 + 2.85, C.cz + (-10.65 + 0.5 + (b + 0.5) * 2.9) * -1, -Math.PI / 2));
+  for (let d = -1; d <= 1; d += 2) for (let t = 24; t < C.RX - 22; t += 16) { if (Math.abs(t) > 50) [-9, 9].forEach((o, k) => put('oak', { seed: 70 + t + k, s: 0.9 + ((t / 16) % 3) * 0.06 }, C.cx + d * t, C.cz + o, t + k)); }   // tree-lined paths across the City Hall park
+  for (let d = -1; d <= 1; d += 2) for (let t = 64; t < C.RZ - 22; t += 16) [-9, 9].forEach((o, k) => put('oak', { seed: 75 + t + k, s: 0.9 + ((t / 16) % 3) * 0.06 }, C.cx + o, C.cz + d * t, t + k));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], k) => { put('pine', { seed: 120 + k }, C.cx + a * 110, C.cz + b * 95, k); put('oak', { seed: 124 + k, s: 1.15 }, C.cx + a * 80, C.cz + b * 110, k); put('bench', {}, C.cx + a * 60, C.cz + b * 14, b > 0 ? Math.PI : 0); });
+  C.free = (x, z) => (x > C.x0 + 6 || (x > C.link - 12 && Math.abs(z - C.cz) < C.AV / 2 + 2)) && x < C.xb + 30 && z > C.za - 50 && z < C.z1 - 12 && (C.layoutOnly || !SOL.some(([a, b, c, d]) => x > a && x < c && z > b && z < d));   // walking in the game
+  { const D = window.VIN_DRIVE = [], R = (x0, z0, x1, z1) => D.push({ x0: Math.min(x0, x1) - 1.5, z0: Math.min(z0, z1) - 1.5, x1: Math.max(x0, x1) + 1.5, z1: Math.max(z0, z1) + 1.5 }), AH = C.AV / 2;   // where the car can drive out here
+    R(C.link - 4, C.cz - AH, C.xb + 14, C.cz + AH); R(C.cx - AH, C.za - 14, C.cx + AH, C.z1 - 11);   // the two avenues (Vinland Avenue from the first city)
+    [[C.cx - C.RX, C.cz - C.RZ, C.cx + C.RX, C.cz - C.RZ + 13], [C.cx - C.RX, C.cz + C.RZ - 13, C.cx + C.RX, C.cz + C.RZ], [C.cx - C.RX, C.cz - C.RZ, C.cx - C.RX + 13, C.cz + C.RZ], [C.cx + C.RX - 13, C.cz - C.RZ, C.cx + C.RX, C.cz + C.RZ]].forEach(r => R(...r));   // ring road
+    C.open.forEach(b => { R(b.xa - C.ST, b.za - C.ST, b.xb + C.ST, b.za); R(b.xa - C.ST, b.zb, b.xb + C.ST, b.zb + C.ST); R(b.xa - C.ST, b.za, b.xa, b.zb); R(b.xb, b.za, b.xb + C.ST, b.zb); });   // streets
+    const H = window.VIN_HWY; if (H) { R(H.x0, H.z - H.hw - 2, H.x1, H.z + H.hw + 2); H.cross.forEach(x => { R(x - H.cw - 2, H.cz0, x + H.cw + 2, H.cz1); R(x - H.ring - 2, H.z - H.ring - 2, x + H.ring + 2, H.z + H.ring + 2); }); } }
+  console.log('new city:', C.blocks.length, 'blocks,', C.open.length, 'open,', C.plots.length, 'open home plots,', pid, 'in the full plan,', TH.length, 'things'); })();
+if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
+  const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
+  const quad1 = (x0, z0, x1, z1, y, col) => { tri([x0, y, z0], [x0, y, z1], [x1, y, z1], col); tri([x0, y, z0], [x1, y, z1], [x1, y, z0], col); };
+  const quad = (x0, z0, x1, z1, y, col) => { const nx = Math.max(1, Math.ceil(Math.abs(x1 - x0) / 40)), nz = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 40)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) quad1(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * (j + 1) / nz, y, col); };
+  const box = (w, h, d, x, y, z, col) => { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Z = [z - d / 2, z + d / 2], v = (i, j, k) => [X[i], Y[j], Z[k]], f = (a, b, c, e) => { tri(a, b, c, col); tri(a, c, e, col); };
+    f(v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)); f(v(1, 0, 0), v(0, 0, 0), v(0, 1, 0), v(1, 1, 0)); f(v(0, 1, 1), v(1, 1, 1), v(1, 1, 0), v(0, 1, 0)); f(v(1, 0, 1), v(1, 0, 0), v(1, 1, 0), v(1, 1, 1)); f(v(0, 0, 0), v(0, 0, 1), v(0, 1, 1), v(0, 1, 0)); };
+  const cone = (x, z, r, y0, h, col, n = 7) => { for (let q = 0; q < n; q++) { const a0 = q / n * 6.283, a1 = (q + 1) / n * 6.283; tri([x + Math.cos(a0) * r, y0, z + Math.sin(a0) * r], [x, y0 + h, z], [x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r], col); } };
+  const tree = (x, z, k = 1) => { box(0.6 * k, 3 * k, 0.6 * k, x, 0.3, z, '#664632'); cone(x, z, 3 * k, 2.4 * k, 3.6 * k, '#5a9a44'); cone(x, z, 2.5 * k, 4.6 * k, 3 * k, '#64a24a'); };
+  const ASP = '#7d8087', KERB = '#c9c2b2', LINE = '#f2efe6', YA = 0.34, h = C.ST / 2;
+  // streets round every open block (and the squares), then the avenues and the ring road on top
+  C.open.forEach(b => { quad(b.xa - C.ST, b.za - C.ST, b.xb + C.ST, b.za, YA, ASP); quad(b.xa - C.ST, b.zb, b.xb + C.ST, b.zb + C.ST, YA, ASP); quad(b.xa - C.ST, b.za, b.xa, b.zb, YA, ASP); quad(b.xb, b.za, b.xb + C.ST, b.zb, YA, ASP); });
+  const AH = C.AV / 2, xTop = C.xb + 14, zL = C.za - 14, zR = C.z1 - 11;
+  quad(C.link, C.cz - AH, xTop, C.cz + AH, YA + 0.01, ASP); quad(C.cx - AH, zL, C.cx + AH, zR, YA + 0.01, ASP);
+  quad(C.link, C.cz - 1.6, C.x0 - 8, C.cz + 1.6, YA + 0.03, '#8fbf5a'); quad(C.x0 + 8, C.cz - 1.6, xTop, C.cz + 1.6, YA + 0.03, '#8fbf5a'); quad(C.cx - 1.6, zL, C.cx + 1.6, zR, YA + 0.03, '#8fbf5a');   // grass median with trees
+  for (let x = C.link + 14; x < xTop - 10; x += 26) if (Math.abs(x - C.cx) > C.RX + 4 && Math.abs(x - C.x0) > 14) tree(x, C.cz, 0.8); for (let z = zL + 16; z < zR - 10; z += 26) if (Math.abs(z - C.cz) > C.RZ + 4) tree(C.cx, z, 0.8);
+  [-1, 1].forEach(s => { quad(C.link, C.cz + s * (AH - 0.6) - 0.15, xTop, C.cz + s * (AH - 0.6) + 0.15, YA + 0.03, LINE); quad(C.cx + s * (AH - 0.6) - 0.15, zL, C.cx + s * (AH - 0.6) + 0.15, zR, YA + 0.03, LINE); });
+  const RX = C.RX, RZ = C.RZ; quad(C.cx - RX, C.cz - RZ, C.cx + RX, C.cz + RZ, YA + 0.015, ASP); quad(C.cx - RX + 13, C.cz - RZ + 13, C.cx + RX - 13, C.cz + RZ - 13, YA + 0.04, KERB);
+  quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e'); quad(C.cx - 62, C.cz - 40, C.cx + 40, C.cz + 40, YA + 0.08, '#e3d8be');   // City Hall plaza, and paths across the park
+  quad(C.cx - RX + 15, C.cz - 4, C.cx - 62, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx + 40, C.cz - 4, C.cx + RX - 15, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz - RZ + 15, C.cx + 4, C.cz - 40, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz + 40, C.cx + 4, C.cz + RZ - 15, YA + 0.08, '#e3d8be');
+  // blocks: home plots (lawn squares with corner posts), parks (lawn, paths, trees), squares (paving)
+  C.open.forEach(b => { quad(b.xa, b.za, b.xb, b.zb, YA - 0.02, KERB);
+    if (b.kind === 'plaza') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#e3d8be'); quad(b.x - 16, b.z - 20, b.x + 16, b.z + 20, YA + 0.02, '#d9cdb1'); return; }
+    if (b.kind === 'shops' || b.kind === 'services') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#9fcd6a'); return; }
+    if (b.kind === 'park') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#8cc05a'); quad(b.xa + 2, (b.za + b.zb) / 2 - 1.5, b.xb - 2, (b.za + b.zb) / 2 + 1.5, YA + 0.02, '#e3d8be');
+      for (let q = 0; q < 14; q++) { const x = b.xa + 6 + ((q * 37) % 53) / 53 * (b.xb - b.xa - 12), z = b.za + 6 + ((q * 61) % 97) / 97 * (b.zb - b.za - 12); if (Math.abs(z - (b.za + b.zb) / 2) > 5) tree(x, z, 0.9 + (q % 3) * 0.15); } return; }
+    for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const x0 = b.xa + r * C.PD + 1, z0 = b.za + u * C.PW + 1; quad(x0, z0, x0 + C.PD - 2, z0 + C.PW - 2, YA, (r + u) % 2 ? '#9fcd6a' : '#a7d273');
+      [[x0, z0], [x0 + C.PD - 2, z0], [x0, z0 + C.PW - 2], [x0 + C.PD - 2, z0 + C.PW - 2]].forEach(([a, c]) => box(0.4, 1, 0.4, a, YA, c, LINE)); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.receiveShadow = true; m.castShadow = true; m.userData.place = 'land'; scene.add(m);
+  // the kit pieces as one mesh: the game asks for the near version (cozy2 section 1 calls this before it copies the map), the plain map the light one
+  C.buildKit = lod => { if (C.layoutOnly || C.kitMesh || !window.VCK || !window.VCK.raw) return; const K = window.VCK, Kp = [], Kc = [], Y = YA - 0.15, MAP = lod >= 2, cache = new Map();
+    C.things.forEach(([n, o, x, z, r]) => { if (MAP && /bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; const key = n + JSON.stringify(o); let R = cache.get(key); if (!R) { try { R = K.raw(n, Object.assign({}, o, { lod })); } catch (e) { return; } cache.set(key, R); }
+      const c = Math.cos(r), s = Math.sin(r); ['main', 'glass', 'glow'].forEach(b => { const P = R[b].p, Q = R[b].c; for (let i = 0; i < P.length; i += 3) { const lx = P[i], lz = P[i + 2]; Kp.push(x + lx * c + lz * s, P[i + 1] + Y, z - lx * s + lz * c); Kc.push(Q[i], Q[i + 1], Q[i + 2]); } }); });
+    const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
+    const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
+  if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } }
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -972,7 +1059,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
     for (let t = 200; t < L - 200; t += 380 + R() * 160) [-1, 1].forEach(side => {
       const ux = Math.cos(a), uz = Math.sin(a), vx = -uz * side, vz = ux * side, cols = 2 + ((R() * 2) | 0), rows = 2 + ((R() * 3) | 0), FW = 230, FD = 190;
       const ox = x1 + ux * t + vx * 22, oz = z1 + uz * t + vz * 22, mx = ox + ux * cols * FW / 2 + vx * (70 + rows * FD) / 2, mz = oz + uz * cols * FW / 2 + vz * (70 + rows * FD) / 2, rad = Math.hypot(cols * FW, 70 + rows * FD) / 2;
-      if (inKeep(mx, mz, rad) || (NEWLAND && (VIN_FOREST.d(mx, mz) < 1 + rad / 700 || VIN_RANCH.d(mx, mz) < 1 + rad / 900)) || hillH(mx, mz) > 10 || cen.some(([cx, cz, cr]) => Math.hypot(cx - mx, cz - mz) < (cr + rad) * 0.82) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - mx, vz2 - mz) < rad + 170) || mx < X0 + 300 || mx > X1 - 300 || mz > Z1 - 300) return;
+      if (inKeep(mx, mz, rad) || (NEWLAND && (VIN_FOREST.d(mx, mz) < 1 + rad / 700 || VIN_RANCH.d(mx, mz) < 1 + rad / 900 || VIN_CITY.d(mx, mz) < 1 + rad / 60)) || hillH(mx, mz) > 10 || cen.some(([cx, cz, cr]) => Math.hypot(cx - mx, cz - mz) < (cr + rad) * 0.82) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - mx, vz2 - mz) < rad + 170) || mx < X0 + 300 || mx > X1 - 300 || mz > Z1 - 300) return;
       cen.push([mx, mz, rad]);
       // in the farm's own frame: u along the road, v away from it (side flips v)
       c.save(); c.translate(px(ox), pz(oz)); c.scale(N / W, N / D); c.rotate(a); c.scale(1, side);
@@ -989,7 +1076,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
       for (let v = 70; v <= 70 + rows * FD; v += 30) { if (R() < 0.5) hedge.push(P(0, v)); if (R() < 0.5) hedge.push(P(cols * FW, v)); } }); } });
   // woods in the land the farms left free (never on a farm, never in a village)
   for (let i = 0; i < 600 && forests.length < 70; i++) { const x = X0 + 400 + R() * (W - 800), z = Z0 + 500 + R() * (D - 900), r = 140 + R() * 260;
-    if (inKeep(x, z, r) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.25 || VIN_RANCH.d(x, z) < 1.25)) || cen.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < cr + r) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - x, vz2 - z) < r + 200)) continue; forests.push([x, z, r]); }
+    if (inKeep(x, z, r) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.25 || VIN_RANCH.d(x, z) < 1.25 || VIN_CITY.d(x, z) < 1 + r / 50)) || cen.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < cr + r) || VIL.some(([vx2, vz2]) => Math.hypot(vx2 - x, vz2 - z) < r + 200)) continue; forests.push([x, z, r]); }
   forests.forEach(([x, z, r]) => { c.fillStyle = '#5d8c45'; c.beginPath(); c.ellipse(px(x), pz(z), r / W * N, r * 0.8 / D * N, R() * 3, 0, Math.PI * 2); c.fill(); });
   lakes.forEach(([x, z, r]) => { c.fillStyle = '#d8c48f'; c.beginPath(); c.ellipse(px(x), pz(z), (r + 25) / W * N, (r * 0.7 + 25) / D * N, 0.4, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#5fb3d9'; c.beginPath(); c.ellipse(px(x), pz(z), r / W * N, r * 0.7 / D * N, 0.4, 0, Math.PI * 2); c.fill(); });
@@ -1012,6 +1099,8 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
       const k = Math.min(1, (1.05 - d) / 0.07), nn = Math.sin(x * 0.009 + Math.sin(z * 0.007) * 2) * Math.sin(z * 0.008) * 0.5 + 0.5, o = ((j - j0) * wl + (i - i0)) * 4;
       A[o] += (128 + nn * 16 - A[o]) * k; A[o + 1] += (172 + nn * 14 - A[o + 1]) * k; A[o + 2] += (82 + nn * 10 - A[o + 2]) * k; if (d < 1 && COZYG) A[o + 3] = 0; }   // only the game draws its own ground; the plain 3D map keeps the meadow
     c.putImageData(im, i0, j0); }
+  // (1 Dec) the New City: plain soft green under it (the old country road and fields that crossed it are painted over); the city draws its own streets
+  if (NEWLAND) { const C = VIN_CITY; c.fillStyle = '#80b25a'; c.fillRect(px(1430), pz(C.z0 + 60), px(C.x1) - px(1430), pz(C.z1 - 12) - pz(C.z0 + 60)); }
   // the river's corridor: cleared along its bends (the real river is drawn there)
   for (let z = 1000; z < 9000; z += 20) { const x = 430 + RIVER_MX(z), w = 110 + RIVER_WD(z); c.clearRect(px(x - w), pz(z), px(x + w) - px(x - w), pz(z + 22) - pz(z)); }
   // clear holes for the built land, Power & Water and the river (the real ones are drawn there)
@@ -1038,8 +1127,11 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
     P.fields.forEach(f => { rq(f.x, f.z, f.w, f.d, f.ry, 0.29, CROP[f.crop]); if (f.crop === 'orchard') for (let a = -f.w / 2 + 6; a < f.w / 2 - 3; a += 9) for (let b = -f.d / 2 + 6; b < f.d / 2 - 3; b += 9) { const c = Math.cos(f.ry), s = Math.sin(f.ry); tree(f.x + a * c + b * s, f.z - a * s + b * c, 0.7); } });
     const strip = (pts, w, col) => { for (let q = 0; q < pts.length - 1; q++) { const [x1, z1] = pts[q], [x2, z2] = pts[q + 1], L = Math.hypot(x2 - x1, z2 - z1), nx = (z2 - z1) / L * w, nz = -(x2 - x1) / L * w;
       tri([x1 + nx, 0.32, z1 + nz], [x2 + nx, 0.32, z2 + nz], [x2 - nx, 0.32, z2 - nz], col); tri([x1 + nx, 0.32, z1 + nz], [x2 - nx, 0.32, z2 - nz], [x1 - nx, 0.32, z1 - nz], col); } };
-    P.lanes.forEach(([pts, w]) => strip(pts, w, '#b8a070'));
-    P.bridges.forEach(b => { box(b.len, 0.6, 7, b.x, 2.0, b.z, '#9a6b47'); [-3.3, 3.3].forEach(dz => box(b.len, 1, 0.2, b.x, 2.6, b.z + dz, '#7a5236')); });
+    P.lanes.forEach(([pts, w, , paved]) => strip(pts, w, paved ? '#7d8087' : '#b8a070'));
+    const KITB = ['square', 'shops', 'civic', 'stables'], kitQ = [];
+    P.bridges.forEach(b => { kitQ.push(['bridge', b.x, b.z, b]); return; const W = b.w || 7; box(b.len, 0.7, W + 1, b.x, 1.9, b.z, '#958a7a'); box(b.len, 0.1, W - 2.4, b.x, 2.6, b.z, '#7d8087'); [-1, 1].forEach(s2 => box(b.len, 1, 0.5, b.x, 2.6, b.z + s2 * (W / 2 + 0.2), '#b9ae9c')); });
+    // 1 Dec (Dev: the 3D map buildings looked lazy): the town hall, shops, school, fire station, stables and the bridge are the real game pieces from the
+    // cozy kit (far versions, one extra mesh), the same ones you walk past in the game. The kit loads after the map, so the land shows first.
     const SVC = { square: '#eee4cc', shops: '#e9bd62', civic: '#b0573f', market: '#8a4a35', stables: '#a5432f', pond: '#5ab4d0' };
     P.towns.forEach(t => { const w = 4.6, e = B.TST / 2;
       for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * B.TP; quad(t.xa - e, z - w, t.xb + e, z + w, 0.33, '#7d8087'); }
@@ -1047,13 +1139,20 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
       for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { const bx = t.x + i * B.TP - B.TBW / 2, bz = t.z + j * B.TP - B.TBW / 2, cx = bx + B.TBW / 2, cz = bz + B.TBW / 2, kind = t.svc[i + ',' + j];
         if (!kind) { for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) { const x0 = bx + u * (B.PS + B.TG), z0 = bz + v * (B.PS + B.TG); quad(x0, z0, x0 + B.PS, z0 + B.PS, 0.31, (u + v) % 2 ? '#9fcd6a' : '#a7d273');
             [[x0, z0], [x0 + B.PS, z0], [x0, z0 + B.PS], [x0 + B.PS, z0 + B.PS]].forEach(([a, b]) => box(0.5, 1.2, 0.5, a, 0.3, b, '#f2efe6')); } continue; }
-        quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, kind === 'pond' ? '#9fcd6a' : '#e3d8be');
-        if (kind === 'pond') disc(cx, cz, 20, 0.36, '#5ab4d0'); else { box(24, kind === 'square' ? 8 : 6, 12, cx, 0.3, cz - 22, SVC[kind]); gable(25, 13, 4, cx, kind === 'square' ? 8.3 : 6.3, cz - 22, '#5b5f66'); box(24, 6, 12, cx, 0.3, cz + 22, SVC[kind]); gable(25, 13, 4, cx, 6.3, cz + 22, '#8a4a35'); }
+        quad(bx, bz, bx + B.TBW, bz + B.TBW, 0.31, kind === 'square' || kind === 'market' ? '#e3d8be' : '#9fcd6a');
+        if (kind === 'pond') disc(cx, cz, 20, 0.36, '#5ab4d0'); else if (KITB.includes(kind)) { kitQ.push([kind, cx, cz]); continue; } else { box(24, kind === 'square' ? 8 : 6, 12, cx, 0.3, cz - 22, SVC[kind]); gable(25, 13, 4, cx, kind === 'square' ? 8.3 : 6.3, cz - 22, '#5b5f66'); box(24, 6, 12, cx, 0.3, cz + 22, SVC[kind]); gable(25, 13, 4, cx, 6.3, cz + 22, '#8a4a35'); }
         if (kind === 'square') { box(5.4, 12, 5.4, cx, 8.3, cz - 22, '#eee4cc'); cone(cx, cz - 22, 4.2, 20.3, 6.5, '#5b5f66', 4); } } });
     P.farms.forEach(f => { rq(f.x, f.z, B.PS, B.PS, f.ry, 0.31, '#a7d273'); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const c = Math.cos(f.ry), s = Math.sin(f.ry), x = f.x + a * PH * c + b * PH * s, z = f.z - a * PH * s + b * PH * c; box(0.5, 1.2, 0.5, x, 0.3, z, '#f2efe6'); }); });
     P.woods.forEach(([x, z, r]) => { for (let q = 0; q < r / 3; q++) { const a = q * 2.4, d = Math.sqrt((q + 0.5) / (r / 3)) * r; tree(x + Math.cos(a) * d, z + Math.sin(a) * d, 1 + (q % 3) * 0.2); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
-    const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; scene.add(town); }
+    const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; scene.add(town);
+    const kitGo = () => { const K = window.VCK, Kp = [], Kc = [], Y = 0.32, put = (name, o, x, z, rot) => { let r; try { r = K.raw(name, Object.assign({}, o, { lod: 2 })); } catch (e) { return; } const c = Math.cos(rot), sn = Math.sin(rot);
+        ['main', 'glass', 'glow'].forEach(n => { const Pq = r[n].p, Cq = r[n].c; for (let i = 0; i < Pq.length; i += 3) { const lx = Pq[i], lz = Pq[i + 2]; Kp.push(x + lx * c + lz * sn, Pq[i + 1] + Y, z - lx * sn + lz * c); Kc.push(Cq[i], Cq[i + 1], Cq[i + 2]); } }); };
+      kitQ.forEach(([kind, x, z, b]) => { if (kind === 'bridge') { put('bridge', b.road ? { len: Math.round(b.len), w: b.w, road: true } : { len: Math.round(b.len) }, x, z, Math.PI / 2); return; }
+        K.blocks[kind]({ x, z }).forEach(([n, o, lx, lz, r]) => { if (/bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; put(n, o, x + lx, z + lz, r); }); });
+      const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
+      const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
+    if (window.VCK && window.VCK.blocks) kitGo(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo(); document.head.appendChild(sc); } }
   // low hills (flat-shaded, green, pine forest on top)
   const hillMats = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), lo = new THREE.Color('#86ad5c'), hi = new THREE.Color('#5e8f45'), top = new THREE.Color('#9db86a');
   HILLS.forEach(([hx, hz, r, hh]) => { const g = new THREE.PlaneGeometry(r * 2.1, r * 2.1 / 1.3, 36, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position, col = [];
@@ -1064,15 +1163,15 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
   for (let i = 0; i < NT * 3 && pine.length + round.length < NT; i++) {
     let x, z; if (R() < 0.6 && forests.length) { const [fx, fz, fr] = forests[(R() * forests.length) | 0], a = R() * 6.283, d = Math.sqrt(R()) * fr * 0.85; x = fx + Math.cos(a) * d; z = fz + Math.sin(a) * d * 0.8; }
     else { const [hx, hz, hr] = HILLS[(R() * HILLS.length) | 0], a = R() * 6.283, d = Math.sqrt(R()) * hr; x = hx + Math.cos(a) * d; z = hz + Math.sin(a) * d / 1.3; }
-    if (inKeep(x, z, 40) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06))) continue; const h = hillH(x, z), s = 14 + R() * 12; (h > 40 || R() < 0.4 ? pine : round).push([x, h, z, s]); }
-  hedge.forEach(([x, z]) => { if (!inKeep(x, z, 20) && !(NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06))) round.push([x, 0, z, 10 + R() * 6]); });
+    if (inKeep(x, z, 40) || (NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06 || VIN_CITY.d(x, z) < 1.2))) continue; const h = hillH(x, z), s = 14 + R() * 12; (h > 40 || R() < 0.4 ? pine : round).push([x, h, z, s]); }
+  hedge.forEach(([x, z]) => { if (!inKeep(x, z, 20) && !(NEWLAND && (VIN_FOREST.d(x, z) < 1.08 || VIN_RANCH.d(x, z) < 1.06 || VIN_CITY.d(x, z) < 1.2))) round.push([x, 0, z, 10 + R() * 6]); });
   const inst = (geo, color, list, k) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true }), list.length), M = new THREE.Matrix4();
     list.forEach(([x, y, z, s], i) => { M.makeScale(s, s * k, s); M.setPosition(x, y, z); m.setMatrixAt(i, M); }); m.frustumCulled = false; scene.add(m); return m; };
   inst(new THREE.ConeGeometry(0.45, 1.6, 6).translate(0, 0.95, 0), '#4c7d3e', pine, 1); inst(new THREE.IcosahedronGeometry(0.6, 0).translate(0, 1.0, 0), '#6fa04c', round, 0.9);
   inst(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 5).translate(0, 0.25, 0), '#7a5236', round, 1);
   // farms (red barn + grey roof + silo) and villages (little cream houses with terracotta roofs)
-  const barns = farms.filter(([x, z]) => !inKeep(x, z, 80)).map(([x, z]) => [x, 0, z, 1]), houses = [];
-  VIL.forEach(([vx, vz]) => { for (let i = 0; i < 22; i++) { const a = R() * 6.283, d = 20 + R() * 120, x = vx + Math.cos(a) * d, z = vz + Math.sin(a) * d; if (!inKeep(x, z, 60) && !(NEWLAND && (VIN_FOREST.d(x, z) < 1.1 || VIN_RANCH.d(x, z) < 1.1))) houses.push([x, hillH(x, z), z, 1]); } });
+  const barns = farms.filter(([x, z]) => !inKeep(x, z, 80) && !(NEWLAND && VIN_CITY.d(x, z) < 2)).map(([x, z]) => [x, 0, z, 1]), houses = [];
+  VIL.forEach(([vx, vz]) => { for (let i = 0; i < 22; i++) { const a = R() * 6.283, d = 20 + R() * 120, x = vx + Math.cos(a) * d, z = vz + Math.sin(a) * d; if (!inKeep(x, z, 60) && !(NEWLAND && (VIN_FOREST.d(x, z) < 1.1 || VIN_RANCH.d(x, z) < 1.1 || VIN_CITY.d(x, z) < 1.5))) houses.push([x, hillH(x, z), z, 1]); } });
   const box = (list, w, h, d, color, y = 0) => inst(new THREE.BoxGeometry(w, h, d).translate(0, h / 2 + y, 0), color, list, 1);
   const roof = (list, w, h, d, color, y) => { const g = new THREE.CylinderGeometry(0.001, w * 0.72, h, 4, 1).rotateY(Math.PI / 4).scale(1, 1, d / w).translate(0, y + h / 2, 0); return inst(g, color, list, 1); };
   box(barns, 18, 9, 26, '#b8432f'); roof(barns, 18, 6, 26, '#6b6f78', 9); inst(new THREE.CylinderGeometry(3.5, 3.5, 16, 10).translate(12, 8, -6), '#d9dcd8', barns, 1);
@@ -6931,6 +7030,7 @@ function driveRoads() {
   RAIL.CROSS.forEach(rz => R.push({ x0: RAIL.cx - 5.6, z0: rz - 3.8, x1: RAIL.cx + 5.6, z1: rz + 3.8 }));                     // the crossing decks
   DRV.bridges = RS.bridges.map(bz => ({ x0: RS.riverW(bz) - 18, x1: RS.riverE + 14, z0: bz - 4.4, z1: bz + 4.4, bz }));       // the humped bridge decks
   DRV.bridges.forEach(b => R.push(b));
+  if (window.VIN_DRIVE) VIN_DRIVE.forEach(r => R.push(r));   // 1 Dec (test link): the highway, the cross roads and the New City's streets
   const grid = new Map(); R.forEach(r => { for (let i = Math.floor(r.x0 / DRV_CELL); i <= Math.floor(r.x1 / DRV_CELL); i++) for (let j = Math.floor(r.z0 / DRV_CELL); j <= Math.floor(r.z1 / DRV_CELL); j++) {
     const k = i * 100003 + j; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(r); } });
   DRV.rects = R; DRV.grid = grid;
@@ -7200,7 +7300,7 @@ if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('B
 if (/[?&](reel|film)\b/.test(location.search)) { const runR = code => eval(code); (function wR() { if (RUN.homes && homes.length) fetch('reel.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runR(t + '\n//# sourceURL=reel.js')).catch(e => console.error(e)); else setTimeout(wR, 300); })(); }
 // LIFE IN VINLAND (24 Nov): /map/?life (the /play page sends you here) opens the map straight into walking, with the game's screen on top. life.js is downloaded only then.
 if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 28 Nov: ?cozy&hud = TEST LINK for the new sideways game screen (cozy2.js); plain ?cozy unchanged */ // ?cozy (27 Nov): the whole country redrawn in the cozy low-poly style, on its own screen (cozy.js). The normal map is unchanged.
-  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=30nov'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? (/[?&]lt\b/.test(location.search) ? 'cozy2-test' : 'cozy2') : 'cozy') + '.js?v=1', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
+  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec3'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? (/[?&]lt\b/.test(location.search) ? 'cozy2-test' : 'cozy2') : 'cozy') + '.js?v=1', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }
