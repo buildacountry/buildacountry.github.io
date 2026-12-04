@@ -2851,8 +2851,8 @@ const streakDots = n => { const w = n % 7 || (n ? 7 : 0); return `<div class="sk
 coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' coins', p: 'Earn them by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Coins never buy votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Spend in the Shop') + `<div class="wl">${coLk('czWelX', 'Back to playing')}</div>` });
 const NAMES = { car: { carSedan: 'Sedan', carSUV: 'SUV', carVan: 'Van', carSports: 'Sports car', carPickup: 'Pickup' }, garden: { flowers: 'flower garden', vegetables: 'vegetable garden', rock: 'rock garden', fountain: 'fountain', swing: 'swing' }, fence: 'fence', gate: 'gate', pet: { dog: 'dog', cat: 'cat' }, home: 'home colours' };
 const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return typeof n === 'string' ? (k === 'home' ? v + ' ' + n : v + ' ' + n) : (n && n[v]) || v; };
-async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) {} CO.loading = false; if (!r || !r.ok) return;
-  CO.streak = r.streak || 0; CO.done = !!r.today_done; if (!meHome && !r.coins) { CO.n = 0; return; } coinShow(r.coins);
+async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
+  CO.streak = r.streak || 0; CO.done = !!r.today_done; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
   const owned = r.owned || [], seen = LS.get('vin_cown'), L = r.look || {}, inUse = id => { const [k, x] = id.split(':'); return L[k] === x; };
@@ -2871,6 +2871,7 @@ function coinDone(r) { coinRain(r.bonus ? 26 : 14); const tot = r.got + (r.bonus
   coCard({ icon: r.bonus ? '🎁' : '🎉', h: (r.bonus ? '7 days in a row! ' : 'Today done! ') + '+' + tot + ' 🪙', p: r.bonus ? 'A whole week of Vinland. Here’s a bonus. Spend it on your home!' : CO.streak > 1 ? '🔥 ' + CO.streak + ' days in a row. ' + (left ? left + ' more for a +100 bonus.' : '') : 'Come back tomorrow for new tasks and start a streak. 7 days in a row = +100.',
     body: streakDots(CO.streak) + coBtn('czCoShop', '🛍️ Spend in the Shop') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); }
 window.__czToday = coinToday;
-setInterval(() => { if (SESS() && CO.n == null) coinLoad(); }, 5000); setTimeout(coinLoad, 2500);
+setInterval(() => { if (SESS() && CO.n == null) coinLoad(); }, 8000); setTimeout(coinLoad, 2500);
+if (/[?&]dbg\b/.test(location.search)) setTimeout(() => toast('coins check: ' + (SESS() ? 'logged in as @' + SESS().user : 'not logged in') + ' · server: ' + (CO.last || CO.err || 'no answer yet') + ' · ' + (CO.n == null ? 'no coins' : CO.n + ' coins')), 15000);   // ?dbg: what the coin pill sees
 CZ.coins = { load: coinLoad, today: coinToday, rain: coinRain, st: () => JSON.stringify(CO) };   // test hook
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
