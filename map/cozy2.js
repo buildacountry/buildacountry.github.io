@@ -103,9 +103,8 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
-  <div class="mtabs" role="tablist"><button type="button" role="tab" data-t="me"><i>🏡</i>Me</button><button type="button" role="tab" data-t="go"><i>🚌</i>Go</button><button type="button" role="tab" data-t="set"><i>⚙️</i>Settings</button></div>
-  <section data-p="me"><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button><p class="soon">Passport, My look and Wallet move in here next.</p></section>
-  <section data-p="go"><h3 id="czFindT">Visit a home</h3>
+  <section data-p="me"><h3>Your home</h3><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button></section>
+  <section data-p="go"><h3 id="czFindT">Find a home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
   <h3>Free bus to</h3><div id="czBus"></div></section>
@@ -1001,8 +1000,7 @@ function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.
 $('czPhoto').onclick = photo;
 // --- menu: find a home, free bus, time of day
 const menuEl = $('czMenu'); let menuFor = '';
-let menuTab = 'me'; function menuShow(t) { menuTab = t; menuEl.querySelectorAll('.mtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); menuEl.querySelectorAll('section[data-p]').forEach(x => { x.hidden = x.dataset.p !== t; }); }
-menuEl.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => menuShow(b.dataset.t)); menuShow('me');
+let menuTab = 'me'; function menuShow(t) { menuTab = t; }   /* 4 Dec (Dev OK'd): one short menu, no tabs: Your home, Find, Time + Sound, and ‹ Lobby at the top. Passport, look, wallet and shop live in the lobby. */
 function openMenu(focus) { menuShow(focus ? 'go' : menuTab); menuEl.hidden = false; $('czFindMsg').textContent = ''; for (const k in keys) keys[k] = false; if (focus) setTimeout(() => $('czFindI').focus(), 60); else $('czMenuX').focus(); }
 const closeMenu = () => { menuEl.hidden = true; $('czFindI').blur(); };
 $('czMe').onclick = () => openMenu(!meName); $('czMenuX').onclick = closeMenu; menuEl.addEventListener('pointerdown', e => { if (e.target === menuEl) closeMenu(); });
