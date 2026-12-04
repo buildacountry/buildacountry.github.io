@@ -873,6 +873,18 @@ VIN_RANCH.towns = [   // 1 Dec (Dev: "two major big towns, one on both sides of 
   { name: 'Ashford', kind: 'market town', x: -290, z: 2867, i0: -2, i1: 2, j0: -3, j1: 3, lim: { i0: -5, i1: 5, j0: -8, j1: 8 }, road: 'Bridge Road',
     svc: { '0,0': 'square', '-1,0': 'shops', '1,0': 'shops', '0,1': 'shops', '0,-1': 'shops', '1,-1': 'civic', '-1,-1': 'market', '2,2': 'pond', '-2,-3': 'stables' },
     ew: ['North Street', 'Bakers Lane', 'Well Street', 'Hay Street', 'Cart Street', 'Kiln Street', 'Ash Street', 'Church Street', 'Bridge Road', 'Town Street', 'Green Street', 'School Street', 'Hollow Lane', 'Oak Street', 'Linden Street', 'Fern Street', 'Meadow Street', 'South Street'] }];
+// 4 Dec (Dev: "click a plot on the 3D map and claim it"): the countryside plot list, made here from the plan so the 3D map and the game
+// (cozy2.js 6j, RAN.plots) have the same ids, places and addresses. Same rules as the game: town blocks (2 rows of 2 twins), then farm plots.
+VIN_RANCH.plotList = () => { const P = VIN_RANCH; if (P._pl) return P._pl; const { TG, TBW, TP, PS } = P.block, PH2 = PS / 2, out = [];
+  const towns = P.towns.map(t => Object.assign({}, t, { xa: t.x + (t.i0 - 0.5) * TP, xb: t.x + (t.i1 + 0.5) * TP, za: t.z + (t.j0 - 0.5) * TP, zb: t.z + (t.j1 + 0.5) * TP }));
+  let IDB = 0; towns.forEach(t => { const lm = t.lim || t; t.idb = IDB; t.lc = lm.i1 - lm.i0 + 1; IDB += t.lc * (lm.j1 - lm.j0 + 1) * 4; });
+  towns.forEach(t => { const lm = t.lim || t; for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const bx = t.x + i * TP - TBW / 2, bz = t.z + j * TP - TBW / 2;
+    if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => P.d(a, b) > 0.95)) continue;
+    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t.name, st: j + v, col: (i - lm.i0) * 2 + u,
+        id: 'RC' + (t.idb + ((j - lm.j0) * t.lc + (i - lm.i0)) * 4 + v * 2 + u + 1) }));
+      row[0].twin = row[1].id; row[1].twin = row[0].id; row.forEach(q => { q.addr = (q.ry === 0 ? 2 * q.col + 1 : 2 * q.col + 2) + ' ' + t.ew[q.st - lm.j0]; q.where = q.addr + ', ' + t.name; out.push(q); }); } } });
+  let FID = IDB; (P.farms || []).forEach(f => out.push({ x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road, where: 'Farm ' + f.n + ', ' + f.road, id: 'RC' + (++FID) }));
+  P.byId = new Map(out.map(q => [q.id, q])); return (P._pl = out); };
 (() => { const P = VIN_RANCH, B = P.block, T = B.TP, PH = B.PS / 2, R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(3017);
   P.towns.forEach(t => { const m = t.lim; t.la = t.x + (m.i0 - 0.5) * T; t.lb = t.x + (m.i1 + 0.5) * T; t.lza = t.z + (m.j0 - 0.5) * T; t.lzb = t.z + (m.j1 + 0.5) * T;
     t.xa = t.x + (t.i0 - 0.5) * T; t.xb = t.x + (t.i1 + 0.5) * T; t.za = t.z + (t.j0 - 0.5) * T; t.zb = t.z + (t.j1 + 0.5) * T; });
@@ -1148,6 +1160,45 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     P.woods.forEach(([x, z, r]) => { for (let q = 0; q < r / 3; q++) { const a = q * 2.4, d = Math.sqrt((q + 0.5) / (r / 3)) * r; tree(x + Math.cos(a) * d, z + Math.sin(a) * d, 1 + (q % 3) * 0.2); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
     const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; scene.add(town);
+    // 4 Dec (Dev: "click on a plot and claim it from the 3D map, then go to the home builder"): tap a countryside plot = a card (address, free / taken / kept),
+    // Claim (the same online claim as the game: the server checks login, citizen, one free plot, taken, kept), then "Build your home" opens the game's
+    // builder straight on that plot (?cozy&hud&build=ID). Claimed plots are tinted warm on the map, kept next-door plots pale gold. No extra cost until you tap.
+    try { window.CPLOT = (() => { const socApi = body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+      const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
+      const PL = VIN_RANCH.plotList(), PH2 = VIN_RANCH.block.PS / 2, plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.31), hv = new THREE.Vector3();
+      const C = { rows: [], st: 'wait', busy: false };
+      const hi = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a * (PH2 + 0.6), 0, b * (PH2 + 0.6)))), new THREE.LineBasicMaterial({ color: 0xffd34d }));
+      hi.visible = false; hi.position.y = 0.6; scene.add(hi);
+      let over = null; const paint = () => { if (over) { scene.remove(over); over.geometry.dispose(); } const Pp = [], Cc = [], cc = new THREE.Color();
+        const sq = (q, col, y) => { cc.set(col); const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, y, q.z - a * sn + b * c], h = PH2 - 1.5;
+          [[v(-h, -h), v(-h, h), v(h, h)], [v(-h, -h), v(h, h), v(h, -h)]].forEach(t => t.forEach(pt => { Pp.push(...pt); Cc.push(cc.r, cc.g, cc.b); })); };
+        C.rows.forEach(([id, u, nx]) => { const q = VIN_RANCH.byId.get(id); if (q) sq(q, '#e2a87e', 0.37); const n = nx && VIN_RANCH.byId.get(nx); if (n && !C.rows.some(r => r[0] === nx)) sq(n, '#efe0a4', 0.36); });
+        if (!Pp.length) { over = null; return; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
+        over = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); over.receiveShadow = true; scene.add(over); if (window.__vinKick) __vinKick(); };
+      const load = () => socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { C.st = 'on'; C.rows = r.plots.filter(x => /^RC/.test(x[0])); paint(); } else C.st = 'off'; }).catch(() => { C.st = 'net'; });
+      load();
+      const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || null;
+      const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
+      const buildUrl = id => 'index.html?cozy&hud&build=' + encodeURIComponent(id);
+      function card(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);
+        let st, act = '';
+        if (u) { st = u === m ? 'Yours' : 'Taken by @' + esc(row[1]); if (u === m) act = `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>`; }
+        else if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; }
+        else if (C.st === 'wait') st = 'Free · checking…';
+        else if (C.st !== 'on') st = 'Free · could not reach the server, try again in a minute';
+        else { st = 'Free'; act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : mine ? `<p class="p">One free plot each. Yours is ${esc(VIN_RANCH.byId.get(mine[0]) ? VIN_RANCH.byId.get(mine[0]).where : mine[0])}.</p><a class="btn ghost" href="${buildUrl(mine[0])}">Build on my plot</a>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
+        show((q.farm ? 'Countryside farm' : q.town) + ' · plot ' + q.id, q.addr, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>${VIN_RANCH.block.PS} × ${VIN_RANCH.block.PS} m${q.twin ? ' · has a twin next door' : ''}</dd></dl>
+          ${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">You build your home in the game. Claiming here or in the game is the same claim.</p>`);
+        const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); }
+      function claim(q, b) { const se = socSess(); if (!se || C.busy) return; C.busy = true; b.disabled = true; b.textContent = 'Claiming…';
+        socApi({ action: 'land_claim', token: se.token, plot: q.id }).then(r => { C.busy = false;
+          if (r && r.ok) { C.rows.push([q.id, String(se.user).toLowerCase(), r.next || null]); paint(); card(q); return; }
+          const msg = r && r.error === 'taken' ? 'Someone just took it' : r && r.error === 'held' ? 'It is kept for a neighbour' : r && r.error === 'have' ? 'You already have a free plot' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
+          b.textContent = msg; load().then(() => setTimeout(() => card(q), 1600)); }).catch(() => { C.busy = false; b.disabled = false; b.textContent = 'No internet, try again'; }); }
+      return { tap() { const pt = ray.ray.intersectPlane(plane, hv); if (!pt) return false; const q = at(pt.x, pt.z); if (!q) { hi.visible = false; return false; }
+          clearSelection(); stopTour(); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; hi.visible = true; card(q);
+          flyTo(new THREE.Vector3(q.x, 2, q.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); return true; },
+        hide() { hi.visible = false; }, state: C, list: PL, load }; })(); } catch (e) { console.error('cplot', e); }
     const kitGo = () => { const K = window.VCK, Kp = [], Kc = [], Y = 0.32, put = (name, o, x, z, rot) => { let r; try { r = K.raw(name, Object.assign({}, o, { lod: 2 })); } catch (e) { return; } const c = Math.cos(rot), sn = Math.sin(rot);
         ['main', 'glass', 'glow'].forEach(n => { const Pq = r[n].p, Cq = r[n].c; for (let i = 0; i < Pq.length; i += 3) { const lx = Pq[i], lz = Pq[i + 2]; Kp.push(x + lx * c + lz * sn, Pq[i + 1] + Y, z - lx * sn + lz * c); Kc.push(Cq[i], Cq[i + 1], Cq[i + 2]); } }); };
       kitQ.forEach(([kind, x, z, b]) => { if (kind === 'bridge') { put('bridge', b.road ? { len: Math.round(b.len), w: b.w, road: true } : { len: Math.round(b.len) }, x, z, Math.PI / 2); return; }
@@ -5569,6 +5620,7 @@ renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !==
 renderer.domElement.addEventListener('pointerdown', e => { if (WALK.on || DRV.on) return; down = [e.clientX, e.clientY]; fly = null; stopTour(); });
 renderer.domElement.addEventListener('pointerup', e => { if (WALK.on || DRV.on) return; if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   const p = pickAt(e.clientX, e.clientY);
+  if (window.CPLOT) { if ((p === 'land' || !p) && CPLOT.tap()) return; CPLOT.hide(); }   // 4 Dec: a countryside plot (test link ?hud)
   if ((!p || typeof p === 'string') && stadiumAt(e.clientX, e.clientY)) { selectStadium(); return; }   // (18 Nov) the ground under it picks as 'land', so check the stadium first
   if (!p) return;
   if (p.home) { selectHome(p.home); return; }
@@ -7255,7 +7307,7 @@ if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('B
 if (/[?&](reel|film)\b/.test(location.search)) { const runR = code => eval(code); (function wR() { if (RUN.homes && homes.length) fetch('reel.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runR(t + '\n//# sourceURL=reel.js')).catch(e => console.error(e)); else setTimeout(wR, 300); })(); }
 // LIFE IN VINLAND (24 Nov): /map/?life (the /play page sends you here) opens the map straight into walking, with the game's screen on top. life.js is downloaded only then.
 if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 28 Nov: ?cozy&hud = TEST LINK for the new sideways game screen (cozy2.js); plain ?cozy unchanged */ // ?cozy (27 Nov): the whole country redrawn in the cozy low-poly style, on its own screen (cozy.js). The normal map is unchanged.
-  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=4dec1', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
+  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=4dec2', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }

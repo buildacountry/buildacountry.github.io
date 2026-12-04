@@ -2760,7 +2760,15 @@ function startFlow() { const vh = VISIT && homeOf(VISIT);
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
   if (!LS.get('vin_wel_skip')) setTimeout(showWelcome, 500); }
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
-CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
+// 4 Dec (Dev: claim on the 3D map, then go straight to the builder): ?cozy&hud&build=RC42 lands you at that plot and opens the builder if it's yours
+const BUILD_ID = (location.search.match(/[?&]build=([A-Za-z0-9]+)/) || [])[1];
+function buildGo(id) { const p = RAN.byId && RAN.byId(id); if (!p) { toast('That plot is not in the countryside any more'); return; }
+  px = p.sign[0]; pz = p.sign[1]; yaw = Math.atan2(p.x - px, p.z - pz); first = true; stream(px, pz, true); streamNature(px, pz, true); RAN.stream(px, pz, true);
+  let n = 0; const tryOpen = () => { if (LAND.st === 'wait' && n++ < 20) { setTimeout(tryOpen, 500); return; }
+    const m = landMe(); if ((p.user && m && p.user.toLowerCase() === m) || DEV) { toast(p.where + ' · your plot'); openEditor(RAN.target(p)); }
+    else toast(p.user ? p.where + ' belongs to @' + p.user : !m ? 'Log in first, then claim ' + p.where : p.where + ' is not yours yet. Walk to the sign to claim it'); };
+  setTimeout(tryOpen, 600); }
+CZ.phase = 'running'; turnHint(); drawMap(true); try { if (BUILD_ID) buildGo(BUILD_ID); else startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 frame();
 CZ.dbg = () => JSON.stringify({ kinds: (() => { const k = {}; homes.forEach(h => { const key = String(h.kind) + (h.flat ? '/flat' : '') + (h.fp ? '/fp' : '') + (h.villa ? '/villa' : ''); k[key] = (k[key] || 0) + 1; }); return k; })(), looks: Object.keys(window.VLOOKS || {}).length, labelled: labelled.length, chimneys: chimneys.length, nearCh: nearCh.length, smoke: smoke.count, RM, homesActive: homes.filter(h => h.status === 'active').length, withLp: homes.filter(h => h.lp && h.el).length, sample: homes.slice(0, 3).map(h => [h.status, !!h.lp, !!h.el, h.flat ? 1 : 0, h.kind, h.villa ? 1 : 0]) });
 CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], pieces = chunks.get(k) || []; const bySize = {}, byB = {}; let pl = 0, pc = 0;
