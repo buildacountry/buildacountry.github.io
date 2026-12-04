@@ -1,0 +1,7 @@
+Footstep sounds: "Impact Sounds" by Kenney (www.kenney.nl), Creative Commons Zero (CC0).
+http://creativecommons.org/publicdomain/zero/1.0/
+Converted to small mono MP3s for phones. Thank you Kenney.
+
+Ball and crate knocks (hit_ball_*, hit_crate_*): Kenney Impact Sounds (impactSoft, impactPlank, impactWood), CC0, same pack.
+
+Car engine (engine_loop.wav): a 2-second loop cut from the engine recording Dev sent on 1 Dec 2026 (mono, 22 kHz WAV, ~88 KB, loaded only when you drive).
