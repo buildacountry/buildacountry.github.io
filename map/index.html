@@ -1049,11 +1049,39 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   // 4 Dec (Dev: "place it here in middle"): the cozy City Hall (map/vkit/toykit.js, soft cozy look) on the City Hall plaza, facing the first city (west). One group, 5 draws.
   C.hall = { x: C.cx, z: C.cz, r: -Math.PI / 2, s: 1.5 };
   const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-  C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=4dec')).then(() => {
+  C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec')).then(() => {
     if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
-    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); scene.add(g); return g; }).catch(e => console.warn('city hall', e));
+    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); scene.add(g);
+    try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
+  // 5 Dec (Dev's sketch + 5 pictures): the City Square buildings. 4 service corners (police, post office, hospital, transit), shop rows on the
+  // north + south roads (cafes, clothing, bakery, books, restaurant, flowers, ice cream), 2 corner cafes, parks + car parks in the gaps.
+  // Everything is merged into ONE mesh (3 draws); only the sign words stay separate. Phones get the far versions (no bevels).
+  C.sqSolid = [];
+  C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
+    const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: foot.map(v => v * k) }); };
+    const SV = { '-1,-1': ['policeStation', [-19, -14, 22, 5.5]], '-1,1': ['postOffice', [-18, -14, 18, 3]], '1,-1': ['hospital', [-19, -16, 15, 3]], '1,1': ['transitHub', [-19, -15, 3, 3]] };
+    const KINDS = { '-1,-1': ['clothes', 'bakery', 'books', 'cafe'], '1,-1': ['diner', 'flowers', 'icecream', 'clothes'], '-1,1': ['cafe', 'books', 'diner', 'bakery'], '1,1': ['flowers', 'clothes', 'cafe', 'icecream'] };
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, rz = sz < 0 ? 0 : Math.PI;
+      put(Y[SV[q][0]](o({})), sx * 115, sz * 103.5, rz, SV[q][1], 1.2);                                                          // service corner
+      if (sx < 0) put(Y.pocketPark(o({ w: 94, d: 55, play: sz < 0, fountain: sz > 0, seed: 452 + sz })), -107.5, sz * 42, 0);   // gaps along the main road: a big park in front (west),
+      else { put(Y.carPark(o({ w: 50, d: 55, seed: 453 + sz, full: 0.4 })), 85, sz * 42, 0); put(Y.pocketPark(o({ w: 42, d: 55, play: sz > 0, seed: 457 + sz })), 133, sz * 42, 0); }   // car park + small park behind
+      KINDS[q].forEach((kd, i) => put(Y.townShop(o({ kind: kd, noTree: i === 3, seed: 460 + i * 7 + (sx + 1) * 2 + (sz + 1) })), sx * 22.5, sz * (66 + i * 18), -sx * Math.PI / 2, [-6, -7, 6, 3], 1.1));   // shop row
+      if (sx * sz < 0) put(Y.cafeCorner(o({ seed: 470 + sx })), sx * 53, sz * 76, rz, [-19, -12, -5, 0], 1.1); else put(Y.pocketPark(o({ w: 40, d: 38, fountain: false, seed: 455 + sx })), sx * 53, sz * 76, 0);
+      put(Y.carPark(o({ w: 40, d: 38, seed: 456 + sx + sz * 3, full: 0.4 })), sx * 53, sz * 117, 0); }));
+    // merge every piece's main mesh into one (they share the kit's 3 materials); drop the soft shadow planes; keep the sign words
+    root.updateMatrixWorld(true); const B = [[[], []], [[], []], [[], []]], v = new THREE.Vector3(); let mats = null;
+    pcs.forEach(g => { const m = g.children[0]; if (!m || !m.geometry || !Array.isArray(m.material)) return; mats = mats || m.material; const P = m.geometry.attributes.position, Cl = m.geometry.attributes.color;
+      m.geometry.groups.forEach(gr => { const b = B[gr.materialIndex]; for (let i = gr.start; i < gr.start + gr.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b[0].push(v.x, v.y, v.z); b[1].push(Cl.getX(i), Cl.getY(i), Cl.getZ(i)); } });
+      g.remove(m); m.geometry.dispose(); g.children.slice().forEach(c => { if (c.material && c.material.map && !c.material.map.image.getContext) return; if (c.material && c.material.depthWrite === false) g.remove(c); }); });
+    const G = new THREE.BufferGeometry(), np = B.reduce((n, b) => n + b[0].length, 0), pos = new Float32Array(np), col = new Float32Array(np); let at = 0;
+    B.forEach((b, mi) => { if (!b[0].length) return; pos.set(b[0], at * 3); col.set(b[1], at * 3); G.addGroup(at, b[0].length / 3, mi); at += b[0].length / 3; });
+    G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.computeVertexNormals(); G.computeBoundingSphere();
+    const M = new THREE.Mesh(G, mats); M.castShadow = M.receiveShadow = true; root.add(M); C.sqMesh = root; C.sqTris = np / 9;
+    root.position.y = YA + 0.08; root.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); scene.add(root); return root; };
   { const f0 = C.free, H = C.hall, X = H.x, Z = H.z, k = H.s;   // walking: the hall body and its porch are solid (local footprint turned to face west)
-    C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X - 1 * k && x < X + 12.2 * k && Math.abs(z - Z) < 12.7 * k) || (x > X - 6.6 * k && x < X - 1 * k && Math.abs(z - Z) < 5.3 * k))); }
+    C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X - 1 * k && x < X + 12.2 * k && Math.abs(z - Z) < 12.7 * k) || (x > X - 6.6 * k && x < X - 1 * k && Math.abs(z - Z) < 5.3 * k)));
+    const inSq = (x, z) => C.sqMesh && C.sqSolid.some(q => { const dx = x - q.x, dz = z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; return lx > q.f[0] && lx < q.f[2] && lz > q.f[1] && lz < q.f[3]; });
+    const f1 = C.free; C.free = (x, z) => f1(x, z) && !inSq(x, z); }
   if (!COZYG) C.buildHall(0); }
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
