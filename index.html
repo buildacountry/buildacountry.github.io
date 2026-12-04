@@ -1053,7 +1053,8 @@ function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the co
     <div style="font:700 38px/1 var(--serif);letter-spacing:4px;text-align:center;margin:14px 0 6px;color:var(--ink)">VIN-${esc(CL.code)}</div>
     <p class="sub" style="text-align:center">Copy it, send it in an Instagram DM, then come back here. You're logged in within seconds. We won't reply in DMs for now: this page does it.</p>
     <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="code-go">Copy code + open Instagram</a></div>
-    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>`;
+    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>
+    <div class="row" style="margin-top:8px"><button class="push sm" style="flex:1" data-a="code-check"${CL.checking ? ' disabled' : ''}>${CL.checking ? 'Checking…' : '🔄 I sent it · check now'}</button></div>`;
   if (CL.st === 'getting') return `<div class="h" id="lcT" style="font-size:19px">Getting your code…</div>`;
   const why = CL.st === 'expired' ? '<p class="err">That code expired. Get a new one.</p>' : CL.st === 'error' ? '<p class="err">Could not reach Vinland. Check your internet and try again.</p>' : '';
   return `<div class="h" id="lcT" style="font-size:19px">Log in with Instagram</div>
@@ -1090,7 +1091,8 @@ async function clCheck1() {
   if (r && r.error) { clStop(r.error === 'expired' ? 'expired' : 'error'); clShow(); }
 }
 function clLoop() { clearTimeout(CL.timer); if (!CL.poll) return; CL.timer = setTimeout(async () => { await clCheck(); clLoop(); }, 3000); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && CL.poll) clCheck(); });   // back from Instagram: check at once
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CL.poll) clCheck(); });
+addEventListener('pageshow', () => { if (CL.poll) { clCheck(); clLoop(); } }); addEventListener('focus', () => { if (CL.poll) clCheck(); });   // 5 Dec (Dev): also when the phone brings the page back from memory   // back from Instagram: check at once
 // logged in (or out) in another tab of this site: show it here too
 window.addEventListener('storage', e => { if (e.key === 'vin_session') { if (session()) { clStop(''); lcClose(); } render(true); } else if (e.key === 'vin_code' && !CL.poll) { try { const o = JSON.parse(e.newValue || 'null'); if (o && o.poll && o.exp > Date.now()) { Object.assign(CL, o, { st: 'wait' }); clLoop(); clShow(); } } catch (er) {} } });
 (function clResume() { try { const o = JSON.parse(store.get('vin_code') || 'null'); if (o && o.poll && o.exp > Date.now()) { Object.assign(CL, o, { st: 'wait' }); clLoop(); } } catch (e) {} })();
@@ -1154,6 +1156,7 @@ document.addEventListener('click', e => {
   else if (a === 'go-map') track('site-open-map');
   else if (a === 'go-ig') track('site-open-ig');
   else if (a === 'code-new') clNew();
+  else if (a === 'code-check') { CL.checking = true; clShow(); clCheck().finally(() => { CL.checking = false; if (CL.poll && !session()) { clShow(); toast('Not here yet. Send VIN-' + CL.code + ' to @buildacountry, then tap again.'); } }); }
   else if (a === 'code-me') lcOpen();
   else if (a === 'key-go') { try { navigator.clipboard && navigator.clipboard.writeText('KEY'); } catch (er) {} track('site-key-open-ig'); }
   else if (a === 'code-go') { try { navigator.clipboard && navigator.clipboard.writeText('VIN-' + CL.code); } catch (er) {} track('site-code-open-ig'); }
