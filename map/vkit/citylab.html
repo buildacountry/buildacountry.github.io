@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vinland city kit lab</title>
+<style>
+  :root { --ink: #3b2f2f; --card: rgba(251,245,232,.92); }
+  html, body { margin: 0; height: 100%; background: #cfe2ea; overflow: hidden; font-family: "Trebuchet MS", system-ui, sans-serif; color: var(--ink); }
+  canvas { display: block; }
+  #lbl { position: fixed; top: 14px; right: 16px; padding: 6px 14px; border-radius: 999px; background: var(--card); font-weight: 800; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  #lbl small { font-weight: 600; opacity: .7; font-size: 12px; margin-left: 6px; }
+  .tag { position: fixed; transform: translate(-50%, 0); padding: 3px 10px; border-radius: 999px; background: var(--card); font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .tag small { opacity: .65; font-weight: 600; margin-left: 4px; }
+</style></head>
+<body>
+<div id="lbl">City kit<small id="s1"></small></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cozykit.js"></script>
+<script src="citykit.js"></script>
+<script>
+/* City kit lab (4 Dec, preview only). ?s=street | sheet | far | tower   &a=angle  &lod=1 */
+(() => {
+const T = THREE, Q = new URLSearchParams(location.search), SC = Q.get('s') || 'street', LOD = +(Q.get('lod') || 0), NIGHT = Q.get('night') === '1';
+const R3 = new T.WebGLRenderer({ antialias: true }); R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight); R3.outputEncoding = T.sRGBEncoding; document.body.appendChild(R3.domElement);
+const S = new T.Scene(), sky = NIGHT ? '#27304a' : '#cfe2ea'; S.background = new T.Color(sky); S.fog = new T.Fog(sky, 140, 420);
+S.add(new T.HemisphereLight(NIGHT ? 0x6a7aa8 : 0xdcecff, 0x6f7a55, NIGHT ? 0.35 : 0.64)); const sun = new T.DirectionalLight(NIGHT ? 0x9fb0e0 : 0xfff4e0, NIGHT ? 0.25 : 1.4); sun.position.set(30, 40, 26); S.add(sun);
+const srgb = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); }; return m; };
+const flat = (w, d, col, x, z, y) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color: new T.Color(col).convertSRGBToLinear() })); m.rotation.x = -Math.PI / 2; m.position.set(x, y || 0.01, z); S.add(m); return m; };
+flat(900, 900, '#8fb55f', 0, 0, 0);
+const NEW = []; const place = (g, x, z, ry = 0, label) => { g.position.set(x, 0, z); g.rotation.y = ry; S.add(g); NEW.push(g); if (label) g.userData.label = label; return g; };
+if (NIGHT) S.traverse(() => {});
+const P = Object.assign({}, LOD ? { lod: 1 } : {});
+const o = x => Object.assign({}, x, P);
+let cam = [0, 30, 70], look = [0, 6, 0];
+const CP = VCK.CITY_PAL;
+// a city street: asphalt, kerbs, pavements, a zebra crossing
+function street(x0, x1, z, w) { flat(x1 - x0, w, '#5f6266', (x0 + x1) / 2, z, 0.02); [-1, 1].forEach(s => { flat(x1 - x0, 4.2, CP.pave, (x0 + x1) / 2, z + s * (w / 2 + 2.1), 0.14); flat(x1 - x0, 0.3, CP.curb, (x0 + x1) / 2, z + s * (w / 2 + 0.15), 0.16); });
+  for (let x = x0 + 2; x < x1; x += 6) flat(3, 0.18, '#e9e4d6', x, z, 0.03); }
+if (SC === 'street') {
+  street(-70, 70, 14, 9);
+  const cols = [CP.cream, CP.mint, CP.rose, CP.sky, CP.butter, CP.lilac];
+  [0, 1, 2, 3].forEach(i => place(VCK.townhouse(o({ seed: 300 + i, col: cols[i], brick: i === 2, roof: i % 2 ? 'mansard' : 'flat', floors: i === 3 ? 4 : 3, row: i > 0, shutter: i === 1 ? PAL_SAGE() : null, door: ['#b4473a', '#3f6b55', '#2f4a6a', '#7d5a78'][i] })), -36 + i * 6.25, 0.0));
+  place(VCK.shopHouse(o({ title: 'BAKERY', corner: true, awning: ['#b4473a', '#f3e7cf'] })), -17.5, 1.0);
+  place(VCK.shopHouse(o({ seed: 212, title: 'BOOKS', wall: CP.sky, frame: '#2f4a6a', awning: ['#2f4a6a', '#f3e7cf'], blade: 'B' })), 6, 1.0);
+  place(VCK.shopHouse(o({ seed: 213, title: 'CAFE', wall: CP.mint, frame: '#7d5a78', awning: ['#7d5a78', '#f3e7cf'], blade: 'C', floors: 4 })), 16.5, 1.0);
+  place(VCK.apartments(o({ floors: 7, col: CP.butter })), 38, -2);
+  place(VCK.officeTower(o({ floors: 16 })), -8, -52); place(VCK.officeTower(o({ seed: 232, floors: 24, W: 20, D: 20, crown: 'spire', stone: '#ece4d4', stone2: '#d6ccb9' })), 30, -60);
+  [-46, -28, -8, 12, 28, 48].forEach((x, i) => place(VCK.cityTree(o({ seed: 250 + i })), x, 20.6 - 13.2 + 0.0));
+  place(VCK.trafficLight(o({})), -12.5, 7.6, Math.PI); place(VCK.kiosk(o({})), 52, 23);
+  cam = [-6, 24, 62]; look = [-4, 7, -6];
+}
+if (SC === 'sheet') {
+  const L = [[VCK.townhouse(o({ col: CP.rose })), 'Townhouse'], [VCK.townhouse(o({ seed: 205, col: CP.mint, roof: 'mansard', shutter: '#3f6b55' })), 'Townhouse, mansard'],
+    [VCK.shopHouse(o({ corner: true })), 'Corner shop house'], [VCK.apartments(o({ floors: 6, col: CP.sky })), 'Apartments (6 floors)'],
+    [VCK.cityTree(o({})), 'Street tree'], [VCK.trafficLight(o({})), 'Traffic light'], [VCK.kiosk(o({})), 'Kiosk']];
+  const tw = L.reduce((a, [g]) => { const b = new T.Box3().setFromObject(g.children[0]); return a + b.max.x - b.min.x + 6; }, 0); let x = -tw / 2; L.forEach(([g, name]) => { const b = new T.Box3().setFromObject(g.children[0]), w = b.max.x - b.min.x; x += w / 2 + 3; place(g, x, 0, 0, name); x += w / 2 + 3; });
+  cam = [0, 34, 92]; look = [0, 6, 0];
+}
+if (SC === 'tower') { place(VCK.officeTower(o({ floors: 18 })), -16, 0, 0, 'Office tower, step crown'); place(VCK.officeTower(o({ seed: 232, floors: 24, W: 20, D: 20, crown: 'spire', stone: '#ece4d4', stone2: '#d6ccb9' })), 18, -4, 0, 'Office tower, spire'); cam = [10, 70, 200]; look = [0, 48, 0]; }
+function PAL_SAGE() { return VCK.PAL.sage2; }
+const sum = NEW.reduce((a, m) => [a[0] + (m.userData.tris || 0), a[1] + (m.userData.draws || 0)], [0, 0]);
+document.getElementById('s1').textContent = ' ' + Math.round(sum[0]).toLocaleString('en-IN') + ' triangles · ' + sum[1] + ' draws' + (LOD ? ' · far versions' : '');
+const CAM = new T.PerspectiveCamera(innerWidth > innerHeight ? 40 : 62, innerWidth / innerHeight, 0.3, 900);
+const ang = +(Q.get('a') || 0); { const r = Math.hypot(cam[0] - look[0], cam[2] - look[2]), a0 = Math.atan2(cam[0] - look[0], cam[2] - look[2]) + ang; CAM.position.set(look[0] + Math.sin(a0) * r, cam[1], look[2] + Math.cos(a0) * r); }
+if (Q.get('cam')) { const c = Q.get('cam').split(',').map(Number); CAM.position.set(c[0], c[1], c[2]); if (c.length > 3) look = c.slice(3); }
+CAM.lookAt(...look); if (innerWidth < innerHeight) { CAM.position.sub(new T.Vector3(...look)).multiplyScalar(1.3).add(new T.Vector3(...look)); CAM.lookAt(...look); }
+if (NIGHT) NEW.forEach(g => g.traverse(m => { if (m.isMesh && Array.isArray(m.material) && m.material[1]) { m.material = m.material.slice(); m.material[1] = srgb(new T.MeshBasicMaterial({ vertexColors: true, color: 0xffd88a })); } }));
+const tags = []; NEW.forEach(g => { if (!g.userData.label) return; const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = g.userData.label + '<small>' + Math.round(g.userData.tris).toLocaleString('en-IN') + '</small>'; document.body.appendChild(d); tags.push([d, g]); });
+window.LAB = { neu: sum, ready: false, per: NEW.map(g => [g.userData.label || '', Math.round(g.userData.tris), g.userData.draws]) };
+(function loop() { const t = performance.now() / 1000; NEW.forEach(g => g.userData.tick && g.userData.tick(t));
+  tags.forEach(([d, g]) => { const v = new T.Vector3(g.position.x, -1.5, g.position.z + 8).project(CAM); d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; });
+  R3.render(S, CAM); window.LAB.ready = true; requestAnimationFrame(loop); })();
+})();
+</script>
+</body></html>
