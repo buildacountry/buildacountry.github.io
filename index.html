@@ -614,7 +614,7 @@ function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH
     return x + `${hd('My look')}<div class="lookpv"><div class="look3d" id="look3d"><img src="map/kenney/chars/thumbs/${cur}.png" alt="" style="width:170px;margin-top:14px"></div><span class="lkhint">↔ Drag to turn</span></div>
       <div class="k">Choose your citizen</div><div class="chgrid">${CHARS.map(c => `<button class="${c === cur ? 'on' : ''}" data-a="lk-set" data-k="char" data-v="${c}" aria-pressed="${c === cur}" aria-label="Citizen ${CHARS.indexOf(c) + 1}"><img src="map/kenney/chars/thumbs/${c}.png" alt="" loading="lazy"></button>`).join('')}</div>
       <p class="sub" style="margin:10px 2px 0;font-size:12.5px">More looks come with new jobs and the shop. Uniforms come with real jobs (police, doctors), never with coins.</p>
-      <div class="lkfoot"><button class="bigb yel" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><p class="sub" style="text-align:center;margin:6px 0 0;font-size:12px">Everyone sees this citizen: in the game, on your passport and at parties.</p></div>`; }
+      <div class="lkfoot"><button class="bigb yel" data-a="lk-save">Save my look</button><p class="sub" style="text-align:center;margin:6px 0 0;font-size:12px">Everyone sees this citizen: in the game, on your passport and at parties.</p></div>`; }
   if (SH.view === 'coins') { const packs = [[100, '🪙', ''], [550, '💰', '+10% extra'], [1200, '🏦', '+20% extra'], [2600, '👑', 'Best value']];
     return x + `${hd('Get coins', 1)}<p class="sub" style="margin:-2px 0 12px">Coins buy looks, decor, cars and party kits. Get them once, keep them forever.</p>
       <div class="packs">${packs.map((p, i) => `<div class="pack${i === 2 ? ' hot' : ''}">${p[2] ? `<span class="pbad">${p[2]}</span>` : ''}<span class="pe">${p[1]}</span><b>${num(p[0])}</b><small>coins</small><span class="pp">Soon</span></div>`).join('')}</div>
@@ -641,14 +641,19 @@ function look3dOpts(l) { return { skin: KITC.skins[l.skin || 0], hairStyle: l.ha
 // 1 Dec (Dev: "we have Kenney assets, why this character?"): My look shows the game's own Kenney citizens (map/kenney/citizen.js)
 const CHARS = ['female-b', 'female-a', 'female-c', 'female-d', 'female-e', 'female-f', 'male-a', 'male-b', 'male-d', 'male-e', 'male-f'];   // male-c (police uniform) left out: police is a job, not a look
 const myChar = L => CHARS.includes((L || {}).char) ? L.char : (() => { try { const c = localStorage.getItem('vin_char'); return CHARS.includes(c) ? c : 'female-b'; } catch (e) { return 'female-b'; } })();
-async function look3dMount() {
+let lookWarm = null;
+function lookPrewarm(all) { try { if (!lookWarm) lookWarm = (async () => { const c = document.createElement('canvas'); if (!(c.getContext('webgl') || c.getContext('experimental-webgl'))) return;
+    if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.loadGLB) await loadJS('map/kenney/glb.js'); if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
+    await VinCitizen.preload([myChar(SH.look)]); })().catch(() => {});
+  if (all) lookWarm.then(() => window.VinCitizen && VinCitizen.preload(CHARS)); } catch (e) {} }
+async function look3dMount() { lookPrewarm(true); await lookWarm;
   const box = $('#look3d'); if (!box) return;
   if (L3.st === 'fail') return;
   if (L3.st === '') { L3.st = 'loading';
     try { const c = document.createElement('canvas'); if (!(c.getContext('webgl') || c.getContext('experimental-webgl'))) throw 0;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       if (!window.loadGLB) await loadJS('map/kenney/glb.js');
-      if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=1dec');
+      if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266); r.outputEncoding = THREE.sRGBEncoding;
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6e8', '#8a7a60', 0.9)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.9); sun.position.set(2, 5, 6); sc.add(sun);
       const cam = new THREE.PerspectiveCamera(26, 210 / 266, 0.01, 100);
@@ -668,8 +673,8 @@ async function look3dMount() {
       const dt = Math.min(0.05, L3.clock.getDelta()); if (L3.drag == null) L3.rot += 0.008; if (L3.me) { L3.me.root.rotation.y = L3.rot; L3.me.step(dt); } L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
 }
 function shOpen(v) { SH.view = v; SH.ask = ''; SH.draft = v === 'look' ? Object.assign({}, SH.look) : null; shRender(); $('#sh').hidden = false; if (!SH.ready) shopLoad(); }
-async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; const before = SH.look; SH.look = look; shRender(); render(true);   // shows at once; goes back if Supabase says no
-  try { const r = await socApi({ action: 'look', token: se.token, look }); if (r && r.ok) { SH.look = r.look; if (okMsg) toast(okMsg); } else { SH.look = before; toast((r && r.msg) || 'That did not save. Try again.'); } } catch (e) { SH.look = before; toast('No internet. Try again.'); }
+async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; const before = SH.look; SH.look = look; if (okMsg) toast(okMsg); shRender(); render(true);   // shows (and says so) at once; goes back if Supabase says no
+  try { const r = await socApi({ action: 'look', token: se.token, look }); if (r && r.ok) { SH.look = Object.assign({}, look, r.look); } else { SH.look = before; toast((r && r.msg) || 'That did not save. Try again.'); } } catch (e) { SH.look = before; toast('No internet. Try again.'); }
   SH.busy = false; SH.draft = SH.view === 'look' ? Object.assign({}, SH.look) : null; shRender(); render(true); }
 async function shBuy(id) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; SH.ask = '';
   try { const r = await socApi({ action: 'buy', token: se.token, item: id }); if (r && r.ok) { SH.owned.add(id); SH.coins = r.coins; toast('You got the ' + ITEMS[id][2].toLowerCase() + ' ' + (ITEMS[id][1][0] === '#' ? '🎨' : ITEMS[id][1]) + ' Tap Use to show it.'); track('shop-buy'); } else toast((r && r.msg) || 'That did not work. Try again.'); } catch (e) { toast('No internet. Try again.'); }
@@ -864,6 +869,7 @@ const P = {
           ${SOC.ask === 'block:' + k.from ? `<button class="push sm" data-a="block" data-u="${esc(k.from)}">Yes, block</button>` : `<button class="push g sm" data-a="knock" data-u="${esc(k.from)}">Knock back</button><button class="lk" data-a="ask" data-k="block:${esc(k.from)}">Block</button>`}</div>`).join('') || `<p class="sub" style="margin-top:6px">No knocks yet. Knock on a neighbour's door 👋 (${SOC.left} knocks left today)</p>`}</div>`;
       const fr = [...SOC.friends], friendsHTML = `<div class="doc lob"><div class="k">💛 Friends${fr.length ? ' · ' + fr.length : ''}</div>${fr.map(u => { const fh = byUser.get(u); return `<div class="per"><span><b>@${esc(u)}</b>${fh ? `<small>Home № ${num(fh.n)}</small>` : ''}</span>${SOC.ask === 'unfriend:' + u ? `<button class="push sm" data-a="unfriend" data-u="${esc(u)}">Yes, unfriend</button>` : `${fh ? `<a class="push sm" href="${mapLink(fh)}" data-a="go-map">Visit</a>` : ''}<button class="lk" data-a="ask" data-k="unfriend:${esc(u)}">Unfriend</button>`}</div>`; }).join('') || '<p class="sub" style="margin-top:6px">Knock, and when they knock back within 7 days, you are friends. Only you can see your friends.</p>'}</div>`;
       const stampsHTML = `<div class="doc lob"><div class="cardh">🎖️ My stamps <small>${sts.length}</small></div><div class="stamps">${Array.from({ length: slots }, (_, i) => sts[i] ? `<span class="st">${stampSVG(sts[i], 'ms' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : '<span class="st next">Next<br>stamp</span>').join('')}</div><p class="sub" style="margin-top:8px">Earn stamps by voting, exploring, hosting and helping.</p></div>`;
+      setTimeout(() => lookPrewarm(false), 600);   // 4 Dec: get My look's 3D ready while you look at the Me page
       return `<div class="mast"><b>Me</b></div><div class="mtiles">
         <button class="mtile pp" data-a="pp-open" data-u="${esc(h.user)}"><span class="e">🛂</span><span><b>Passport</b><small>${sts.length} stamp${sts.length === 1 ? '' : 's'}</small></span></button>
         <button class="mtile" data-a="sh-open" data-v="look"><span class="e">🧍</span><span><b>My look</b><small>Hair, clothes, hats</small></span></button>
@@ -1106,8 +1112,10 @@ document.addEventListener('click', e => {
   else if (a === 'rq-sort') { RQ.sort = RQ.sort === 'new' ? 'pop' : 'new'; render(true); }
   else if (a === 'rq-form') { RQ.form = !RQ.form; RQ.err = ''; RQ.msg = ''; render(true); if (RQ.form) setTimeout(() => { const t = $('#rqT'); t && t.focus(); }, 30); }
   else if (a === 'rq-retry') { RQ.failed = false; render(true); }
-  else if (a === 'rq-sup') { const se = readSession(), id = +el.dataset.id, on = !RQ.sup.has(id); if (!se) { lcOpen(); return; } el.disabled = true;
-    socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { on ? RQ.sup.add(id) : RQ.sup.delete(id); const x = RQ.open.find(o => o.id === id); if (x) x.supports = r.supports; track('rq-support'); } else if (r && r.msg) RQ.msg = r.msg; render(true); }).catch(() => { el.disabled = false; }); }
+  else if (a === 'rq-sup') { const se = readSession(), id = +el.dataset.id, on = !RQ.sup.has(id); if (!se) { lcOpen(); return; }
+    const x = RQ.open.find(o => o.id === id), flip = v => { v ? RQ.sup.add(id) : RQ.sup.delete(id); if (x) x.supports = Math.max(0, (x.supports || 0) + (v ? 1 : -1)); };   // 4 Dec (Dev: "it takes time"): show it at once, the server confirms after
+    flip(on); render(true); track('rq-support');
+    socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { if (x && r.supports != null) x.supports = r.supports; } else { flip(!on); if (r && r.msg) RQ.msg = r.msg; } render(true); }).catch(() => { flip(!on); toast('No internet. Try again.'); render(true); }); }
   else if (a === 'find') find(el.dataset.u);
   else if (a === 'retry') load();
   else if (a === 'pp-open') { if (!ppOpen(el.dataset.u, +el.dataset.i || 0)) find(el.dataset.u); }
