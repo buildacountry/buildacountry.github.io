@@ -944,7 +944,8 @@ function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || 
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
 let meName = LS.get('vin_me'), meHome = null;
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
-function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = meName ? 'Find a friend\'s home' : 'Find your home'; renderBus(); }
+const FREE_STYLE = false;   /* 5 Dec (Dev): "no free home style". Building is only for claimed plots (Ranch Town, Forest, New City). true brings it back. */
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = meName ? 'Find a friend\'s home' : 'Find your home'; renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
 try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(), seen = new Set(benches.map(b => Math.round(b.x) + ',' + Math.round(b.z)));   /* 28 Nov (Dev: "I can't sit here", beach bench): every bench the map built, not only the street ones */
@@ -1039,7 +1040,7 @@ const DCOL = { wall: ['#f6f0e2', '#f3e2a0', '#f2cfb3', '#cfe0d8', '#d9d2ea', '#e
 const DFENCE = ['stone', 'white', 'wood', 'hedge', 'none'];
 DCOL.farm = ['#f3eee2', '#b5452f', '#e8d9a8', '#9fb7c9', '#cfe0d8', '#8a5a3a']; DCOL.froof = ['#5b5f66', '#7a2e22', '#3e4a3d', '#2f2b28', '#8a5a3a', '#3f6f8f'];   // ranch farmhouses
 DCOL.log = ['#a0703f', '#8a5a3a', '#6b4a32', '#c49a6c', '#5a4636', '#b98a5a']; DCOL.croof = ['#4a3b30', '#5b5f66', '#47684a', '#7a3b2a', '#2f2b28', '#3f6f8f'];   // forest cabins
-const canDream = h => h && h.status === 'active' && !h.flat && !h.villa && !h.fp && !h.kind;
+const canDream = h => FREE_STYLE && h && h.status === 'active' && !h.flat && !h.villa && !h.fp && !h.kind;
 const dreamKey = u => 'vin_dream_' + String(u || '').toLowerCase();
 function dreamDefault() { const f = []; for (let i = 0; i < 10; i++) { f.push([i, 0], [i, 9]); } for (let j = 1; j < 9; j++) f.push([0, j], [9, j]);   // stone wall round the plot, gate in the middle of the front
   return { v: 1, b: [[2, 1, 7, 6, 2]], r: 'gable', wc: '#f6f0e2', rc: '#c8603f', dc: '#47684a', fs: 'stone', f: f.filter(([i, j]) => !(j === 9 && (i === 4 || i === 5))), g: [['tree', 1, 8], ['bush', 8, 7], ['flowers', 2, 7], ['flowers', 7, 7]] }; }
