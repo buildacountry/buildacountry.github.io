@@ -103,9 +103,8 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
-  <div class="mtabs" role="tablist"><button type="button" role="tab" data-t="me"><i>🏡</i>Me</button><button type="button" role="tab" data-t="go"><i>🚌</i>Go</button><button type="button" role="tab" data-t="set"><i>⚙️</i>Settings</button></div>
-  <section data-p="me"><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button><p class="soon">Passport, My look and Wallet move in here next.</p></section>
-  <section data-p="go"><h3 id="czFindT">Visit a home</h3>
+  <section data-p="me"><h3>Your home</h3><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button></section>
+  <section data-p="go"><h3 id="czFindT">Find a home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
   <h3>Free bus to</h3><div id="czBus"></div></section>
@@ -123,8 +122,8 @@ const lt = { set textContent(t) { lt0.textContent = t; const b = $('czLb'); if (
 const t0 = performance.now();
 while (!(LIFE.on || performance.now() - t0 > 9000)) await wait(250);
 await wait(1200);
-try { if (window.VIN_CITY && VIN_CITY.buildKit) VIN_CITY.buildKit(0); } catch (e) { console.warn('cozy: new city kit', e); }   // 1 Dec: the New City's buildings (cozy kit, near version) join the map before we copy it
-try { if (window.VIN_CITY && VIN_CITY.buildHall) await VIN_CITY.buildHall(0); } catch (e) { console.warn('cozy: city hall', e); }   // 4 Dec: the cozy City Hall joins the map before we copy it
+try { if (window.VIN_CITY && VIN_CITY.buildKit) VIN_CITY.buildKit(0); } catch (e) { console.warn('cozy: new city kit', e); }
+try { if (window.VIN_CITY && VIN_CITY.buildHall) await VIN_CITY.buildHall(0); } catch (e) { console.warn('cozy: city hall', e); }   // 4 Dec: the cozy City Hall joins the map before we copy it   // 1 Dec: the New City's buildings (cozy kit, near version) join the map before we copy it
 const skip = new Set();   // things the game does not draw: walkers, moving and parked cars, scooters, buses, the train, the ferry
 try { const wb = walkers.batches || {}; Object.values(wb).forEach(list => (list || []).forEach(x => skip.add(x.im || x))); } catch (e) {}
 try { LIFE.cars.forEach(c => (c.meshes || []).forEach(m => { skip.add(m); if (m.parent) skip.add(m.parent); })); ['carHatch', 'carSedan', 'carSUV', 'carTaxi', 'carVan', 'carPickup', 'carSports', 'scooter', 'autoRickshaw'].forEach(k => LIFE.inst && LIFE.inst[k] && skip.add(LIFE.inst[k])); } catch (e) {}
@@ -793,7 +792,9 @@ const driveCss = document.createElement('style'); driveCss.textContent = `#czDri
 const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game screen (section 6g)
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
-const carLib = await loadGLB('kenney/cars/sedan.gltf.json').catch(() => null);
+const CARF = { carHatch: 'hatchback-sports', carSedan: 'sedan', carSUV: 'suv', carVan: 'van', carSports: 'sedan-sports', carPickup: 'truck' };   // 4 Dec: the car you chose in the Shop (My look) is the car you drive
+const myCarF = () => { const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return CARF[l && l.car] || CARF.carHatch; };
+const carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
@@ -1001,8 +1002,7 @@ function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.
 $('czPhoto').onclick = photo;
 // --- menu: find a home, free bus, time of day
 const menuEl = $('czMenu'); let menuFor = '';
-let menuTab = 'me'; function menuShow(t) { menuTab = t; menuEl.querySelectorAll('.mtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); menuEl.querySelectorAll('section[data-p]').forEach(x => { x.hidden = x.dataset.p !== t; }); }
-menuEl.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => menuShow(b.dataset.t)); menuShow('me');
+let menuTab = 'me'; function menuShow(t) { menuTab = t; }   /* 4 Dec (Dev OK'd): one short menu, no tabs: Your home, Find, Time + Sound, and ‹ Lobby at the top. Passport, look, wallet and shop live in the lobby. */
 function openMenu(focus) { menuShow(focus ? 'go' : menuTab); menuEl.hidden = false; $('czFindMsg').textContent = ''; for (const k in keys) keys[k] = false; if (focus) setTimeout(() => $('czFindI').focus(), 60); else $('czMenuX').focus(); }
 const closeMenu = () => { menuEl.hidden = true; $('czFindI').blur(); };
 $('czMe').onclick = () => openMenu(!meName); $('czMenuX').onclick = closeMenu; menuEl.addEventListener('pointerdown', e => { if (e.target === menuEl) closeMenu(); });

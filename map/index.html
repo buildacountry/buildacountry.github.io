@@ -7263,7 +7263,7 @@ const HLOOK = { g: null, key: '' };
 function homeLooks() { const L = window.VLOOKS || {}, K = window.VinlandKit, hs = homes.filter(h => h.status === 'active' && !h.flat && !h.villa && lookOf(h.user));
   const key = hs.map(h => { const l = lookOf(h.user); return h.n + ':' + [l.home, l.garden, l.fence, l.gate, l.pet].join('/'); }).join('|'); if (key === HLOOK.key) return; const had = HLOOK.key; HLOOK.key = key;
   if (had || hs.some(h => lookOf(h.user).home)) drawHomes(homes.filter(h => !h.flat && !h.villa));
-  if (HLOOK.g) { scene.remove(HLOOK.g); HLOOK.g = null; } if (FAST || !K || !K.bake || !K.instances) { kick(600); return; }
+  if (HLOOK.g) { scene.remove(HLOOK.g); HLOOK.g = null; } if ((FAST && !/[?&]cozy\b/.test(location.search)) || !K || !K.bake || !K.instances) { kick(600); return; }   /* 4 Dec: the game shows gardens, fences, gates and pets on phones too */
   const mats = {}, O = new THREE.Object3D(), put = (k, h, x, z, ry, sx, sz) => { const v = new THREE.Vector3(x * 0.92, 0, z * 0.92).applyAxisAngle(UPV, h.ry); O.position.set(h.x + v.x, 0.2, h.z + v.z); O.rotation.set(0, h.ry + (ry || 0), 0); O.scale.set(0.92 * (sx || 1), 0.92, 0.92 * (sz || 1)); O.updateMatrix(); (mats[k] = mats[k] || []).push(O.matrix.clone()); };
   hs.forEach(h => { const l = lookOf(h.user);
     if (l.garden) put('garden|' + l.garden, h, 0, 3.35, 0, 0.94, 0.62);
