@@ -1024,11 +1024,20 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     quad(X - Q.hx - 1.5, Z - Q.hz - 1.5, X + Q.hx + 1.5, Z + Q.hz + 1.5, y + 0.01, KERB); quad(X - Q.hx, Z - Q.hz, X + Q.hx, Z + Q.hz, y + 0.02, '#e3d8be');   // hall block
     for (let t = X - RX + 16; t < X + RX - 16; t += 9) if (Math.abs(t - X) > oX + 2) quad(t, Z - 0.15, t + 4.5, Z + 0.15, y + 0.01, LINE);   // dashed centre lines
     for (let t = Z - RZ + 16; t < Z + RZ - 16; t += 9) if (Math.abs(t - Z) > oZ + 2) quad(X - 0.15, t, X + 0.15, t + 4.5, y + 0.01, LINE);
-    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const xa = X + sx * Q.cx0, xb = X + sx * (RX - 15), za = Z + sz * Q.cz0, zb = Z + sz * (RZ - 15);   // service corner lots
-      quad(Math.min(xa, xb), Math.min(za, zb), Math.max(xa, xb), Math.max(za, zb), y + 0.01, KERB); quad(Math.min(xa, xb) + 1.5, Math.min(za, zb) + 1.5, Math.max(xa, xb) - 1.5, Math.max(za, zb) - 1.5, y + 0.02, '#d9cdb1'); }));
+    // 5 Dec (Dev: "shops on all roads ... a dedicated alley, a parking alley"): each quarter is a paved city block. Shops face the main roads,
+    // the service building sits on the outer corner, and an L-shaped service alley runs behind them all (outer road <-> hall ring road), so every
+    // car park, loading bay and depot opens onto the alley, not the main road.
+    const al = [];
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = (a, b, c, d, yy, col) => quad(X + Math.min(sx * a, sx * c), Z + Math.min(sz * b, sz * d), X + Math.max(sx * a, sx * c), Z + Math.max(sz * b, sz * d), yy, col);
+      q(oX + 1.5, aH + 1.5, RX - 13, RZ - 13, y + 0.01, KERB); q(aH + 1.5, oZ + 1.5, oX + 1.5, RZ - 13, y + 0.01, KERB);
+      q(oX + 3, aH + 3, RX - 15, oZ + 3, y + 0.02, '#e6dccb'); q(aH + 3, oZ + 3, RX - 15, RZ - 15, y + 0.02, '#e6dccb');
+      q(oX, oZ + 3, RX - 13, oZ + 11, y + 0.03, ASP); q(oX + 3, oZ, oX + 11, RZ - 13, y + 0.03, ASP); q(oX, oZ, oX + 11, oZ + 11, y + 0.03, ASP);   // the alley + its mouth on the hall ring
+      for (let t = oX + 14; t < RX - 16; t += 7) q(t, oZ + 6.9, t + 3.5, oZ + 7.1, y + 0.04, LINE); for (let t = oZ + 14; t < RZ - 16; t += 7) q(oX + 6.9, t, oX + 7.1, t + 3.5, y + 0.04, LINE);
+      al.push([sx, sz]); }));
     const D = window.VIN_DRIVE; if (D) { const R = (x0, z0, x1, z1) => D.push({ x0: x0 - 1.5, z0: z0 - 1.5, x1: x1 + 1.5, z1: z1 + 1.5 });
       R(X - oX, Z - oZ, X + oX, Z - Q.hz); R(X - oX, Z + Q.hz, X + oX, Z + oZ); R(X - oX, Z - oZ, X - Q.hx, Z + oZ); R(X + Q.hx, Z - oZ, X + oX, Z + oZ);
-      R(X - RX, Z - aH, X - oX, Z + aH); R(X + oX, Z - aH, X + RX, Z + aH); R(X - aH, Z - RZ, X + aH, Z - oZ); R(X - aH, Z + oZ, X + aH, Z + RZ); } }
+      R(X - RX, Z - aH, X - oX, Z + aH); R(X + oX, Z - aH, X + RX, Z + aH); R(X - aH, Z - RZ, X + aH, Z - oZ); R(X - aH, Z + oZ, X + aH, Z + RZ);
+      al.forEach(([sx, sz]) => { const r = (a, b, c, d) => R(X + Math.min(sx * a, sx * c), Z + Math.min(sz * b, sz * d), X + Math.max(sx * a, sx * c), Z + Math.max(sz * b, sz * d)); r(oX, oZ + 3, RX, oZ + 11); r(oX + 3, oZ, oX + 11, RZ); }); } }
   // blocks: home plots (lawn squares with corner posts), parks (lawn, paths, trees), squares (paving)
   C.open.forEach(b => { quad(b.xa, b.za, b.xb, b.zb, YA - 0.02, KERB);
     if (b.kind === 'plaza') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#e3d8be'); quad(b.x - 16, b.z - 20, b.x + 16, b.z + 20, YA + 0.02, '#d9cdb1'); return; }
@@ -1049,7 +1058,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   // 4 Dec (Dev: "place it here in middle"): the cozy City Hall (map/vkit/toykit.js, soft cozy look) on the City Hall plaza, facing the first city (west). One group, 5 draws.
   C.hall = { x: C.cx, z: C.cz, r: -Math.PI / 2, s: 1.5 };
   const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-  C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec')).then(() => {
+  C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec2')).then(() => {
     if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
     g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(g); scene.add(g);
     try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
@@ -1065,9 +1074,15 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   C.flatten = g => { if (COZYG) return; g.traverse(m => { if (m.isMesh && Array.isArray(m.material) && m.geometry.attributes.color) m.material = C.mapMats(); }); };
   C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
     const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) (Array.isArray(foot[0]) ? foot : [foot]).forEach(f => C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: f.map(v => v * k) })); };
-    const SV = { '-1,-1': ['policeStation', [[-12, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [[-8.5, 6, 21.5, 30], [-0.5, -16, 21.5, 6]]], '1,-1': ['hospital', [[-1.5, 7, 23.5, 32], [-11.5, 14, 1.5, 30], [4.5, -34, 21.5, 10], [-10.5, -8, 9.5, 10]]], '1,1': ['transitHub', [-23, -18, 7, 6]] };
+    const SV = { '-1,-1': ['policeStation', [[-12, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [[-8.5, 6, 21.5, 30], [-0.5, -16, 21.5, 6]]], '1,-1': ['hospital', [[-1.5, 7, 23.5, 32], [-11.5, 14, 1.5, 30], [4.5, -34, 21.5, 10], [-10.5, -8, 9.5, 10]]], '1,1': ['transitHub', [[-2, -10.5, 26, 17.5], [26, -10.5, 34.5, 23]]] };
+    const SHOPS = { '-1,-1': ['dept', 'books', 'bakery', 'fashion'], '1,-1': ['super', 'furniture', 'toys', 'pharmacy'], '-1,1': ['restaurant', 'sports', 'music', 'flowers'], '1,1': ['cinema', 'electronics', 'hotel', 'food'] };   // placeholders until Dev's shop pictures
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, nm = SV[q][0];
-      if (nm === 'policeStation' || nm === 'hospital' || nm === 'postOffice') { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5; put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1]); return; }   // corner building: faces its street corner
+      { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5;   // corner building on its corner lot; parking rows link the lot to the alley
+        put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1]);
+        if (Y.parkRow) { put(Y.parkRow(o({ len: 84, seed: 470 + (sx + 1) * 2 + (sz + 1) })), sx * 112, sz * 68.6, sz > 0 ? Math.PI : 0); put(Y.parkRow(o({ len: 62, seed: 480 + (sx + 1) * 2 + (sz + 1) })), sx * 72.6, sz * 104, sx > 0 ? -Math.PI / 2 : Math.PI / 2); }
+        if (Y.bigShop) { const K = SHOPS[q], sh = (kind, x, z, r, lw, ld) => put(Y.bigShop(o({ kind, lotW: lw, lotD: ld })), x, z, r, [-(lw - 6) / 2, ld / 2 - 28, (lw - 6) / 2, ld / 2 - 6]);   // 2 shops on the cross road, 2 on the hall road
+          sh(K[0], sx * 84.5, sz * 36, sz < 0 ? 0 : Math.PI, 47, 42); sh(K[1], sx * 131.5, sz * 36, sz < 0 ? 0 : Math.PI, 47, 42); sh(K[2], sx * 38, sz * 76.5, -sx * Math.PI / 2, 39, 46); sh(K[3], sx * 38, sz * 115.5, -sx * Math.PI / 2, 39, 46); }
+        return; }   // corner building: faces its street corner
       put(Y[nm](o({})), sx * 115, sz * 103.5, sz < 0 ? 0 : Math.PI, SV[q][1]); }));   // 5 Dec (Dev): only the 4 corners for now
     // merge every piece's main mesh into one (they share the kit's 3 materials); drop the soft shadow planes; keep the sign words
     root.updateMatrixWorld(true); const B = [[[], []], [[], []], [[], []]], v = new THREE.Vector3(); let mats = null;

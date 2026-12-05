@@ -615,38 +615,165 @@
     { const lz = 2.2, X0 = LW / 2 - 11.5 + Math.sin(Q4) * lz, Z0 = LD / 2 - 11.5 + Math.cos(Q4) * lz; text(g, o.title || 'POST OFFICE', null, '#9a5230', 9.6, 1.9, X0, y + 4.7 + 0.95, Z0, Q4, { size: 0.95, shadow: true }); }
     return g; }
 
-  // P4. TRANSIT (picture 4): a cream 2-floor box with white pilasters, green + yellow bands under the roof, the green bus sign on the corner,
-  // TRANSIT over the doors, a long grey canopy over the bus platform on the right with benches + info boards, 2 colourful buses in their bays,
-  // a taxi bay at the front with a yellow taxi, small green islands with trees, bike racks, traffic lights on the corners.
-  function transitHub(o = {}) { const k = new Kit(o.seed || 433, o.lod), CR = '#e7dcc4', CR2 = '#d6c9ad', WH = '#f6f3ec', GN = '#2f8a57', YL = '#e8b740', W = 30, D = 24, H = 9.4, bx = -8, bz = -6, SY = 1.35;
-    slab(k, 76, 59);
-    k.push().at(bx, 0.2, bz, 0, 0, 0, new T.Vector3(1, SY, 1));
-    box(k, W, H, D, CR, [0, 0, 0], { grad: [0.88, 1.02] }); box(k, W + 0.1, 0.8, D + 0.1, CR2, [0, 0, 0], { r: 0.06 });
-    box(k, W + 0.6, 0.5, D + 0.6, YL, [0, H - 1.2, 0], { r: 0.08 }); box(k, W + 0.8, 0.7, D + 0.8, GN, [0, H - 0.7, 0], { r: 0.1 }); box(k, W + 1.2, 0.8, D + 1.2, WH, [0, H, 0], { r: 0.2 }); box(k, W - 0.6, 0.1, D - 0.6, '#b4b2ad', [0, H + 0.8, 0], { r: 0, ao: false });
-    for (let i = 0; i <= 5; i++) { const x = -W / 2 + i * W / 5; box(k, 1.3, H - 1.2, 0.8, WH, [x, 0, D / 2], { r: 0.1 }); box(k, 1.3, H - 1.2, 0.8, WH, [x, 0, -D / 2], { r: 0.1 }); }
-    for (let i = 0; i <= 4; i++) { const z = -D / 2 + i * D / 4; box(k, 0.8, H - 1.2, 1.3, WH, [W / 2, 0, z], { r: 0.1 }); box(k, 0.8, H - 1.2, 1.3, WH, [-W / 2, 0, z], { r: 0.1 }); }
-    for (let i = 0; i < 5; i++) { const x = -W / 2 + (i + 0.5) * W / 5; if (i !== 1) win(k, x, 1.2, D / 2 + 0.05, 0, 4.0, 2.6, { frame: '#cfc4ab', plain: true, sill: false }); win(k, x, 5.0, D / 2 + 0.05, 0, 4.0, 2.2, { frame: '#cfc4ab', plain: true, sill: false }); box(k, 4.6, 0.25, 0.3, CR2, [x, 4.25, D / 2 + 0.1], { r: 0.04 }); }
-    for (let i = 0; i < 4; i++) { const z = -D / 2 + (i + 0.5) * D / 4; [W / 2 + 0.05, -W / 2 - 0.05].forEach((x, s2) => { win(k, x, 1.2, z, s2 ? -Math.PI / 2 : Math.PI / 2, 4.0, 2.6, { frame: '#cfc4ab', plain: true, sill: false }); win(k, x, 5.0, z, s2 ? -Math.PI / 2 : Math.PI / 2, 4.0, 2.2, { frame: '#cfc4ab', plain: true, sill: false }); }); }
-    // the doors + TRANSIT sign canopy (front, 2nd bay)
-    { const x = -W / 2 + 1.5 * W / 5; door(k, x, D / 2 + 0.05, 0, 3.2, 3.0, '#2f3a4a', true); box(k, 8.4, 1.5, 1.8, '#4a4e55', [x, 3.4, D / 2 + 0.9], { r: 0.1 }); box(k, 1.0, 1.3, 0.1, WH, [x + 3.8, 1.0, D / 2 + 0.45], { r: 0.04 }); box(k, 1.0, 0.5, 0.12, C.red, [x + 3.8, 2.0, D / 2 + 0.47], { r: 0, bucket: 'glow' }); }
-    // the bus sign on the front right corner
-    k.push().at(W / 2 - 3.4, H - 4.6, D / 2 + 0.55); box(k, 3.2, 3.4, 0.4, GN, [0, 0, 0], { r: 0.15 }); box(k, 2.4, 2.6, 0.1, WH, [0, 0.4, 0.25], { r: 0.2 }); box(k, 1.9, 1.3, 0.12, GN, [0, 1.5, 0.3], { r: 0.1 }); box(k, 1.5, 0.5, 0.14, WH, [0, 1.85, 0.32], { r: 0.05 }); [-0.55, 0.55].forEach(x => k.add(lathe([[0.2, 0], [0.2, 0.12]], 8), GN, { at: [x, 0.95, 0.3, 0, Math.PI / 2] })); k.pop();
-    ac(k, -8, H + 0.8, -4); box(k, 2.6, 1.4, 3.0, '#9aa0a6', [6, H + 0.8, -6], { r: 0.1 }); ac(k, 8, H + 0.8, 6, Math.PI / 2); [[-12, 8], [-10, 8]].forEach(([x, z]) => k.add(lathe([[0.08, 0], [0.06, 1.6]], 5), '#8d9096', { at: [x, H + 0.8, z] }));
+  // P4 v4 (Dev, 5 Dec): the transit hub from Dev's picture, on its street corner. A square 2-floor block: warm grey panels between white pilasters,
+  // white parapet with green + yellow bands, the green bus sign on the corner, TRANSIT over the doors on the front street, a long canopy
+  // over the bus platform on the right street with benches + timetable boards, 2 bus lay-bys cut into the kerb there with 2 colourful buses,
+  // a taxi lay-by on the front street, a planted island with trees + traffic lights on the corner, bike racks, staff parking behind. Corner = local (+x, +z).
+  function transitHub(o = {}) { const k = new Kit(o.seed || 433, o.lod), LW = o.lotW || 76, LD = o.lotD || 59,
+      TP = '#c9bfb3', TP2 = '#a89d92', PN = '#8f8a86', WH = '#f3f0eb', GN = '#3f8f68', YL = '#e2b84e', RF = '#bdb9b4', GL = '#6f92b8', GL2 = '#c7def0', SWc = '#f1ebe1', SWd = '#ddd4c6', ASP = '#a49d97', GRN = '#a6d07a';
+    const y = 0.2, Q4 = Math.PI / 4, F = 4.8, H = 2 * F, x0 = -40, x1 = -12, z0 = -40, z1 = -12, W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    box(k, LW, 0.3, LD, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, LW - 0.6, 0.04, LD - 0.6, SWc, [0, 0.18, 0], { r: 0, ao: false, jit: 0.01 });
+    if (!k.lod) for (let x = -LW / 2 + 3; x < LW / 2; x += 3) box(k, 0.05, 0.02, LD - 1, SWd, [x, 0.2, 0], { r: 0, ao: false });
+    k.push().at(LW / 2, 0, LD / 2);
+    // the block
+    box(k, W, H, D, TP, [cx, y, cz], { r: 0.1, grad: [0.9, 1.02] }); box(k, W + 0.1, 0.6, D + 0.1, TP2, [cx, y, cz], { r: 0.05 });
+    [[0, 1], [1, 0]].forEach(([fx, fz]) => { for (let i = 0; i < 4; i++) { const t = -W / 2 + (i + 0.5) * W / 4;   // dark spandrel panels + windows per bay, both street faces
+      [0, 1].forEach(f => { const yy = y + f * F; if (fz) { box(k, W / 4 - 1.6, 1.0, 0.2, PN, [cx + t, yy + F - 1.2, z1 + 0.05], { r: 0.04 }); box(k, W / 4 - 2.4, 2.4, 0.12, GL, [cx + t, yy + 1.0, z1 + 0.08], { r: 0, bucket: 'glass', to: GL2, ao: false }); }
+        else { box(k, 0.2, 1.0, D / 4 - 1.6, PN, [x1 + 0.05, yy + F - 1.2, cz + t], { r: 0.04 }); box(k, 0.12, 2.4, D / 4 - 2.4, GL, [x1 + 0.08, yy + 1.0, cz + t], { r: 0, bucket: 'glass', to: GL2, ao: false }); } }); } });
+    for (let i = 0; i <= 4; i++) { const t = -W / 2 + i * W / 4; box(k, 1.5, H + 0.2, 1.0, WH, [cx + t, y, z1 + 0.1], { r: 0.15 }); box(k, 1.5, H + 0.2, 1.0, WH, [cx + t, y, z0 - 0.1], { r: 0.15 }); box(k, 1.0, H + 0.2, 1.5, WH, [x1 + 0.1, y, cz + t], { r: 0.15 }); box(k, 1.0, H + 0.2, 1.5, WH, [x0 - 0.1, y, cz + t], { r: 0.15 }); }
+    box(k, W + 0.6, 0.45, D + 0.6, GN, [cx, y + H, cz], { r: 0.06 }); box(k, W + 0.7, 0.45, D + 0.7, YL, [cx, y + H + 0.45, cz], { r: 0.06 }); box(k, W + 0.8, 0.45, D + 0.8, GN, [cx, y + H + 0.9, cz], { r: 0.06 });
+    [[cx, z1 + 0.45, W + 1.4, 1.1], [cx, z0 - 0.45, W + 1.4, 1.1], [x1 + 0.45, cz, 1.1, D + 1.4], [x0 - 0.45, cz, 1.1, D + 1.4]].forEach(([x, z, w, d]) => box(k, w, 1.2, d, WH, [x, y + H + 1.35, z], { r: 0.25 }));
+    box(k, W - 0.4, 0.1, D - 0.4, RF, [cx, y + H + 1.4, cz], { r: 0, ao: false }); k.shade(x0, y + H + 1.0, z0, x1, y + H + 2.5, z1, 0.86);
+    // the corner bus sign
+    k.push().at(x1 + 0.55, y + H - 1.6, z1 + 0.55, Q4); box(k, 3.0, 3.4, 0.5, GN, [0, 0, 0], { r: 0.18 }); box(k, 2.2, 2.4, 0.12, WH, [0, 0.45, 0.3], { r: 0.25 }); box(k, 1.7, 1.2, 0.14, GN, [0, 1.5, 0.36], { r: 0.1 }); box(k, 1.3, 0.45, 0.16, WH, [0, 1.85, 0.38], { r: 0.05 }); [-0.5, 0.5].forEach(x => k.add(lathe([[0.18, 0], [0.18, 0.12]], 8), GN, { at: [x, 0.9, 0.38, 0, Math.PI / 2] })); k.pop();
+    // TRANSIT doors on the front street (+z): glass doors, dark sign canopy, poster board, small light
+    const dx = cx - W / 8; box(k, 4.2, 3.3, 0.2, '#5b6470', [dx, y, z1 + 0.2], { r: 0.04 }); box(k, 3.6, 3.0, 0.12, '#3f6aa8', [dx, y + 0.1, z1 + 0.3], { r: 0, bucket: 'glass', to: '#7fa3cf', ao: false }); box(k, 0.1, 3.0, 0.14, '#2e3a4a', [dx, y + 0.1, z1 + 0.38], { r: 0 });
+    k.push().at(dx, y + 3.5, z1 + 1.1, 0, -0.08); box(k, 7.6, 1.6, 2.2, '#5a5e66', [0, 0, 0], { r: 0.1 }); k.pop();
+    box(k, 1.6, 2.2, 0.15, WH, [dx + 4.6, y + 0.6, z1 + 0.6], { r: 0.04 }); box(k, 1.3, 1.9, 0.06, '#d9e6ef', [dx + 4.6, y + 0.75, z1 + 0.7], { r: 0, bucket: 'glass' }); box(k, 0.6, 0.6, 0.1, '#e84a3e', [dx + 2.8, y + 2.0, z1 + 0.55], { r: 0.05, bucket: 'glow' });
+    // the platform canopy on the right street (+x) + benches + boards
+    k.push().at(x1 + 4.5, y, cz - 1); box(k, 7.5, 0.4, 34, '#a7acb3', [0, 4.6, 0, 0, 0, -0.1], { r: 0.08 }); if (!k.lod) for (let i = 0; i < 14; i++) box(k, 7.6, 0.1, 0.22, '#868b92', [0, 5.0, -16.5 + i * 2.55, 0, 0, -0.1], { r: 0 });
+      for (let z = -15; z <= 15; z += 7.5) box(k, 0.45, 4.4, 0.45, '#727880', [2.9, 0, z], { r: 0.06 }); [-11, -3.5, 4, 11.5].forEach(z => bench(k, 0.5, z, -Math.PI / 2)); [-7.5, 7.5].forEach(z => { box(k, 0.3, 2.4, 2.0, '#4f555d', [2.2, 0, z], { r: 0.05 }); box(k, 0.06, 1.7, 1.7, '#dfeaf2', [2.38, 0.5, z], { r: 0, bucket: 'glass' }); }); k.pop();
+    // bus lay-bys cut into the kerb on the right street, 2 colourful buses
+    box(k, 4.2, 0.06, 38, ASP, [-2.1, 0.2, cz - 1], { r: 0, ao: false, jit: 0.01 }); box(k, 0.2, 0.03, 38, '#f3f0ea', [-4.1, 0.25, cz - 1], { r: 0, ao: false }); [-20, -1].forEach(z => box(k, 4, 0.03, 0.2, '#f3f0ea', [-2.1, 0.25, cz + z], { r: 0, ao: false }));
+    vehicle(k, -2.0, cz - 10, 0, 'bus', '#e9738a', '#8fb8e3'); vehicle(k, -2.0, cz + 7, 0, 'bus', '#6fc28f', '#f2c55a');
+    // taxi lay-by on the front street, the taxi, an island with low hedges + lamp
+    box(k, 16, 0.06, 4.4, ASP, [dx - 6, 0.2, -2.2], { r: 0, ao: false, jit: 0.01 }); box(k, 16, 0.03, 0.2, '#f3f0ea', [dx - 6, 0.25, -4.3], { r: 0, ao: false }); vehicle(k, dx - 4, -2.2, Math.PI / 2, 'taxi', '#f2c14e');
+    lawn(k, dx - 19, -9.5, dx - 13, -5.5); [dx - 18, dx - 16, dx - 14].forEach(x => hedge(k, x, -7.5, x, -7.5)); stLamp(k, dx - 14.5, -5, Math.PI);
+    // the corner island: lawn, 2 trees, traffic lights, bins, hydrants; bike racks + a lawn with trees by the doors
+    lawn(k, -10, -10, -2.5, -5); cubeTree(k, -7.8, -7.5, 1.0); cubeTree(k, -4.6, -7.4, 0.85); tLight(k, -1.5, -1.5, Q4 + Math.PI); tLight(k, -8.5, -1.2, Math.PI); bins3(k, -11, -2.4, 0); hydrant(k, -1.6, -8.5); hydrant(k, x0 - 4, -2);
+    lawn(k, x0 - 12, -11, x0 - 1, -4); cubeTree(k, x0 - 9, -7.5, 1.0); cubeTree(k, x0 - 4.5, -8, 0.9); bikeRack(k, x0 - 2, -2.6, 5); stLamp(k, x0 - 13, -1.5, Math.PI); tLight(k, -(LW - 2), -1.5, Math.PI / 2); tLight(k, -1.5, -(LD - 2), Math.PI);
+    // roof: AC units, a plant box, vents, an aerial
+    [[cx - 6, cz + 6], [cx + 6, cz - 7]].forEach(([x, z]) => { box(k, 3.4, 1.3, 2.4, '#eeeeec', [x, y + H + 1.5, z], { r: 0.15 }); [-0.8, 0.8].forEach(d2 => k.add(lathe([[0.6, 0], [0.6, 0.06]], 12), '#9a9ba0', { at: [x + d2, y + H + 2.82, z] })); });
+    box(k, 4, 2, 3.4, '#9fa3a8', [cx + 2, y + H + 1.5, cz - 10], { r: 0.12 }); [[cx + 3, cz + 4], [cx + 4.2, cz + 4]].forEach(([x, z]) => k.add(lathe([[0.3, 0], [0.3, 0.9]], 8), '#9a9ba0', { at: [x, y + H + 1.5, z] })); k.add(lathe([[0.06, 0], [0.05, 3]], 5), '#8f949c', { at: [cx - 11, y + H + 1.5, cz + 11] });
+    // staff + spare bus parking behind
+    { const ax0 = -(LW - 2), ax1 = x0 - 4, az0 = -(LD - 2), az1 = -14; box(k, ax1 - ax0, 0.05, az1 - az0, ASP, [(ax0 + ax1) / 2, 0.2, (az0 + az1) / 2], { r: 0, ao: false, jit: 0.01 });
+      [[az0 + 9, '#8fb8e3', '#f3b0bf'], [az0 + 13, '#f3b0bf', '#f2c55a'], [az0 + 17, '#7fbf8f', '#8fb8e3']].forEach(([z, c1, c2]) => { vehicle(k, ax0 + 7, z, Math.PI / 2, 'bus', c1, c2); box(k, 13, 0.03, 0.16, '#f3f0ea', [ax0 + 7, 0.24, z + 2], { r: 0, ao: false }); }); const cols = ['#8fa7c9', '#ece7de', '#d98f7d', '#9aa0a8', '#f2d98a'], rr = rng(53); for (const zz of [az0 + 3.5, az1 - 9]) for (let x = ax0 + 16; x < ax1 - 2; x += 2.9) { box(k, 0.14, 0.03, 5, '#f3f0ea', [x - 1.45, 0.24, zz], { r: 0, ao: false }); if (rr() < 0.55) vehicle(k, x, zz, 0, 'car', cols[Math.floor(rr() * cols.length)]); }
+      for (let x = ax0 + 4; x < ax1; x += 8) cubeTree(k, x, az1 - 2, 0.85); }
     k.pop();
-    // the long platform canopy (right side) + benches + info boards; the bus bays with 2 buses
-    k.push().at(bx + W / 2 + 4.2, 0.2, bz + 1); box(k, 7, 0.4, 36, '#a3a8ae', [0, 4.6, 0, 0, 0, -0.1], { r: 0.08 }); if (!k.lod) for (let i = 0; i < 14; i++) box(k, 7.1, 0.1, 0.2, '#868b92', [0, 5.0, -17 + i * 2.6, 0, 0, -0.1], { r: 0 });
-      for (let z = -16; z <= 16; z += 8) box(k, 0.4, 4.4, 0.4, '#6f757c', [2.6, 0, z], { r: 0.06 }); [-12, -4, 4, 12].forEach(z => bench(k, -0.8, z, -Math.PI / 2)); [-8, 8].forEach(z => { box(k, 0.25, 2.2, 1.8, WH, [1.5, 0, z], { r: 0.05 }); box(k, 0.06, 1.6, 1.5, '#c3e2ef', [1.65, 0.4, z], { r: 0, bucket: 'glass' }); }); k.pop();
-    asph(k, bx + W / 2 + 8, -29, 38, 29); for (let z = -26; z <= 26; z += 4) box(k, 0.14, 0.03, 2, '#ffffff', [bx + W / 2 + 19, 0.21, z], { r: 0, ao: false }); for (let z = -24; z <= 24; z += 12) box(k, 7, 0.03, 0.14, '#ffffff', [bx + W / 2 + 12, 0.21, z, 0.5], { r: 0, ao: false });
-    vehicle(k, bx + W / 2 + 12, -10, 0.12, 'bus', '#4fb08a', '#e8c04a'); vehicle(k, bx + W / 2 + 12, 10, 0.12, 'bus', '#e05a6a', '#8fb8e3');
-    // taxi bay (front left) + islands + street things
-    asph(k, -30, 12.5, -14, 22); box(k, 16, 0.1, 0.25, '#ffffff', [-22, 0.22, 12.6], { r: 0, ao: false }); vehicle(k, -23, 17.2, Math.PI / 2 + 0.1, 'taxi', '#f2c14e');
-    lawn(k, -37, -24, -27, 8); cubeTree(k, -32, -16, 1); cubeTree(k, -32, -4, 0.9); bikeRack(k, -29.5, 3, 5, Math.PI / 2);
-    lawn(k, -6, 17, 6, 25); cubeTree(k, -3, 21, 0.9); cubeTree(k, 3, 21, 0.85); lawn(k, -37, 13, -32, 25); hedge(k, -35, 15, -35, 23);
-    tLight(k, -35.5, 27.5, Math.PI / 2); tLight(k, 8.5, 27.5, -Math.PI / 2); tLight(k, -35.5, -27.5, Math.PI / 2); stLamp(k, -12, 27, Math.PI); hydrant(k, -10, 26); hydrant(k, 7, 14); bins3(k, 0, 9, 0);
     const g = wrap(k, {});
-    text(g, o.title || 'TRANSIT', '#4a4e55', '#ffffff', 7.8, 1.4 * SY, bx - W / 2 + 1.5 * W / 5, 0.2 + 4.15 * SY, bz + D / 2 + 1.82, 0, { size: 0.62 });
+    text(g, o.title || 'TRANSIT', '#5a5e66', '#ffffff', 7.0, 1.4, LW / 2 + dx, y + 3.5 + 0.1, LD / 2 + z1 + 2.25, 0, { size: 0.78 });
     return g; }
 
+  // P6 (Dev, 5 Dec: "shops on all roads ... not the same style, different different shops, the same size as these four buildings"): 16 big shops
+  // for the City Square blocks. One builder, 16 recipes: each has its own height, walls, front (grid / glass / arches / balconies / toy blocks /
+  // blank + posters / food stalls), roof (flat / gable / sawtooth), entrance (canopy / awning / marquee / hotel porch / pergola / glasshouse /
+  // big roof) and props. Lot: front street +z, car park at the back (-z) opening straight onto the service alley. No brands: plain words.
+  const BIG = {
+    dept: { n: 'DEPARTMENT STORE', fl: 3, fh: 4.4, wall: '#f0e2cf', acc: '#c98a6a', fac: 'grid', ent: 'canopy', roof: 'flat', ex: ['planters', 'flags'] },
+    books: { n: 'BOOKS + CAFE', fl: 2, fh: 4.2, wall: '#dcae94', acc: '#5f806b', fac: 'arch', ent: 'awn', aw: ['#5f806b', '#f3ede2'], roof: 'flat', ex: ['terrace'] },
+    fashion: { n: 'FASHION', fl: 2, fh: 4.8, wall: '#f3dcd6', acc: '#c98f98', fac: 'glass', ent: 'awn', aw: ['#c98f98', '#fbf4ef'], roof: 'flat', ex: ['display', 'planters'] },
+    bakery: { n: 'BAKERY', fl: 2, fh: 4.0, wall: '#f6e3bd', acc: '#b9815a', fac: 'grid', ent: 'awn', aw: ['#e7887c', '#fbf4ea'], roof: 'gable', rc: '#c9775f', ex: ['terrace'] },
+    super: { n: 'SUPERMARKET', fl: 1, fh: 7.2, wall: '#eef1ea', acc: '#6fb38a', fac: 'glass', ent: 'canopy', roof: 'flat', ex: ['trolley', 'planters'] },
+    furniture: { n: 'FURNITURE', fl: 1, fh: 7.6, wall: '#dcbb98', acc: '#8b6a50', fac: 'glass', ent: 'canopy', roof: 'saw', rc: '#c9c5bf', ex: ['sofa'] },
+    pharmacy: { n: 'PHARMACY', fl: 2, fh: 4.2, wall: '#f5f6f2', acc: '#5aa57a', fac: 'grid', ent: 'canopy', roof: 'flat', ex: ['cross', 'planters'] },
+    toys: { n: 'TOY STORE', fl: 2, fh: 4.4, wall: '#f6e7b8', acc: '#e3946b', fac: 'blocks', ent: 'awn', aw: ['#8fc1e3', '#fbf4e3'], roof: 'flat', ex: ['balloons'] },
+    restaurant: { n: 'RESTAURANT', fl: 2, fh: 4.2, wall: '#efe4d0', acc: '#b5654f', fac: 'arch', ent: 'pergola', roof: 'gable', rc: '#c97b63', ex: ['terrace'] },
+    sports: { n: 'SPORTS', fl: 2, fh: 4.8, wall: '#dfe8f0', acc: '#e59a5c', fac: 'glass', ent: 'canopy', roof: 'flat', ex: ['stripes', 'bikes'] },
+    music: { n: 'MUSIC', fl: 2, fh: 4.4, wall: '#d6cfe6', acc: '#56546e', fac: 'grid', ent: 'awn', aw: ['#56546e', '#f2efe8'], roof: 'flat', ex: ['keys'] },
+    flowers: { n: 'FLOWERS + GIFTS', fl: 1, fh: 5.6, wall: '#eef3e6', acc: '#7fae6a', fac: 'glass', ent: 'glasshouse', roof: 'gable', rc: '#9fb8a0', ex: ['plants'] },
+    cinema: { n: 'CINEMA', fl: 2, fh: 5.6, wall: '#d3c0d6', acc: '#86669a', fac: 'blank', ent: 'marquee', roof: 'flat', ex: ['posters'] },
+    electronics: { n: 'ELECTRONICS', fl: 2, fh: 4.8, wall: '#e5e9ee', acc: '#5e7ea8', fac: 'glass', ent: 'canopy', roof: 'flat', ex: ['screens'] },
+    hotel: { n: 'HOTEL', fl: 5, fh: 3.6, wall: '#dfe7ee', acc: '#6f8fae', fac: 'balcony', ent: 'porte', roof: 'flat', ex: ['flags', 'planters'], d: 20 },
+    food: { n: 'FOOD COURT', fl: 1, fh: 6.6, wall: '#f4dcc0', acc: '#d99a5c', fac: 'stalls', ent: 'bigroof', roof: 'flat', ex: ['terrace'] }
+  };
+  function bigShop(o = {}) { const K = BIG[o.kind] || BIG.dept, kn = Object.keys(BIG).indexOf(o.kind), k = new Kit(o.seed || 460 + kn, o.lod), LW = o.lotW || 47, LD = o.lotD || 42, y = 0.2, rr = rng(91 + kn),
+      GL = '#7c9cc0', GL2 = '#cfe3f2', SWc = '#f1ebe1', SWd = '#ddd4c6', ASP = '#a49d97', WH = '#f6f3ec', FRM = '#8d929a';
+    const BW = Math.min(LW - 6, K.w || 99), BD = K.d || 22, z1 = LD / 2 - 6, z0 = z1 - BD, zc = (z0 + z1) / 2, fh = K.fh, H = K.fl * fh, x0 = -BW / 2, x1 = BW / 2;
+    box(k, LW, 0.3, LD, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, LW - 0.6, 0.04, LD - 0.6, SWc, [0, 0.18, 0], { r: 0, ao: false, jit: 0.01 });
+    if (!k.lod) for (let x = -LW / 2 + 3; x < LW / 2; x += 3) box(k, 0.05, 0.02, z1 - z0 + 6, SWd, [x, 0.2, (z0 + LD / 2) / 2], { r: 0, ao: false });
+    // the body + floor bands + parapet
+    box(k, BW, H, BD, K.wall, [0, y, zc], { r: 0.1, grad: [0.9, 1.02] }); box(k, BW + 0.1, 0.6, BD + 0.1, '#b7aea4', [0, y, zc], { r: 0.05 });
+    for (let f = 1; f < K.fl; f++) box(k, BW + 0.3, 0.35, BD + 0.3, K.acc, [0, y + f * fh - 0.2, zc], { r: 0.06 });
+    if (K.roof === 'flat') { box(k, BW + 0.6, 1.0, BD + 0.6, WH, [0, y + H, zc], { r: 0.2 }); box(k, BW - 0.6, 0.1, BD - 0.6, '#c9c5bf', [0, y + H + 0.95, zc], { r: 0, ao: false }); k.shade(x0, y + H, z0, x1, y + H + 2.5, z1, 0.86);
+      if (!k.lod) { ac(k, x0 + 4, y + H + 1, zc - 3); ac(k, x0 + 6.5, y + H + 1, zc - 3); ac(k, x1 - 5, y + H + 1, zc - 5, Math.PI / 2); } box(k, 3.4, 1.6, 2.6, '#a9adb3', [x1 - 7, y + H + 1, zc + 1], { r: 0.12 }); }
+    else if (K.roof === 'gable') { const rh = BD * 0.32, a = Math.atan2(rh, BD / 2), L = Math.hypot(rh, BD / 2) + 0.9;
+      k.add(prism([[-BD / 2, 0], [BD / 2, 0], [0, rh - 0.3]], BW - 0.1), K.wall, { at: [0, y + H, zc, Math.PI / 2] });
+      [1, -1].forEach(s => box(k, BW + 1.4, 0.45, L, K.rc, [0, y + H + rh / 2 - 0.25, zc + s * BD / 4, 0, s * a], { r: 0.1, grad: [0.88, 1.05] }));
+      box(k, BW + 1.5, 0.5, 0.7, K.rc, [0, y + H + rh - 0.35, zc], { r: 0.15 }); }
+    else { const n = Math.max(3, Math.round(BD / 6)), w = BD / n, h = 3.0; for (let i = 0; i < n; i++) { const za = z0 + i * w;   // sawtooth: glass faces the back
+      k.add(prism([[0, 0], [w, 0], [0, h]], BW), K.rc, { at: [0, y + H, za, Math.PI / 2] }); box(k, BW - 0.4, h - 0.4, 0.12, GL, [0, y + H + 0.1, za + 0.1], { r: 0, bucket: 'glass', to: GL2, ao: false }); }
+      box(k, BW + 0.4, 0.8, BD + 0.4, WH, [0, y + H - 0.4, zc], { r: 0.15 }); }
+    // ground floor shop front: big windows + doors in the middle
+    const gh = Math.min(fh - 1.0, 4.2), dw = K.ent === 'porte' ? 4.6 : 3.4;
+    box(k, BW - 2, gh, 0.14, GL, [0, y + 0.5, z1 + 0.05], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, BW - 1.6, 0.3, 0.3, FRM, [0, y + 0.3, z1 + 0.12], { r: 0.04 }); box(k, BW - 1.6, 0.3, 0.3, FRM, [0, y + 0.5 + gh, z1 + 0.12], { r: 0.04 });
+    for (let x = x0 + 1; x <= x1 - 0.9; x += 3) if (Math.abs(x) > dw / 2 + 0.3) box(k, 0.2, gh, 0.25, FRM, [x, y + 0.5, z1 + 0.1], { r: 0 });
+    box(k, dw + 0.5, 3.4, 0.3, '#5b6470', [0, y, z1 + 0.12], { r: 0.04 }); box(k, dw, 3.1, 0.12, '#3f6aa8', [0, y, z1 + 0.3], { r: 0, bucket: 'glass', to: '#8fb0d6', ao: false }); box(k, 0.1, 3.1, 0.14, '#2e3a4a', [0, y, z1 + 0.38], { r: 0 });
+    for (let s = 0; s < 3; s++) box(k, dw + 2.4 - s * 0.6, 0.18, 1.2 + s * 0.4, SWd, [0, y - 0.18 * s, z1 + 0.6 + s * 0.2], { r: 0.03 });
+    // upper floors
+    for (let f = 1; f < K.fl; f++) { const yy = y + f * fh;
+      if (K.fac === 'grid' || K.fac === 'balcony') { const st = K.fac === 'balcony' ? 4.4 : 4, n = Math.floor((BW - 1) / st);
+        for (let i = 0; i < n; i++) { const x = -((n - 1) * st) / 2 + i * st; box(k, st * 0.62, fh * 0.56, 0.14, GL, [x, yy + fh * 0.18, z1 + 0.06], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, st * 0.62 + 0.5, 0.22, 0.4, WH, [x, yy + fh * 0.18 - 0.2, z1 + 0.15], { r: 0.04 });
+          if (K.fac === 'balcony') { box(k, st * 0.8, 0.22, 1.5, WH, [x, yy - 0.1, z1 + 0.75], { r: 0.06 }); box(k, st * 0.8, 1.0, 0.08, GL2, [x, yy + 0.12, z1 + 1.45], { r: 0, bucket: 'glass', ao: false }); } } }
+      else if (K.fac === 'glass') { box(k, BW - 1.2, fh - 1.0, 0.14, GL, [0, yy + 0.3, z1 + 0.06], { r: 0, bucket: 'glass', to: GL2, ao: false }); for (let x = x0 + 0.6; x <= x1 - 0.5; x += 2.5) box(k, 0.16, fh - 1.0, 0.24, FRM, [x, yy + 0.3, z1 + 0.1], { r: 0 }); }
+      else if (K.fac === 'arch') { const st = 3.6, n = Math.floor((BW - 1) / st); for (let i = 0; i < n; i++) { const x = -((n - 1) * st) / 2 + i * st, ww = 1.8, wh = fh * 0.42;
+          box(k, ww, wh, 0.14, GL, [x, yy + 0.6, z1 + 0.06], { r: 0, bucket: 'glass', to: GL2, ao: false }); const pts = []; for (let j = 0; j <= 6; j++) { const t = Math.PI * j / 6; pts.push([Math.cos(t) * ww / 2, Math.sin(t) * ww / 2]); }
+          k.add(prism(pts, 0.14), GL, { at: [x, yy + 0.6 + wh, z1 + 0.06], bucket: 'glass', ao: false }); box(k, ww + 0.5, 0.22, 0.4, WH, [x, yy + 0.4, z1 + 0.15], { r: 0.04 }); } }
+      else if (K.fac === 'blocks') { const cols = ['#8fc1e3', '#f2a7a0', '#a9d58c', '#f6cf6e', '#c6a8dc'], st = 3.2, n = Math.floor((BW - 1) / st);
+        for (let i = 0; i < n; i++) { const x = -((n - 1) * st) / 2 + i * st; box(k, st - 0.4, fh - 0.9, 0.2, cols[i % 5], [x, yy + 0.3, z1 + 0.08], { r: 0.15 });
+          if (i % 2) k.add(lathe([[0.85, 0], [0.85, 0.12]], 12), GL, { at: [x, yy + fh / 2, z1 + 0.2, 0, Math.PI / 2], bucket: 'glass', to: GL2 }); } } }
+    // side windows on the upper floors (both ends are seen from the street)
+    if (!k.lod && K.fac !== 'blank' && K.fac !== 'stalls') for (let f = 1; f < K.fl; f++) [x0, x1].forEach(xx => { for (let z = z1 - 3; z > z0 + 2; z -= 4.5) box(k, 0.14, fh * 0.5, 2.6, GL, [xx + Math.sign(xx) * 0.06, y + f * fh + fh * 0.2, z], { r: 0, bucket: 'glass', to: GL2, ao: false }); });
+    // the name sign (on the roof edge for flat roofs, over the doors for gables)
+    const sw = Math.min(BW - 4, Math.max(12, K.n.length * 1.15)), sy = K.roof === 'flat' ? y + H + 0.9 : y + fh + 0.25, sz = K.roof === 'flat' ? z1 + 0.05 : z1 + 0.3;
+    if (K.ent !== 'marquee') { box(k, sw, 2.1, 0.4, K.acc, [0, sy, sz], { r: 0.1, grad: [0.9, 1.05] }); box(k, sw + 0.15, 0.12, 0.46, WH, [0, sy + 2.1, sz], { r: 0.03 }); }
+    // entrance
+    if (K.ent === 'canopy') { box(k, Math.min(16, BW * 0.5), 0.45, 3.4, K.acc, [0, y + Math.min(fh - 0.4, 4.6), z1 + 1.7], { r: 0.1 }); [-1, 1].forEach(s => box(k, 0.3, Math.min(fh - 0.4, 4.6), 0.3, FRM, [s * Math.min(7.6, BW * 0.24), y, z1 + 3.1], { r: 0.05 })); }
+    else if (K.ent === 'awn') awn(k, x0 + 0.6, x1 - 0.6, y + gh + 0.7, z1 + 0.1, 2.2, K.aw[0], K.aw[1]);
+    else if (K.ent === 'marquee') { box(k, 16, 3.0, 2.6, K.acc, [0, y + 4.4, z1 + 1.3], { r: 0.15, grad: [0.9, 1.05] }); box(k, 16.2, 0.2, 2.8, WH, [0, y + 7.4, z1 + 1.3], { r: 0.04 });
+      if (!k.lod) for (let x = -7.5; x <= 7.5; x += 1.0) [y + 4.55, y + 7.2].forEach(yy => k.add(lathe([[0.12, 0], [0.12, 0.1]], 6), '#ffe9a8', { at: [x, yy, z1 + 2.62, 0, Math.PI / 2], bucket: 'glow' }));
+      box(k, 2.2, 8, 0.6, K.acc, [x1 - 1.6, y + fh + 0.6, z1 + 0.6], { r: 0.15 }); }
+    else if (K.ent === 'porte') { box(k, 13, 0.6, 8, WH, [0, y + 4.4, z1 + 4], { r: 0.15 }); box(k, 12.6, 0.15, 7.6, K.acc, [0, y + 4.3, z1 + 4], { r: 0 }); [-5.6, 5.6].forEach(x => box(k, 0.6, 4.4, 0.6, WH, [x, y, z1 + 7.2], { r: 0.1 })); }
+    else if (K.ent === 'pergola') { for (let x = x0 + 1; x <= x1 - 1; x += 2.2) box(k, 0.25, 0.3, 5.4, K.wall === WH ? C.wood : '#b98a62', [x, y + 3.6, z1 + 2.7], { r: 0.03 }); [x0 + 1, 0, x1 - 1].forEach(x => box(k, 0.3, 3.6, 0.3, '#a7764e', [x, y, z1 + 5.2], { r: 0.05 })); box(k, BW - 1.6, 0.3, 0.3, '#a7764e', [0, y + 3.6, z1 + 5.2], { r: 0.03 }); }
+    else if (K.ent === 'glasshouse') { const gw = BW * 0.6, gd = 4.6, gH = 3.4; box(k, gw, gH, gd, GL2, [0, y, z1 + gd / 2], { r: 0.05, bucket: 'glass', to: '#e8f3ea' }); for (let x = -gw / 2; x <= gw / 2 + 0.01; x += gw / 6) box(k, 0.14, gH + 0.1, gd + 0.1, WH, [x, y, z1 + gd / 2], { r: 0 });
+      k.add(prism([[-gd / 2, 0], [gd / 2, 0], [0, 1.6]], gw), GL2, { at: [0, y + gH, z1 + gd / 2, Math.PI / 2], bucket: 'glass' }); }
+    else if (K.ent === 'bigroof') { box(k, BW + 2, 0.6, 7.5, K.acc, [0, y + fh - 0.5, z1 + 3.4], { r: 0.15 }); for (let x = x0 + 1; x <= x1 - 1; x += (BW - 2) / 4) box(k, 0.4, fh - 0.5, 0.4, WH, [x, y, z1 + 6.6], { r: 0.08 });
+      const sc = ['#e7887c', '#f2c55a', '#7fbf8f', '#8fb8e3']; for (let i = 0; i < 4; i++) { const x = x0 + BW * (i + 0.5) / 4; box(k, BW / 4 - 1.4, 1.0, 0.3, sc[i], [x, y + 3.5, z1 + 0.3], { r: 0.08 }); } }
+    // props in front
+    const ex = K.ex || [];
+    if (ex.includes('terrace')) { const tz = K.ent === 'bigroof' ? z1 + 3.6 : z1 + 3.4, umb = ['#f3ede2', K.acc]; for (let x = x0 + 2.5; x <= x1 - 2.5; x += 4.5) if (Math.abs(x) > 3.2) { table(k, x, tz); chair(k, x - 0.9, tz, Math.PI / 2, K.acc); chair(k, x + 0.9, tz, -Math.PI / 2, K.acc);
+        if (K.ent !== 'bigroof' && K.ent !== 'pergola') { k.add(lathe([[0.04, 0], [0.04, 2.3]], 5), '#8d9096', { at: [x, y, tz] }); k.add(lathe([[1.5, 0], [0, 0.6]], 8), umb[Math.round(x) & 1], { at: [x, y + 2.2, tz] }); } } }
+    if (ex.includes('planters')) [x0 + 1.5, x1 - 1.5].forEach(x => { box(k, 1.4, 0.8, 1.4, '#cfc6b8', [x, y, z1 + 1.6], { r: 0.1 }); bush(k, x, z1 + 1.6, 1.1); });
+    if (ex.includes('flags')) [x0 + 0.5, x1 - 0.5].forEach(x => flagPole(k, x, z1 + 4.6, 9, VFLAG()));
+    if (ex.includes('trolley')) { const tx = x1 - 5; box(k, 6, 0.2, 2.4, '#d6dbe0', [tx, y + 2.4, z1 + 3.6], { r: 0.04 }); [-2.8, 2.8].forEach(d2 => box(k, 0.15, 2.4, 0.15, FRM, [tx + d2, y, z1 + 4.7], { r: 0 })); for (let i = 0; i < 6; i++) box(k, 0.7, 0.9, 0.9, '#9aa3ad', [tx - 2.2 + i * 0.85, y, z1 + 3.6], { r: 0.05 }); }
+    if (ex.includes('display')) for (let x = x0 + 3; x <= x1 - 3; x += 3.2) if (Math.abs(x) > 3) k.add(lathe([[0.25, 0], [0.18, 1.0], [0.28, 1.4], [0.12, 1.7], [0.16, 1.9], [0, 2.1]], 6), ['#f6f3ec', '#c98f98', '#8fb8e3'][Math.abs(Math.round(x)) % 3], { at: [x, y + 0.5, z1 - 0.7] });
+    if (ex.includes('posters')) [x0 + 3.5, x0 + 7, x1 - 7, x1 - 3.5].forEach((x, i) => { box(k, 2.4, 3.4, 0.2, WH, [x, y + 0.6, z1 + 0.25], { r: 0.04 }); box(k, 2.0, 3.0, 0.08, ['#8fb8e3', '#f2c55a', '#e7887c', '#7fbf8f'][i], [x, y + 0.8, z1 + 0.38], { r: 0, bucket: 'glow' }); });
+    if (ex.includes('cross')) { k.push().at(x1 - 1.2, y + fh + 1.2, z1 + 1.3); box(k, 0.2, 0.2, 1.6, FRM, [0, 1.0, -0.8], { r: 0 }); box(k, 0.4, 2.4, 0.8, '#5aa57a', [0, 0, 0], { r: 0.08, bucket: 'glow' }); box(k, 0.4, 0.8, 2.4, '#5aa57a', [0, 0.8, 0], { r: 0.08, bucket: 'glow' }); k.pop(); }
+    if (ex.includes('balloons') && !k.lod) [[x0 + 1.5, '#f2a7a0'], [x0 + 2.3, '#8fc1e3'], [x1 - 1.6, '#f6cf6e'], [x1 - 2.4, '#a9d58c']].forEach(([x, c], i) => { k.add(lathe([[0.02, 0], [0.02, 3 + i % 2]], 4), '#9a9ba0', { at: [x, y, z1 + 1.8] }); k.add(blob(0.5, { detail: 0 }), c, { at: [x, y + 3.4 + i % 2, z1 + 1.8] }); });
+    if (ex.includes('sofa')) [x0 + 3.5, x1 - 3.5].forEach(x => { box(k, 2.6, 0.6, 1.0, '#9fb7c9', [x, y + 0.5, z1 - 1.0], { r: 0.15 }); box(k, 2.6, 0.7, 0.3, '#9fb7c9', [x, y + 1.0, z1 - 1.4], { r: 0.1 }); });
+    if (ex.includes('stripes')) [x0, x1].forEach(xx => [K.acc, '#5e7ea8'].forEach((c, i) => box(k, 0.2, 0.6, BD - 1, c, [xx + Math.sign(xx) * 0.08, y + fh * 1.5 + i * 0.8, zc], { r: 0 })));
+    if (ex.includes('bikes')) bikeRack(k, x1 - 5, z1 + 3.8, 5);
+    if (ex.includes('keys')) for (let i = 0; i < Math.floor((BW - 2) / 0.8); i++) box(k, 0.7, i % 7 === 2 || i % 7 === 6 ? 0.9 : 1.3, 0.15, i % 7 === 2 || i % 7 === 6 ? '#3a3a48' : '#fbf8f2', [x0 + 1 + i * 0.8 + 0.35, y + fh - 1.6, z1 + 0.25], { r: 0.02 });
+    if (ex.includes('plants')) for (let x = x0 + 1.5; x <= x1 - 1.5; x += 2.2) if (Math.abs(x) > 6) { box(k, 1.0, 0.6, 1.0, '#c98f6a', [x, y, z1 + 1.2], { r: 0.1 }); bush(k, x, z1 + 1.2, 0.9); }
+    if (ex.includes('screens')) [x0 + 4, x1 - 4].forEach(x => box(k, 4.4, 2.2, 0.12, '#9ec9ec', [x, y + 1.3, z1 + 0.2], { r: 0, bucket: 'glow' }));
+    // street furniture on the pavement: a lamp, a tree, a bin
+    stLamp(k, x0 - 1, LD / 2 - 1.2, Math.PI); cubeTree(k, x1 + 0.5, LD / 2 - 1.8, 0.9); bin(k, x0 + 4, LD / 2 - 1.2, '#7fa38a');
+    // back: loading door + bins, then the car park that opens onto the alley
+    box(k, 4.4, 3.8, 0.2, '#b9bec5', [x1 - 5, y, z0 - 0.1], { r: 0.04 }); for (let i = 0; i < 6; i++) box(k, 4.3, 0.06, 0.24, '#9aa0a8', [x1 - 5, y + 0.4 + i * 0.6, z0 - 0.22], { r: 0 }); box(k, 1.2, 2.4, 0.15, '#8a8f96', [x0 + 4, y, z0 - 0.08], { r: 0.03 });
+    bins3(k, x0 + 7, z0 - 1.0, 0);
+    { const pz0 = -LD / 2 + 0.3, pz1 = z0 - 1.6; box(k, LW - 0.6, 0.05, pz1 - pz0, ASP, [0, 0.2, (pz0 + pz1) / 2], { r: 0, ao: false, jit: 0.01 });
+      const cols = ['#8fa7c9', '#ece7de', '#d98f7d', '#9aa0a8', '#f2d98a', '#a7c9a0'], bz = pz1 - 2.8; for (let x = -LW / 2 + 2; x < x1 - 8.5; x += 2.9) { box(k, 0.14, 0.03, 5.2, '#f3f0ea', [x, 0.24, bz], { r: 0, ao: false }); if (rr() < 0.6) vehicle(k, x + 1.45, bz, Math.PI, 'car', cols[Math.floor(rr() * cols.length)]); }
+      box(k, 7, 0.03, 0.2, '#f2c14e', [x1 - 5, 0.24, pz1 - 0.2], { r: 0, ao: false }); }
+    const g = wrap(k, {});
+    if (K.ent === 'marquee') text(g, K.n, K.acc, '#ffffff', 15, 2.6, 0, y + 4.6, z1 + 2.62, 0, { size: 0.7 });
+    else text(g, K.n, K.acc, '#ffffff', sw - 0.4, 1.8, 0, sy + 0.15, sz + 0.22, 0, { size: 0.72 });
+    return g; }
+
+  // a row of parking bays along the service alley (cars nose-in, the alley is the aisle): front +z = the alley side
+  function parkRow(o = {}) { const k = new Kit(o.seed || 470, o.lod), L = o.len || 60, rr = rng(o.seed || 470), cols = ['#8fa7c9', '#ece7de', '#d98f7d', '#9aa0a8', '#f2d98a', '#a7c9a0', '#c9b3d9'];
+    box(k, L, 0.05, 6.2, '#a49d97', [0, 0.17, 0], { r: 0, ao: false, jit: 0.01 }); box(k, L, 0.3, 0.5, '#ddd4c6', [0, 0, -3.35], { r: 0.08 });
+    for (let x = -L / 2 + 0.4; x < L / 2 - 2.5; x += 2.9) { box(k, 0.14, 0.03, 5.0, '#f3f0ea', [x, 0.21, 0.4], { r: 0, ao: false }); if (rr() < 0.62) vehicle(k, x + 1.45, 0.5, 0, 'car', cols[Math.floor(rr() * cols.length)]); }
+    if (!k.lod) for (let x = -L / 2 + 6; x < L / 2 - 3; x += 14.5) cubeTree(k, x, -3.9, 0.75);
+    return wrap(k, {}); }
   // P5. Corner café: 3-floor warm brick, a dark teal shop floor with 2 striped awnings, window boxes, fire escape, roof tanks; a café plaza with umbrellas, fountain, string lights
   function cafeCorner(o = {}) { const k = new Kit(o.seed || 434, o.lod), BR = '#c47a52', BR2 = '#a9623f', TL = '#35586a', W = 14, D = 12, FH = 3.4, Hg = 4.4, H = Hg + 2 * FH, bx = -12, bz = -6;
     lotTile(k, o, 52, 40);
@@ -762,5 +889,5 @@
     glass: '#6a91b3', glass2: '#cfe6f2', grass: '#9cc66e', grass2: '#85b35c', soil: '#b08d6a', pave: '#f1eadf', pave2: '#dcd2c3',
     road: '#7a7470', water: '#86cbe9', water2: '#c4ecf8', leaf: '#93cc72', leaf2: '#74b25e', leafY: '#c4e68a', bark: '#93694a' } };
   V.toy = { C, look: name => { Object.assign(C, LOOKS[name] || LOOKS.toy); R = name === 'cozy' ? 0.24 : 0.12; DT = name === 'cozy' ? 1 : 0; } };
-  Object.entries({ market, cafe, clinic, school, apartments, office, park, home, tree, cityHall, citySquare, policeStation, hospital, postOffice, transitHub, cafeCorner, townShop, pocketPark, carPark }).forEach(([n, f]) => V.toy[n] = lodWrap(f));
+  Object.entries({ market, cafe, clinic, school, apartments, office, park, home, tree, cityHall, citySquare, policeStation, hospital, postOffice, transitHub, cafeCorner, townShop, bigShop, parkRow, pocketPark, carPark }).forEach(([n, f]) => V.toy[n] = lodWrap(f));
 })(typeof window !== 'undefined' ? window : globalThis);
