@@ -199,6 +199,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .coinb{background:var(--cz-y);color:var(--cz-ink)}
 /* the Play card */
 .playc{position:relative;display:block;height:min(300px,72vw);border-radius:26px;overflow:hidden;box-shadow:0 10px 24px rgba(43,36,32,.25);background:#9fc4dc url(play-card.jpg) center 40%/cover;margin-bottom:14px;text-decoration:none;color:#fff}
+.shareh{display:flex;gap:12px;align-items:center;width:100%;color:inherit;cursor:pointer}.shareh .em{font-size:26px}.shareh b{display:block;font:800 16px var(--sans)}.shareh small{display:block;opacity:.7;font-size:13px}.shareh .go{flex:none;padding:8px 14px;border-radius:99px;background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd);font:800 14px var(--sans);color:var(--cz-ink)}
 .playc:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(30,22,16,.6))}
 .playc .lbl{position:absolute;z-index:1;left:14px;top:14px;background:rgba(251,246,236,.94);color:var(--cz-ink);border-radius:99px;padding:4px 12px;font:700 12.5px var(--sans)}
 .playc .t{position:absolute;z-index:1;left:18px;right:18px;bottom:92px;font:800 25px/1.15 var(--sans);text-shadow:0 2px 8px rgba(0,0,0,.45)}.playc .t small{display:block;font:700 13px var(--sans);opacity:.95;margin-bottom:3px}
@@ -769,6 +770,12 @@ let gameWarm = false; function gameWarmup() { if (gameWarm) return; gameWarm = t
 let gwSoon = 0; const gameWarmSoon = () => { if (gwSoon++) return; const go = () => setTimeout(gameWarmup, 3500); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); };
 const townSeg = () => `<div class="mast"><b>Town</b><span class="sub">You decide what Vinland builds next.</span></div><div class="seg s3" role="tablist">${[['req', 'Requests'], ['votes', 'Votes'], ['news', 'News']].map(([k, n]) => `<button class="${(RQ.town || 'req') === k ? 'on' : ''}" data-a="town" data-v="${k}">${n}</button>`).join('')}</div>`;
 function playCard(h) { gameWarmSoon(); return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? '<small>Welcome home, @' + esc(h.user) + '</small>Your home is waiting' : '<small>Life in Vinland</small>Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
+// 5 Dec (Dev): Share my home. A friend opens the game right at your gate ("This is @you's home" + how to get their own).
+const shareURL = u => 'https://buildacountry.github.io/map/?cozy&hud' + (/&lt\b/.test(PLAY_URL) ? '&lt' : '') + '&visit=' + encodeURIComponent(u);
+function shareCard(h) { return `<button class="doc lob shareh" data-a="share-home" data-u="${esc(h.user)}"><span class="em">📤</span><span style="flex:1;min-width:0;text-align:left"><b>Share my home</b><small>Your friend lands right at your gate</small></span><span class="go">Share</span></button>`; }
+async function shareHome(u) { const url = shareURL(u), text = 'Come see my home in Vinland 🏡'; track('site-share-home');
+  if (navigator.share) { try { await navigator.share({ title: 'My home in Vinland', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied. Paste it to a friend 🏡'); } catch (e) { window.prompt('Copy this link and send it to a friend:', url); } }
 function todayCard() { let td = null; try { td = JSON.parse(localStorage.getItem('vin_today') || 'null'); } catch (e) {} const fresh = !td || td.d !== new Date().toLocaleDateString('en-CA'), n = fresh ? 0 : (td.done || []).length, of = fresh ? 6 : (td.list || []).length || 6;
   return `<a class="doc lob" href="${PLAY_URL}" data-a="play" style="display:block;text-decoration:none"><div class="cardh">✅ Today <small>${fresh ? '6 new tasks' : n + ' of ' + of + ' done'}</small></div><div class="tbar"><i style="width:${Math.round(n / of * 100)}%"></i></div></a>`; }
 // 4 Dec: weekly winners. Every Sunday 9 PM India time the top 3 (2+ supports) win; the server locks them as 'won'.
@@ -784,7 +791,7 @@ function newsCard() { const n = news()[0]; if (!n) return ''; const [hd] = headl
 const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
-    if (su && h) return `${playCard(h)}${todayCard()}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${neighboursCard(h)}${supportCard()}`;   /* 1 Dec: the lobby */
+    if (su && h) return `${playCard(h)}${shareCard(h)}${todayCard()}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${neighboursCard(h)}${supportCard()}`;   /* 1 Dec: the lobby */
     if (su) return `
       <div class="doc lob" style="text-align:center">${(pd => pd && pd.user === su && pd.state === 'waiting' ? `<b class="h">You're in, @${esc(su)} 🙌</b><p class="sub">Every home is taken right now and new ones are being built. You're <b>#${num(pd.pos)}</b> in line: your home shows here the moment it's ready.</p>` : `<b class="h">${dataOK ? 'Your home is being built' : 'Opening Vinland…'}</b><p class="sub">${dataOK ? 'It shows here in a minute or two.' : 'One moment.'}</p>`)(pendGet())}${dataOK ? '<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="retry">Check again</button></div>' : ''}</div>
       ${playCard(null)}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${supportCard()}`;
@@ -1153,6 +1160,7 @@ document.addEventListener('click', e => {
   else if (a === 'pp-next') { if (!book.dataset.sw) ppShow(ppI === 2 ? 0 : ppI + 1, true); }
   else if (a === 'pp-go') ppShow(+el.dataset.i, true);
   else if (a === 'pp-share') ppShare();
+  else if (a === 'share-home') shareHome(el.dataset.u);
   else if (a === 'go-map') track('site-open-map');
   else if (a === 'go-ig') track('site-open-ig');
   else if (a === 'code-new') clNew();

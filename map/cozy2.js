@@ -104,7 +104,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
-  <section data-p="me"><h3>Your home</h3><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button></section>
+  <section data-p="me"><h3>Your home</h3><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czShare" class="big2">📤 Share my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button></section>
   <section data-p="go"><h3 id="czFindT">Find a home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
@@ -961,7 +961,7 @@ function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || 
 let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
 const FREE_STYLE = false;   /* 5 Dec (Dev): "no free home style". Building is only for claimed plots (Ranch Town, Forest, New City). true brings it back. */
-function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = meHome ? '@' + meHome.user : se ? '@' + se.user : 'Visitor'; $('czGoHome').hidden = !meHome;
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = meHome ? '@' + meHome.user : se ? '@' + se.user : 'Visitor'; $('czGoHome').hidden = !meHome; { const sb = $('czShare'); if (sb) sb.hidden = !meHome; }
     c.innerHTML = '<div class="fc" aria-hidden="true">' + (se ? '🙂' : '👋') + '</div><div><b></b><small></small></div>'; c.querySelector('b').textContent = se ? '@' + se.user : 'Visitor'; c.querySelector('small').textContent = meHome ? 'Citizen of Vinland' + (meHome.cn ? ' · № ' + meHome.cn : '') : se ? 'Home on the way' : 'Log in to find your home'; } { const li = $('czLogin'), lo = $('czOut'); if (li) li.hidden = !!SESS(); if (lo) { lo.hidden = !SESS(); lo.textContent = 'Log out' + (SESS() ? ' @' + SESS().user : ''); } } renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
@@ -2754,7 +2754,7 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 @keyframes czBig { 0% { opacity: 0; transform: translateY(14px) scale(.96); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes czUp { from { opacity: 0; transform: translate(var(--tx, 0), 18px); } to { opacity: 1; transform: translate(var(--tx, 0), 0); } } #czGuide { --tx: -50%; }
 #cozy .czHi { animation: czHi 1.1s ease-in-out infinite; } @keyframes czHi { 0%, 100% { box-shadow: 0 0 0 0 rgba(46,156,138,.0), var(--sh); } 50% { box-shadow: 0 0 0 10px rgba(46,156,138,.55), var(--sh); } }
-#czDream[hidden], #czGoHome[hidden] { display: none; }
+#czDream[hidden], #czGoHome[hidden], #czShare[hidden] { display: none; }
 /* 1 Dec step B: 4 corners. Top left = you + today; top right = menu + minimap; the clock moves into Settings */
 #czClock { display: none !important; }
 #czMe { left: auto !important; right: calc(122px + var(--r)); top: calc(18px + var(--t)) !important; width: 50px; height: 50px; padding: 0 !important; justify-content: center; border-radius: 50% !important; }
@@ -2766,7 +2766,7 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 #czMenu section[hidden] { display: none; } #czMenu .soon { margin: 14px 2px 0; font: 600 12px/1.4 Poppins, system-ui, sans-serif; opacity: .55; }
 #czMeCard { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.15); } #czMeCard .fc { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 20px Poppins, system-ui, sans-serif; }
 #czMeCard b { display: block; font: 800 16px Poppins, system-ui, sans-serif; overflow-wrap: anywhere; } #czMeCard small { display: block; font: 600 12px Poppins, system-ui, sans-serif; opacity: .6; }
-#czGoHome { width: 100%; min-height: 44px; margin: 10px 0 0; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.18); color: var(--ink); font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czGoHome, #czShare { width: 100%; min-height: 44px; margin: 10px 0 0; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.18); color: var(--ink); font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
 #czMenu .grab { display: none; }
 #czMenu .lobby { flex: none; margin-right: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(43,36,32,.08); color: var(--ink); font: 700 13px Poppins, system-ui, sans-serif; text-decoration: none; } #czMenu .mh { gap: 4px; } #czMenu .mh .x { margin-left: auto; }
 @media (orientation: portrait) { #czMenu { align-items: flex-end; } #czMenu .sh { width: 100% !important; height: 78% !important; border-radius: 22px 22px 0 0; padding-top: 8px !important; box-shadow: 0 -6px 20px rgba(43,36,32,.25) !important; animation: czUp .3s ease-out; } #czMenu .grab { display: block; width: 44px; height: 5px; margin: 0 auto 6px; border-radius: 9px; background: rgba(43,36,32,.18); } }
@@ -2853,12 +2853,29 @@ function logOut() { try { localStorage.removeItem('vin_session'); } catch (e) {}
 { const lo = document.createElement('button'); lo.type = 'button'; lo.id = 'czOut'; lo.className = 'lk2'; lo.hidden = true; lo.onclick = logOut; document.querySelector('#czMenu section[data-p=set]').appendChild(lo); }
 $('czLogin').onclick = () => { closeMenu(); showWelcome('login'); };
 $('czGoHome').onclick = () => { closeMenu(); if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); };
+// 5 Dec (Dev): SHARE MY HOME. The friend opens the game right at your gate. Phone share sheet, else copy the link.
+const shareURL = u => 'https://buildacountry.github.io/map/?cozy&hud' + (/[?&]lt\b/.test(location.search) ? '&lt' : '') + '&visit=' + encodeURIComponent(u);
+async function shareHome() { if (!meHome) return; const url = shareURL(meHome.user), text = 'Come see my home in Vinland 🏡'; closeMenu(); try { window.goatcounter && goatcounter.count({ path: 'game-share-home', title: 'game-share-home', event: true }); } catch (e) {}
+  if (navigator.share) { try { await navigator.share({ title: 'My home in Vinland', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied. Paste it to a friend 🏡'); } catch (e) { window.prompt('Copy this link and send it to a friend:', url); } }
+$('czShare').onclick = shareHome; CZ.share = { url: shareURL };
+// The friend's welcome: a big "This is @user's home" title, then a small banner that never blocks playing.
+{ const c = document.createElement('style'); c.textContent = `#czFr { --tx: -50%; position: absolute; z-index: 5; left: 50%; bottom: calc(18px + var(--b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(520px, 92vw); padding: 8px 8px 8px 14px; border-radius: 18px; background: #FBF6EC; color: var(--ink); box-shadow: 0 4px 14px rgba(43,36,32,.3); font: 600 13px/1.3 Poppins, system-ui, sans-serif; animation: czUp .4s ease-out; }
+#czFr[hidden] { display: none; } #czFr .em { font-size: 24px; } #czFr b { display: block; font-size: 14.5px; font-weight: 800; } #czFr button { flex: none; border: 0; cursor: pointer; font: 800 13px Poppins, system-ui, sans-serif; }
+#czFr .in { padding: 9px 12px; border-radius: 12px; background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; } #czFr .x { width: 32px; height: 32px; border-radius: 50%; background: rgba(43,36,32,.08); color: var(--ink); }
+@media (orientation: landscape) { #czFr { bottom: auto; top: calc(14px + var(--t)); max-width: min(440px, calc(100vw - 560px)); min-width: 260px; } }
+@media (orientation: portrait) { #czFr { bottom: calc(200px + var(--b)); } }
+#cozy.cine #czFr, #cozy.editing #czFr { display: none; }`; document.head.appendChild(c); }
+function friendBanner(h) { if (meName || $('czFr')) return; const b = document.createElement('div'); b.id = 'czFr'; b.setAttribute('role', 'status');
+  b.innerHTML = '<span class="em" aria-hidden="true">🏡</span><span style="flex:1;min-width:0"><b>Want your own home here?</b>Follow @buildacountry + comment HOME</span><button type="button" class="in">Log in</button><button type="button" class="x" aria-label="Close">✕</button>';
+  b.querySelector('.in').onclick = () => { b.remove(); showWelcome('login'); }; b.querySelector('.x').onclick = () => b.remove(); root.appendChild(b); }
+CZ.friend = friendBanner;   // test hook
 CZ.login = { LG, show: showWelcome };   // test hook
 showMe();
 CZ.dreamable = () => homes.filter(canDream).slice(0, 3).map(h => h.user);
 function startFlow() { const vh = VISIT && homeOf(VISIT);
-  if (vh) { toast(meHome && meHome === vh ? 'Welcome home, @' + vh.user : "This is @" + vh.user + "'s home"); visitedHome = true;
-    if (!meName && !LS.get('vin_visit_cta')) setTimeout(() => { if (meName || !welEl.hidden || DR.on) return; LS.set('vin_visit_cta', 1); showWelcome('cta'); }, 25000);
+  if (vh) { const own = meHome && meHome === vh; setTimeout(() => bigTitle(own ? 'Welcome home,' : 'This is', own ? '@' + vh.user : '@' + vh.user + '’s home'), 400); visitedHome = true;   /* 5 Dec (Dev): Share my home. The friend's welcome */
+    if (!own && !meName) setTimeout(() => friendBanner(vh), 4300);
     return; }
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
