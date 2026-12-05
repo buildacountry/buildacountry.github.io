@@ -13,7 +13,7 @@
     { k: 'homeCottage', fb: 'sbCottage', name: 'Cottage' }, { k: 'homeModern', fb: 'ndModern', name: 'Modern box' },
     { k: 'homeBeach', fb: 'ndBungalow', name: 'Beach house' }, { k: 'homeTownhouse', fb: 'gdDetached', name: 'Brick townhouse' }];
   const COL = { wall: ['#f6f0e2', '#f3e2a0', '#f2cfb3', '#c9d8b6', '#c8dbe6', '#e3d8c4'], roof: ['#c8603f', '#b5543a', '#5b5f66', '#4f9a86', '#8a5a3a'], door: ['#47684a', '#3f5866', '#b5543a', '#c9922e', '#7a4f34', '#f6f3ea'] };
-  const ROOFS = ['gable', 'hip', 'flat'], WINS = ['plain', 'shutters', 'tall', 'arch'], ADDONS = ['porch', 'balcony', 'garage'];
+  const ROOFS = ['gable', 'hip', 'flat'], WINS = ['plain', 'shutters', 'tall', 'arch'], ADDONS = ['porch', 'balcony', 'garage', 'upstairs'], ADDN = { upstairs: '2nd floor' };
   const ITEMS = {   // grid objects: [width, depth] in 1 m tiles (at rot 0), and the name on the button
     fence: { fp: [1, 1], name: 'Wood fence', ic: '🪵', row: true }, hedge: { fp: [1, 1], name: 'Hedge', ic: '🌿', row: true },
     pool: { fp: [4, 6], name: 'Pool', ic: '🏊' }, bench: { fp: [2, 1], name: 'Bench', ic: '🪑' }, lamp: { fp: [1, 1], name: 'Lamp', ic: '💡' }, mailbox: { fp: [1, 1], name: 'Mailbox', ic: '📫' } };
@@ -33,7 +33,7 @@
   // ---------- one plot's look (used for editing AND for everyone's saved yards) ----------
   function layout(P) {   // fixed parts of the plot in plot metres: the gate is at x 0 on the road side, the driveway on the +x side
     const W = P.w || 32, D = P.d || 28, ds = P.ry < 0 ? 1 : -1;   // the map draws the driveway on plot +x when the plot faces west (ry < 0), on -x when it faces east
-    return { W, D, ds, gateX: 0, driveX0: ds > 0 ? W / 2 - 6.3 : -W / 2 + 2.7, driveX1: ds > 0 ? W / 2 - 2.7 : -W / 2 + 6.3, driveZ: D / 2 - 10, houseFront: D / 2 - 6, houseX: -3 * ds };
+    return { W, D, ds, gateX: 0, driveX0: ds > 0 ? W / 2 - 6.3 : -W / 2 + 2.7, driveX1: ds > 0 ? W / 2 - 2.7 : -W / 2 + 6.3, driveZ: D / 2 - 10, houseFront: D / 2 - 7, houseX: -3 * ds };   // Dev 5 Dec: the house sits 7 m behind the front fence
   }
   function strip(g) {
     g.updateMatrixWorld(true); const ms = []; g.traverse(o => { if (o.isMesh) { const b = new T.Box3().setFromObject(o); ms.push([o, b]); } });
@@ -43,13 +43,19 @@
       if (slab || out || low) o.parent.remove(o); }); }
   function buildHouse(K, h, L) {
     const H = HOMES.find(x => x.k === h.k) || HOMES[0], fn = K && (K[H.k] || K[H.fb]); let g;
-    try { g = fn ? fn({ wall: h.wall, roof: h.roof, door: h.door, roofType: h.roofType, windows: h.win, porch: !!h.porch, balcony: !!h.balcony, garage: !!h.garage }) : null; } catch (e) { g = null; }
+    try { g = fn ? fn({ wall: h.wall, roof: h.roof, door: h.door, roofType: h.roofType, windows: h.win, porch: !!h.porch, balcony: !!h.balcony, garage: !!h.garage, floors: h.upstairs ? 2 : 1, side: L.ds }) : null; } catch (e) { g = null; }
     if (!g) { g = new T.Group(); g.add(mesh(boxG(11, 6, 9), mat(h.wall || '#f6f0e2'))); }
     if (!(K && K[H.k])) strip(g);   // a stand-in kit house brings its own little garden: keep only the house
     g.scale.setScalar(K && K[H.k] ? 1 : 1.25);
-    const b = new T.Box3().setFromObject(g); g.position.set(L.houseX - (b.min.x + b.max.x) / 2, 0, L.houseFront - b.max.z);   // front edge 6 m behind the fence
+    const kd = g.userData.homeD, out = new T.Group(); let door = [L.houseX, L.houseFront];
+    if (kd) {   // a real Dream Home kit house: front door straight behind the gate, house front 7 m behind the fence, garage on the driveway side
+      g.position.set(L.gateX, 0, L.houseFront - kd / 2); door = [L.gateX, L.houseFront];
+      if (g.userData.garageX != null) {   // paved parking in front of the garage, joined to the driveway: room for 2 cars side by side
+        const gx = L.gateX + g.userData.garageX, x0 = Math.min(gx - 2.1, L.driveX0), x1 = Math.max(gx + 2.1, L.driveX1), z0 = L.houseFront - 0.4, z1 = Math.min(L.D / 2 - 1.2, z0 + 5.6);
+        const pv = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), mat('#d3cab8')); pv.position.set((x0 + x1) / 2, 0.035, (z0 + z1) / 2); pv.receiveShadow = true; out.add(pv); } }
+    else { const b = new T.Box3().setFromObject(g); g.position.set(L.houseX - (b.min.x + b.max.x) / 2, 0, L.houseFront - b.max.z); }   // stand-in: front edge on the line
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const out = new T.Group(); out.add(g); const bb = new T.Box3().setFromObject(out); out.userData.box = [bb.min.x, bb.min.z, bb.max.x, bb.max.z]; out.userData.door = [L.houseX, L.houseFront]; return out;
+    out.add(g); const bb = new T.Box3().setFromObject(out); out.userData.box = [bb.min.x, bb.min.z, bb.max.x, bb.max.z]; out.userData.door = door; return out;
   }
   // fence / hedge tiles: each tile is a post (or a hedge block) and a rail to its +x / +z neighbour, so rows join up by themselves (corners, ends, gates)
   function buildRows(grid, L) {
@@ -161,7 +167,7 @@
   function open(host, P, rec0) {
     if (Y.on) return; const H = host, K = window.VinlandKit, L = layout(P), user = (H.landMe() || '').toLowerCase();
     css(); Y.on = true; Y.P = P; H.begin();
-    const rec = Y.rec = JSON.parse(JSON.stringify(rec0 && rec0.v === 2 ? rec0 : { v: 2, home: { k: HOMES[0].k, wall: COL.wall[1], roof: COL.roof[0], door: COL.door[1], roofType: 'gable', win: 'shutters' }, grid: [], paths: [], ponds: [], plants: [] }));
+    const rec = Y.rec = JSON.parse(JSON.stringify(rec0 && rec0.v === 2 ? rec0 : { v: 2, home: { k: HOMES[0].k, wall: COL.wall[1], roof: COL.roof[0], door: COL.door[1], roofType: 'gable', win: 'shutters', garage: true }, grid: [], paths: [], ponds: [], plants: [] }));
     const root = new T.Group(); root.position.set(P.x, H.hAt(P.x, P.z) + 0.36, P.z); root.rotation.y = P.ry; H.S3.add(root); Y.root = root;
     let yard = null; const redraw = () => { if (yard) { root.remove(yard); } yard = build(K, rec, P, user); root.add(yard); };
     const undo = [], snap = () => { undo.push(JSON.stringify(rec)); if (undo.length > 60) undo.shift(); };
@@ -196,7 +202,7 @@
         if (COL[hp]) q += COL[hp].map(v => `<button class="ydSw ${h[hp] === v ? 'on' : ''}" data-col="${hp}" data-v="${v}" style="background:${v}"></button>`).join('');
         else if (hp === 'style') q += ROOFS.map(v => `<button data-rt="${v}" class="${h.roofType === v ? 'on' : ''}">${v}</button>`).join('');
         else if (hp === 'win') q += WINS.map(v => `<button data-win="${v}" class="${h.win === v ? 'on' : ''}">${v}</button>`).join('');
-        else q += ADDONS.map(v => `<button data-add="${v}" class="${h[v] ? 'on' : ''}">${h[v] ? '✓ ' : '+ '}${v}</button>`).join('');
+        else q += ADDONS.map(v => `<button data-add="${v}" class="${h[v] ? 'on' : ''}">${h[v] ? '✓ ' : '+ '}${ADDN[v] || v}</button>`).join('');
         body.innerHTML = q + '</div>'; hint(''); }
       else if (S.tab === 'build') { body.innerHTML = '<div class="ydRow">' + Object.entries(ITEMS).map(([k, v]) => `<button data-item="${k}" class="${S.item === k ? 'on' : ''}"><b>${v.ic}</b>${v.name}</button>`).join('') + `<button data-a="rot"><b>⟳</b>Turn</button></div>`;
         hint(S.item ? (ITEMS[S.item].row ? 'Drag along the grid to make a row' : 'Tap the grid to place it') : 'Pick something, or tap an object to move it'); }
