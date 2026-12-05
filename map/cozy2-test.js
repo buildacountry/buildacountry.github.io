@@ -659,7 +659,7 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
     once(n) { const a = acts[n]; if (!a) return; if (c.cur && acts[c.cur]) acts[c.cur].fadeOut(0.15); a.reset().setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.fadeIn(0.15).play(); c.cur = n; c.busy = a.getClip().duration; } };
   c.play('idle'); return c; }
 const me = makeCitizen(MYCHAR, true);
-let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
+let px = 0, pz = 30, yaw = Math.PI, pitch = innerWidth > innerHeight ? 0.2 : 0.3;   /* 5 Dec (Dev): lower camera, behind the shoulder, looking down the street */ me.root.rotation.y = Math.PI;
 { const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String((SESS() || {}).user || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
   if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) { pz = 6; px = 4.5; }   /* 4 Dec: a step to the side, so the first view is the plaza and the city, not the flagpole */   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
@@ -686,8 +686,8 @@ stick.addEventListener('pointermove', e => { if (e.pointerId === joy.id) mj(e); 
 const ej = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stickHome();
   if (joy.moved < 12 && performance.now() - joy.t < 260) tapWalk(e.clientX, e.clientY); }; stick.addEventListener('pointerup', ej); stick.addEventListener('pointercancel', ej);
 function mj(e) { const r = stick.getBoundingClientRect(); let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; joy.moved = Math.max(joy.moved, Math.hypot(e.clientX - joy.sx, e.clientY - joy.sy)); const d = Math.hypot(dx, dy), m = r.width / 2 - 12; if (d > m) { dx *= m / d; dy *= m / d; } joy.x = dx / m; joy.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
-let dragged = false; if (FARV || MOB0) addEventListener('resize', () => { if (!dragged) pitch = MOB0 ? (innerWidth > innerHeight ? 0.36 : 0.5) : innerWidth > innerHeight ? 0.42 : 0.72; });   // test link: turning the phone sideways gives the look-ahead camera
-if (MOB) pitch = innerWidth > innerHeight ? 0.36 : 0.5;
+let dragged = false; if (FARV || MOB0) addEventListener('resize', () => { if (!dragged) pitch = innerWidth > innerHeight ? 0.2 : 0.3; });   // test link: turning the phone sideways gives the look-ahead camera
+if (MOB) pitch = innerWidth > innerHeight ? 0.2 : 0.3;
 let look = null; R3.domElement.addEventListener('pointerdown', e => {
   if (MOB && e.pointerType !== 'mouse' && !DR.on) { if (e.clientX < innerWidth * 0.45 && joy.id == null && !PT.pts.size) { joyStart(e, true); return; }
     PT.pts.set(e.pointerId, [e.clientX, e.clientY]); if (PT.pts.size === 2) { const [a, b] = [...PT.pts.values()]; PT.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); look = null; PT.tap = null; return; }
@@ -696,7 +696,7 @@ let look = null; R3.domElement.addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => { if (e.pointerId === joy.id && !stick.contains(e.target)) { mj(e); return; }
   if (PT.pts.has(e.pointerId)) { PT.pts.set(e.pointerId, [e.clientX, e.clientY]); if (PT.pts.size === 2) { const [a, b] = [...PT.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (PT.pinch > 0 && d > 0) PT.zoom = Math.max(0.55, Math.min(2.2, PT.zoom * PT.pinch / d)); PT.pinch = d; return; } }
   if (PT.tap && PT.tap.id === e.pointerId && Math.hypot(e.clientX - PT.tap.x, e.clientY - PT.tap.y) > 12) PT.tap = null;
-  if (!look || e.pointerId !== look.id) return; dragged = true; PT.lookT = performance.now(); yaw -= (e.clientX - look.x) * (MOB ? 0.008 : 0.006); pitch = Math.min(1.15, Math.max(FARV || MOB ? 0.14 : 0.3, pitch + (e.clientY - look.y) * 0.004)); look.x = e.clientX; look.y = e.clientY; });
+  if (!look || e.pointerId !== look.id) return; dragged = true; PT.lookT = performance.now(); yaw -= (e.clientX - look.x) * (MOB ? 0.008 : 0.006); pitch = Math.min(1.15, Math.max(0.04, pitch + (e.clientY - look.y) * 0.004)); look.x = e.clientX; look.y = e.clientY; });
 addEventListener('pointerup', e => { if (e.pointerId === joy.id && !stick.contains(e.target)) ej(e); if (PT.pts.delete(e.pointerId) && PT.pts.size < 2) PT.pinch = 0;
   if (PT.tap && PT.tap.id === e.pointerId) { if (performance.now() - PT.tap.t < 260) tapWalk(e.clientX, e.clientY); PT.tap = null; } if (look && e.pointerId === look.id) look = null; });
 addEventListener('pointercancel', e => { if (e.pointerId === joy.id) ej(e); PT.pts.delete(e.pointerId); if (PT.pts.size < 2) PT.pinch = 0; PT.tap = null; if (look && e.pointerId === look.id) look = null; });
@@ -2752,8 +2752,10 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
-  const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
-  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
+  const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw; let cpit = DC ? DC.pitch : MC ? MC.pit : pitch; const cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
+  const SHL = !DC && !MC && !driving;   // 5 Dec (Dev): walking = over-the-shoulder camera, low and close, looking ahead. Driving keeps the old camera.
+  if (!DC && !MC && driving) cpit = Math.max(cpit, MOB ? 0.36 : 0.42);
+  const dist = DC ? DC.dist : MC ? MC.dist : SHL ? (MOB ? (innerWidth > innerHeight ? 8.5 : 12) * PT.zoom : innerWidth > innerHeight ? 9 : 11) : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * 1.25, cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
@@ -2761,6 +2763,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5)); CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
+  if (SHL) { const sx = -Math.cos(cyaw) * 0.7, sz = Math.sin(cyaw) * 0.7, ah = 3.5 * Math.max(0, 1 - cpit / 0.9); camPos.x += sx; camPos.z += sz; camLook.set(cx + sx + Math.sin(cyaw) * ah, 1.9 + rise, cz + sz + Math.cos(cyaw) * ah); }   // a little to the right of you, looking a few steps ahead
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
@@ -2849,7 +2852,7 @@ $('czGx').onclick = () => { guideEnd(false); toast('No problem. Your home is in 
 function startGuide(h) { GD.home = h; clearInterval(GD.tm); GD.tm = setInterval(() => { try { guideTick(); } catch (e) {} }, 250); guideGo('gate'); }
 function welcomeHome(h, quiet) {   // the camera starts high over the town and glides down to your gate, then the guide starts
   welEl.hidden = true; if (driving) leaveCar(); if (sitting) standUp();
-  const f = findFree(h.x, h.z + 11); px = f[0]; pz = f[1]; if (!MOB) pitch = Math.max(pitch, 0.8);   /* laptops: look over the houses across the road */ footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = '';
+  const f = findFree(h.x, h.z + 11); px = f[0]; pz = f[1]; /* 5 Dec (Dev): no more high top-down view at your home on laptops */ footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = '';
   yaw = Math.PI; WK.a = Math.PI; me.root.rotation.y = Math.PI; PT.goal = null;
   CINE.from.set(h.x + 40, 95, h.z + 125); CINE.look.set(h.x, 0, h.z); CINE.t0 = performance.now(); CINE.dur = RM ? 0.01 : 3.4; CINE.on = true; root.classList.add('cine');
   CINE.done = () => { visitedHome = true; if (!quiet) bigTitle('Welcome home,', '@' + h.user); setTimeout(() => { if (!LS.get('vin_guide')) startGuide(h); }, quiet ? 200 : 2600); }; }
