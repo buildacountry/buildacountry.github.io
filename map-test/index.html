@@ -971,15 +971,25 @@ VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1
 (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW + C.ST, TX = BD + C.ST, hsh = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   C.districts = [['Southgate', -1, -1], ['Seaview', 1, -1], ['Parkside', -1, 1], ['Highfield', 1, 1]].map(([name, sx, sz], di) => ({ name, sx, sz, di }));
   C.blocks = []; C.plots = []; C.squares = []; let pid = 0;
+  // 5 Dec (Dev: "have the city square in the middle"): the same number of blocks on every side of City Hall. The extra strips on the far sides
+  // are left empty (their plot ids are skipped, so every other plot keeps its id).
+  const TRIM = true, LIM = { i: 99, j: 99 }; if (TRIM) { const m = {}; C.districts.forEach(({ sx, sz }) => { for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue; m['i' + sz] = Math.max(m['i' + sz] ?? -1, i); }
+    for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue; m['j' + sx] = Math.max(m['j' + sx] ?? -1, j); } });
+    LIM.i = Math.min(m['i-1'], m['i1']); LIM.j = Math.min(m['j-1'], m['j1']); }
+  // 5 Dec (Dev picked B): the new plot cut, on ONE test block first (the block that had NC41-NC50). Per side of the block, along the 120 m street:
+  // a 20 m park, then a pair of 32 x 28 m plots (the first claim in the pair keeps the other one for its owner 30 days), then a 36 x 28 m corner plot.
+  // The 2 rows are back to back with an 8 m walking path between them. Ids: 'NC41a'..'NC41f' (a, b, c on the -x side; d, e, f on the +x side).
+  const CUT = new Set(TRIM ? [41] : []), cutPlots = (c, base, D) => { const out = []; [0, 1].forEach(r => [[20, 32, 0], [52, 32, 0], [84, 36, 1]].forEach(([z0, w, corner], k) => {
+    const id = 'NC' + base + 'abcdef'[r * 3 + k]; out.push({ id, x: r ? c.xb - 14 : c.xa + 14, z: c.za + z0 + w / 2, ry: r ? Math.PI / 2 : -Math.PI / 2, w, d: 28, corner: !!corner, pair: corner ? null : 'NC' + base + 'abcdef'[r * 3 + 1 - k], cut: true, block: c, district: D.name }); })); return out; };
   C.districts.forEach(D => { const { sx, sz } = D, cells = [];
     for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue;
       for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue;
         if (za < C.cz + C.RZ && zb > C.cz - C.RZ && xa < C.cx + C.RX && xb > C.cx - C.RX) continue; cells.push({ D, i, j, xa, xb, za, zb }); } }
-    const I = Math.max(...cells.map(c => c.i)), J = Math.max(...cells.map(c => c.j)), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
+    const I = Math.min(LIM.i, Math.max(...cells.map(c => c.i))), J = Math.min(LIM.j, Math.max(...cells.map(c => c.j))), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
     cells.forEach(c => { c.x = (c.xa + c.xb) / 2; c.z = (c.za + c.zb) / 2; c.D = D; if (c.i === mi && c.j >= mj && c.j <= mj + 2) { c.kind = ['shops', 'plaza', 'services'][c.j - mj]; c.open = true; C.blocks.push(c); C.squares.push(c); pid += 10; } });
-    cells.forEach(c => { if (c.kind) return; const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
+    cells.forEach(c => { if (c.kind) return; if (c.i > LIM.i || c.j > LIM.j) { pid += 10; return; } const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
       c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = true; C.blocks.push(c);   // 5 Dec (Dev): the whole New City is laid out now (every road, block and plot, all claimable); was: near || byHall
-      if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
+      if (c.kind === 'homes' && CUT.has(pid + 1)) { c.cut = cutPlots(c, pid + 1, D); pid += 10; if (c.open) C.plots.push(...c.cut); } else if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
       else pid += 10; }); });
   C.open = C.blocks.filter(b => b.open);
   // the things on the squares (cozy kit pieces): [name, options, x, z, rot]. Pieces face +z at rot 0.
@@ -1105,6 +1115,21 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     if (b.kind === 'shops' || b.kind === 'services') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#9fcd6a'); return; }
     if (b.kind === 'park') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#8cc05a'); quad(b.xa + 2, (b.za + b.zb) / 2 - 1.5, b.xb - 2, (b.za + b.zb) / 2 + 1.5, YA + 0.02, '#e3d8be');
       for (let q = 0; q < 14; q++) { const x = b.xa + 6 + ((q * 37) % 53) / 53 * (b.xb - b.xa - 12), z = b.za + 6 + ((q * 61) % 97) / 97 * (b.zb - b.za - 12); if (Math.abs(z - (b.za + b.zb) / 2) > 5) tree(x, z, 0.9 + (q % 3) * 0.15); } return; }
+    if (b.cut) { const mx = (b.xa + b.xb) / 2, Y = YA + 0.02, PATH = '#e3d8be', RAIL = '#f4efe2', POST = '#d8cdb6';
+      quad(b.xa + 1, b.za + 1, b.xb - 1, b.za + 19, YA, '#8cc05a'); quad(b.xa + 1, b.za + 9, b.xb - 1, b.za + 11, Y, PATH); quad(mx - 1, b.za + 1, mx + 1, b.za + 19, Y, PATH);   // park: lawn + cross paths
+      [[b.xa + 6, b.za + 5], [b.xa + 6, b.za + 15], [b.xb - 6, b.za + 5], [b.xb - 6, b.za + 15], [mx - 10, b.za + 15.5], [mx + 10, b.za + 4.5]].forEach(([x, z], k) => tree(x, z, 0.8 + (k % 3) * 0.1));
+      [[mx - 4, b.za + 7.3], [mx + 4, b.za + 12.7]].forEach(([x, z]) => { box(2.2, 0.45, 0.7, x, YA, z, '#8a5a3a'); box(2.2, 0.5, 0.15, x, YA + 0.45, z + (z < b.za + 10 ? -0.3 : 0.3), '#8a5a3a'); });   // benches
+      quad(mx - 4, b.za + 19, mx + 4, b.zb - 1, YA, '#9cc66b'); quad(mx - 1.4, b.za + 19, mx + 1.4, b.zb - 1, Y, PATH);   // the back path: a walking path on grass, lamps along it
+      for (let z = b.za + 30; z < b.zb - 4; z += 24) { box(0.22, 3.4, 0.22, mx + 2.2, YA, z, '#3a3a3a'); box(0.6, 0.45, 0.6, mx + 2.2, YA + 3.4, z, '#ffe9a8'); }
+      b.cut.forEach((p, k) => { const s = p.ry < 0 ? -1 : 1, x0 = p.x - 14, x1 = p.x + 14, z0 = p.z - p.w / 2, z1 = p.z + p.w / 2, fx = p.x + s * 14, bx = p.x - s * 14;
+        quad(x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5, YA, k % 2 ? '#9fcd6a' : '#a7d273');
+        const dz = z1 - 4.5; quad(Math.min(fx, fx - s * 10), dz - 1.8, Math.max(fx, fx - s * 10), dz + 1.8, Y, '#c9c0ae');   // driveway from the road
+        quad(Math.min(fx, fx - s * 7), p.z - 0.8, Math.max(fx, fx - s * 7), p.z + 0.8, Y, PATH);   // short path in from the gate
+        const rail = (ax, az, cx, cz) => box(Math.abs(cx - ax) || 0.12, 0.12, Math.abs(cz - az) || 0.12, (ax + cx) / 2, YA + 0.55, (az + cz) / 2, RAIL);
+        rail(bx, z0 + 0.3, bx, z1 - 0.3); rail(x0 + 0.3, z0 + 0.3, x1 - 0.3, z0 + 0.3); rail(x0 + 0.3, z1 - 0.3, x1 - 0.3, z1 - 0.3);   // back + sides
+        rail(fx, z0 + 0.3, fx, p.z - 1.4); rail(fx, p.z + 1.4, fx, dz - 2.2);   // front, with a gate gap and the driveway open
+        [[fx, z0 + 0.3], [fx, z1 - 0.3], [bx, z0 + 0.3], [bx, z1 - 0.3], [fx, p.z - 1.4], [fx, p.z + 1.4], [fx, dz - 2.2]].forEach(([x, z]) => box(0.28, 0.9, 0.28, x, YA, z, POST)); });
+      return; }
     for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const x0 = b.xa + r * C.PD + 1, z0 = b.za + u * C.PW + 1; quad(x0, z0, x0 + C.PD - 2, z0 + C.PW - 2, YA, (r + u) % 2 ? '#9fcd6a' : '#a7d273');
       [[x0, z0], [x0 + C.PD - 2, z0], [x0, z0 + C.PW - 2], [x0 + C.PD - 2, z0 + C.PW - 2]].forEach(([a, c]) => box(0.4, 1, 0.4, a, YA, c, LINE)); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
@@ -1310,25 +1335,25 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       const hi = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a * (PH2 + 0.6), 0, b * (PH2 + 0.6)))), new THREE.LineBasicMaterial({ color: 0xffd34d }));
       hi.visible = false; hi.position.y = 0.6; scene.add(hi);
       let over = null; const paint = () => { if (over) { scene.remove(over); over.geometry.dispose(); } const Pp = [], Cc = [], cc = new THREE.Color();
-        const sq = (q, col, y) => { cc.set(col); const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, y, q.z - a * sn + b * c], nc = /^NC/.test(q.id), h = nc ? 10.5 : PH2 - 1.5, hz = nc ? 14.5 : h;
+        const sq = (q, col, y) => { cc.set(col); const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, y, q.z - a * sn + b * c], nc = /^NC/.test(q.id), h = nc ? (q.w || 24) / 2 - 1.5 : PH2 - 1.5, hz = nc ? (q.d || 32) / 2 - 1.5 : h;
           [[v(-h, -hz), v(-h, hz), v(h, hz)], [v(-h, -hz), v(h, hz), v(h, -hz)]].forEach(t => t.forEach(pt => { Pp.push(...pt); Cc.push(cc.r, cc.g, cc.b); })); };
         C.rows.forEach(([id, u, nx]) => { const q = plotOf(id); if (q) sq(q, '#e2a87e', 0.37); const n = nx && plotOf(nx); if (n && !C.rows.some(r => r[0] === nx)) sq(n, '#efe0a4', 0.36); });
         if (!Pp.length) { over = null; return; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
         over = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); over.receiveShadow = true; scene.add(over); if (window.__vinKick) __vinKick(); };
       const load = () => socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { C.st = 'on'; C.rows = r.plots.filter(x => /^(RC|NC)/.test(x[0])); paint(); } else C.st = 'off'; }).catch(() => { C.st = 'net'; });
       load();
-      const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || NPL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < 12 && Math.abs(dx * sn + dz * c) < 16; }) || null;
+      const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || NPL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < (q.w || 24) / 2 && Math.abs(dx * sn + dz * c) < (q.d || 32) / 2; }) || null;
       const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
       const TESTERS = ['devsinghbuilds'];   // TESTING ONLY (Dev, 5 Dec): may claim more than one free plot (the server lets them too)
       const buildUrl = id => '../map/?cozy&hud&lt&build=' + encodeURIComponent(id);   // 5 Dec: the test game (cozy2-test.js, Dev's test link); this folder's cozy2.js is an old 4 Dec copy without the builder
       function ncCard(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), where = q.district + ' · plot ' + q.id.slice(2);
         let st = u ? (u === m ? 'Yours' : 'Taken by @' + esc(row[1])) : 'Free', act = u ? (u === m ? `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>` : '') : `<a class="btn" href="${buildUrl(q.id)}">Claim it in the game</a>`;
         if (NC_ONLINE && !u) { const kept = C.rows.find(r => r[2] === q.id), mine = m && !TESTERS.includes(m) && C.rows.find(r => String(r[1]).toLowerCase() === m);   // 5 Dec: online, the same real claim as the game
-          if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; act = ''; }
+          if (kept) { const k = String(kept[1]).toLowerCase(), days = kept[3] ? Math.max(1, Math.ceil((kept[3] - Date.now()) / 864e5)) : 0; st = (k === m ? 'Next door to yours, kept for you' : 'Reserved for @' + esc(kept[1]) + ' (next door to their plot)') + (days ? ' · free for everyone in ' + days + ' days' : ''); act = ''; }
           else if (C.st === 'wait') { st = 'Free · checking…'; act = ''; }
           else if (C.st !== 'on') { st = 'Free · could not reach the server, try again in a minute'; act = ''; }
           else act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : mine ? `<p class="p">One free plot each. Yours is ${esc(whereOf(mine[0]))}.</p><a class="btn ghost" href="${buildUrl(mine[0])}">Build on my plot</a>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
-        show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>24 × 32 m · city home</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">${NC_ONLINE ? 'You build your home in the game. Claiming here or in the game is the same claim.' : 'The game opens at this plot. Tap Claim there, then build your home.'}</p>`);
+        show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>${q.w || 24} × ${q.d || 32} m · ${q.cut ? (q.corner ? 'corner plot' : 'pair plot: the first claim keeps the one beside it 30 days') : 'city home'}</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">${NC_ONLINE ? 'You build your home in the game. Claiming here or in the game is the same claim.' : 'The game opens at this plot. Tap Claim there, then build your home.'}</p>`);
         const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); }
       function card(q) { if (/^NC/.test(q.id)) return ncCard(q); const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && !TESTERS.includes(m) && C.rows.find(r => String(r[1]).toLowerCase() === m);
         let st, act = '';
@@ -1346,7 +1371,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
           const msg = r && r.error === 'taken' ? 'Someone just took it' : r && r.error === 'held' ? 'It is kept for a neighbour' : r && r.error === 'have' ? 'You already have a free plot' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
           b.textContent = msg; load().then(() => setTimeout(() => card(q), 1600)); }).catch(() => { C.busy = false; b.disabled = false; b.textContent = 'No internet, try again'; }); }
       return { tap() { const pt = ray.ray.intersectPlane(plane, hv); if (!pt) return false; const q = at(pt.x, pt.z); if (!q) { hi.visible = false; return false; }
-          clearSelection(); stopTour(); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; const nc = /^NC/.test(q.id); hi.scale.set(nc ? 12.6 / (PH2 + 0.6) : 1, 1, nc ? 16.6 / (PH2 + 0.6) : 1); hi.visible = true; card(q);
+          clearSelection(); stopTour(); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; const nc = /^NC/.test(q.id); hi.scale.set(nc ? ((q.w || 24) / 2 + 0.6) / (PH2 + 0.6) : 1, 1, nc ? ((q.d || 32) / 2 + 0.6) / (PH2 + 0.6) : 1); hi.visible = true; card(q);
           flyTo(new THREE.Vector3(q.x, 2, q.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); return true; },
         hide() { hi.visible = false; }, state: C, list: PL, nlist: NPL, card: q => card(q), load }; })(); } catch (e) { console.error('cplot', e); }
     const kitGo = () => { const K = window.VCK, Kp = [], Kc = [], Y = 0.32, put = (name, o, x, z, rot) => { let r; try { r = K.raw(name, Object.assign({}, o, { lod: 2 })); } catch (e) { return; } const c = Math.cos(rot), sn = Math.sin(rot);
