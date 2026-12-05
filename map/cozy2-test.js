@@ -1505,8 +1505,8 @@ const nextList = (plots, p, ps) => p.twin ? [p.twin.id] : plots.filter(q => { if
   .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).map(q => q.id);
 const landArea = id => /^NC/.test(id) ? NCL : /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;   // 5 Dec: NC = New City homes (online since the server update)
 function landApply(rows) { LAND.rows = rows; [FOR, RAN, NCL].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
-    A.plots.forEach(p => { delete p.user; delete p.held; }); A.claimed.length = 0;
-    rows.forEach(([id, u, nx]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); const n = nx && A.byId(nx); if (n && !n.user) n.held = u; });
+    A.plots.forEach(p => { delete p.user; delete p.held; delete p.heldUntil; }); A.claimed.length = 0;
+    rows.forEach(([id, u, nx, until]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); const n = nx && A.byId(nx); if (n && !n.user) { n.held = u; n.heldUntil = until || 0; } });   // until: when the hold ends (5 Dec, server)
     A.plots.forEach(p => { if (p.held && p.user) delete p.held; });
     const ch = A.plots.filter(p => was.get(p.id) !== (p.user || '') + '|' + (p.held || ''));
     A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p || !p.user) { A.designs.delete(id); if (A.placed(id)) A.place({ id }, null); } });   // a design only stays while its plot is claimed
@@ -2038,20 +2038,20 @@ const NCL = { plots: [], claimed: [], designs: new Map(), inside: () => false, n
 if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length && /[?&]hud\b/.test(location.search)) try {
   const C = VIN_CITY, PS = 24, PL = 32, TX = 2 * C.PD + C.ST, TZ = 5 * C.PW + C.ST;
   NCL.plots = C.plots.filter(p => !(Math.abs(p.block.x - C.cx) < C.RX + TX && Math.abs(p.block.z - C.cz) < C.RZ + TZ)).map((p, k) => { const fx = Math.sin(p.ry), fz = Math.cos(p.ry);
-    return Object.assign(p, { sign: [p.x + fx * (PL / 2 + 1.5), p.z + fz * (PL / 2 + 1.5)], where: p.district + ' · plot ' + p.id.slice(2), addr: p.district + ' ' + p.id.slice(2) }); });
+    return Object.assign(p, { sign: [p.x + fx * ((p.d || PL) / 2 + 1.5), p.z + fz * ((p.d || PL) / 2 + 1.5)], where: p.district + ' · plot ' + p.id.slice(2), addr: p.district + ' ' + p.id.slice(2) }); });
   const NBY = new Map(NCL.plots.map(p => [p.id, p])), dOn = new Map();
   const loc = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), sn = Math.sin(p.ry); return [dx * c - dz * sn, dx * sn + dz * c]; };   // world -> plot (x across, z to the front)
-  const inP = (p, x, z, m) => { const [a, b] = loc(p, x, z); return Math.abs(a) < PS / 2 + m && Math.abs(b) < PL / 2 + m; };
+  const inP = (p, x, z, m) => { const [a, b] = loc(p, x, z); return Math.abs(a) < (p.w || PS) / 2 + m && Math.abs(b) < (p.d || PL) / 2 + m; };
   NCL.byId = id => NBY.get(id) || null; NCL.placed = id => dOn.has(id); NCL.PS = PS;
   NCL.inside = (x, z) => C.d(x, z) < 1; NCL.near = (x, z) => C.d(x, z) < 1.2;
   NCL.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of NCL.plots) { if (Math.abs(p.x - x) > 40 || Math.abs(p.z - z) > 40) continue; const d = inP(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4 && d < bd) { bd = d; best = p; } } return best; };
   NCL.target = p => ({ city: true, land: NCL, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: PS, gs: 1, user: p.user });
   NCL.def = () => { const N = PS, f = []; for (let i = 0; i < N; i++) if (i !== 11 && i !== 12) f.push([i, N - 1]);   // a low white fence along the front, gate in the middle
     return { v: 1, n: N, b: [[7, 8, 16, 15, 2, 0]], r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', f, g: [['tree', 3, 19], ['tree', 20, 19], ['bush', 6, 17], ['bush', 17, 17], ['flowers', 9, 17], ['flowers', 14, 17], ['lamp', 10, 21]] }; };
-  NCL.redoMany = () => {}; NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone. It goes online when the server answers again';
+  NCL.redoMany = () => ncSigns(); NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone. It goes online when the server answers again';
   NCL.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); edPlaced(t, g); };
   NCL.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); NCL.designs.set(t.id, rec); LS.set('vin_ndream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); };
-  NCL.claim = (p, user) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
+  NCL.claim = (p, user, next) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); { const n = next && NCL.byId(next); if (n && !n.user) { n.held = user; n.heldUntil = Date.now() + 30 * 864e5; } } setTimeout(() => ncSigns(), 0); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
     [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(([a, b], q) => setTimeout(() => CZ.buildFx && CZ.buildFx(p.x + a * 8, p.z + b * 8, 'path'), q * 150)); CZ.sfx && CZ.sfx('build', 'path', 4); };
   NCL.reset = () => { const p = NCL.claimed.pop(); try { localStorage.removeItem('vin_nplot'); } catch (e) {} if (p) { NCL.place({ id: p.id }, null); NCL.designs.delete(p.id); delete p.user; } };
   NCL.mine = () => { const m = landMe(); return m ? NCL.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
@@ -2064,17 +2064,39 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
 } catch (e) { console.warn('cozy: New City homes', e); }
 // the plot you stand on shows its edges (one small line loop, moved to whichever plot you are at): white when free, gold when it is yours
 const ncEdge = (() => { const g = new T.BufferGeometry(), h = 12, l = 16; g.setAttribute('position', new T.Float32BufferAttribute([-h, 0, -l, h, 0, -l, h, 0, l, -h, 0, l], 3)); const m = new T.LineLoop(g, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); m.visible = false; m.renderOrder = 4; S3.add(m); return m; })();
-const ncShow = p => { if (!p || DR.on) { ncEdge.visible = false; return; } ncEdge.visible = true; ncEdge.position.set(p.x, 0.32, p.z); ncEdge.rotation.y = p.ry; ncEdge.material.color.set(p.user ? (NCL.mine() === p ? 0xffc446 : 0xe8473a) : 0xffffff); };
+// 5 Dec (step 2): every plot of the new cut shows its state at the gate: "Claim me" (free), a cream lawn + "Reserved for @user · free in N days"
+// (the kept half of a pair), or a mailbox with the owner's name. 6 plots per block, one small canvas sign each, made again only when a claim changes.
+const ncDays = p => Math.max(1, Math.ceil(((p.heldUntil || Date.now() + 30 * 864e5) - Date.now()) / 864e5));
+const ncBad = t => /(fuck|shit|bitch|cunt|nigg|fag|slut|porn|sex|chutiya|madarchod|bhenchod|bsdk|randi)/i.test(t);   // names come from logins; this only hides a rude one on the sign
+const ncSignG = new Map();
+function ncSigns() { if (!NCL.plots.length) return; NCL.plots.forEach(p => { if (!p.cut) return; const key = (p.user || '') + '|' + (p.held || '') + '|' + (p.held ? ncDays(p) : ''); const old = ncSignG.get(p.id); if (old && old.key === key) return;
+    if (old) { S3.remove(old.g); old.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    const g = new T.Group(), s = p.ry < 0 ? -1 : 1, fx = p.x + s * 12.6, H = CZ.terrain ? CZ.terrain.hAt(p.x, p.z) : 0, user = p.user && !ncBad(p.user) ? p.user : '';
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+    const bg = p.user ? '#f6f0e2' : p.held ? '#f2dfae' : '#ffffff'; c.fillStyle = bg; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#3a2a20'; c.lineWidth = 8; c.strokeRect(4, 4, 248, 120); c.fillStyle = '#3a2a20'; c.textAlign = 'center';
+    if (p.user) { const nm = '@' + (user || 'citizen').slice(0, 20); c.font = 'bold ' + Math.min(30, Math.floor(420 / nm.length)) + 'px sans-serif'; c.fillText(nm, 128, 58); c.font = '22px sans-serif'; c.fillText(p.where.split(' · ')[0], 128, 96); }
+    else if (p.held) { c.font = 'bold 24px sans-serif'; c.fillText('Reserved for', 128, 40); c.fillText('@' + (ncBad(p.held) ? 'neighbour' : p.held).slice(0, 15), 128, 72); c.font = '20px sans-serif'; c.fillText('free in ' + ncDays(p) + ' days', 128, 106); }
+    else { c.font = 'bold 40px sans-serif'; c.fillText('Claim me', 128, 64); c.font = '22px sans-serif'; c.fillText('free plot · ' + (p.w || 24) + ' × ' + (p.d || 32) + ' m', 128, 100); }
+    const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; const face = new T.Mesh(new T.PlaneGeometry(1.9, 0.95), new T.MeshBasicMaterial({ map: tex })), post = new T.Mesh(new T.BoxGeometry(0.12, 1.3, 0.12), new T.MeshLambertMaterial({ color: 0x5a4632 }));
+    post.position.set(0, 0.65, 0); face.position.set(0, 1.55, 0.07); const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.07; g.add(post, face, back);   // readable from the road and from the plot
+    if (p.user) { const mb = new T.Mesh(new T.BoxGeometry(0.55, 0.42, 0.75), new T.MeshLambertMaterial({ color: 0xc8603f })); mb.position.set(0.9, 1.05, 0); const mp = new T.Mesh(new T.BoxGeometry(0.1, 0.85, 0.1), new T.MeshLambertMaterial({ color: 0x3a3a3a })); mp.position.set(0.9, 0.42, 0); g.add(mb, mp); }   // the mailbox
+    g.position.set(fx, H + 0.34, p.z - 3); g.rotation.y = p.ry;   // beside the gate, facing the road
+    if (p.held && !p.user) { const cr = new T.Mesh(new T.PlaneGeometry(p.w - 1.4, p.d - 1.4), new T.MeshLambertMaterial({ color: 0xe8c97e })); cr.rotation.x = -Math.PI / 2; cr.position.set(p.x - g.position.x, 0.06, p.z - g.position.z); cr.position.applyAxisAngle(new T.Vector3(0, 1, 0), -p.ry); g.add(cr); }   // cream lawn on the kept half
+    S3.add(g); ncSignG.set(p.id, { g, key }); }); }
+setTimeout(() => { try { ncSigns(); } catch (e) { console.warn('cozy: plot signs', e); } }, 1500);
+const ncShow = p => { if (!p || DR.on) { ncEdge.visible = false; return; } ncEdge.visible = true; ncEdge.position.set(p.x, 0.32, p.z); ncEdge.rotation.y = p.ry; ncEdge.scale.set((p.w || 24) / 24, 1, (p.d || 32) / 32); ncEdge.material.color.set(p.user ? (NCL.mine() === p ? 0xffc446 : 0xe8473a) : p.held ? 0xf2dfae : 0xffffff); };
 function ncAct() { if (!NCL.inside(px, pz) || driving) { ncShow(null); return null; } const p = NCL.plotHere(px, pz); ncShow(p); if (!p) return null; const mine = NCL.mine();
   if (p.user) return mine === p || DEV || (TESTER() && p.user.toLowerCase() === landMe()) ? ['nplot', 'Build', 'my city home · ' + p.addr, p] : ['nlook', p.addr, "@" + p.user + "'s home", p];
+  if (p.held) { const me = landMe(), n = ncDays(p); return p.held === me ? ['nheld', 'Kept for you', p.addr + ' · next to your plot', p] : ['nheld', 'Reserved', 'for @' + p.held + (n ? ' · free in ' + n + (n === 1 ? ' day' : ' days') : ''), p]; }   // 5 Dec: the half of a pair kept for the owner next door
   if (!landMe()) return ['fwho', 'Claim', p.where + ' · find your home first', p];
   const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['nclaim', 'Claim', p.where + ' · free', p]; }
 function ncDo(kind, p) {
-  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); };
+  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️' + (p.pair ? ' The plot next door is kept for you 30 days' : '')); if (!p.cut) setTimeout(() => openEditor(NCL.target(p)), 1200); };   // the new-cut plots get the new home builder (step 3)
     if (LAND.st === 'on') landClaim(NCL, p, go); else if (LAND.st === 'off') { NCL.claim(p, meName || landMe()); go(); } else { toast(LAND.st === 'net' ? 'No internet right now, so claims are paused' : 'Checking who owns what… one second'); if (LAND.st === 'net') landLoad(); } return true; }   // 5 Dec: online = the server claims it (one free plot each, for everyone to see)
   if (kind === 'nhave') { toast('One free plot each. Yours is ' + (freePlot().where || freePlot().id)); return true; }
-  if (kind === 'nplot') { openEditor(NCL.target(p)); return true; }
+  if (kind === 'nplot') { if (p.cut) toast('Your plot is ready. The new home builder comes next'); else openEditor(NCL.target(p)); return true; }
+  if (kind === 'nheld') { const n = ncDays(p); toast(p.held === landMe() ? 'Kept for you for ' + n + ' more days, so your home can grow into it later' : 'Kept for @' + p.held + ', it is next to their plot. Free for everyone in ' + n + ' days'); return true; }
   if (kind === 'nlook') { toast(p.where + ' belongs to @' + p.user); return true; }
   return false; }
 
