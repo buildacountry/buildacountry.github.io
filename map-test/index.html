@@ -1181,7 +1181,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       load();
       const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || NPL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < 12 && Math.abs(dx * sn + dz * c) < 16; }) || null;
       const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
-      const buildUrl = id => '../map/?cozy&hud&build=' + encodeURIComponent(id);   // 5 Dec: the real test game (this folder's cozy2.js is an old 4 Dec copy without the builder)
+      const buildUrl = id => '../map/?cozy&hud&lt&build=' + encodeURIComponent(id);   // 5 Dec: the test game (cozy2-test.js, Dev's test link); this folder's cozy2.js is an old 4 Dec copy without the builder
       function ncCard(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), where = q.district + ' · plot ' + q.id.slice(2);
         const st = u ? (u === m ? 'Yours' : 'Taken by @' + esc(row[1])) : 'Free', act = u ? (u === m ? `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>` : '') : `<a class="btn" href="${buildUrl(q.id)}">Claim it in the game</a>`;
         show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>24 × 32 m · city home</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">The game opens at this plot. Tap Claim there, then build your home.</p>`); }
