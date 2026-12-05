@@ -799,7 +799,7 @@ const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appe
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
 const CARF = { carHatch: 'hatchback-sports', carSedan: 'sedan', carSUV: 'suv', carVan: 'van', carSports: 'sedan-sports', carPickup: 'truck' };   // 4 Dec: the car you chose in the Shop (My look) is the car you drive
 const myCarF = () => { const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return CARF[l && l.car] || CARF.carHatch; };
-const carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
+let carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
@@ -973,15 +973,17 @@ function nearPerson() { let best = null, bd = 5; for (const [sp, c] of placed) {
   for (const w of walkersK) { if (!w.c) continue; const p = w.c.root.position, d = Math.hypot(p.x - px, p.z - pz); if (d < bd) { bd = d; best = { name: w.user, c: null }; } } return best; }
 let act = ['wave', 'Wave', ''], actK = '', actT = 0;
 function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (sitting) return ['stand', 'Stand up', ''];
-  const fa = forestAct() || ranchAct(); if (fa) return fa;   /* 28 Nov: forest plots */
+  const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
+  if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
   const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; const p = nearPerson(); return p ? ['wave', 'Wave', 'to @' + p.name, p] : ['wave', 'Wave', '']; }
 function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
 function doAct() { if (DR.on) return; act = pickAct(); const [kind, , , o] = act;
   if (kind === 'edit') { openEditor(); actT = 0; return; }
-  if (forestDo(kind, o) || ranchDo(kind, o)) { actT = 0; return; }
+  if (kind === 'shop') { shopOpen(); actT = 0; return; }
+  if (forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
       wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back 👋'); } } }
@@ -1457,8 +1459,8 @@ ed.addEventListener('pointerup', () => setTimeout(edSnap, 0)); ed.addEventListen
 addEventListener('keydown', e => { if (!DR.on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return; e.preventDefault(); edGo(e.shiftKey ? 1 : -1); });
 function closeEditor(save) { const h = DR.home;
   if (save && h && h.land && !DR.held) { DR.held = true; ed.hidden = true; showGhost(null); if (gridObj) gridObj.visible = false;   // 5 Dec: the build moment. Stay on the plot, the house rises, evening comes and the lights go on, then back to walking
-    DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); if (LAND.st === 'on') landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
-    const y0 = DR.yaw, p0 = DR.pit == null ? dreamCam().pitch : DR.pit; tween(4600, u => { DR.yaw = y0 + u * 0.7; DR.pit = p0 + (0.62 - p0) * Math.min(1, u * 3); }); setTimeout(() => { DR.held = false; closeEditor(false); if (LAND.st !== 'on') toast(h.land.savedMsg); }, 4800); return; }
+    DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); const onl = LAND.st === 'on'; if (onl) landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
+    const y0 = DR.yaw, p0 = DR.pit == null ? dreamCam().pitch : DR.pit; tween(4600, u => { DR.yaw = y0 + u * 0.7; DR.pit = p0 + (0.62 - p0) * Math.min(1, u * 3); }); setTimeout(() => { DR.held = false; closeEditor(false); if (!onl) toast(h.land.savedMsg); }, 4800); return; }
   if (DR.held) return; DR.on = false; if (fixedHour !== edHour) { fixedHour = edHour; tick(); } ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
   if (save && h.land) { h.land.save(h, DR.rec); if (LAND.st === 'on') landBuild(h.land, h.id, DR.rec); else toast(h.land.savedMsg); }
   else if (save) { if (!DR.rec.t0) DR.rec.t0 = Date.now(); DR.saved = DR.rec; LS.set(dreamKey(h.user), DR.rec); const se = csess();
@@ -1485,7 +1487,7 @@ const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(me
 // Test link only. Claims are saved on this phone for now (online claims wait for Dev's OK, like Dream Home saving).
 // 29 Nov (Dev): ONE free plot in total (forest or ranch, later the new city). The plot next door is kept for that person for HOLD days,
 // so a second plot (bought later with coins) sits right beside the first. After that anyone can claim it.
-const HOLD = 30, freePlot = () => (FOR.mine && FOR.mine()) || (RAN.mine && RAN.mine()) || null;
+const HOLD = 30, freePlot = () => (FOR.mine && FOR.mine()) || (RAN.mine && RAN.mine()) || (typeof NCL !== 'undefined' && NCL.mine && NCL.mine()) || null;
 const nextDoor = (plots, p, ps) => { if (p.twin) return p.twin.user || p.twin.held ? null : p.twin; let best = null, bd = 1e9; plots.forEach(q => { if (q === p || q.user || q.held) return; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(a) < 0.5 && d < ps * 2.2 && d < bd) { bd = d; best = q; } }); return best; };
 const holdOn = rec => rec && rec.next && rec.t && Date.now() - rec.t < HOLD * 864e5;
 // 29 Nov (Dev OK'd): ONLINE LAND. Forest + Ranch Town claims and designs live on the server (social function: land, land_designs, land_claim,
@@ -1500,8 +1502,8 @@ const landSess = csess;
 const landMe = () => { if (DEV) return String(meName || 'tester').toLowerCase(); const s = LAND.st === 'on' ? landSess() : null; return String(s ? s.user : LAND.st === 'on' ? '' : meName || '').toLowerCase(); };
 const nextList = (plots, p, ps) => p.twin ? [p.twin.id] : plots.filter(q => { if (q === p) return false; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < ps * 2.2; })
   .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).map(q => q.id);
-const landArea = id => /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;
-function landApply(rows) { LAND.rows = rows; [FOR, RAN].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
+const landArea = id => /^NC/.test(id) ? NCL : /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;   // 5 Dec: NC = New City homes (online since the server update)
+function landApply(rows) { LAND.rows = rows; [FOR, RAN, NCL].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
     A.plots.forEach(p => { delete p.user; delete p.held; }); A.claimed.length = 0;
     rows.forEach(([id, u, nx]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); const n = nx && A.byId(nx); if (n && !n.user) n.held = u; });
     A.plots.forEach(p => { if (p.held && p.user) delete p.held; });
@@ -1512,15 +1514,15 @@ function landLoad() { LAND.t = Date.now(); if (DEV) { LAND.st = 'off'; return; }
   capi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { LAND.st = 'on'; landApply(r.plots); landDesigns(true); } else if (LAND.st !== 'on') LAND.st = r && (r.error === 'bad request' || r.error === 'no session') ? 'off' : 'net'; })   // the server answers but does not know 'land' yet
     .catch(() => { if (LAND.st !== 'on') LAND.st = 'net'; }); }
 // designs: once per area when you are near it (and again with each refresh), then drawn by distance in landTick
-function landDesigns(again) { if (LAND.st !== 'on') return; if (again) LAND.got.clear(); [['F', FOR], ['R', RAN]].forEach(([k, A]) => { if (LAND.got.has(k) || !A.inside || !A.plots.length || !A.near(px, pz)) return; LAND.got.add(k);
+function landDesigns(again) { if (LAND.st !== 'on') return; if (again) LAND.got.clear(); [['F', FOR], ['R', RAN], ['N', NCL]].forEach(([k, A]) => { if (LAND.got.has(k) || !A.inside || !A.plots.length || !A.near(px, pz)) return; LAND.got.add(k);
   capi({ action: 'land_designs', area: k }).then(r => { if (!r || !r.ok || !r.designs) return; const ch = [];
     Object.entries(r.designs).forEach(([id, rec]) => { const p = A.byId(id); if (!p || !p.user || !rec || !Array.isArray(rec.b)) return; if (DR.on && DR.home && DR.home.id === id) return; const had = A.designs.has(id), old = JSON.stringify(A.designs.get(id) || null);
       if (old === JSON.stringify(rec)) return; A.designs.set(id, rec); if (A.placed(id)) A.place(A.target(p), rec); if (!had) ch.push(p); });
     if (ch.length) A.redoMany(ch); }).catch(() => LAND.got.delete(k)); }); }
 // every 1.5 s: draw designs near you, take away far ones; refresh everyone's claims every 2 minutes while you are in the new land
-function landTick() { [FOR, RAN].forEach(A => { if (!A.designs) return; let n = 0; A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p) return; const d = Math.hypot(p.x - px, p.z - pz), on = A.placed(id);
+function landTick() { [FOR, RAN, NCL].forEach(A => { if (!A.designs) return; let n = 0; A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p) return; const d = Math.hypot(p.x - px, p.z - pz), on = A.placed(id);
     if (!on && d < 260 && n < 3) { n++; A.place(A.target(p), rec); } else if (on && d > 360 && !(DR.on && DR.home && DR.home.id === id)) A.place({ id }, null); }); });
-  if (LAND.st === 'on') { landDesigns(false); if (Date.now() - LAND.t > 120e3 && (FOR.near(px, pz) || RAN.near(px, pz))) landLoad(); } else if (LAND.st === 'net' && Date.now() - LAND.t > 60e3) landLoad(); }
+  if (LAND.st === 'on') { landDesigns(false); if (Date.now() - LAND.t > 120e3 && (FOR.near(px, pz) || RAN.near(px, pz) || NCL.near(px, pz))) landLoad(); } else if (LAND.st === 'net' && Date.now() - LAND.t > 60e3) landLoad(); }
 const landErr = r => r && r.msg ? r.msg : r && r.error === 'no session' ? 'Please log in again (Me tab on our website)' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not reach the server, try again in a minute';
 function landClaim(A, p, done) { const se = landSess(); if (!se) { landLogin(); return; } if (LAND.busy) return; LAND.busy = true; toast('Claiming ' + (p.where || 'plot ' + p.id) + '…');
   capi({ action: 'land_claim', token: se.token, plot: p.id }).then(r => { LAND.busy = false;
@@ -2026,6 +2028,53 @@ function ranchDo(kind, p) {
   if (kind === 'rnext' || kind === 'rheld') return forestDo(kind, p);
   if (kind === 'rplot') { openEditor(RAN.target(p)); return true; }
   if (kind === 'rlook') { toast(p.where + ' belongs to @' + p.user); return true; }
+  return false; }
+
+// ---------- 6l2. NEW CITY HOMES (Dev, 5 Dec: "do New City"). Claim an empty home plot in New City and build on it with the plot builder. ----------
+// Plots come from the city plan (window.VIN_CITY.plots, 24 x 32 m, ids 'NC…'). The blocks round City Hall are left out (they are for the big shops).
+// Phone-only for now: the server's land list does not know New City plots yet. One free plot each still counts across forest, farms and New City.
+const NCL = { plots: [], claimed: [], designs: new Map(), inside: () => false, near: () => false, mine: () => null };
+if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length && /[?&]hud\b/.test(location.search)) try {
+  const C = VIN_CITY, PS = 24, PL = 32, TX = 2 * C.PD + C.ST, TZ = 5 * C.PW + C.ST;
+  NCL.plots = C.plots.filter(p => !(Math.abs(p.block.x - C.cx) < C.RX + TX && Math.abs(p.block.z - C.cz) < C.RZ + TZ)).map((p, k) => { const fx = Math.sin(p.ry), fz = Math.cos(p.ry);
+    return Object.assign(p, { sign: [p.x + fx * (PL / 2 + 1.5), p.z + fz * (PL / 2 + 1.5)], where: p.district + ' · plot ' + p.id.slice(2), addr: p.district + ' ' + p.id.slice(2) }); });
+  const NBY = new Map(NCL.plots.map(p => [p.id, p])), dOn = new Map();
+  const loc = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), sn = Math.sin(p.ry); return [dx * c - dz * sn, dx * sn + dz * c]; };   // world -> plot (x across, z to the front)
+  const inP = (p, x, z, m) => { const [a, b] = loc(p, x, z); return Math.abs(a) < PS / 2 + m && Math.abs(b) < PL / 2 + m; };
+  NCL.byId = id => NBY.get(id) || null; NCL.placed = id => dOn.has(id); NCL.PS = PS;
+  NCL.inside = (x, z) => C.d(x, z) < 1; NCL.near = (x, z) => C.d(x, z) < 1.2;
+  NCL.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of NCL.plots) { if (Math.abs(p.x - x) > 40 || Math.abs(p.z - z) > 40) continue; const d = inP(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4 && d < bd) { bd = d; best = p; } } return best; };
+  NCL.target = p => ({ city: true, land: NCL, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: PS, gs: 1, user: p.user });
+  NCL.def = () => { const N = PS, f = []; for (let i = 0; i < N; i++) if (i !== 11 && i !== 12) f.push([i, N - 1]);   // a low white fence along the front, gate in the middle
+    return { v: 1, n: N, b: [[7, 8, 16, 15, 2, 0]], r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', f, g: [['tree', 3, 19], ['tree', 20, 19], ['bush', 6, 17], ['bush', 17, 17], ['flowers', 9, 17], ['flowers', 14, 17], ['lamp', 10, 21]] }; };
+  NCL.redoMany = () => {}; NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone. It goes online when the server answers again';
+  NCL.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); edPlaced(t, g); };
+  NCL.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); NCL.designs.set(t.id, rec); LS.set('vin_ndream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); };
+  NCL.claim = (p, user) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(([a, b], q) => setTimeout(() => CZ.buildFx && CZ.buildFx(p.x + a * 8, p.z + b * 8, 'path'), q * 150)); CZ.sfx && CZ.sfx('build', 'path', 4); };
+  NCL.reset = () => { const p = NCL.claimed.pop(); try { localStorage.removeItem('vin_nplot'); } catch (e) {} if (p) { NCL.place({ id: p.id }, null); NCL.designs.delete(p.id); delete p.user; } };
+  NCL.mine = () => { const m = landMe(); return m ? NCL.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
+  // houses you build here are solid (you walk round them, through the gate)
+  const solid = (x, z) => { for (const p of NCL.claimed) { const rec = NCL.designs.get(p.id); if (!rec || !inP(p, x, z, 0)) continue; const [a, b] = loc(p, x, z), i = Math.floor(a + PS / 2), j = Math.floor(b + PS / 2); if (j < 0 || j > PS - 1) return false;
+    return rec.b.some(q => i >= q[0] && i <= q[2] && j >= q[1] && j <= q[3]) || (rec.fs !== 'none' && rec.f.some(q => q[0] === i && q[1] === j)) || rec.g.some(q => q[1] === i && q[2] === j && (q[0] === 'tree' || q[0] === 'pine' || q[0] === 'pond')); } return false; };
+  const f0 = C.free; if (f0) C.free = (x, z) => f0(x, z) && !(NCL.claimed.length && solid(x, z));
+  { const m = LS.get('vin_nplot'), p = m && m.v === 1 && NCL.byId(m.id); if (p) { p.user = m.user; NCL.claimed.push(p); const r = LS.get('vin_ndream_' + String(m.user).toLowerCase()); if (r && r.plot === p.id && Array.isArray(r.b)) { NCL.designs.set(p.id, r); NCL.place(NCL.target(p), r); } } }
+  console.log('cozy: New City homes', NCL.plots.length, 'plots to claim');
+} catch (e) { console.warn('cozy: New City homes', e); }
+// the plot you stand on shows its edges (one small line loop, moved to whichever plot you are at): white when free, gold when it is yours
+const ncEdge = (() => { const g = new T.BufferGeometry(), h = 12, l = 16; g.setAttribute('position', new T.Float32BufferAttribute([-h, 0, -l, h, 0, -l, h, 0, l, -h, 0, l], 3)); const m = new T.LineLoop(g, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); m.visible = false; m.renderOrder = 4; S3.add(m); return m; })();
+const ncShow = p => { if (!p || DR.on) { ncEdge.visible = false; return; } ncEdge.visible = true; ncEdge.position.set(p.x, 0.32, p.z); ncEdge.rotation.y = p.ry; ncEdge.material.color.set(p.user ? (NCL.mine() === p ? 0xffc446 : 0xe8473a) : 0xffffff); };
+function ncAct() { if (!NCL.inside(px, pz) || driving) { ncShow(null); return null; } const p = NCL.plotHere(px, pz); ncShow(p); if (!p) return null; const mine = NCL.mine();
+  if (p.user) return mine === p || DEV ? ['nplot', 'Build', 'my city home · ' + p.addr, p] : ['nlook', p.addr, "@" + p.user + "'s home", p];
+  if (!landMe()) return ['fwho', 'Claim', p.where + ' · find your home first', p];
+  const any = !DEV && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  return ['nclaim', 'Claim', p.where + ' · free', p]; }
+function ncDo(kind, p) {
+  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); };
+    if (LAND.st === 'on') landClaim(NCL, p, go); else if (LAND.st === 'off') { NCL.claim(p, meName || landMe()); go(); } else { toast(LAND.st === 'net' ? 'No internet right now, so claims are paused' : 'Checking who owns what… one second'); if (LAND.st === 'net') landLoad(); } return true; }   // 5 Dec: online = the server claims it (one free plot each, for everyone to see)
+  if (kind === 'nhave') { toast('One free plot each. Yours is ' + (freePlot().where || freePlot().id)); return true; }
+  if (kind === 'nplot') { openEditor(NCL.target(p)); return true; }
+  if (kind === 'nlook') { toast(p.where + ' belongs to @' + p.user); return true; }
   return false; }
 
 // ---------- 6k. SOUND (Dev, 29 Nov: "alive, soothing, a little ASMR") ----------
@@ -2881,6 +2930,12 @@ function startFlow() { const vh = VISIT && homeOf(VISIT);
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
 CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
+// 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
+{ const bid = QS.get('build'); if (bid) { const A = /^NC/.test(bid) ? NCL : /^F/.test(bid) ? FOR : RAN; let tries = 0;
+  const go = () => { const p = A && A.byId && A.byId(bid); if (!p) { toast('Could not find plot ' + bid); return; } if (!p.user && LAND.st === 'wait' && tries++ < 24) { setTimeout(go, 500); return; }
+    px = p.sign[0]; pz = p.sign[1]; const mine = A.mine && A.mine() === p;
+    if (mine || DEV) setTimeout(() => openEditor(A.target(p)), 1200); else toast(p.user ? (p.where || p.id) + ' belongs to @' + p.user : landMe() ? 'Tap Claim to make ' + (p.where || p.id) + ' yours' : 'Log in to build on ' + (p.where || p.id)); };
+  setTimeout(go, 900); } }
 frame();
 CZ.dbg = () => JSON.stringify({ kinds: (() => { const k = {}; homes.forEach(h => { const key = String(h.kind) + (h.flat ? '/flat' : '') + (h.fp ? '/fp' : '') + (h.villa ? '/villa' : ''); k[key] = (k[key] || 0) + 1; }); return k; })(), looks: Object.keys(window.VLOOKS || {}).length, labelled: labelled.length, chimneys: chimneys.length, nearCh: nearCh.length, smoke: smoke.count, RM, homesActive: homes.filter(h => h.status === 'active').length, withLp: homes.filter(h => h.lp && h.el).length, sample: homes.slice(0, 3).map(h => [h.status, !!h.lp, !!h.el, h.flat ? 1 : 0, h.kind, h.villa ? 1 : 0]) });
 CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], pieces = chunks.get(k) || []; const bySize = {}, byB = {}; let pl = 0, pc = 0;
@@ -2895,7 +2950,7 @@ CZ.reach = (R = 45) => { const s = 0.85, key = (i, j) => i + ',' + j, seen = new
 CZ.wmap = (R = 22) => { const s = 0.85, n = Math.round(R / s), rows = []; for (let j = -n; j <= n; j++) { let r = ''; for (let i = -n; i <= n; i++) r += i === 0 && j === 0 ? '@' : walkFree(px + i * s, pz + j * s) ? '.' : '#'; rows.push(r); } return rows.join('\n'); };
 CZ.vinfo = u => { const h = homes.find(x => (x.user || '').toLowerCase() === u), L = h && LOTS[h.villa]; return JSON.stringify({ hx: h && h.x, hz: h && h.z, villa: h && h.villa, L: L && { x: L.x, z: L.z, ry: L.ry, mansion: !!L.mansion }, px, pz }); };
 CZ.api = { land: { st: () => LAND.st, rows: () => LAND.rows, load: () => landLoad(), drawn: () => [FOR, RAN].map(A => A.designs ? [...A.designs.keys()].filter(id => A.placed(id)).length : 0),
-    table: () => { const o = {}; [FOR, RAN].forEach(A => (A.plots || []).forEach(p => { o[p.id] = nextList(A.plots, p, A.PS); })); return o; } }, ranch: { n: () => RAN.plots.length, edit: id => { const p = RAN.plots.find(q => q.id === id) || RAN.plots[0]; busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); setTimeout(() => openEditor(RAN.target(p)), 1500); return p.id; }, go: id => { const p = id ? RAN.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(RAN.hub.x - 26, RAN.hub.z + 44, 'Ranch Town'); }, reset: () => RAN.reset(), animals: () => RAN.animals ? RAN.animals() : [], mine: () => (RAN.mine() || {}).id || null, ry: id => (RAN.plots.find(q => q.id === id) || {}).ry, plots: () => RAN.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, forest: { n: () => FOR.plots.length, plots: () => FOR.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z), +p.ry.toFixed(2), p.user || '']), go: id => { const p = id ? FOR.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(FOR.hub.x, FOR.hub.z + 20, 'Vinland Forest'); }, claim: () => doAct(), reset: () => FOR.reset(), mine: () => (FOR.mine() || {}).id || null, falling: () => FOR.falling.length, look: (y, p) => { yaw = y; if (p != null) pitch = p; }, dbg: () => { const k = tkey(FOR.hub.x, FOR.hub.z), m = natTiles.get(k), f = FOR.far.get(k); let lowT = 0; if (m) { const P = m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 9) if (P[i + 1] < 40 && P[i + 4] < 40 && P[i + 7] < 40) lowT++; } return JSON.stringify({ near: m ? [m.visible, m.geometry.attributes.position.count / 3, lowT, m.material === FOR.mat] : m, far: f ? [f.visible] : f, ft: FOR.ftiles.has(k), tile: tiles.has(k) ? !!tiles.get(k) : 'none' }); }, ry: id => (FOR.plots.find(q => q.id === id) || {}).ry, at: () => [Math.round(px), Math.round(pz)] }, dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edScreen: (i, j) => { const h = DR.home, n = GN(h), lx = (i - n / 2) * GS(h), lz = (j - n / 2) * GS(h), c = Math.cos(h.ry), sn = Math.sin(h.ry), v = new T.Vector3(h.x + lx * c + lz * sn, 0.2, h.z - lx * sn + lz * c).project(CAM); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, q: () => [QCAP, qSlow, qAge, R3.getPixelRatio(), sun.shadow.mapSize.x], edRot: n => { DR.yaw = n * Math.PI / 2; }, edCam: (y, p, z, pan) => { if (y != null) DR.yaw = y; if (p != null) DR.pit = p; if (z != null) DR.zm = z; if (pan) DR.pan = pan; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
+    table: () => { const o = {}; [FOR, RAN].forEach(A => (A.plots || []).forEach(p => { o[p.id] = nextList(A.plots, p, A.PS); })); return o; } }, city: { n: () => NCL.plots.length, go: id => { const p = NCL.byId(id) || NCL.plots[0]; px = p.sign[0]; pz = p.sign[1]; return p.id; }, act: () => { const a = ncAct(); return a && a.slice(0, 3); }, edit: id => { const p = NCL.byId(id) || NCL.plots[0]; px = p.sign[0]; pz = p.sign[1]; setTimeout(() => { if (!p.user) NCL.claim(p, meName || landMe() || 'tester'); openEditor(NCL.target(p)); }, 1500); return p.id; }, plots: () => NCL.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, ranch: { n: () => RAN.plots.length, edit: id => { const p = RAN.plots.find(q => q.id === id) || RAN.plots[0]; busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); setTimeout(() => openEditor(RAN.target(p)), 1500); return p.id; }, go: id => { const p = id ? RAN.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(RAN.hub.x - 26, RAN.hub.z + 44, 'Ranch Town'); }, reset: () => RAN.reset(), animals: () => RAN.animals ? RAN.animals() : [], mine: () => (RAN.mine() || {}).id || null, ry: id => (RAN.plots.find(q => q.id === id) || {}).ry, plots: () => RAN.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, forest: { n: () => FOR.plots.length, plots: () => FOR.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z), +p.ry.toFixed(2), p.user || '']), go: id => { const p = id ? FOR.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(FOR.hub.x, FOR.hub.z + 20, 'Vinland Forest'); }, claim: () => doAct(), reset: () => FOR.reset(), mine: () => (FOR.mine() || {}).id || null, falling: () => FOR.falling.length, look: (y, p) => { yaw = y; if (p != null) pitch = p; }, dbg: () => { const k = tkey(FOR.hub.x, FOR.hub.z), m = natTiles.get(k), f = FOR.far.get(k); let lowT = 0; if (m) { const P = m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 9) if (P[i + 1] < 40 && P[i + 4] < 40 && P[i + 7] < 40) lowT++; } return JSON.stringify({ near: m ? [m.visible, m.geometry.attributes.position.count / 3, lowT, m.material === FOR.mat] : m, far: f ? [f.visible] : f, ft: FOR.ftiles.has(k), tile: tiles.has(k) ? !!tiles.get(k) : 'none' }); }, ry: id => (FOR.plots.find(q => q.id === id) || {}).ry, at: () => [Math.round(px), Math.round(pz)] }, dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edScreen: (i, j) => { const h = DR.home, n = GN(h), lx = (i - n / 2) * GS(h), lz = (j - n / 2) * GS(h), c = Math.cos(h.ry), sn = Math.sin(h.ry), v = new T.Vector3(h.x + lx * c + lz * sn, 0.2, h.z - lx * sn + lz * c).project(CAM); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, q: () => [QCAP, qSlow, qAge, R3.getPixelRatio(), sun.shadow.mapSize.x], edRot: n => { DR.yaw = n * Math.PI / 2; }, edCam: (y, p, z, pan) => { if (y != null) DR.yaw = y; if (p != null) DR.pit = p; if (z != null) DR.zm = z; if (pan) DR.pan = pan; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
 
 // ---------- 5 Dec (Dev): COINS IN THE GAME. Earn (daily visit +10, Today's tasks +30, every 7th day in a row +100) → spend in the lobby Shop → see it at your home ----------
 { const css = document.createElement('style'); css.textContent = `
@@ -2914,9 +2969,9 @@ const coinShow = (n, pop) => { CO.n = n; coinEl.hidden = false; coinEl.querySele
 function coinRain(k) { if (RM) return; const box = document.createElement('div'); box.id = 'czRain'; for (let i = 0; i < k; i++) { const c = document.createElement('i'); c.textContent = '🪙'; c.style.left = (4 + Math.random() * 92) + '%'; c.style.fontSize = (20 + Math.random() * 18) + 'px'; c.style.animationDelay = (Math.random() * 0.7) + 's'; box.appendChild(c); } root.appendChild(box); setTimeout(() => box.remove(), 2600); }
 const whenFree = fn => { const go = () => (root.classList.contains('guiding') || !welEl.hidden || DR.on) ? setTimeout(go, 1200) : fn(); go(); };   // never on top of the guide, another card or building mode
 const coBtn = (id, t) => `<button type="button" class="wb" id="${id}">${t}</button>`, coLk = (id, t) => `<button type="button" class="lk" id="${id}">${t}</button>`;
-function coCard(o) { showWelcome(o); const sh = $('czCoShop'); if (sh) sh.onclick = () => { location.href = LOBBY + '#shop'; }; const hm = $('czCoHome'); if (hm) hm.onclick = () => { welEl.hidden = true; if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); }; }
+function coCard(o) { showWelcome(o); const sh = $('czCoShop'); if (sh) sh.onclick = () => { welEl.hidden = true; goMall(); }; const sx = $('czCoShopX'); if (sx) sx.onclick = () => { welEl.hidden = true; shopOpen(); }; const hm = $('czCoHome'); if (hm) hm.onclick = () => { welEl.hidden = true; if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); }; }
 const streakDots = n => { const w = n % 7 || (n ? 7 : 0); return `<div class="sk" aria-label="${n} days in a row">${[1, 2, 3, 4, 5, 6, 7].map(i => `<b class="${i <= w ? 'on' : ''}${i === 7 ? ' big' : ''}">${i === 7 ? '🎁' : i <= w ? '🔥' : ''}</b>`).join('')}</div>`; };
-coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' coins', p: 'Earn them by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Coins never buy votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Spend in the Shop') + `<div class="wl">${coLk('czWelX', 'Back to playing')}</div>` });
+coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' coins', p: 'Earn them by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Coins never buy votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Go to the Mall') + `<div class="wl">${coLk('czCoShopX', 'Open shop here')} · ${coLk('czWelX', 'Back to playing')}</div>` });
 const NAMES = { car: { carSedan: 'Sedan', carSUV: 'SUV', carVan: 'Van', carSports: 'Sports car', carPickup: 'Pickup' }, garden: { flowers: 'flower garden', vegetables: 'vegetable garden', rock: 'rock garden', fountain: 'fountain', swing: 'swing' }, fence: 'fence', gate: 'gate', pet: { dog: 'dog', cat: 'cat' }, home: 'home colours' };
 const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return typeof n === 'string' ? (k === 'home' ? v + ' ' + n : v + ' ' + n) : (n && n[v]) || v; };
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
@@ -2937,9 +2992,97 @@ async function coinToday() { const se = SESS();
   whenFree(() => coinDone(r)); }
 function coinDone(r) { coinRain(r.bonus ? 26 : 14); const tot = r.got + (r.bonus || 0), left = 7 - (CO.streak % 7 || 7);
   coCard({ icon: r.bonus ? '🎁' : '🎉', h: (r.bonus ? '7 days in a row! ' : 'Today done! ') + '+' + tot + ' 🪙', p: r.bonus ? 'A whole week of Vinland. Here’s a bonus. Spend it on your home!' : CO.streak > 1 ? '🔥 ' + CO.streak + ' days in a row. ' + (left ? left + ' more for a +100 bonus.' : '') : 'Come back tomorrow for new tasks and start a streak. 7 days in a row = +100.',
-    body: streakDots(CO.streak) + coBtn('czCoShop', '🛍️ Spend in the Shop') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); }
+    body: streakDots(CO.streak) + coBtn('czCoShop', '🛍️ Spend it at the Mall') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); }
 window.__czToday = coinToday;
 setInterval(() => { if (SESS() && CO.n == null) coinLoad(); }, 8000); setTimeout(coinLoad, 2500);
 if (/[?&]dbg\b/.test(location.search)) setTimeout(() => toast('coins check: ' + (SESS() ? 'logged in as @' + SESS().user : 'not logged in') + ' · server: ' + (CO.last || CO.err || 'no answer yet') + ' · ' + (CO.n == null ? 'no coins' : CO.n + ' coins')), 15000);   // ?dbg: what the coin pill sees
 CZ.coins = { load: coinLoad, today: coinToday, rain: coinRain, st: () => JSON.stringify(CO) };   // test hook
+// ---------- 5 Dec (Dev): THE SHOP IN THE MALL. Walk to the Mall, the big button says Shop, buy with coins on the screen. Same items, pictures, prices and server as the lobby shop. ----------
+{ const css = document.createElement('style'); css.textContent = `
+#czShop { position: absolute; inset: 0; z-index: 7; display: flex; justify-content: flex-end; background: rgba(43,36,32,.35); color: #2B2420; font-family: Poppins, system-ui, sans-serif; }
+#czShop[hidden] { display: none; } #cozy.cine #czShop { display: none; }
+#czShop .sh { width: min(470px, 62vw); height: 100%; overflow-y: auto; box-sizing: border-box; padding: calc(12px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) 16px; background: #FBF6EC; box-shadow: -4px 0 16px rgba(43,36,32,.25); animation: czUp .3s ease-out; }
+#czShop .hd { display: flex; align-items: center; gap: 8px; font: 800 19px Poppins, system-ui, sans-serif; } #czShop .hd span { flex: 1; }
+#czShop .cb { padding: 6px 12px; border-radius: 99px; background: #fff1c7; font: 800 14px Poppins, system-ui, sans-serif; }
+#czShop .x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(43,36,32,.08); color: #2B2420; font: 700 16px Poppins, system-ui, sans-serif; cursor: pointer; flex: none; }
+#czShop .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0; padding-bottom: 2px; scrollbar-width: none; }
+#czShop .tabs button { flex: none; border: 0; border-radius: 99px; padding: 7px 12px; background: rgba(43,36,32,.07); color: #2B2420; font: 700 13px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czShop .tabs button.on { background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; }
+#czShop .note { margin: 0 2px 10px; font: 600 12.5px/1.4 Poppins, system-ui, sans-serif; opacity: .65; }
+#czShop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px; }
+#czShop .it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 10px; border-radius: 16px; background: var(--tint, #f6efe0); text-align: center; }
+#czShop .it img { width: 96px; height: 80px; object-fit: contain; } #czShop .it .dot { width: 64px; height: 64px; margin: 8px 0; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255,255,255,.7); }
+#czShop .it b { font: 800 13.5px/1.2 Poppins, system-ui, sans-serif; } #czShop .it small { font: 600 11px Poppins, system-ui, sans-serif; opacity: .6; }
+#czShop .it .own { position: absolute; top: 6px; left: 6px; padding: 1px 7px; border-radius: 99px; background: #fff; font: 700 10.5px Poppins, system-ui, sans-serif; }
+#czShop .it button { width: 100%; min-height: 36px; margin-top: 2px; border: 0; border-radius: 12px; background: #fff; color: #2B2420; box-shadow: 0 2px 0 rgba(43,36,32,.15); font: 800 13px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czShop .it button.g { background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; } #czShop .it button.y { background: #ffc94a; box-shadow: 0 3px 0 #c98a1a; }
+#czShop .it button.need { opacity: .75; font-size: 12px; } #czShop .it button[disabled] { opacity: .6; cursor: default; }
+#czShop .ft { margin: 14px 2px 0; font: 600 11.5px/1.4 Poppins, system-ui, sans-serif; opacity: .55; text-align: center; }
+#czShop .msg { padding: 30px 10px; text-align: center; font: 600 14px/1.5 Poppins, system-ui, sans-serif; } #czShop .msg button { margin-top: 12px; padding: 12px 18px; border: 0; border-radius: 14px; background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
+@media (orientation: portrait) { #czShop { align-items: flex-end; } #czShop .sh { width: 100%; height: 80%; border-radius: 22px 22px 0 0; padding: 14px 14px calc(16px + var(--b)); } }`; document.head.appendChild(css); }
+const SHOP = { cats: [['car', '🚗', 'Cars'], ['garden', '🌷', 'Gardens'], ['fence', '🪵', 'Fences & gates'], ['pet', '🐾', 'Pets']], tint: { car: '#dceefa', home: '#fde4d8', garden: '#e2f2d5', fence: '#efe7d6', pet: '#fff0c9' },
+  items: { car: [['car:carSedan', 'Sedan'], ['car:carSUV', 'SUV'], ['car:carVan', 'Van'], ['car:carPickup', 'Pickup'], ['car:carSports', 'Sports car']], home: [['home:Rose', 'Rose'], ['home:Mint', 'Mint'], ['home:Sky', 'Sky'], ['home:Saffron', 'Saffron'], ['home:Lavender', 'Lavender'], ['home:Midnight', 'Midnight'], ['home:Royal gold', 'Royal gold']],
+    garden: [['garden:flowers', 'Flower garden'], ['garden:vegetables', 'Vegetable garden'], ['garden:rock', 'Rock garden'], ['garden:fountain', 'Fountain'], ['garden:swing', 'Swing']],
+    fence: [['fence:picket', 'Picket fence'], ['fence:hedge', 'Hedge'], ['fence:stone', 'Stone wall'], ['fence:iron', 'Iron fence'], ['fence:bamboo', 'Bamboo fence'], ['gate:wooden', 'Wooden gate'], ['gate:iron', 'Iron gate'], ['gate:arch', 'Arch gate']], pet: [['pet:dog', 'Dog'], ['pet:cat', 'Cat']] },
+  cat: 'car', ask: '', busy: false, st: 'idle', coins: 0, owned: new Set(), look: {}, prices: {} };
+const shopImg = id => { const [k, v] = id.split(':'); return 'kenney/shop/' + k + '-' + v.replace(' ', '-') + '.png'; };
+const shopEl = document.createElement('div'); shopEl.id = 'czShop'; shopEl.hidden = true; shopEl.innerHTML = '<div class="sh" role="dialog" aria-modal="true" aria-label="Mall shop"></div>'; root.appendChild(shopEl);
+shopEl.addEventListener('pointerdown', e => { if (e.target === shopEl) shopClose(); });
+const MALL = MDX.places.find(q => q[0] === 'Mall');
+function nearMall() { try { if (!MALL) return false; } catch (e) { return false; } const m = 12; return px > MALL[1] - m && px < MALL[1] + MALL[3] + m && pz > MALL[2] - m && pz < MALL[2] + MALL[4] + m; }
+function goMall() { if (!MALL) return shopOpen(); const p = roadNear(MALL[1] + MALL[3] / 2, MALL[2] + MALL[4] / 2); busTo(p[0], p[1], 'Free bus: Mall', () => setTimeout(() => toast('Tap 🛍️ Shop to open it'), 1200)); }
+const myHouse = () => meHome && !meHome.flat && !meHome.villa;
+async function shopLoad() { const se = SESS(); if (!se) { SH_set('out'); return; } SH_set('load'); let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) {}
+  if (!r || !r.ok) { SH_set('err'); return; } SHOP.coins = r.coins || 0; SHOP.owned = new Set(r.owned || []); SHOP.look = r.look || {}; SHOP.prices = r.prices || {}; coinShow(SHOP.coins); SH_set('ok'); }
+function SH_set(st) { SHOP.st = st; shopDraw(); }
+function shopOpen() { if (DR.on) return; closeMenu(); for (const k in keys) keys[k] = false; SHOP.ask = ''; shopEl.hidden = false; shopLoad(); try { window.goatcounter && goatcounter.count({ path: 'game-shop-open', title: 'game-shop-open', event: true }); } catch (e) {} }
+function shopClose() { shopEl.hidden = true; }
+const inUseS = id => { const [k, v] = id.split(':'); return k === 'car' && v === 'carHatch' ? !SHOP.look.car || SHOP.look.car === 'carHatch' : SHOP.look[k] === v; };
+function shopBtn(id) { const own = id === 'car:carHatch' || SHOP.owned.has(id), pr = SHOP.prices[id];
+  if (own) return inUseS(id) ? '<button disabled>In use ✓</button>' : `<button class="g" data-use="${id}">Use</button>`;
+  if (pr === undefined) return '<button disabled>Soon</button>';
+  if (SHOP.coins < pr) return `<button class="need" data-need="${pr - SHOP.coins}">🪙 ${pr} · need ${pr - SHOP.coins}</button>`;
+  return SHOP.ask === id ? `<button class="y" data-buy="${id}">Yes, get it</button>` : `<button data-ask="${id}">🪙 ${pr.toLocaleString('en-IN')}</button>`; }
+function shopDraw() { const box = shopEl.firstChild, hd = `<div class="hd"><span>🛍️ Mall shop</span>${SHOP.st === 'ok' ? `<b class="cb">🪙 ${SHOP.coins.toLocaleString('en-IN')}</b>` : ''}<button type="button" class="x" data-x="1" aria-label="Close shop">✕</button></div>`;
+  if (SHOP.st === 'out') { box.innerHTML = hd + '<div class="msg">The Mall shop is for citizens.<br>Log in with Instagram to spend your coins on cars, gardens, fences and pets.<br><button type="button" data-login="1">🔑 Log in</button></div>'; return; }
+  if (SHOP.st === 'load' || SHOP.st === 'idle') { box.innerHTML = hd + '<div class="msg">Opening the shop…</div>'; return; }
+  if (SHOP.st === 'err') { box.innerHTML = hd + '<div class="msg">Could not open the shop. Check your internet.<br><button type="button" data-retry="1">Try again</button></div>'; return; }
+  const c = SHOP.cat, list = (c === 'car' ? [['car:carHatch', 'Hatchback', 'Your free car']] : []).concat(SHOP.items[c]);
+  box.innerHTML = hd + `<div class="tabs" role="tablist">${SHOP.cats.map(t => `<button type="button" role="tab" aria-selected="${t[0] === c}" class="${t[0] === c ? 'on' : ''}" data-cat="${t[0]}">${t[1]} ${t[2]}</button>`).join('')}</div>`
+    + (c !== 'car' && !myHouse() ? '<p class="note">These show on houses. Your home is a flat or a villa, so they won’t show there yet.</p>' : c === 'car' ? '<p class="note">You drive the car you pick. Tap the car button near any road.</p>' : '<p class="note">It shows at your home right away.</p>')
+    + `<div class="grid" style="--tint:${SHOP.tint[c]}">${list.map(([id, n, sub]) => `<div class="it">${SHOP.owned.has(id) || id === 'car:carHatch' ? '<span class="own">Yours</span>' : ''}<img src="${shopImg(id)}" alt="" loading="lazy" decoding="async"><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}${shopBtn(id)}</div>`).join('')}</div>`
+    + '<p class="ft">Earn coins free by playing: Today’s tasks +30, every day +10, 7 days in a row +100. Coins never buy votes, jobs or titles.</p>'; }
+shopEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.x) shopClose(); else if (d.login) { shopClose(); showWelcome('login'); } else if (d.retry) shopLoad();
+  else if (d.cat) { SHOP.cat = d.cat; SHOP.ask = ''; shopDraw(); } else if (d.ask) { SHOP.ask = d.ask; shopDraw(); } else if (d.buy) shopBuy(d.buy); else if (d.use) shopUse(d.use, false);
+  else if (d.need) toast('Need ' + d.need + ' more 🪙 Finish Today’s tasks for +30'); });
+async function shopBuy(id) { const se = SESS(); if (!se || SHOP.busy) return; SHOP.busy = true; SHOP.ask = ''; let r = null; try { r = await capi({ action: 'buy', token: se.token, item: id }); } catch (e) {} SHOP.busy = false;
+  if (!r || !r.ok) { toast((r && r.msg) || 'That did not work. Try again.'); shopDraw(); return; }
+  SHOP.owned.add(id); if (r.coins != null) { SHOP.coins = r.coins; coinShow(r.coins, true); } try { window.goatcounter && goatcounter.count({ path: 'game-shop-buy', title: 'game-shop-buy', event: true }); } catch (e) {}
+  coinRain(10); shopUse(id, true); }
+async function shopUse(id, fresh) { const se = SESS(); if (!se) return; const [k, v] = id.split(':'), before = SHOP.look, look = Object.assign({}, SHOP.look); look[k] = v; SHOP.look = look; shopDraw(); lookApply(look, k);
+  let r = null; try { r = await capi({ action: 'look', token: se.token, look }); } catch (e) {}
+  if (!r || !r.ok) { SHOP.look = before; lookApply(before, k); shopDraw(); toast((r && r.msg) || 'That did not save. Try again.'); return; }
+  SHOP.look = Object.assign({}, look, r.look); try { const o = LS.get('vin_cown'); LS.set('vin_cown', [...new Set([...(Array.isArray(o) ? o : []), ...SHOP.owned])]); } catch (e) {}   // the "your new X" card already happened here
+  const car = k === 'car', name = itemName(id);
+  if (!fresh) { toast(car ? 'Your ' + name + ' is ready 🚗' : 'Done! It’s at your home now'); return; }
+  shopClose(); coCard({ icon: '🎁', h: 'Your new ' + name + (car ? ' is ready' : ' is at your home'), p: car ? 'Walk to any road and tap the car button to drive it.' : !myHouse() ? 'It’s yours. It will show when flats and villas get gardens.' : 'Want to go and see it?', body: (car || !myHouse() ? '' : coBtn('czCoHome', '🏡 Go to my home')) + `<div class="wl">${coLk('czWelX', car ? 'Let’s drive' : 'Keep shopping')}</div>` });
+  if (!car) { const x = $('czWelX'); if (x) x.onclick = () => { welEl.hidden = true; shopOpen(); }; } }
+function lookApply(look, k) { const u = meName; if (!u) return; window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, look);
+  if (k === 'car') swapCar(); else homeLooksGame(); }
+async function swapCar() { const f = myCarF(), lib = await loadGLB('kenney/cars/' + f + '.gltf.json').catch(() => null); if (!lib) return; carLib = lib;
+  if (car) { const old = car; S3.remove(old); car = null; makeCar(); if (car) { car.position.copy(old.position); car.rotation.copy(old.rotation); car.visible = old.visible; car.userData.placed = old.userData.placed; } } }
+// Gardens, fences, gates and pets at homes IN THE GAME (the 3D map drew them, the game did not). Same kit pieces and spots as the 3D map's homeLooks().
+const HLK = { g: null, key: '' };
+function homeLooksGame() { const K = window.VinlandKit, L = window.VLOOKS || {}; if (!K || !K.bake || !K.instances) return;
+  const hs = homes.filter(h => h.status === 'active' && !h.flat && !h.villa && !h.fp && h.user && L[String(h.user).toLowerCase()]), lk = h => L[String(h.user).toLowerCase()];
+  const key = hs.map(h => { const l = lk(h); return h.n + ':' + [l.garden, l.fence, l.gate, l.pet].join('/'); }).join('|'); if (key === HLK.key) return; HLK.key = key;
+  if (HLK.g) { S3.remove(HLK.g); HLK.g = null; } const mats = {}, O = new T.Object3D(), UP = new T.Vector3(0, 1, 0);
+  const put = (k, h, x, z, ry, sx, sz) => { const v = new T.Vector3(x * 0.92, 0, z * 0.92).applyAxisAngle(UP, h.ry || 0); O.position.set(h.x + v.x, 0.2, h.z + v.z); O.rotation.set(0, (h.ry || 0) + (ry || 0), 0); O.scale.set(0.92 * (sx || 1), 0.92, 0.92 * (sz || 1)); O.updateMatrix(); (mats[k] = mats[k] || []).push(O.matrix.clone()); };
+  hs.forEach(h => { const l = lk(h); if (l.garden) put('garden|' + l.garden, h, 0, 3.35, 0, 0.94, 0.62);
+    if (l.fence) { put('fence|' + l.fence, h, -2.95, 5.12, 0, 0.4, 1); put('fence|' + l.fence, h, 2.95, 5.12, 0, 0.4, 1); }
+    if (l.gate) put('gate|' + l.gate, h, 0, 4.95, 0, 0.72, 1); if (l.pet === 'dog') put('dog|', h, -1.7, 3.5, 0.6); if (l.pet === 'cat') put('cat|', h, 1.8, 2.5, -0.5); });
+  const g = HLK.g = new T.Group(); Object.keys(mats).forEach(k => { const [kind, style] = k.split('|'); try { if (K[kind]) g.add(K.instances(K.bake(K[kind](style ? { style } : {})), mats[k], () => null)); } catch (e) { console.warn('cozy: look', k, e); } }); S3.add(g); }
+setInterval(homeLooksGame, 4000); setTimeout(homeLooksGame, 3000);   // the looks list comes from the server a little after the game starts
+CZ.shop = { looks: homeLooksGame, open: shopOpen, close: shopClose, S: SHOP, near: nearMall, go: goMall, draw: shopDraw };   // test hook
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
