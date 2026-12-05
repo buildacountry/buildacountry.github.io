@@ -10,12 +10,12 @@
 <meta property="og:description" content="A country built by its followers. Follow and your home appears here.">
 <meta property="og:url" content="https://buildacountry.github.io/">
 <meta property="og:image" content="https://buildacountry.github.io/preview.jpg">
-<meta name="theme-color" content="#14233f">
+<meta name="theme-color" content="#bfe0f2">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700;800&display=swap">
 <style>
 /* Vinland site (12 Nov): design "State Papers" + chunky press-down buttons. No 3D on this page: the map lives in map/ (Vinland Maps). */
 :root{--navy:#14233f;--navydk:#08101f;--navy2:#1e3157;--gold:#c9a24a;--golddk:#96772c;--goldlt:#ecd9a4;--paper:#f6ecd6;--sheet:#fffaf0;--ink:#1a2238;--mute:#6f6650;--rule:#dccb9f;--stamp:#b3402e;--terra:#b8693f;--page:#f4e6d2;
@@ -157,6 +157,131 @@ dl.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5
 #pp .row{width:min(92vw,380px)}#pp .push{border-color:var(--goldlt);box-shadow:0 4px 0 #000}#pp .push.g{border-color:var(--golddk);box-shadow:0 4px 0 var(--golddk)}
 @media (prefers-reduced-motion:reduce){.pg.out{animation:fade .01s linear forwards}.push{transition:none}}
 .cldot{flex:none;width:8px;height:8px;border-radius:50%;background:#2f7a68;animation:cldot 1.1s ease-in-out infinite}@keyframes cldot{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.cldot{animation:none}}
+
+/* ---------- 1 Dec (Dev: "lobby + Play card, game style"): the cozy lobby theme, same look as Life in Vinland. Passport book keeps its own look. ---------- */
+:root{--cz-cr:#FBF6EC;--cz-ink:#2B2420;--cz-g:#2e9c8a;--cz-gd:#1f7466;--cz-y:#FFC446;--cz-yd:#d99a1c;--cz-sh:0 4px 14px rgba(43,36,32,.12)}
+html{background:#f3efe4}
+body{background:linear-gradient(#bfe0f2 0,#e9f1e4 360px,#f3efe4 760px) no-repeat,#f3efe4;color:var(--cz-ink)}
+.top{background:transparent;border:0;color:var(--cz-ink);min-height:calc(72px + var(--st));position:relative}
+.top h1{font:800 20px/1 var(--sans);letter-spacing:.02em;color:var(--cz-ink)}.top small{color:var(--cz-ink);opacity:.6;font-weight:600}
+#crest svg path,#crest svg{color:var(--cz-g)}
+.top .av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);display:grid;place-items:center;font-size:24px;box-shadow:0 0 0 3px #fff;border:0;padding:0}
+.top .who b{display:block;font:800 16px var(--sans);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .who small{margin-top:1px}
+.top [hidden]{display:none!important}.top .who{min-width:0}
+.coinp{margin-left:auto;display:flex;align-items:center;gap:5px;border:0;background:var(--cz-cr);border-radius:99px;padding:7px 12px 7px 9px;font:800 14px var(--sans);box-shadow:var(--cz-sh)}.coinp[hidden],.bellp[hidden]{display:none}
+.bellp{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--cz-cr);display:grid;place-items:center;box-shadow:var(--cz-sh);position:relative;font-size:18px;padding:0}.bellp i{position:absolute;top:7px;right:8px;width:10px;height:10px;border-radius:50%;background:#e4572e;border:2px solid var(--cz-cr)}.bellp i[hidden]{display:none}
+.push{border:0;color:var(--cz-ink);background:var(--cz-cr);box-shadow:0 3px 0 #d9ceb8,var(--cz-sh);border-radius:16px;font-weight:700}
+.push:active{box-shadow:0 0 0 #d9ceb8}
+.push.p{background:var(--cz-g);color:#fff;box-shadow:0 4px 0 var(--cz-gd)}.push.p:active{box-shadow:0 0 0 var(--cz-gd)}
+.push.g{background:var(--cz-y);color:var(--cz-ink);box-shadow:0 4px 0 var(--cz-yd)}.push.g:active{box-shadow:0 0 0 var(--cz-yd)}
+.push.sm{box-shadow:0 3px 0 #d9ceb8}.per .push,.shopit .push{box-shadow:0 3px 0 #d9ceb8}.per .push.g{box-shadow:0 3px 0 var(--cz-yd)}
+.login{box-shadow:0 3px 0 var(--cz-yd)}
+.nav{left:12px;right:12px;transform:none;bottom:calc(10px + var(--sb));width:auto;max-width:456px;margin:0 auto;border:0;border-radius:24px;background:var(--cz-cr);box-shadow:0 8px 24px rgba(43,36,32,.2);padding:8px}
+.nav button,.nav a{color:var(--cz-ink);opacity:.6;font-size:11px;font-weight:700;height:58px;border-radius:16px}
+.nav .on{background:#e3f1ec;color:var(--cz-gd);opacity:1;box-shadow:none;transform:none}
+.badge{background:#e4572e}
+.doc{background:var(--cz-cr);border:0;border-radius:22px;box-shadow:var(--cz-sh);padding:16px}
+.doc.frame{outline:0;padding:18px}
+.h{font:800 17px/1.25 var(--sans)}.mast{border:0;text-align:left;padding:0 2px 4px;margin-bottom:10px}.mast b{font:800 26px/1.1 var(--sans)}
+.v,.sec,.rq .t,.load,.li .n{font-family:var(--sans)}.sec{letter-spacing:.06em;font-weight:800;font-size:12px}
+.field input{border:2px solid #e2d8c4;border-radius:14px}
+.tag{background:#efe6d2;color:var(--cz-ink);border:0}.tag.on{background:var(--cz-g);color:#fff}
+.rq{background:var(--cz-cr);border:0;border-radius:18px;box-shadow:var(--cz-sh);padding:14px}.rq:before{display:none}.rq .t{font:800 16px/1.3 var(--sans)}
+.tile,.mini{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-sh)}
+details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-sh)}
+.focus{background:var(--cz-g);color:#fff}.focus small{color:#fff!important}
+.hero{border:0;border-radius:22px;margin:0 0 14px}.plate{background:var(--cz-cr);color:var(--cz-ink);border:0}
+.lcbg{background:rgba(43,36,32,.45)}.lcbox{background:var(--cz-cr);border:0;outline:0;border-radius:24px;box-shadow:0 12px 30px rgba(43,36,32,.3)}.lcbox .x{color:var(--cz-ink)}
+#lr{background:linear-gradient(#2e9c8a,#1f6157)}#lr .push.g{color:var(--cz-ink)}
+#sup{background:#f3efe4}#sup .bar{background:var(--cz-cr);color:var(--cz-ink);border:0;box-shadow:var(--cz-sh)}#sup .bar button{border-color:var(--cz-ink);color:var(--cz-ink)}
+#toast{background:var(--cz-ink);border:0}
+.chips button{border:0;background:var(--cz-cr);box-shadow:var(--cz-sh);color:var(--cz-ink)}.chips button.on{background:var(--cz-g);color:#fff}
+.coinb{background:var(--cz-y);color:var(--cz-ink)}
+/* the Play card */
+.playc{position:relative;display:block;height:min(300px,72vw);border-radius:26px;overflow:hidden;box-shadow:0 10px 24px rgba(43,36,32,.25);background:#9fc4dc url(play-card.jpg) center 40%/cover;margin-bottom:14px;text-decoration:none;color:#fff}
+.playc:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(30,22,16,.6))}
+.playc .lbl{position:absolute;z-index:1;left:14px;top:14px;background:rgba(251,246,236,.94);color:var(--cz-ink);border-radius:99px;padding:4px 12px;font:700 12.5px var(--sans)}
+.playc .t{position:absolute;z-index:1;left:18px;right:18px;bottom:92px;font:800 25px/1.15 var(--sans);text-shadow:0 2px 8px rgba(0,0,0,.45)}.playc .t small{display:block;font:700 13px var(--sans);opacity:.95;margin-bottom:3px}
+.playc .bt{position:absolute;z-index:1;left:14px;right:14px;bottom:14px;height:64px;border-radius:20px;background:var(--cz-y);box-shadow:0 5px 0 var(--cz-yd);font:800 24px var(--sans);letter-spacing:.05em;color:var(--cz-ink);display:flex;align-items:center;justify-content:center;gap:10px}
+.playc:active .bt{transform:translateY(4px);box-shadow:0 1px 0 var(--cz-yd)}
+.lrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(43,36,32,.07);font:600 14px var(--sans);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit}.lrow:first-of-type{border-top:0}.lrow .n{flex:none;width:26px;height:26px;border-radius:9px;background:#efe6d2;display:grid;place-items:center;font-weight:800;font-size:13px}.lrow .c{margin-left:auto;font-size:12.5px;font-weight:700;opacity:.6;white-space:nowrap}
+.lrow .n.m1{background:#ffd75e;color:#5c4513}.lrow .n.m2{background:#e4e7ec;color:#3d4450}.lrow .n.m3{background:#f2c7a0;color:#6b3d17}.wonb{margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff4d6;font:600 13px var(--sans)}.wonb b{display:block;font-weight:800;margin-bottom:4px}.wonb .lrow{padding:6px 0;font-size:13.5px}.cdn{display:inline-block;margin:2px 0 6px;padding:3px 10px;border-radius:20px;background:#e3eedb;color:#1f5446;font:700 12px var(--sans)}
+.cardh{display:flex;align-items:center;gap:8px;font:800 15px var(--sans);margin-bottom:4px}.cardh small{margin-left:auto;font-weight:700;font-size:12px;opacity:.55}
+.tbar{height:10px;border-radius:99px;background:#e9e0cc;margin-top:10px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--cz-g);border-radius:99px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(251,246,236,.75);padding:5px;border-radius:16px;margin:0 0 14px}.seg button{border:0;background:none;padding:10px 0;border-radius:12px;font:800 14px var(--sans);color:var(--cz-ink)}.seg button.on{background:var(--cz-g);color:#fff;box-shadow:0 3px 0 var(--cz-gd)}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:10px}.bub{max-width:86%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}.bub.me{align-self:flex-end;background:var(--cz-g);color:#fff;border-bottom-right-radius:6px}.bub.vin{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(43,36,32,.12)}.bub.wait{align-self:flex-start;background:transparent;opacity:.6;font-size:12.5px;padding:2px 4px}
+.nav .ne{font-style:normal;font-size:23px;line-height:1.1}.nav button{opacity:.75}.nav .on{opacity:1}
+.seg.s3{grid-template-columns:repeat(3,1fr)}
+.supb{flex:none;border:0;border-radius:12px;background:#e3f1ec;color:var(--cz-gd);font:800 13px var(--sans);padding:8px 11px;white-space:nowrap}.supb.on{background:var(--cz-g);color:#fff}
+.bigb{display:flex;align-items:center;justify-content:center;width:100%;height:54px;border:0;border-radius:16px;background:var(--cz-g);box-shadow:0 4px 0 var(--cz-gd);color:#fff;font:800 16px var(--sans);margin:4px 0 0}.bigb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--cz-gd)}
+.mrow{display:flex;gap:12px;align-items:center;width:100%;padding:12px 0;border:0;border-top:1px solid rgba(43,36,32,.07);background:none;text-align:left;color:inherit}.mrow:first-child{border-top:0}.mrow .mt{flex:1;min-width:0}.mrow b{display:block;font:700 14.5px var(--sans)}.mrow small{display:block;font-size:12.5px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow .mf{flex:none;width:46px;height:46px;border-radius:50%;background:#efe6d2;display:grid;place-items:center;font-size:22px}.mrow .dot{flex:none;width:11px;height:11px;border-radius:50%;background:#e4572e}.tag.pv{background:var(--cz-y);font-size:10.5px;margin-left:4px}
+.mtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.mtile{border:0;background:var(--cz-cr);border-radius:20px;padding:14px;box-shadow:var(--cz-sh);min-height:124px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;color:var(--cz-ink)}.mtile .e{font-size:30px;line-height:1}.mtile b{display:block;font:800 15px var(--sans)}.mtile small{display:block;font-size:12px;opacity:.6;font-weight:600}
+.mtile.pp{background:#14233f url(passport-cover.jpg) center/cover;color:#fff}.mtile.pp small{opacity:.85}
+.mlist a,.mlist button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 2px;border:0;border-top:1px solid rgba(43,36,32,.07);background:none;font:700 14.5px var(--sans);color:var(--cz-ink);text-decoration:none;text-align:left}.mlist>:first-child{border-top:0}.mlist .out{color:#a4472e}
+.mapc{position:relative;display:block;height:min(440px,110vw);border-radius:26px;overflow:hidden;background:#9cc46a url(map-card.jpg) center/cover;box-shadow:var(--cz-sh);margin-bottom:14px;text-decoration:none;color:var(--cz-ink)}.mapc .ms{position:absolute;left:12px;right:12px;top:12px;height:46px;border-radius:14px;background:var(--cz-cr);display:flex;align-items:center;padding:0 14px;font-weight:600;color:#8a7f70}
+.mchips{position:absolute;left:12px;right:12px;top:66px;display:flex;gap:6px;flex-wrap:wrap}.mchips b{background:rgba(251,246,236,.95);border-radius:99px;padding:5px 11px;font-size:12px}
+.mpin{position:absolute;left:12px;right:12px;bottom:12px;background:var(--cz-cr);border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px}.mpin b{display:block;font-size:15px}.mpin small{display:block;font-size:12px;opacity:.6;font-weight:600}.mpin .go{margin-left:auto;border-radius:12px;background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd);font:800 14px var(--sans);padding:10px 14px;white-space:nowrap}
+.doc,.mlist,.mrow,.lrow,.mtile,.sub{font-weight:500}.mrow b,.mtile b,.lrow b{font-weight:800}.mlist a,.mlist button{font-weight:800!important}
+/* 1 Dec: My look, Wallet, Shop, Passport in the cozy style */
+#sh .lcbox{position:fixed;left:0;right:0;bottom:0;top:auto;transform:none;margin:0 auto;width:100%;max-width:480px;max-height:92vh;max-height:92dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + var(--sb));animation:shup .22s ease-out}
+@keyframes shup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#sh .grab{width:44px;height:5px;border-radius:9px;background:#e2d8c4;margin:0 auto 8px}
+#sh .x{top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:#efe6d2;font-size:22px;line-height:1;display:grid;place-items:center}
+.shh{display:flex;align-items:center;gap:10px;margin:2px 50px 12px 2px}.shh .h{font:800 24px var(--sans)}.shh .coinp{margin-left:auto}
+#sh .k{font:800 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;opacity:.55;margin:14px 2px 8px}
+.whero{position:relative;border-radius:24px;background:linear-gradient(135deg,#ffd666,#ffb52e);box-shadow:0 5px 0 var(--cz-yd);padding:22px 20px;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.whero .wc{position:absolute;right:-8px;top:-10px;font-size:96px;opacity:.35;transform:rotate(-12deg)}.whero b{font:800 52px/1 var(--sans)}.whero small{font:800 16px var(--sans);opacity:.7}
+.wlist{background:#fff;border-radius:18px;padding:2px 12px}.wrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(43,36,32,.07)}.wrow:first-child{border-top:0}
+.wi{flex:none;width:38px;height:38px;border-radius:12px;background:#f6efe0;display:grid;place-items:center;font-size:19px}.wt{flex:1;min-width:0;font:700 14px var(--sans)}.wt small{display:block;font:500 12px var(--sans);opacity:.55}
+.wp{flex:none;background:#e3f1ec;color:var(--cz-gd);font:800 13px var(--sans);padding:5px 10px;border-radius:99px}.wp.neg{background:#f6efe0;color:var(--cz-ink)}
+.bigb.yel{background:var(--cz-y);color:var(--cz-ink);box-shadow:0 4px 0 var(--cz-yd);margin-top:16px}.bigb[disabled]{opacity:.6}
+#sh .lookpv{position:relative;display:flex;justify-content:center;margin:0 0 12px;border-radius:24px;background:linear-gradient(#bfe0f2,#e8f3e0 70%,#cfe3b4 70%);height:280px;overflow:hidden}
+#sh .lookpv:after{content:'';position:absolute;left:50%;bottom:60px;width:120px;height:18px;margin-left:-60px;border-radius:50%;background:rgba(43,36,32,.15)}
+#sh .look3d{width:210px;height:266px;border:0;background:none;margin-top:8px;position:relative;z-index:1}#sh .look3d svg{width:160px;height:204px;border:0}
+.lkhint{position:absolute;right:12px;top:12px;background:rgba(251,246,236,.9);border-radius:99px;padding:4px 10px;font:700 11.5px var(--sans);z-index:2}
+.lkseg{margin:0 0 4px}#sh .dots{display:flex;flex-wrap:wrap;gap:10px}#sh .dots button{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #e2d8c4}#sh .dots button.on{box-shadow:0 0 0 3px var(--cz-g)}
+#sh .chips{display:flex;flex-wrap:wrap;gap:8px}#sh .chips button{border-radius:14px;padding:10px 14px;font:700 13.5px var(--sans)}
+.lkshop{display:block;width:100%;margin-top:14px;border:0;background:#fff1c7;border-radius:14px;padding:12px;font:700 13.5px var(--sans);color:var(--cz-ink);text-align:left}
+.lkfoot{position:sticky;bottom:calc(-18px - var(--sb));background:var(--cz-cr);margin:12px -18px 0;padding:4px 18px calc(14px + var(--sb))}
+#sh .shcats{flex-wrap:nowrap!important;overflow-x:auto;margin:0 -18px 12px;padding:2px 18px 6px;scrollbar-width:none}#sh .shcats::-webkit-scrollbar{display:none}#sh .shcats button{flex:none;white-space:nowrap}
+.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shgrid .shopit{flex-direction:column;align-items:stretch;gap:6px;padding:12px;border:0!important;border-radius:20px;background:#fff;text-align:center;box-shadow:0 2px 0 #eee3cc}
+.shgrid .shopit>span.sw{width:100%;height:78px;border-radius:14px;font-size:40px;border:0;background:#f6efe0}.shgrid .shopit b{font:800 14px var(--sans)}.shgrid .shopit small{font-size:11.5px;display:block;min-height:15px}
+.shgrid .shopit .push{width:100%;min-height:40px;border-radius:12px;font:800 13px var(--sans)}
+#pp{background:radial-gradient(circle at 50% 30%,#1d3a5c,#0b1528 70%)}#ppx{border-radius:50%}
+#ppdots{display:flex!important;gap:6px;background:rgba(255,255,255,.08);padding:5px;border-radius:16px;margin:14px 0 12px}
+#ppdots button{width:auto!important;height:auto!important;border:0!important;border-radius:12px!important;padding:9px 14px!important;background:none!important;color:#cfc3a0!important;font:700 13px var(--sans)!important;box-shadow:none!important}
+#ppdots button.on{background:var(--cz-y)!important;color:var(--cz-ink)!important}
+#pp .row .push.sm{box-shadow:none!important;border:2px solid rgba(207,195,160,.4)!important}
+.chgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.chgrid button{border:0;padding:0;border-radius:16px;background:#fff;box-shadow:0 2px 0 #eee3cc;aspect-ratio:4/5;overflow:hidden}.chgrid button.on{background:#e3f1ec;box-shadow:0 0 0 3px var(--cz-g)}.chgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pg.czp{background:#FFF8EA;color:#2B2420;font-family:var(--sans)}.pg.czp:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(46,156,138,.07) 18%,transparent 20%) 0 0/calc(12 * var(--u)) calc(12 * var(--u));pointer-events:none}
+.czp .pin{z-index:1}.czh{display:flex;align-items:center;gap:calc(2 * var(--u));font:800 calc(4.2 * var(--u)) var(--sans);color:#1f7466;letter-spacing:.06em}.czh span{margin-left:auto;background:#e3f1ec;border-radius:99px;padding:calc(1.2 * var(--u)) calc(3 * var(--u));font-size:calc(3.4 * var(--u));letter-spacing:0;white-space:nowrap}
+.czph{position:relative;margin-top:calc(4 * var(--u));height:calc(54 * var(--u));border-radius:calc(6 * var(--u));background:linear-gradient(#bfe0f2,#e8f3e0 72%,#cfe3b4 72%);overflow:hidden;box-shadow:inset 0 0 0 calc(1.2 * var(--u)) #fff}
+.czph img{position:absolute;left:50%;bottom:calc(-1 * var(--u));height:calc(56 * var(--u));transform:translateX(-50%)}.czph .nm{position:absolute;left:calc(3 * var(--u));top:calc(3 * var(--u));background:rgba(255,248,234,.95);border-radius:99px;padding:calc(1.2 * var(--u)) calc(3.6 * var(--u));font-weight:800;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.czbest{position:absolute;right:calc(3 * var(--u));top:calc(42 * var(--u));width:calc(27 * var(--u));z-index:2}.czbest .czs{width:100%}
+.czg{display:grid;grid-template-columns:1fr 1fr;gap:calc(2.4 * var(--u));margin-top:calc(3.6 * var(--u))}.czf{background:#fff;border-radius:calc(4 * var(--u));padding:calc(2.2 * var(--u)) calc(3 * var(--u));min-width:0}
+.czf small{display:block;font:700 calc(2.8 * var(--u)) var(--sans);letter-spacing:.08em;opacity:.5;text-transform:uppercase}.czf b{display:block;font:800 calc(3.9 * var(--u))/1.25 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.czsg{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3.6 * var(--u));margin-top:calc(4 * var(--u))}
+.czs{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;color:#fff;font:800 calc(2.7 * var(--u))/1.15 var(--sans);box-shadow:0 calc(1.5 * var(--u)) 0 rgba(0,0,0,.18);border:calc(1.1 * var(--u)) dashed rgba(255,255,255,.55);padding:calc(1.8 * var(--u))}
+.czs i{font-style:normal;font-size:calc(8.5 * var(--u));display:block;margin-bottom:calc(.5 * var(--u))}.czs.e{background:#f1e8d4;color:#a89b80;box-shadow:none;border:calc(.9 * var(--u)) dashed #d8c9a8}.czs.e i{opacity:.45;filter:grayscale(1)}
+.czc{margin-top:auto;background:#fff;border-radius:calc(4.5 * var(--u));padding:calc(3 * var(--u)) calc(3.6 * var(--u));font:700 calc(3.4 * var(--u))/1.35 var(--sans)}
+.getc{position:absolute;top:58px;right:62px;border:0;background:var(--cz-g);color:#fff;border-radius:99px;padding:6px 12px;font:800 12.5px var(--sans);box-shadow:0 3px 0 var(--cz-gd)}
+.coinp .plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--cz-g);color:#fff;font-size:12px;margin-left:2px}
+.feat{position:relative;display:block;width:100%;border:0;text-align:left;border-radius:24px;padding:16px 18px;margin:4px 0 14px;color:#fff;background:linear-gradient(180deg,#5fb4e6 0,#8fd0f0 58%,#7cc46a 58%,#5aa851 100%);box-shadow:0 5px 0 #3f8a3b;text-shadow:0 1px 2px rgba(0,0,0,.25);overflow:hidden;min-height:132px}
+.feat .ft{display:inline-block;background:rgba(255,255,255,.22);border-radius:99px;padding:3px 10px;font:800 11.5px var(--sans)}.feat .fe{position:absolute;right:10px;bottom:-6px;font-size:96px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.feat b{display:block;font:800 22px var(--sans);margin-top:8px}.feat small{display:block;font:600 12.5px var(--sans);opacity:.85;max-width:60%}.feat .fp{display:inline-block;margin-top:10px;background:var(--cz-y);color:var(--cz-ink);border-radius:12px;padding:6px 12px;font:800 14px var(--sans);box-shadow:0 3px 0 var(--cz-yd)}
+.shgrid .shopit>span.sw.im{height:104px;padding:4px}.shgrid .shopit>span.sw.im img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.12))}img.fe{position:absolute;right:-6px;bottom:-14px;width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.shgrid .shopit{position:relative}.shgrid .shopit>span.sw{background:var(--tint)!important}.shgrid .shopit .sw .dot{width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 4px #fff,0 4px 8px rgba(0,0,0,.15)}
+.shgrid .shopit .push.sm:not(.g):not([disabled]):not(.need){background:var(--cz-y);box-shadow:0 3px 0 var(--cz-yd)!important}
+.shgrid .push.need{display:flex;flex-direction:column;line-height:1.1;padding:4px 8px;opacity:.85}.shgrid .push.need small{font:700 10.5px var(--sans);opacity:.7}
+.ownb{position:absolute;top:8px;left:8px;background:var(--cz-g);color:#fff;border-radius:99px;padding:2px 8px;font:800 10.5px var(--sans);z-index:1}
+.lowc{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff1c7;border-radius:18px;padding:12px 14px;margin-top:14px;text-align:left;color:var(--cz-ink)}.lowc>span:first-child{font-size:28px}.lowc b{display:block;font:800 14px var(--sans)}.lowc small{font:500 12px var(--sans);opacity:.7}.lowc i{margin-left:auto;font-style:normal;font-size:22px;opacity:.5}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pack{position:relative;background:#fff;border-radius:20px;padding:16px 10px 12px;text-align:center;box-shadow:0 3px 0 #eee3cc;display:flex;flex-direction:column;align-items:center}
+.pack.hot{box-shadow:0 0 0 3px var(--cz-y),0 3px 0 var(--cz-yd)}.pack .pe{font-size:44px;line-height:1.1}.pack b{font:800 24px var(--sans);margin-top:4px}.pack small{font:600 12px var(--sans);opacity:.6}
+.pack .pp{margin-top:10px;width:100%;background:#efe6d2;border-radius:12px;padding:8px;font:800 13px var(--sans);opacity:.8}.pbad{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#e4572e;color:#fff;border-radius:99px;padding:2px 9px;font:800 10.5px var(--sans)}
+.soonbox{margin-top:14px;background:#e3f1ec;border-radius:16px;padding:12px 14px}.soonbox b{display:block;font:800 14px var(--sans);color:var(--cz-gd)}.soonbox span{font:500 12.5px var(--sans)}
+.simh{font:800 13px var(--sans);margin:10px 2px 6px;color:var(--cz-gd)}.simr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:6px}.simr span{flex:1;min-width:0;font:600 13.5px var(--sans)}.simr small{display:block;font:500 11.5px var(--sans);opacity:.6}
+.vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
 </style>
 <script>
 // Login link from the DM: index.html#k=<one-time code>. Take it out of the address at once, before any other script runs.
@@ -166,7 +291,7 @@ dl.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5
 </head>
 <body>
 <div class="app">
-  <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Login</button></header>
+  <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Login</button><button class="coinp" id="coinBtn" data-a="sh-open" data-v="wallet" hidden>🪙 <span id="coinN">0</span></button><button class="bellp" id="bellBtn" data-a="tab" data-t="mail" aria-label="Mail" hidden>🔔<i id="bellDot" hidden></i></button></header>
   <main class="scr" id="scr"><p class="load">Opening Vinland…</p></main>
   <nav class="nav" id="nav" aria-label="Sections"></nav>
 </div>
@@ -196,7 +321,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const hashStr = s => { let x = 7; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 9973; return x; };   // same as the map
 
 // ---------- icons (inline, no icon font) ----------
-const IC = { home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', town: 'M3 21h18M5 21V8l5-3v16M10 21V11h9v10M13 14h3M13 17h3', news: 'M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-2 2H6M7 9h7M7 12h7M7 15h4', parl: 'M3 21h18M4 10h16L12 4zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6', copy: 'M9 9h11v11H9zM5 15V5a2 2 0 0 1 2-2h10', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', key: 'M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 11h9M18 11v3M21 11v2', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', coin: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8', brush: 'M4 20c3 0 4-1 4-3a2 2 0 0 1 4 0M10 15l9-11 1 1-8 12', users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M17 15c2 .5 4 2 4 5', chev: 'M9 5l7 7-7 7' };
+const IC = { mail: 'M3 6h18v12H3zM3 7l9 6 9-6', home: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', town: 'M3 21h18M5 21V8l5-3v16M10 21V11h9v10M13 14h3M13 17h3', news: 'M4 5h13v14H4zM17 9h3v8a2 2 0 0 1-2 2H6M7 9h7M7 12h7M7 15h4', parl: 'M3 21h18M4 10h16L12 4zM6 10v8M10 10v8M14 10v8M18 10v8M4 18h16', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6', copy: 'M9 9h11v11H9zM5 15V5a2 2 0 0 1 2-2h10', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4', key: 'M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 11h9M18 11v3M21 11v2', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', coin: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8', brush: 'M4 20c3 0 4-1 4-3a2 2 0 0 1 4 0M10 15l9-11 1 1-8 12', users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M17 15c2 .5 4 2 4 5', chev: 'M9 5l7 7-7 7' };
 const ic = (n, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const crestPaths = c => `<path d="M40 4L6 18v36c0 20 14 32 34 42 20-10 34-22 34-42V18z" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"/><path d="M40 20l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="${c}"/><path d="M28 62V44h-3v-8h6v4h5v-4h8v4h5v-4h6v8h-3v18" fill="${c}"/><path d="M10 66c8-6 14-6 22 0s14 6 22 0 10-5 16-2M16 78c7-5 12-5 18 0s11 5 17 0 8-4 12-3" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
 const crest = (s, c) => `<svg width="${s}" height="${s * 1.25}" viewBox="0 0 80 100" aria-hidden="true">${crestPaths(c)}</svg>`;
@@ -429,20 +554,22 @@ async function psHost() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 
 // ---------- STEP 8: coins, My look, Vinland Shop. Coins are earned free; Supabase keeps the wallet. Looks never buy votes, jobs or wins (Law 7). ----------
 const KITC = { skins: ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'], hairs: ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#9a958c'], tops: ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0', '#f6f0e2'], bottoms: ['#3b3a46', '#4a3b2f', '#2f3e52', '#55504a', '#d9c49a'], hats: ['#c8603f', '#3f5866', '#f6f0e2', '#2f2b28', '#c9922e', '#47684a'] };
-const SHOPCATS = [['clothes', '🧢', 'Hats & more'], ['car', '🚗', 'Cars'], ['paint', '🎨', 'Car paints'], ['home', '🏡', 'Home colours'], ['yard', '🌷', 'Garden'], ['pet', '🐾', 'Pets'], ['party', '🎉', 'Party kit']];
+const SHOPCATS = [['car', '🚗', 'Cars'], ['home', '🏡', 'Home colours'], ['garden', '🌷', 'Gardens'], ['fence', '🪵', 'Fences & gates'], ['pet', '🐾', 'Pets']];   // 4 Dec (Dev): only things the game really shows
+const SHOPIMG = i => { const [k, v] = i.split(':'), f = k === 'car' ? 'car-' + v : k === 'home' ? 'home-' + v.replace(' ', '-') : k === 'pet' ? 'pet-' + v : ['garden', 'fence', 'gate'].includes(k) ? k + '-' + v : ''; return f ? 'map/kenney/shop/' + f + '.png' : ''; };
+const CATTINT = { car: '#dceefa', home: '#fde4d8', garden: '#e2f2d5', fence: '#efe7d6', pet: '#fff0c9' };
 const ITEMS = {   // id: [category tab, emoji or colour, name, note]
-  'hat:cap': ['clothes', '🧢', 'Cap', 'Hat'], 'hat:sunhat': ['clothes', '👒', 'Sun hat', 'Hat'], 'hat:beanie': ['clothes', '🧶', 'Beanie', 'Hat'], 'hat:tophat': ['clothes', '🎩', 'Top hat', 'Hat'], 'hat:turban': ['clothes', '👳', 'Turban', 'Hat'],
-  'acc:glasses': ['clothes', '👓', 'Glasses', 'Accessory'], 'acc:sunglasses': ['clothes', '🕶️', 'Sunglasses', 'Accessory'], 'acc:scarf': ['clothes', '🧣', 'Scarf', 'Accessory'], 'acc:backpack': ['clothes', '🎒', 'Backpack', 'Accessory'], 'acc:necklace': ['clothes', '📿', 'Necklace', 'Accessory'],
-  'car:scooter': ['car', '🛵', 'Scooter', '40 km/h'], 'car:autoRickshaw': ['car', '🛺', 'Auto rickshaw', '35 km/h'], 'car:carVan': ['car', '🚐', 'Van', '50 km/h'], 'car:carPickup': ['car', '🛻', 'Pickup', '50 km/h'], 'car:carSedan': ['car', '🚘', 'Sedan', '65 km/h'], 'car:carSUV': ['car', '🚙', 'SUV', '55 km/h'], 'car:carSports': ['car', '🏎️', 'Sports car', '90 km/h'],
-  'paint:Gold': ['paint', '#d4af37', 'Gold'], 'paint:Rose gold': ['paint', '#d8a28f', 'Rose gold'], 'paint:Pearl': ['paint', '#f4f1ea', 'Pearl'], 'paint:Midnight': ['paint', '#1f2a44', 'Midnight'], 'paint:Racing green': ['paint', '#1f4d3a', 'Racing green'], 'paint:Chrome': ['paint', '#c9ced2', 'Chrome'], 'paint:Flame': ['paint', '#e8473a', 'Flame'], 'paint:Lilac': ['paint', '#b9a2d8', 'Lilac'],
+  'hat:cap': ['off', '🧢', 'Cap', 'Hat'], 'hat:sunhat': ['off', '👒', 'Sun hat', 'Hat'], 'hat:beanie': ['off', '🧶', 'Beanie', 'Hat'], 'hat:tophat': ['off', '🎩', 'Top hat', 'Hat'], 'hat:turban': ['off', '👳', 'Turban', 'Hat'],
+  'acc:glasses': ['off', '👓', 'Glasses', 'Accessory'], 'acc:sunglasses': ['off', '🕶️', 'Sunglasses', 'Accessory'], 'acc:scarf': ['off', '🧣', 'Scarf', 'Accessory'], 'acc:backpack': ['off', '🎒', 'Backpack', 'Accessory'], 'acc:necklace': ['off', '📿', 'Necklace', 'Accessory'],
+  'car:scooter': ['off', '🛵', 'Scooter', '40 km/h'], 'car:autoRickshaw': ['off', '🛺', 'Auto rickshaw', '35 km/h'], 'car:carVan': ['car', '🚐', 'Van', 'Drive it in the game'], 'car:carPickup': ['car', '🛻', 'Pickup', 'Drive it in the game'], 'car:carSedan': ['car', '🚘', 'Sedan', 'Drive it in the game'], 'car:carSUV': ['car', '🚙', 'SUV', 'Drive it in the game'], 'car:carSports': ['car', '🏎️', 'Sports car', 'Drive it in the game'],
+  'paint:Gold': ['off', '#d4af37', 'Gold'], 'paint:Rose gold': ['off', '#d8a28f', 'Rose gold'], 'paint:Pearl': ['off', '#f4f1ea', 'Pearl'], 'paint:Midnight': ['off', '#1f2a44', 'Midnight'], 'paint:Racing green': ['off', '#1f4d3a', 'Racing green'], 'paint:Chrome': ['off', '#c9ced2', 'Chrome'], 'paint:Flame': ['off', '#e8473a', 'Flame'], 'paint:Lilac': ['off', '#b9a2d8', 'Lilac'],
   'home:Rose': ['home', '#f2cfb3|#b5543a', 'Rose'], 'home:Mint': ['home', '#c9d8b6|#4f9a86', 'Mint'], 'home:Sky': ['home', '#c8dbe6|#5b5f66', 'Sky'], 'home:Saffron': ['home', '#f3dfa2|#c8603f', 'Saffron'], 'home:Lavender': ['home', '#d9cfe6|#6a4a8c', 'Lavender'], 'home:Midnight': ['home', '#3f5866|#2f2b28', 'Midnight'], 'home:Royal gold': ['home', '#f6f0e2|#c9a24a', 'Royal gold'],
-  'garden:flowers': ['yard', '🌷', 'Flower garden', 'Garden'], 'garden:vegetables': ['yard', '🥕', 'Vegetable garden', 'Garden'], 'garden:rock': ['yard', '🪨', 'Rock garden', 'Garden'], 'garden:fountain': ['yard', '⛲', 'Fountain', 'Garden'], 'garden:swing': ['yard', '🪢', 'Swing', 'Garden'],
-  'fence:picket': ['yard', '🪵', 'Picket fence', 'Fence'], 'fence:hedge': ['yard', '🌳', 'Hedge', 'Fence'], 'fence:stone': ['yard', '🧱', 'Stone wall', 'Fence'], 'fence:iron': ['yard', '⛓️', 'Iron fence', 'Fence'], 'fence:bamboo': ['yard', '🎋', 'Bamboo fence', 'Fence'],
-  'gate:wooden': ['yard', '🚪', 'Wooden gate', 'Gate'], 'gate:iron': ['yard', '🚪', 'Iron gate', 'Gate'], 'gate:arch': ['yard', '🚪', 'Arch gate', 'Gate'],
-  'pet:dog': ['pet', '🐶', 'Dog', 'Lives in your yard'], 'pet:cat': ['pet', '🐱', 'Cat', 'Lives in your yard'],
-  'party:lanterns': ['party', '🏮', 'Lanterns', 'For your own parties'], 'party:diwaliLights': ['party', '🪔', 'Diwali lights', 'For your own parties'] };
+  'garden:flowers': ['garden', '🌷', 'Flower garden', 'In front of your home'], 'garden:vegetables': ['garden', '🥕', 'Vegetable garden', 'In front of your home'], 'garden:rock': ['garden', '🪨', 'Rock garden', 'In front of your home'], 'garden:fountain': ['garden', '⛲', 'Fountain', 'In front of your home'], 'garden:swing': ['garden', '🪢', 'Swing', 'In front of your home'],
+  'fence:picket': ['fence', '🪵', 'Picket fence', 'Fence'], 'fence:hedge': ['fence', '🌳', 'Hedge', 'Fence'], 'fence:stone': ['fence', '🧱', 'Stone wall', 'Fence'], 'fence:iron': ['fence', '⛓️', 'Iron fence', 'Fence'], 'fence:bamboo': ['fence', '🎋', 'Bamboo fence', 'Fence'],
+  'gate:wooden': ['fence', '🚪', 'Wooden gate', 'Gate'], 'gate:iron': ['fence', '🚪', 'Iron gate', 'Gate'], 'gate:arch': ['fence', '🚪', 'Arch gate', 'Gate'],
+  'pet:dog': ['pet', '🐶', 'Dog', 'Lives in your garden'], 'pet:cat': ['pet', '🐱', 'Cat', 'Lives in your garden'],
+  'party:lanterns': ['off', '🏮', 'Lanterns', 'For your own parties'], 'party:diwaliLights': ['off', '🪔', 'Diwali lights', 'For your own parties'] };
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
-const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'clothes', ask: '', busy: false, draft: null };
+const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
   try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
@@ -475,65 +602,85 @@ function lookSVG(l, xmlns) { const sk = KITC.skins[l.skin || 0], hc = KITC.hairs
   return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140">${o}</svg>`; }
 const itemBtn = (id, used, useKey) => { const own = SH.owned.has(id), price = SH.prices[id];
   if (own) return used ? `<button class="push sm" data-a="sh-use" data-k="${useKey}" data-v="${useKey === 'party' ? '-' + esc(id.split(':')[1]) : ''}">In use ✓</button>` : `<button class="push g sm" data-a="sh-use" data-k="${useKey}" data-v="${esc(id.split(':')[1])}">Use</button>`;
-  if (price === undefined) return ''; if (SH.coins < price) return `<button class="push sm" disabled>🪙 ${price} · need ${price - SH.coins} more</button>`;
+  if (price === undefined) return ''; if (ITEMS[id] && ITEMS[id][0] === 'clothes') return `<button class="push sm" disabled>Soon in the game</button>`;   // 1 Dec: hats don't show on the Kenney citizens yet, so they are not sold
+  if (SH.coins < price) return `<button class="push sm need" data-a="sh-open" data-v="coins">🪙 ${price}<small>Need ${price - SH.coins} more</small></button>`;
   return SH.ask === id ? `<button class="push g sm" data-a="sh-buy" data-i="${esc(id)}">Yes, get it</button>` : `<button class="push sm" data-a="sh-ask" data-i="${esc(id)}">🪙 ${price}</button>`; };
-function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`;
+function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<div class="grab"></div><button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`, hd = (t, c) => `<div class="shh"><div class="h" id="shT">${t}</div>${c ? `<button class="coinp" style="box-shadow:none;background:#fff1c7" data-a="sh-open" data-v="coins">🪙 ${num(SH.coins)} <span class="plus">＋</span></button>` : ''}</div>`;
   if (!SH.ready) return x + `<div class="h" id="shT" style="font-size:20px">One moment…</div><p class="sub">Opening your wallet.</p>`;
-  if (SH.view === 'wallet') return x + `<div class="h" id="shT" style="font-size:20px">Your wallet</div><p style="margin:8px 0 4px">${coin}</p><p class="sub">Coins are earned by living in Vinland. They are free, and they can never buy votes, jobs or wins.</p>
-    <div class="k" style="margin-top:12px">Latest</div>${SH.lines.map(l => `<div class="per"><span><b>${l.n > 0 ? '+' : ''}${l.n} · ${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)}</b><small>${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span></div>`).join('') || '<p class="sub">Nothing yet.</p>'}
-    <div class="k" style="margin-top:12px">How to earn</div><p class="sub" style="line-height:1.7">Every new stamp +50 · Daily visit +10 · A finished trip +15 · A shift at work +15 · A party you went to +20 · Hosting a party with guests +40 (once a week)</p>
-    <div class="row" style="margin-top:10px"><button class="push g" data-a="sh-open" data-v="shop">🛍️ Open the Vinland Shop</button></div>`;
+  if (SH.view === 'wallet') return x + `${hd('Wallet')}<div class="whero"><span class="wc">🪙</span><b>${num(SH.coins)}</b><small>coins</small></div>
+    <div class="k">How to earn</div><div class="wlist">${[['🎖️', 'Every new stamp', 50], ['☀️', 'Visit Vinland each day', 10], ['🚗', 'Finish a trip', 15], ['🧑‍🔧', 'A shift at work', 15], ['🎉', 'Go to a party', 20], ['🏡', 'Host a party with guests', 40]].map(e => `<div class="wrow"><span class="wi">${e[0]}</span><span class="wt">${e[1]}</span><span class="wp">+${e[2]}</span></div>`).join('')}</div>
+    <div class="k">Latest</div><div class="wlist">${SH.lines.map(l => `<div class="wrow"><span class="wi">${l.n > 0 ? '⬆️' : '🛍️'}</span><span class="wt">${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)}<small>${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><span class="wp${l.n > 0 ? '' : ' neg'}">${l.n > 0 ? '+' : ''}${l.n}</span></div>`).join('') || '<p class="sub" style="padding:10px 2px">Nothing yet. Play today and your first coins show here.</p>'}</div>
+    <button class="bigb yel" data-a="sh-open" data-v="shop">🛍️ Open the shop</button><p class="sub" style="text-align:center;margin-top:10px;font-size:12px">Coins can never buy votes, jobs, titles or wins.</p>`;
   if (SH.view === 'look') { const dots = (k, list) => `<div class="dots">${list.map((c, i) => `<button class="${(L[k] || 0) === i ? 'on' : ''}" style="background:${c}" data-a="lk-set" data-k="${k}" data-v="${i}" aria-label="Colour ${i + 1}" aria-pressed="${(L[k] || 0) === i}"></button>`).join('')}</div>`;
     const chips = (k, list, def) => `<div class="chips">${list.map(v => `<button class="${(L[k] || def) === v[0] ? 'on' : ''}" data-a="lk-set" data-k="${k}" data-v="${v[0]}" aria-pressed="${(L[k] || def) === v[0]}">${v[1]}</button>`).join('')}</div>`;
     const ownedOf = c => Object.keys(ITEMS).filter(i => i.startsWith(c + ':') && SH.owned.has(i)).map(i => [i.split(':')[1], ITEMS[i][1] + ' ' + ITEMS[i][2]]);
-    return x + `<div class="h" id="shT" style="font-size:20px">My look</div><div class="lookpv"><div class="look3d" id="look3d">${lookSVG(L)}</div><p class="sub" style="margin:0">This is you in Vinland: on your passport, in Play mode, at parties and at work. Everyone can see it.<br><small>Drag to turn.</small></p></div>
-      <div class="k">Skin</div>${dots('skin', KITC.skins)}<div class="k">Hair</div>${chips('hairStyle', [['short', 'Short'], ['long', 'Long'], ['bun', 'Bun'], ['bald', 'Bald']], 'short')}<div class="k">Hair colour</div>${dots('hair', KITC.hairs)}
-      <div class="k">Outfit</div>${chips('outfit', [['tee', 'T-shirt'], ['shirt', 'Shirt'], ['kurta', 'Kurta'], ['dress', 'Dress'], ['saree', 'Saree']], 'tee')}<div class="k">Top colour</div>${dots('top', KITC.tops)}<div class="k">Bottom colour</div>${dots('bottom', KITC.bottoms)}
-      <div class="k">Hat</div>${chips('hat', [['none', 'None']].concat(ownedOf('hat')), 'none')}${(L.hat || 'none') !== 'none' ? `<div class="k">Hat colour</div>${dots('hatColor', KITC.hats)}` : ''}
-      <div class="k">Accessory</div>${chips('acc', [['none', 'None']].concat(ownedOf('acc')), 'none')}<p class="sub">More hats and accessories are in the Vinland Shop.</p>
-      <div class="row" style="margin-top:8px"><button class="push g" data-a="lk-save"${SH.busy ? ' disabled' : ''}>Save my look</button><button class="push" data-a="sh-open" data-v="shop">🛍️ Shop</button></div>`; }
+    const cur = myChar(L);
+    return x + `${hd('My look')}<div class="lookpv"><div class="look3d" id="look3d"><img src="map/kenney/chars/thumbs/${cur}.png" alt="" style="width:170px;margin-top:14px"></div><span class="lkhint">↔ Drag to turn</span></div>
+      <div class="k">Choose your citizen</div><div class="chgrid">${CHARS.map(c => `<button class="${c === cur ? 'on' : ''}" data-a="lk-set" data-k="char" data-v="${c}" aria-pressed="${c === cur}" aria-label="Citizen ${CHARS.indexOf(c) + 1}"><img src="map/kenney/chars/thumbs/${c}.png" alt="" loading="lazy"></button>`).join('')}</div>
+      <p class="sub" style="margin:10px 2px 0;font-size:12.5px">More looks come with new jobs and the shop. Uniforms come with real jobs (police, doctors), never with coins.</p>
+      <div class="lkfoot"><button class="bigb yel" data-a="lk-save">Save my look</button><p class="sub" style="text-align:center;margin:6px 0 0;font-size:12px">Everyone sees this citizen: in the game, on your passport and at parties.</p></div>`; }
+  if (SH.view === 'coins') { const packs = [[100, '🪙', ''], [550, '💰', '+10% extra'], [1200, '🏦', '+20% extra'], [2600, '👑', 'Best value']];
+    return x + `${hd('Get coins', 1)}<p class="sub" style="margin:-2px 0 12px">Coins buy looks, decor, cars and party kits. Get them once, keep them forever.</p>
+      <div class="packs">${packs.map((p, i) => `<div class="pack${i === 2 ? ' hot' : ''}">${p[2] ? `<span class="pbad">${p[2]}</span>` : ''}<span class="pe">${p[1]}</span><b>${num(p[0])}</b><small>coins</small><span class="pp">Soon</span></div>`).join('')}</div>
+      <div class="soonbox"><b>🚧 Buying coins opens soon</b><span>Until then, earn them free by playing every day.</span></div>
+      <button class="bigb yel" data-a="sh-open" data-v="wallet">🪙 How to earn coins free</button>
+      <p class="sub" style="text-align:center;margin-top:10px;font-size:12px">Coins never buy votes, support, jobs, titles or wins. No cash-out. Under 18? Ask a parent first.</p>`; }
+  if (!SHOPCATS.some(c => c[0] === SH.cat)) SH.cat = 'car';
   const house = h && !h.bid && !h.villa, list = Object.keys(ITEMS).filter(i => ITEMS[i][0] === SH.cat), useKey = i => i.split(':')[0], inUse = i => { const [k, v] = i.split(':'); return k === 'party' ? (L.party || []).includes(v) : L[k] === v; };
-  const sw = it => it[1][0] === '#' ? `<span class="sw" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span>` : `<span class="sw">${it[1]}</span>`;
-  return x + `<div class="h" id="shT" style="font-size:20px">Vinland Shop</div><p style="margin:8px 0 4px">${coin}</p><p class="sub">Coins only, and coins are earned free. Get it once, keep it forever.</p>
-    <div class="chips" style="margin-top:10px">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
-    ${(SH.cat === 'home' || SH.cat === 'yard' || SH.cat === 'pet') && !house ? '<p class="sub">These show on houses. Your home is a flat or a villa, so they will not show there yet.</p>' : ''}
-    ${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'])}<span class="nm"><b>Hatchback</b><small>60 km/h · your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
-    ${list.map(i => `<div class="shopit">${sw(ITEMS[i])}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || (SH.cat === 'paint' ? 'For the car parked at your home' : 'Wall and roof'))}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}
-    ${SH.cat === 'car' ? '<p class="sub">Your car waits outside your home in Play mode (laptop). Time trials always use the same trial car for everyone.</p>' : ''}`; }
+  const sw = (it, id) => id && SHOPIMG(id) ? `<span class="sw im"><img src="${SHOPIMG(id)}" alt="" loading="lazy" decoding="async"></span>` : it[1][0] === '#' ? `<span class="sw"><span class="dot" style="background:${it[1].includes('|') ? `linear-gradient(${it[1].split('|')[1]} 0 42%,${it[1].split('|')[0]} 42%)` : it[1]}"></span></span>` : `<span class="sw">${it[1]}</span>`;
+  const feat = ['car:carSports', 'garden:fountain', 'home:Royal gold', 'pet:dog', 'fence:hedge'].find(i => ITEMS[i] && !SH.owned.has(i) && SH.prices[i] !== undefined), fi = feat && ITEMS[feat];
+  return x + `${hd('Shop', 1)}
+    ${fi ? `<button class="feat" data-a="sh-cat" data-v="${fi[0]}"><span class="ft">✨ Featured</span><img class="fe" src="${SHOPIMG(feat)}" alt=""><b>${esc(fi[2])}</b><small>${esc(fi[3] || 'Make your home stand out')}</small><span class="fp">🪙 ${num(SH.prices[feat])}</span></button>` : ''}
+    <div class="chips shcats">${SHOPCATS.map(c => `<button class="${SH.cat === c[0] ? 'on' : ''}" data-a="sh-cat" data-v="${c[0]}" aria-pressed="${SH.cat === c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
+    ${(SH.cat === 'home' || SH.cat === 'garden' || SH.cat === 'fence' || SH.cat === 'pet') && !house ? '<p class="sub">These show on houses. Your home is a flat or a villa, so they will not show there yet.</p>' : ''}
+    
+    <div class="shgrid" style="--tint:${CATTINT[SH.cat] || '#f6efe0'}">${SH.cat === 'car' ? `<div class="shopit">${sw(['', '🚗'], 'car:carHatch')}<span class="nm"><b>Hatchback</b><small>Your free car</small></span>${(L.car || 'carHatch') === 'carHatch' ? '<button class="push sm" disabled>In use ✓</button>' : '<button class="push g sm" data-a="sh-use" data-k="car" data-v="carHatch">Use</button>'}</div>` : ''}
+    ${list.map(i => `<div class="shopit${SH.owned.has(i) ? ' own' : ''}">${SH.owned.has(i) ? '<span class="ownb">Owned</span>' : ''}${sw(ITEMS[i], i)}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || 'Walls and roof')}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}</div>
+    ${(o => o.length ? `<div class="soonbox" style="margin-top:12px"><b>🎁 Your earlier buys</b><span>${o.map(i => esc(ITEMS[i][2])).join(', ')}. Still yours, and they show in the game as soon as it can draw them.</span></div>` : '')(Object.keys(ITEMS).filter(i => ITEMS[i][0] === 'off' && SH.owned.has(i)))}
+    <button class="lowc" data-a="sh-open" data-v="coins"><span>🪙</span><span><b>Running low on coins?</b><small>Earn them free every day, or get more soon.</small></span><i>›</i></button>`; }
 function shRender() { $('#shIn').innerHTML = shHTML(); if (SH.view === 'look') look3dMount(); }
 // 3D "My look" (16 Nov): the real map character (map/kit.js) spinning in the panel. three.js + kit.js load only when My look is opened; the flat drawing stays as the fallback.
 const L3 = { st: '', r: null, sc: null, cam: null, me: null, key: '', rot: 0.5, drag: null, raf: 0 };
 const loadJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 function look3dOpts(l) { return { skin: KITC.skins[l.skin || 0], hairStyle: l.hairStyle || 'short', hair: KITC.hairs[l.hair || 0], outfit: l.outfit || 'tee', top: KITC.tops[l.top || 0], bottom: KITC.bottoms[l.bottom || 0],
   hat: l.hat || 'none', hatColor: KITC.hats[l.hatColor || 0], acc: l.acc || 'none', accColor: KITC.tops[l.top || 0] }; }
-async function look3dMount() {
+// 1 Dec (Dev: "we have Kenney assets, why this character?"): My look shows the game's own Kenney citizens (map/kenney/citizen.js)
+const CHARS = ['female-b', 'female-a', 'female-c', 'female-d', 'female-e', 'female-f', 'male-a', 'male-b', 'male-d', 'male-e', 'male-f'];   // male-c (police uniform) left out: police is a job, not a look
+const myChar = L => CHARS.includes((L || {}).char) ? L.char : (() => { try { const c = localStorage.getItem('vin_char'); return CHARS.includes(c) ? c : 'female-b'; } catch (e) { return 'female-b'; } })();
+let lookWarm = null;
+function lookPrewarm(all) { try { if (!lookWarm) lookWarm = (async () => { const c = document.createElement('canvas'); if (!(c.getContext('webgl') || c.getContext('experimental-webgl'))) return;
+    if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.loadGLB) await loadJS('map/kenney/glb.js'); if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
+    await VinCitizen.preload([myChar(SH.look)]); })().catch(() => {});
+  if (all) lookWarm.then(() => window.VinCitizen && VinCitizen.preload(CHARS)); } catch (e) {} }
+async function look3dMount() { lookPrewarm(true); await lookWarm;
   const box = $('#look3d'); if (!box) return;
   if (L3.st === 'fail') return;
   if (L3.st === '') { L3.st = 'loading';
     try { const c = document.createElement('canvas'); if (!(c.getContext('webgl') || c.getContext('experimental-webgl'))) throw 0;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
-      if (!window.VinlandKit) await loadJS('map/kit.js?v=16nov');
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(150, 190);
-      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff3df', '#7a6a50', 0.85)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.8); sun.position.set(3, 6, 5); sc.add(sun);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 32), new THREE.MeshLambertMaterial({ color: '#e6dccb' })); pad.position.y = -0.04; sc.add(pad);
-      const cam = new THREE.PerspectiveCamera(30, 150 / 190, 0.1, 50); cam.position.set(0, 1.35, 5.2); cam.lookAt(0, 0.95, 0);
-      Object.assign(L3, { st: 'ready', r, sc, cam });
-      const cv = r.domElement; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; cv.setAttribute('aria-label', 'Your character in 3D. Drag to turn.');
+      if (!window.loadGLB) await loadJS('map/kenney/glb.js');
+      if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
+      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266); r.outputEncoding = THREE.sRGBEncoding;
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6e8', '#8a7a60', 0.9)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.9); sun.position.set(2, 5, 6); sc.add(sun);
+      const cam = new THREE.PerspectiveCamera(26, 210 / 266, 0.01, 100);
+      Object.assign(L3, { st: 'ready', r, sc, cam, clock: new THREE.Clock() });
+      const cv = r.domElement; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; cv.setAttribute('aria-label', 'Your citizen in 3D. Drag to turn.');
       cv.addEventListener('pointerdown', e => { L3.drag = e.clientX; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener('pointermove', e => { if (L3.drag != null) { L3.rot += (e.clientX - L3.drag) * 0.02; L3.drag = e.clientX; } });
       ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { L3.drag = null; }));
     } catch (e) { L3.st = 'fail'; return; } }
   if (L3.st !== 'ready') { setTimeout(look3dMount, 150); return; }
   const b2 = $('#look3d'); if (!b2) return;
+  const key = myChar(SH.draft || SH.look);
+  if (key !== L3.key) { L3.key = key; const c = await VinCitizen.make(key); if (L3.key !== key) return; if (L3.me) L3.sc.remove(L3.me.root); L3.me = c; c.play('idle'); c.step(0.01); L3.sc.add(c.root);
+    const bx = new THREE.Box3().setFromObject(c.root), h = bx.max.y - bx.min.y || 1, cy = (bx.max.y + bx.min.y) / 2; L3.cam.position.set(0, cy + h * 0.12, h * 3.9); L3.cam.lookAt(0, cy - h * 0.02, 0); }
   if (L3.r.domElement.parentNode !== b2) { b2.innerHTML = ''; b2.appendChild(L3.r.domElement); }
-  const o = look3dOpts(SH.draft || SH.look), key = JSON.stringify(o);
-  if (key !== L3.key) { if (L3.me) L3.sc.remove(L3.me); L3.me = window.VinlandKit.make('person', o); L3.me.scale.setScalar(1.05); L3.sc.add(L3.me); L3.key = key; }
   if (!L3.raf) { const tick = () => { const open = !$('#sh').hidden && SH.view === 'look' && $('#look3d'); if (!open) { L3.raf = 0; return; }
-      if (L3.drag == null) L3.rot += 0.012; if (L3.me) L3.me.rotation.y = L3.rot; L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
+      const dt = Math.min(0.05, L3.clock.getDelta()); if (L3.drag == null) L3.rot += 0.008; if (L3.me) { L3.me.root.rotation.y = L3.rot; L3.me.step(dt); } L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
 }
 function shOpen(v) { SH.view = v; SH.ask = ''; SH.draft = v === 'look' ? Object.assign({}, SH.look) : null; shRender(); $('#sh').hidden = false; if (!SH.ready) shopLoad(); }
-async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; const before = SH.look; SH.look = look; shRender(); render(true);   // shows at once; goes back if Supabase says no
-  try { const r = await socApi({ action: 'look', token: se.token, look }); if (r && r.ok) { SH.look = r.look; if (okMsg) toast(okMsg); } else { SH.look = before; toast((r && r.msg) || 'That did not save. Try again.'); } } catch (e) { SH.look = before; toast('No internet. Try again.'); }
+async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; const before = SH.look; SH.look = look; if (okMsg) toast(okMsg); shRender(); render(true);   // shows (and says so) at once; goes back if Supabase says no
+  try { const r = await socApi({ action: 'look', token: se.token, look }); if (r && r.ok) { SH.look = Object.assign({}, look, r.look); } else { SH.look = before; toast((r && r.msg) || 'That did not save. Try again.'); } } catch (e) { SH.look = before; toast('No internet. Try again.'); }
   SH.busy = false; SH.draft = SH.view === 'look' ? Object.assign({}, SH.look) : null; shRender(); render(true); }
 async function shBuy(id) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; SH.ask = '';
   try { const r = await socApi({ action: 'buy', token: se.token, item: id }); if (r && r.ok) { SH.owned.add(id); SH.coins = r.coins; toast('You got the ' + ITEMS[id][2].toLowerCase() + ' ' + (ITEMS[id][1][0] === '#' ? '🎨' : ITEMS[id][1]) + ' Tap Use to show it.'); track('shop-buy'); } else toast((r && r.msg) || 'That did not work. Try again.'); } catch (e) { toast('No internet. Try again.'); }
@@ -541,7 +688,7 @@ async function shBuy(id) { const se = readSession(); if (!se || SH.busy) return;
 function shUse(k, v) { const look = Object.assign({}, SH.look); if (k === 'party') { const cur = new Set(look.party || []); if (v[0] === '-') { cur.delete(v.slice(1)); v = ''; } else cur.add(v); look.party = [...cur]; } else if (v) look[k] = v; else delete look[k]; shSave(look, v ? 'Done. It shows on the map within a few minutes.' : ''); }
 
 // ---------- pages ----------
-const TABS = [['home', 'home', 'Home'], ['map', 'map', 'Map'], ['ideas', 'parl', 'Ideas'], ['news', 'news', 'News'], ['me', 'user', 'Me']];
+const TABS = [['home', '🏠', 'Home'], ['ideas', '🏛️', 'Town'], ['mail', '✉️', 'Mail'], ['maptab', '🗺️', 'Map'], ['me', '🙂', 'Me']];   // 1 Dec: the lobby (Town = requests + news, Mail = messages with Vinland + knocks)
 const OLD_TABS = [['town', 'town', 'Town'], ['times', 'news', 'Times'], ['parliament', 'parl', 'Parliament'], ['me', 'user', 'Me']];
 let tab = 'home', supCard = false, newsOpen = -1, parlOpen = false, found = null, miss = '', suggest = [], qText = '', lastUser = store.get('vin_last') || '';
 const mapLink = h => 'map/?home=' + (h.status === 'hidden' || h.villa ? h.n : encodeURIComponent(h.user));
@@ -588,13 +735,21 @@ function supportCard() {
       <div class="grid2"><div class="mini">🧱<b>Name on the Wall</b></div><div class="mini">🏰<b>Your own villa</b></div></div>
       <div class="row" style="margin-top:12px"><button class="push g" data-a="sup-open">See how to support</button></div>
       <p class="sub" style="text-align:center;margin-top:8px">Never buys votes, jobs or power · Under 18? Ask a parent</p></div>` : ''}</div>`; }
+// 4 Dec (Dev OK): spot similar requests while you type, so support is not split between doubles ("shopping mall" twice)
+const RQSTOP = new Set('a an the and or of in on at to for with by near new some more please want need build make vinland we our my i is are be can could would should like have there place'.split(' '));
+const RQSYN = { shopping: 'mall', shop: 'mall', mall: 'mall', clinic: 'hospital', hospital: 'hospital', f1: 'race', motogp: 'race', racing: 'race', race: 'race', track: 'race', circuit: 'race', stadium: 'stadium', ground: 'ground', cinema: 'cinema', theatre: 'cinema', movie: 'cinema', zoo: 'zoo', airport: 'airport', library: 'library', boxing: 'boxing', arena: 'arena', gym: 'gym', park: 'park', bank: 'bank', school: 'school', college: 'college', university: 'college' };
+const rqWords = t => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).map(w => w.replace(/(es|s)$/, '')).filter(w => w.length > 1 && !RQSTOP.has(w)).map(w => RQSYN[w] || w));
+function rqSimilar(t) { const a = rqWords(t); if (!a.size) return []; return [...RQ.won, ...RQ.open].map(r => { const b = rqWords(r.text); let n = 0; a.forEach(w => { if (b.has(w)) n++; }); return { r, sc: n / Math.max(1, Math.min(a.size, b.size)) }; }).filter(x => x.sc >= 0.5).sort((x, y) => y.sc - x.sc || (y.r.supports || 0) - (x.r.supports || 0)).slice(0, 3); }
+function rqSimShow(t) { const el = $('#rqSim'); if (!el) return; const sim = t.trim().length >= 3 ? rqSimilar(t) : []; el.innerHTML = sim.length ? `<div class="simh">👀 Already asked. Support it instead?</div>${sim.map(x => `<div class="simr"><span>${esc(x.r.text)}<small>${num(x.r.supports || 0)} support</small></span><button type="button" class="supb${RQ.sup.has(x.r.id) ? ' on' : ''}" data-a="rq-sup" data-id="${x.r.id}">${RQ.sup.has(x.r.id) ? '✓ Supported' : '👍 Support'}</button></div>`).join('')}` : ''; }
+document.addEventListener('input', e => { if (e.target && e.target.id === 'rqT') rqSimShow(e.target.value); });
+const rqRender = () => { const t0 = $('#rqT'), v = t0 && t0.value; render(true); const t = $('#rqT'); if (t && v != null) { t.value = v; rqSimShow(v); } };   // keep what you typed when the board redraws
 // ---------- IDEAS: the requests board + Ask Vinland (23 Nov: Instagram paused our DMs, so questions and requests live here now) ----------
-const RQ = { open: [], done: [], sup: new Set(), view: 'now', sort: 'pop', q: '', form: false, err: '', msg: '', busy: false, loaded: false, failed: false, asks: [], unseen: 0, askErr: '', askMsg: '' };
+const RQ = { open: [], won: [], next: 0, done: [], sup: new Set(), view: 'now', sort: 'pop', q: '', form: false, err: '', msg: '', busy: false, loaded: false, failed: false, asks: [], unseen: 0, askErr: '', askMsg: '' };
 async function rqLoad() {
   const se = readSession(); RQ.failed = false;
-  try { const r = await socApi({ action: 'req_list', token: se ? se.token : '' }); if (r && r.ok) { RQ.open = r.open || []; RQ.done = r.done || []; RQ.sup = new Set(r.supported || []); RQ.loaded = true; } else RQ.failed = true; } catch (e) { RQ.failed = true; }
+  try { const r = await socApi({ action: 'req_list', token: se ? se.token : '' }); if (r && r.ok) { RQ.open = r.open || []; RQ.won = r.won || []; RQ.next = r.next_pick || 0; RQ.done = r.done || []; RQ.sup = new Set(r.supported || []); RQ.loaded = true; } else RQ.failed = true; } catch (e) { RQ.failed = true; }
   if (se) try { const a = await socApi({ action: 'ask_mine', token: se.token, seen: tab === 'ideas' }); if (a && a.ok) { RQ.asks = a.asks || []; RQ.unseen = tab === 'ideas' ? 0 : a.unseen || 0; } } catch (e) {}
-  if (tab === 'ideas') render(true);
+  if (['ideas', 'mail', 'home'].includes(tab)) render(true);
 }
 function rqCard(r, done) {
   const on = RQ.sup.has(r.id), mine = session() === String(r.username).toLowerCase();
@@ -602,16 +757,38 @@ function rqCard(r, done) {
     ${done && r.note ? `<div class="sub" style="margin:-4px 0 8px;color:#2f7a68">${esc(r.note)}</div>` : ''}
     <div class="sp"><span class="sub">${num(r.supports || 0)} ${r.supports === 1 ? 'citizen wants' : 'citizens want'} this</span>${done ? '' : `<button class="push sm${on ? ' g' : ''}" style="min-height:38px;padding:0 14px" data-a="rq-sup" data-id="${r.id}" aria-pressed="${on}">${on ? '✓ Supported' : '↑ Support'}</button>`}</div></div>`;
 }
+// ---------- 1 Dec: the lobby cards (Play, Today, this week's builds, news) ----------
+const PLAY_URL = 'map/?cozy&hud'; const ME = { sec: '' };
+// 4 Dec (Dev: "if it's heavy, work on that"): while you look at the lobby, the game quietly downloads in the background (low priority, never on Data Saver or 2G), so Play opens faster.
+let gameWarm = false; function gameWarmup() { if (gameWarm) return; gameWarm = true; try { const cn = navigator.connection || {}; if (cn.saveData || /2g/.test(cn.effectiveType || '')) return; } catch (e) {}
+  const ch = myChar(SH.look), car = { carSedan: 'sedan', carSUV: 'suv', carVan: 'van', carSports: 'sedan-sports', carPickup: 'truck' }[(SH.look || {}).car] || 'hatchback-sports', tall = innerHeight > innerWidth;
+  const list = ['map/', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js', 'vinland-static.js', 'map/mapdata.js', 'map/roads.js', 'map/kit.js', 'map/load-' + (tall ? 'tall' : 'wide') + '.jpg',
+    'map/vkit/cozykit.js?v=4dec', 'map/districts3.js?v=2511a', 'map/cozy2.js?v=1', 'map/kenney/glb.js', 'map/kenney/chars/anim.gltf.json', 'map/kenney/chars/' + ch + '.gltf.json', 'map/kenney/chars/Textures/colormap.png', 'map/kenney/cars/' + car + '.gltf.json', 'map/kenney/cars/Textures/colormap.png'];
+  let i = 0; const next = () => { if (i >= list.length) return; const u = list[i++], x = /^https:/.test(u); fetch(u, Object.assign({ priority: 'low', credentials: 'omit' }, x ? { mode: 'no-cors' } : {})).catch(() => {}).finally(next); };
+  next(); next(); }   // two at a time, so the lobby itself never waits
+let gwSoon = 0; const gameWarmSoon = () => { if (gwSoon++) return; const go = () => setTimeout(gameWarmup, 3500); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); };
+const townSeg = () => `<div class="mast"><b>Town</b><span class="sub">You decide what Vinland builds next.</span></div><div class="seg s3" role="tablist">${[['req', 'Requests'], ['votes', 'Votes'], ['news', 'News']].map(([k, n]) => `<button class="${(RQ.town || 'req') === k ? 'on' : ''}" data-a="town" data-v="${k}">${n}</button>`).join('')}</div>`;
+function playCard(h) { gameWarmSoon(); return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? '<small>Welcome home, @' + esc(h.user) + '</small>Your home is waiting' : '<small>Life in Vinland</small>Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
+function todayCard() { let td = null; try { td = JSON.parse(localStorage.getItem('vin_today') || 'null'); } catch (e) {} const fresh = !td || td.d !== new Date().toLocaleDateString('en-CA'), n = fresh ? 0 : (td.done || []).length, of = fresh ? 6 : (td.list || []).length || 6;
+  return `<a class="doc lob" href="${PLAY_URL}" data-a="play" style="display:block;text-decoration:none"><div class="cardh">✅ Today <small>${fresh ? '6 new tasks' : n + ' of ' + of + ' done'}</small></div><div class="tbar"><i style="width:${Math.round(n / of * 100)}%"></i></div></a>`; }
+// 4 Dec: weekly winners. Every Sunday 9 PM India time the top 3 (2+ supports) win; the server locks them as 'won'.
+function nextPick() { if (RQ.next > Date.now()) return RQ.next; const D = 864e5, IST = 330 * 6e4, loc = Date.now() + IST, mid = loc - loc % D; let at = mid - new Date(loc).getUTCDay() * D + 21 * 36e5; if (at <= loc) at += 7 * D; return at - IST; }
+function pickLeft() { const ms = Math.max(0, nextPick() - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; }
+const wonWeek = r => { const m = /^Won (\d{4}-\d\d-\d\d)/.exec(r.note || ''); return m ? new Date(m[1] + 'T12:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''; };
+const doneNote = r => { const w = wonWeek(r), rest = String(r.note || '').replace(/^Won \d{4}-\d\d-\d\d( · )?/, ''); return [w ? '🏆 Won ' + w : '', rest].filter(Boolean).join(' · '); };
+function wonBox(max) { const w = RQ.won.slice(0, max || 3); return w.length ? `<div class="wonb"><b>🏆 Winners · being built now</b>${w.map(r => `<div class="lrow"><span style="min-width:0;flex:1;overflow-wrap:anywhere">${esc(r.text)}</span><span class="c">${wonWeek(r) ? 'Won ' + wonWeek(r) : ''}</span></div>`).join('')}</div>` : ''; }
+function buildsCard() { if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; if (tab === 'home') render(true); }); }
+  const top = [...RQ.open].sort((a, b) => (b.supports || 0) - (a.supports || 0)).slice(0, 3);
+  return `<div class="doc lob"><div class="cardh">🏗️ This week's builds <small>⏳ ${pickLeft()}</small></div>${RQ.loaded ? '<span class="cdn">Top 3 win on Sunday, 9 PM</span>' : ''}${!RQ.loaded ? `<p class="sub">${RQ.failed ? 'Could not load the board.' : 'Loading…'}</p>` : top.length ? top.map((r, i) => `<button class="lrow" data-a="tab" data-t="ideas"><span class="n m${i + 1}">${i + 1}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.text)}</span><span class="c">${num(r.supports || 0)}${i ? '' : ' support'}</span></button>`).join('') : '<p class="sub">No requests yet. Ask for something in Town.</p>'}${RQ.loaded ? wonBox(3) : ''}</div>`; }
+function newsCard() { const n = news()[0]; if (!n) return ''; const [hd] = headline(n.notice); return `<button class="doc lob" data-a="town" data-v="news" style="display:block;width:100%;text-align:left;color:inherit"><div class="cardh">📰 Vinland news <small>${esc(n.date)}</small></div><div class="lrow" style="font-weight:700">${newsEmoji(hd)} <span style="min-width:0">${esc(hd)}</span></div></button>`; }
 const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
-    if (su && h) return `${homeTop(h)}
-      <div class="big3 two"><a class="push" href="map/" data-a="go-map"><span>🗺️</span>Explore</a><button class="push" data-a="pp-open" data-u="${esc(h.user)}"><span>🛂</span>Passport</button></div>
-      ${partiesCard()}${towerCard(h)}${focusCard()}${neighboursCard(h)}${findCard()}${supportCard()}`;
+    if (su && h) return `${playCard(h)}${todayCard()}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${neighboursCard(h)}${supportCard()}`;   /* 1 Dec: the lobby */
     if (su) return `
       <div class="doc lob" style="text-align:center">${(pd => pd && pd.user === su && pd.state === 'waiting' ? `<b class="h">You're in, @${esc(su)} 🙌</b><p class="sub">Every home is taken right now and new ones are being built. You're <b>#${num(pd.pos)}</b> in line: your home shows here the moment it's ready.</p>` : `<b class="h">${dataOK ? 'Your home is being built' : 'Opening Vinland…'}</b><p class="sub">${dataOK ? 'It shows here in a minute or two.' : 'One moment.'}</p>`)(pendGet())}${dataOK ? '<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="retry">Check again</button></div>' : ''}</div>
-      <div class="big3 two"><a class="push" href="map/" data-a="go-map"><span>🗺️</span>Explore</a><button class="push" data-a="tab" data-t="news"><span>📰</span>News</button></div>${partiesCard()}${towerCard(null)}${focusCard()}${supportCard()}`;
-    return `<div class="doc frame"><label class="h" for="q">Find your home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
+      ${playCard(null)}${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${supportCard()}`;
+    return `<div class="doc lob" style="display:flex;gap:12px;align-items:center"><span class="vface">🔑</span><span style="flex:1;min-width:0"><b>Have a home here?</b><small>Log in with Instagram to play in it</small></span><button class="push g sm" data-a="code-me">Log in</button></div>${playCard(null)}<div class="doc frame"><label class="h" for="q">Find a home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
       <form class="field" data-a="find-form"><input id="q" type="search" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@yourusername" value="${esc(qText)}" enterkeyhint="search"><button class="push g" style="flex:0 0 96px" type="submit">${ic('search', 16)}Find</button></form>
       ${!dataOK ? `<p class="err">${loadErr ? 'We could not reach the citizens list. Check your internet and try again.' : 'Loading the citizens list…'}</p>${loadErr ? '<div class="row" style="margin-top:8px"><button class="push sm" data-a="retry">Try again</button></div>' : ''}` : ''}
       ${found ? homeCard(found) + `<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="code-me">This is me: log in</button></div>` : ''}
@@ -621,29 +798,52 @@ const P = {
         <div class="row" style="margin-top:10px"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">Open @buildacountry</a></div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#e3eedb;color:#1f5446;font-size:13.5px"><span class="cldot"></span>Checking for your home… keep this page open</div></div>` : ''}</div>
       ${beachStrip()}
-      <div class="big3 two"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span>Follow + comment HOME</a><a class="push" href="map/" data-a="go-map"><span>🗺️</span>Explore</a></div>
-      ${partiesCard()}${towerCard(null)}${focusCard()}${supportCard()}`;
+      <div class="big3 two"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span>Follow + comment HOME</a><a class="push" href="map/" data-a="go-map"><span>🗺️</span>3D map</a></div>
+      ${buildsCard()}${newsCard()}${partiesCard()}${focusCard()}${supportCard()}`;
   },
   ideas() {
     const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
-    if (RQ.unseen && se) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
-    const q = RQ.q.trim().toLowerCase(), list = (RQ.view === 'done' ? RQ.done : RQ.open).filter(r => !q || r.text.toLowerCase().includes(q) || String(r.username).toLowerCase().includes(q));
+      const q = RQ.q.trim().toLowerCase(), list = (RQ.view === 'done' ? RQ.done : RQ.open).filter(r => !q || r.text.toLowerCase().includes(q) || String(r.username).toLowerCase().includes(q));
     if (RQ.view !== 'done' && RQ.sort === 'new') list.sort((a, b) => b.id - a.id);
-    return `<div class="mast"><b>Vinland Requests</b><span class="sub">Ask for what you want built. The most supported ideas get built first.</span></div>
-      <div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 17px var(--serif)">💬 Ask Vinland</b><small style="display:block;color:var(--goldlt);margin:2px 0 10px">A question for us? Ask here. Our answer shows right on this page.</small>
-        ${se ? `<form data-a="ask-form"><textarea class="rqta" id="askT" maxlength="400" placeholder="Your question…"></textarea>${RQ.askErr ? `<p class="err">${esc(RQ.askErr)}</p>` : ''}${RQ.askMsg ? `<div class="okbox">${esc(RQ.askMsg)}</div>` : ''}<div class="row" style="margin-top:8px"><button class="push g" type="submit">Send question</button></div></form>
-          ${RQ.asks.length ? `<div style="margin-top:12px">${RQ.asks.map(x => `<div style="background:#fffaf0;color:var(--ink);border-radius:8px;padding:10px;margin-top:8px"><div class="sub">You asked</div><div style="overflow-wrap:anywhere">${esc(x.text)}</div>${x.reply ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule)"><div class="sub" style="color:#2f7a68">📬 Vinland replied</div><div style="overflow-wrap:anywhere;white-space:pre-wrap">${esc(x.reply)}</div></div>` : '<div class="sub" style="margin-top:6px">⏳ We’ll answer here soon. Check back in a day or two.</div>'}</div>`).join('')}</div>` : ''}`
-        : `<div class="row"><button class="push g" data-a="code-me">Log in to ask</button></div>`}</div>
-      <div class="rqbar"><button class="tag${RQ.view !== 'done' ? ' on' : ''}" data-a="rq-view" data-v="now">Current ${num(RQ.open.length)}</button><button class="tag${RQ.view === 'done' ? ' on' : ''}" data-a="rq-view" data-v="done">Built ${num(RQ.done.length)}</button>
-        ${RQ.view !== 'done' ? `<button class="tag" data-a="rq-sort">${RQ.sort === 'new' ? 'Newest' : 'Most supported'} ⇅</button>` : ''}<span style="flex:1"></span>${se && h ? `<button class="tag on" data-a="rq-form">+ New request</button>` : ''}</div>
-      ${RQ.form ? `<form class="doc frame" data-a="rq-new"><div class="h" style="font-size:18px">What would you like in Vinland?</div><textarea class="rqta" id="rqT" maxlength="140" style="margin-top:8px" placeholder="A place, a shop, an event… something everyone can enjoy"></textarea>
+    if (RQ.town === 'news') return townSeg() + P.news().replace(/<div class="mast">[\s\S]*?<\/div>/, '');
+    if (RQ.town === 'votes') return townSeg() + P.parliament();
+    const rqRow = (r, i, done) => { const on = RQ.sup.has(r.id), mine = session() === String(r.username).toLowerCase(); return `<div class="lrow"><span class="n${!done && i < 3 && RQ.sort !== 'new' && !RQ.q.trim() ? ' m' + (i + 1) : ''}">${i + 1}</span><span style="flex:1;min-width:0"><span style="display:block;overflow-wrap:anywhere">${esc(r.text)}</span><small class="sub">by @${esc(r.username)}${mine ? ' (you)' : ''}${done && r.note ? ' · ' + esc(doneNote(r)) : ''}</small></span>${done ? '<span class="tag">Built ✓</span>' : `<button class="supb${on ? ' on' : ''}" data-a="rq-sup" data-id="${r.id}" aria-pressed="${on}" aria-label="${on ? 'Supported' : 'Support'}">${on ? '✓' : '👍'} ${num(r.supports || 0)}</button>`}</span></div>`; };
+    return `${townSeg()}
+      <div class="doc lob"><div class="cardh">🏗️ ${RQ.view === 'done' ? 'Built because you asked' : 'Top 3 win every Sunday'} <small><button class="lk" style="min-height:0;padding:0" data-a="rq-view" data-v="${RQ.view === 'done' ? 'now' : 'done'}">${RQ.view === 'done' ? 'See current' : 'Built ' + num(RQ.done.length)}</button></small></div>
+        ${RQ.view !== 'done' && RQ.loaded ? `<span class="cdn">⏳ Winners in ${pickLeft()} · Sunday, 9 PM</span>` : ''}
+        ${RQ.failed ? '<p class="err">Could not load the board.</p><div class="row"><button class="push sm" data-a="rq-retry">Try again</button></div>' : !RQ.loaded ? '<p class="sub">Loading the board…</p>' : list.length ? list.map((r, i) => rqRow(r, i, RQ.view === 'done')).join('') : `<p class="sub">${q ? 'Nothing matches.' : RQ.view === 'done' ? 'Built requests show here.' : 'No requests yet. Be the first!'}</p>`}${RQ.view !== 'done' && RQ.loaded ? wonBox(6) : ''}</div>
+      ${RQ.msg ? `<div class="okbox" style="margin-bottom:12px">${esc(RQ.msg)}</div>` : ''}
+      ${RQ.form ? `<form class="doc frame" data-a="rq-new"><div class="h" style="font-size:18px">What would you like in Vinland?</div><textarea class="rqta" id="rqT" maxlength="140" style="margin-top:8px" placeholder="A place, a shop, an event… something everyone can enjoy"></textarea><div id="rqSim"></div>
         <ul class="sub" style="margin:8px 0 0 18px;padding:0"><li>Ask for something everyone can enjoy.</li><li>Check the board first and support similar requests.</li><li>Keep it kind. No links, no @mentions. It shows on the public board.</li><li>Real jobs and places only (our laws still apply).</li></ul>
-        ${RQ.err ? `<p class="err">${esc(RQ.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="push sm" type="button" data-a="rq-form">Cancel</button><button class="push g" type="submit">Post request</button></div></form>` : ''}
-      ${RQ.msg ? `<div class="okbox">${esc(RQ.msg)}</div>` : ''}
-      ${!se ? `<div class="doc" style="text-align:center"><p class="sub" style="margin:0 0 8px">Log in to post a request or support one.</p><button class="push g" data-a="code-me">Log in</button></div>` : !h ? '<p class="sub">Once your home is on the map, you can post and support requests.</p>' : ''}
-      <form class="field" data-a="rq-search" style="margin-bottom:12px"><input id="rqQ" type="search" placeholder="Search requests or @names" value="${esc(RQ.q)}"></form>
-      ${RQ.failed ? '<p class="err">Could not load the board. Check your internet and try again.</p><div class="row"><button class="push sm" data-a="rq-retry">Try again</button></div>' : !RQ.loaded ? '<p class="load">Loading the board…</p>'
-        : list.length ? list.map(r => rqCard(r, RQ.view === 'done')).join('') : `<p class="sub" style="text-align:center">${q ? 'Nothing matches.' : RQ.view === 'done' ? 'Built requests show here.' : 'No requests yet. Be the first!'}</p>`}`;
+        ${RQ.err ? `<p class="err">${esc(RQ.err)}</p>` : ''}<div class="row" style="margin-top:10px"><button class="push sm" type="button" data-a="rq-form">Cancel</button><button class="push g" type="submit">Post request</button></div></form>`
+        : se && h ? `<button class="bigb" data-a="rq-form">＋ Ask for something new</button>` : !se ? `<button class="bigb" data-a="code-me">Log in to ask and support</button>` : '<p class="sub">Once your home is on the map, you can post and support requests.</p>'}
+      <p class="sub" style="text-align:center;margin:10px 0 14px">One support per citizen. Top 3 with 2+ supports win each Sunday; ties go to the older request. Coins can never buy support.</p>
+      <div class="doc lob" style="margin-bottom:14px;background:#fff4d6"><div class="cardh">💛 Love living here?</div><p class="sub" style="margin:6px 0 12px;line-height:1.5">Vinland is built by a tiny team, one street at a time. Every home stays free forever. If this country makes you smile, your support keeps the lights on and helps us build new land for everyone.</p><button class="push g" style="width:100%" data-a="sup-open">💛 Support Vinland</button><p class="sub" style="text-align:center;margin-top:8px;font-size:12px">It never buys votes, support, jobs or power · Under 18? Ask a parent</p></div>
+      <form class="field" data-a="rq-search" style="margin-bottom:12px"><input id="rqQ" type="search" placeholder="Search requests or @names" value="${esc(RQ.q)}"></form>`;
+  },
+  mail() {   // 1 Dec: Mail = private messages with Vinland (Ask Vinland) + knocks on your door
+    const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!se) return `<div class="mast"><b>Mail</b><span class="sub">Private messages with Vinland, and knocks from neighbours.</span></div><div class="doc lob" style="text-align:center"><p class="sub" style="margin:0 0 10px">Log in to see your mail.</p><button class="push g" data-a="code-me">Log in</button></div>`;
+    if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
+    if (RQ.unseen) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
+    const nbs = h ? new Set(neighbours(h, 6).map(o => o.user.toLowerCase())) : new Set(); if (SOC.knocks.length) store.set('vin_knocks_seen', SOC.knocks.reduce((a, k) => k.at > a ? k.at : a, ''));
+    if (RQ.mailView !== 'chat') { const last = RQ.asks[0], prev = last ? (last.reply || 'You: ' + last.text) : 'Ask us anything. We answer here.';
+      return `<div class="mast"><b>Mail</b><span class="sub">Private. Only you can read this.</span></div><div class="doc lob">
+        <button class="mrow" data-a="mail-chat"><span class="vface">V</span><span class="mt"><b>Vinland <span class="tag pv">Private</span></b><small>${esc(prev)}</small></span>${RQ.unseen ? '<i class="dot"></i>' : ''}</button>
+        ${SOC.knocks.map(k => `<div class="mrow"><span class="mf">🚪</span><span class="mt"><b>@${esc(k.from)} knocked</b><small>${k.friend ? 'Your friend' : nbs.has(k.from) ? 'Your neighbour' : 'A citizen'} · ${esc(new Date(k.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span>${SOC.ask === 'block:' + k.from ? `<button class="push sm" data-a="block" data-u="${esc(k.from)}">Block</button>` : `<button class="push g sm" data-a="knock" data-u="${esc(k.from)}">Knock back</button>`}</div>`).join('')}
+        ${!SOC.knocks.length ? `<div class="mrow"><span class="mf">🚪</span><span class="mt"><b>No knocks yet</b><small>Knock on a neighbour's door in the game 👋</small></span></div>` : ''}</div>
+        <button class="bigb" data-a="mail-chat">✉️ Message Vinland</button>`; }
+    const chat = RQ.asks.slice().reverse().map(x => `<div class="bub me">${esc(x.text)}</div>${x.reply ? `<div class="bub vin">${esc(x.reply)}</div>` : '<div class="bub wait">⏳ Vinland will answer here soon</div>'}`).join('');
+    return `<button class="lk" style="font-size:14px;font-weight:700;text-decoration:none;padding:0 2px 8px" data-a="mail-chat" data-v="list">‹ Mail</button>
+      <div class="doc lob"><div style="display:flex;gap:12px;align-items:center"><span class="vface">V</span><span><b>Vinland</b><small>Ask us anything. We answer here.</small></span></div>
+        <div class="chat">${chat || '<p class="sub" style="margin:4px 0 0">No messages yet. Say hi 👋</p>'}</div>
+        <form data-a="ask-form" style="margin-top:12px"><textarea class="rqta" id="askT" maxlength="400" placeholder="Write to Vinland…" style="min-height:64px"></textarea>${RQ.askErr ? `<p class="err">${esc(RQ.askErr)}</p>` : ''}${RQ.askMsg ? `<div class="okbox">${esc(RQ.askMsg)}</div>` : ''}<div class="row" style="margin-top:8px"><button class="push p" type="submit">Send</button></div></form></div>`;
+  },
+  maptab() {   // 1 Dec: the whole country at a glance; the 3D map opens on tap
+    const su = session(), h = su ? byUser.get(su) : null;
+    return `<div class="mast"><b>Map</b><span class="sub">The whole country. Tap to explore it in 3D.</span></div>
+      <a class="mapc" href="map/" data-a="go-map"><span class="ms">🔎 Search a place or @name</span><span class="mchips">${h ? `<b>🏡 My home</b>` : ''}<b>🏛️ Parliament</b><b>🏖️ Beach</b><b>🛍️ Market</b></span>
+        <span class="mpin"><span><b>Vinland in 3D</b><small>Every home, shop and street</small></span><span class="go">Open ▶</span></span></a>
+      ${h ? `<a class="bigb" href="${mapLink(h)}" data-a="go-map" style="text-decoration:none">🏡 Show my home on the map</a>` : ''}`;
   },
   news() {
     const nw = news(), reminded = store.get('vin_remind') === ELECTION.id;
@@ -682,10 +882,6 @@ const P = {
     const isBuilt = d => /^(built|opened|done)/i.test(d.status.trim()), todo = demands.filter(d => !isBuilt(d)).slice(0, 8), built = demands.filter(isBuilt), max = Math.max(1, ...todo.map(d => d.count + d.likes));
     const dayOf = d => parseInt((d.status.match(/day (\d+)/i) || [])[1] || 0, 10);
     return `<div class="doc frame"><span class="pill">Votes</span><div class="h" style="font-size:19px;margin-top:2px">No vote is open right now</div><p class="p">Votes run on our Instagram stories for now. Voting here opens with login: citizens only, one vote each.</p></div>
-      <div class="sec">Most asked by citizens</div>
-      <div class="doc">${todo.map(d => `<div class="li"><span style="font-size:20px" aria-hidden="true">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font:600 14px var(--serif)">${esc(d.demand)}</b><span class="sub" style="white-space:nowrap">${d.count} asked${d.likes ? ' · ' + d.likes + ' likes' : ''}</span></span><span class="bar2" style="display:block"><i style="width:${Math.round((d.count + d.likes) / max * 100)}%"></i></span>${d.status && !/^waiting$/i.test(d.status) ? `<span class="sub">${esc(d.status)}</span>` : ''}</span></div>`).join('') || '<p class="sub">Nothing is waiting right now.</p>'}</div>
-      <p class="sub" style="margin:-4px 2px 0">Ask for a building in the comments of our latest reel.</p>
-      ${built.length ? `<div class="sec">Built because citizens asked</div><div class="doc">${built.sort((a, b) => dayOf(b) - dayOf(a)).slice(0, 6).map(d => `<div class="li"><span style="font-size:20px" aria-hidden="true">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><b style="font:600 14px var(--serif)">${esc(d.demand)}</b><span class="sub" style="display:block">${esc(d.status.replace(/^(built|opened):?\s*/i, '').replace(/[()]/g, '') || 'Built')}${d.asked_by ? ' · asked by ' + esc(d.asked_by) : ''}</span></span><span class="tag">Built</span></div>`).join('')}</div>` : ''}
       <div class="sec">Elections</div>
       <div class="doc"><div class="h" style="overflow-wrap:anywhere">👮 Police Chief: @satviksgupta_1110</div><p class="p">Elected by the citizens in Vinland's first election. Department chiefs are always elected, never appointed. Roles are jobs, not rulers. The next election is announced in our stories.</p></div>
       <div class="sec">The laws of Vinland</div>
@@ -701,11 +897,15 @@ const P = {
       const knocksHTML = `<div class="doc lob"><div class="k">🚪 Knocks on your door</div>${SOC.knocks.map(k => `<div class="per"><span><b>${k.friend ? 'Your friend' : nbs.has(k.from) ? 'Your neighbour' : 'Citizen'} @${esc(k.from)} knocked 👋</b><small>${esc(new Date(k.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }))}</small></span>
           ${SOC.ask === 'block:' + k.from ? `<button class="push sm" data-a="block" data-u="${esc(k.from)}">Yes, block</button>` : `<button class="push g sm" data-a="knock" data-u="${esc(k.from)}">Knock back</button><button class="lk" data-a="ask" data-k="block:${esc(k.from)}">Block</button>`}</div>`).join('') || `<p class="sub" style="margin-top:6px">No knocks yet. Knock on a neighbour's door 👋 (${SOC.left} knocks left today)</p>`}</div>`;
       const fr = [...SOC.friends], friendsHTML = `<div class="doc lob"><div class="k">💛 Friends${fr.length ? ' · ' + fr.length : ''}</div>${fr.map(u => { const fh = byUser.get(u); return `<div class="per"><span><b>@${esc(u)}</b>${fh ? `<small>Home № ${num(fh.n)}</small>` : ''}</span>${SOC.ask === 'unfriend:' + u ? `<button class="push sm" data-a="unfriend" data-u="${esc(u)}">Yes, unfriend</button>` : `${fh ? `<a class="push sm" href="${mapLink(fh)}" data-a="go-map">Visit</a>` : ''}<button class="lk" data-a="ask" data-k="unfriend:${esc(u)}">Unfriend</button>`}</div>`; }).join('') || '<p class="sub" style="margin-top:6px">Knock, and when they knock back within 7 days, you are friends. Only you can see your friends.</p>'}</div>`;
-      return `<div class="mepass"><button class="cover" style="width:78px;flex:none;background-image:url(passport-cover.jpg)" data-a="pp-open" data-u="${esc(h.user)}" aria-label="Open your passport"></button>
-        <div style="min-width:0"><div class="h" style="font-size:20px;overflow-wrap:anywhere">@${esc(h.user)}</div><div class="sub">Citizen № ${num(h.cn)} · ${esc(h.villa ? (h.villa >= 101 ? 'Mansion Lane' : 'Villa Lane') : h.district)}</div><div class="row" style="margin-top:8px"><button class="push g sm" data-a="pp-open" data-u="${esc(h.user)}">Open passport</button></div></div></div>
-      <div class="doc lob"><div class="k">My stamps</div><div class="stamps">${Array.from({ length: slots }, (_, i) => sts[i] ? `<span class="st">${stampSVG(sts[i], 'ms' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : '<span class="st next">Next<br>stamp</span>').join('')}</div>
-        <p class="sub" style="margin-top:8px">Earn stamps by voting, exploring, hosting and helping.</p></div>
-      ${meTiles}${knocksHTML}${friendsHTML}${partiesCard()}${out}`; }
+      const stampsHTML = `<div class="doc lob"><div class="cardh">🎖️ My stamps <small>${sts.length}</small></div><div class="stamps">${Array.from({ length: slots }, (_, i) => sts[i] ? `<span class="st">${stampSVG(sts[i], 'ms' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : '<span class="st next">Next<br>stamp</span>').join('')}</div><p class="sub" style="margin-top:8px">Earn stamps by voting, exploring, hosting and helping.</p></div>`;
+      setTimeout(() => lookPrewarm(false), 600);   // 4 Dec: get My look's 3D ready while you look at the Me page
+      return `<div class="mast"><b>Me</b></div><div class="mtiles">
+        <button class="mtile pp" data-a="pp-open" data-u="${esc(h.user)}"><span class="e">🛂</span><span><b>Passport</b><small>${sts.length} stamp${sts.length === 1 ? '' : 's'}</small></span></button>
+        <button class="mtile" data-a="sh-open" data-v="look"><span class="e">🧍</span><span><b>My look</b><small>Hair, clothes, hats</small></span></button>
+        <button class="mtile" data-a="sh-open" data-v="wallet"><span class="e">🪙</span><span><b>Wallet</b><small>${SH.ready ? num(SH.coins) + ' coins' : 'Your coins'}</small></span></button>
+        <button class="mtile" data-a="sh-open" data-v="shop"><span class="e">🛍️</span><span><b>Shop</b><small>Looks and home decor</small></span></button></div>
+      <div class="doc lob mlist"><a href="${PLAY_URL}" data-a="play">🏡 My home <span>›</span></a><button data-a="me-sec" data-v="friends">👥 Friends${fr.length ? ' · ' + fr.length : ''} <span>${ME.sec === 'friends' ? '⌄' : '›'}</span></button><button data-a="me-sec" data-v="stamps">🎖️ My stamps <span>${ME.sec === 'stamps' ? '⌄' : '›'}</span></button><button data-a="sup-open">💛 Support Vinland <span>›</span></button><button data-a="logout" class="out">Log out</button></div>
+      ${ME.sec === 'friends' ? friendsHTML : ME.sec === 'stamps' ? stampsHTML : ''}`; }
     if (su) return `<div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 18px var(--serif)">@${esc(su)}</b><small style="color:var(--goldlt)">${dataOK ? 'Your home is on its way: it shows here within about 5 minutes.' : 'Loading your home…'}</small></div>${soonHTML}${out}`;
     return `<div class="doc frame" style="text-align:center"><div style="font-size:30px">🔑</div><div id="clBox" style="margin-top:4px">${clHTML()}</div></div>
       <div class="doc lob"><label class="h" for="pq" style="font-size:16px">Look at a passport</label>
@@ -716,9 +916,12 @@ const P = {
 const wait = () => `<p class="load">${loadErr ? 'We could not reach the citizens list.' : 'Opening Vinland…'}</p>${loadErr ? '<div class="row"><button class="push" data-a="retry">Try again</button></div>' : ''}`;
 function render(keepScroll) {
   const y = window.scrollY, su = session();
-  $('#sub').textContent = dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
-  const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su); lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
-  $('#nav').innerHTML = TABS.map(t => t[0] === 'map' ? `<a href="map/" data-a="go-map">${ic(t[1], 22)}${t[2]}</a>` : `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}">${ic(t[1], 22)}${t[2]}${t[0] === 'ideas' && tab !== 'ideas' && RQ.unseen ? `<span class="badge" aria-label="${RQ.unseen} new answers">${RQ.unseen}</span>` : ''}${t[0] === 'me' && tab !== 'me' && newKnocks() ? `<span class="badge" aria-label="${newKnocks()} new knocks">${newKnocks()}</span>` : ''}</button>`).join('');
+  $('#sub').textContent = su && byUser.get(su) ? 'Citizen № ' + num(byUser.get(su).cn) + ' · ' + (byUser.get(su).villa ? 'Villa Lane' : byUser.get(su).district) : dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
+  const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su);
+  { const top = $('.top'); let av = $('#topAv'); if (su && !av) { av = document.createElement('button'); av.id = 'topAv'; av.className = 'av'; av.dataset.a = 'tab'; av.dataset.t = 'me'; av.setAttribute('aria-label', 'Me'); av.textContent = '🙂'; top.prepend(av); }
+    if (av) av.hidden = !su; $('#crest').hidden = !!su; top.querySelector('h1').textContent = su ? '@' + su : 'VINLAND'; top.querySelector('h1').parentElement.classList.toggle('who', !!su);
+    lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
+  $('#nav').innerHTML = TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
   scr.innerHTML = P[tab]();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -750,7 +953,11 @@ function find(u) {
 const SKINS = ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'], HAIRS = ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#1e1a18'], SHIRTS = ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0'];   // same colours as the walk-mode people
 // The citizen's own character. Default look comes from the username (so faces differ); "Customise look" will overwrite it later.
 function lookOf(h) { const s = hashStr(h.user.toLowerCase()); return { skin: SKINS[s % SKINS.length], hair: HAIRS[(s >> 2) % HAIRS.length], shirt: SHIRTS[(s >> 4) % SHIRTS.length], cut: (s >> 1) % 5 }; }
-function faceSVG(h, xmlns) { const sl = savedLook(h); if (sl) return lookSVG(sl, xmlns); const L = lookOf(h), hair = ['M27 52V34c0-8 6-12 12-12h32c8 0 12 5 12 12v18h-7V40H34v12z', 'M27 50V33c0-8 6-12 12-12h32c8 0 12 5 12 12v8H52l-18 6v3z', 'M25 96V34c0-8 6-13 14-13h32c8 0 14 5 14 13v62h-9V42H34v54z', 'M27 46V35c0-8 6-12 12-12h32c8 0 12 4 12 12v11h-6v-7H33v7zM43 23a12 9 0 0 1 24 0z', 'M30 40v-6c0-6 5-9 10-9h30c5 0 10 3 10 9v6z'][L.cut];
+// 1 Dec: everyone's passport photo is their Kenney citizen (the one from My look, or a fixed one picked from their name)
+const charOf = h => { const sl = savedLook(h), c = sl && sl.char; if (CHARS.includes(c)) return c; if (h.user.toLowerCase() === session()) return myChar(null); let n = 0; for (const ch of h.user.toLowerCase()) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return CHARS[n % CHARS.length]; };
+const charURL = h => new URL('map/kenney/chars/thumbs/' + charOf(h) + '.png', document.baseURI).href;
+function faceSVG(h, xmlns) { return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140"><rect width="110" height="140" fill="#e8f1f4"/><image href="${charURL(h)}" x="-6" y="0" width="122" height="152" preserveAspectRatio="xMidYMid slice"/></svg>`; }
+function faceSVG_old(h, xmlns) { const sl = savedLook(h); if (sl) return lookSVG(sl, xmlns); const L = lookOf(h), hair = ['M27 52V34c0-8 6-12 12-12h32c8 0 12 5 12 12v18h-7V40H34v12z', 'M27 50V33c0-8 6-12 12-12h32c8 0 12 5 12 12v8H52l-18 6v3z', 'M25 96V34c0-8 6-13 14-13h32c8 0 14 5 14 13v62h-9V42H34v54z', 'M27 46V35c0-8 6-12 12-12h32c8 0 12 4 12 12v11h-6v-7H33v7zM43 23a12 9 0 0 1 24 0z', 'M30 40v-6c0-6 5-9 10-9h30c5 0 10 3 10 9v6z'][L.cut];
   return `<svg ${xmlns ? 'xmlns="http://www.w3.org/2000/svg" ' : ''}viewBox="0 0 110 140" width="110" height="140"><rect width="110" height="140" fill="#d8e2e6"/><rect x="16" y="98" width="78" height="46" rx="6" fill="${L.shirt}"/><rect x="45" y="84" width="20" height="18" fill="${L.skin}"/><rect x="45" y="84" width="20" height="6" fill="#000" opacity=".12"/><rect x="29" y="30" width="52" height="58" rx="7" fill="${L.skin}"/><path d="${hair}" fill="${L.hair}"/><rect x="41" y="56" width="7" height="8" rx="2" fill="#1a2238"/><rect x="62" y="56" width="7" height="8" rx="2" fill="#1a2238"/><path d="M46 74q9 6 18 0" stroke="#000" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`; }
 // One small security pattern (SVG), made once and reused on every passport page and in the share image.
 const GUIL = (() => { let e = ''; for (let i = 0; i < 18; i++) e += `<ellipse cx="250" cy="150" rx="150" ry="52" transform="rotate(${i * 10} 250 150)"/>`; for (let i = 0; i < 12; i++) e += `<ellipse cx="60" cy="430" rx="110" ry="34" transform="rotate(${i * 15} 60 430)"/>`;
@@ -763,19 +970,18 @@ const mrz = h => { const pad = (s, n) => (s + '<'.repeat(n)).slice(0, n), u = h.
 const homeLine = h => h.villa ? (h.villa >= 111 ? 'Coral Bay #' + (h.villa - 110) : h.villa >= 101 ? 'Mansion Lane, plot ' + (h.villa - 100) : 'Villa Lane, plot ' + h.villa) : (h.area && h.area !== h.district ? h.area + ', ' + h.district : h.district);   // Coral Bay (20 Nov): beachfront mansions 111-116
 function pageHTML(h, i) {
   if (i === 0) return `<div class="pg cv" style="background-image:url(passport-cover.jpg)"></div>`;
-  if (i === 1) { const st = stampsOf(h).find(s => s.k === 'founding'), m = mrz(h);
-    return `<div class="pg"><div class="pin">
-      <div style="display:flex;align-items:center;gap:calc(2.2 * var(--u));margin-bottom:calc(3.4 * var(--u))">${crest(20, '#14233f').replace('width="20" height="25"', 'style="width:calc(5.6 * var(--u));height:calc(7 * var(--u))"')}<div><div style="font:500 calc(4.8 * var(--u))/1 var(--serif);letter-spacing:.24em">VINLAND</div><div class="pk" style="margin-top:calc(.9 * var(--u))">Passport &nbsp; A home for its people</div></div><div style="margin-left:auto;text-align:right"><div class="pk">Passport №</div><div style="font:700 calc(3.9 * var(--u)) var(--serif);color:var(--stamp)">VN ${String(h.cn || 0).padStart(6, '0')}</div></div></div>
-      <div style="display:flex;gap:calc(3.9 * var(--u))"><div style="width:calc(30.7 * var(--u));flex:none"><div style="border:1.5px solid var(--navy);border-radius:calc(1.1 * var(--u));overflow:hidden;line-height:0">${faceSVG(h).replace('width="110" height="140"', 'style="width:100%;height:auto"')}</div>
-        <div style="font:italic 500 calc(5.4 * var(--u))/1 var(--serif);margin-top:calc(3.6 * var(--u));border-bottom:1px solid rgba(20,35,63,.5);padding:0 calc(.5 * var(--u)) calc(.8 * var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.user)}</div><div class="pk" style="margin-top:calc(.9 * var(--u))">Signature</div></div>
-        <div style="flex:1;min-width:0"><div class="pk">Name</div><div class="pv" style="font-size:calc(${h.user.length > 16 ? 4.2 : 5.3} * var(--u))">@${esc(h.user)}</div><div class="pk">Citizen №</div><div class="pv">${h.cn ? num(h.cn) : '—'}</div><div class="pk">Home</div><div class="pv">${esc(homeLine(h))}</div><div class="pk">Nationality</div><div class="pv">Vinlandian</div><div class="pk">Moved in</div><div class="pv">Day ${h.joined}, ${dayDate(h.joined)}</div><div class="pk">Status</div><div class="pv" style="margin:0">${statusOf(h)}</div></div></div>
-      ${st ? `<div class="slot" style="position:absolute;right:calc(6 * var(--u));bottom:calc(21 * var(--u))"><span style="display:block;width:calc(25 * var(--u));height:calc(25 * var(--u))">${stampSVG(st, 'pf', -13).replace('<svg ', '<svg style="width:100%;height:100%;transform:rotate(-13deg)" ')}</span></div>` : ''}
-      <div class="mrz">${m.map(esc).join('<br>')}</div></div></div>`; }
-  const all = stampsOf(h), sts = all.length > 6 ? all.slice(all.length - 6) : all, rots = [-11, 8, -5, 9, -8, 6], cells = [];
-  for (let k = 0; k < 6; k++) cells.push(sts[k] ? `<div class="slot">${stampSVG(sts[k], 'ps' + k, rots[k])}</div>` : `<div class="slot"><div class="empty">Your next<br>stamp</div></div>`);
-  return `<div class="pg"><div class="pin"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:calc(1.5 * var(--u))"><div style="font:500 calc(4.2 * var(--u)) var(--serif);letter-spacing:.24em">STAMPS</div><div class="pk">${all.length} collected</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;flex:1">${cells.join('')}</div>
-    <div style="display:flex;justify-content:space-between;font:italic 500 calc(3.3 * var(--u)) var(--serif);color:rgba(20,35,63,.7);border-top:1px solid rgba(20,35,63,.25);padding-top:calc(2 * var(--u))"><span>Stamps are earned, never bought.</span><span>3</span></div></div></div>`;
+  // 1 Dec (Dev: "redesign the passport as per the game", cover stays): photo page + stamps in the cozy game style
+  const U = n => `calc(${n} * var(--u))`, all = stampsOf(h), emo = st => /^host/.test(st.k) ? '🎉' : /^guest/.test(st.k) ? '🎂' : /^tr/.test(st.k) ? '🗝️' : ({ pioneer: '🚀', founding: '🏛️', og: '⭐', diwali: '🪔', driver: '🚗', driver10: '🔟' })[st.k] || '🎖️';
+  const badge = (st, i) => `<div class="czs" style="background:${st.col};transform:rotate(${[-6, 5, -3, 7, -5, 4, -7, 3, 6][i % 9]}deg)"><span><i>${emo(st)}</i>${esc(st.top.length > 16 ? st.mid.join(' ') : st.top)}</span></div>`;
+  if (i === 1) { const best = all.find(s => s.k === 'founding') || all[0], tile = (k, v) => `<div class="czf"><small>${k}</small><b>${v}</b></div>`;
+    return `<div class="pg czp"><div class="pin"><div class="czh">🏰 VINLAND PASSPORT <span>VN ${String(h.cn || 0).padStart(6, '0')}</span></div>
+      <div class="czph"><img src="${charURL(h)}" alt=""><span class="nm" style="font-size:${U(h.user.length > 16 ? 3.6 : 4.4)}">@${esc(h.user)}</span></div>
+      ${best ? `<div class="czbest">${badge(best, 1)}</div>` : ''}
+      <div class="czg">${tile('Citizen №', h.cn ? num(h.cn) : '—')}${tile('Home', esc(homeLine(h)))}${tile('Moved in', 'Day ' + h.joined + ' · ' + esc(dayDate(h.joined)))}${tile('Job', h.job ? esc(h.job) : 'Looking')}${tile('Stamps', '🎖️ ' + all.length)}${tile('Status', statusOf(h))}</div></div></div>`; }
+  const have = new Set(all.map(s => s.k.replace(/\d.*$/, ''))), todo = [['driver', '🚗', 'FIRST TRIP', '#3f5866'], ['host', '🏡', 'HOST A PARTY', '#7a3f8c'], ['guest', '🎂', 'PARTY GUEST', '#2f6a52'], ['tr', '🗝️', 'TREASURE HUNT', '#b8860b'], ['driver10', '🔟', '10 TRIPS', '#3f5866']].filter(t => !have.has(t[0]));
+  const shown = all.slice(-9), cells = shown.map(badge).concat(todo.slice(0, Math.max(0, 9 - shown.length)).map(t => `<div class="czs e"><span><i>${t[1]}</i>${t[2]}</span></div>`));
+  return `<div class="pg czp"><div class="pin"><div class="czh">🎖️ MY STAMPS <span>${all.length} collected</span></div>
+    <div class="czsg">${cells.join('')}</div><div class="czc">🪙 +50 coins for every new stamp. Stamps are earned, never bought.</div></div></div>`;
 }
 const pp = $('#pp'), book = $('#book'); let ppH = null, ppI = 0, ppBusy = false;
 const LITE = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);   // weak phone: a quick fade, not a page turn
@@ -799,30 +1005,29 @@ function ppClose() { pp.hidden = true; document.body.style.overflow = ''; ppH = 
 
 // "Share passport": the photo page as a 1080 × 1920 Instagram story picture, drawn in the browser. Nothing is uploaded.
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-async function storyCanvas(h) {
-  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'), SER = 'Lora, Georgia, serif', SAN = 'Poppins, system-ui, sans-serif';
-  try { if (document.fonts) await Promise.all(['700 40px Lora', '500 40px Lora', 'italic 500 40px Lora', '600 20px Poppins'].map(f => document.fonts.load(f))); } catch (e) {}
-  const [gu, face, cr] = await Promise.all([img(GUIL_URL), img('data:image/svg+xml,' + encodeURIComponent(faceSVG(h, true))), img('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" width="160" height="200">${crestPaths('#c9a24a')}</svg>`))]);
-  const sp = (t, x, y, ls, align) => { let w = 0; for (const ch of t) w += g.measureText(ch).width + ls; w -= ls; let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; g.textAlign = 'left'; for (const ch of t) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + ls; } };
-  g.fillStyle = '#14233f'; g.fillRect(0, 0, 1080, 1920); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(36, 36, 1008, 1848); g.lineWidth = 1; g.strokeRect(48, 48, 984, 1824);
-  g.drawImage(cr, 500, 96, 80, 100); g.fillStyle = '#c9a24a'; g.font = '500 76px ' + SER; sp('VINLAND', 540, 286, 22, 'center'); g.font = '500 30px ' + SER; sp('PASSPORT', 540, 340, 16, 'center');
-  const K = 2.5, X = 92.5, Y = 400, px = v => X + v * K, py = v => Y + v * K;   // the page is drawn in the same 358 × 500 space as the screen version
-  g.save(); g.beginPath(); if (g.roundRect) g.roundRect(X, Y, 358 * K, 500 * K, [14, 34, 34, 14]); else g.rect(X, Y, 358 * K, 500 * K); g.clip(); g.drawImage(gu, X, Y, 358 * K, 500 * K);
-  g.fillStyle = '#14233f'; g.textBaseline = 'alphabetic';
-  g.font = `500 ${17 * K}px ${SER}`; sp('VINLAND', px(46), py(33), 4 * K); g.fillStyle = '#8a6a4a'; g.font = `600 ${8.4 * K}px ${SAN}`; sp('PASSPORT   A HOME FOR ITS PEOPLE', px(46), py(46), .8 * K);
-  sp('PASSPORT №', px(340), py(25), .8 * K, 'right'); g.fillStyle = '#b3402e'; g.font = `700 ${14 * K}px ${SER}`; g.textAlign = 'right'; g.fillText('VN ' + String(h.cn || 0).padStart(6, '0'), px(340), py(41));
-  { const s = 20 * K / 80; g.save(); g.translate(px(18), py(18)); g.scale(s, s); const P2 = new Path2D('M40 4L6 18v36c0 20 14 32 34 42 20-10 34-22 34-42V18z'); g.strokeStyle = '#14233f'; g.lineWidth = 4; g.stroke(P2); g.fillStyle = '#14233f'; g.fill(new Path2D('M40 20l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z')); g.fill(new Path2D('M28 62V44h-3v-8h6v4h5v-4h8v4h5v-4h6v8h-3v18')); g.lineWidth = 5; g.stroke(new Path2D('M10 66c8-6 14-6 22 0s14 6 22 0 10-5 16-2M16 78c7-5 12-5 18 0s11 5 17 0 8-4 12-3')); g.restore(); }
-  g.drawImage(face, px(18), py(64), 110 * K, 140 * K); g.strokeStyle = '#14233f'; g.lineWidth = 3; g.strokeRect(px(18), py(64), 110 * K, 140 * K);
-  g.fillStyle = '#14233f'; g.textAlign = 'left'; g.font = `italic 500 ${19 * K}px ${SER}`; g.fillText(h.user.length > 12 ? h.user.slice(0, 11) + '…' : h.user, px(20), py(228), 108 * K); g.fillRect(px(18), py(234), 110 * K, 1.5); g.fillStyle = '#8a6a4a'; g.font = `600 ${8.4 * K}px ${SAN}`; sp('SIGNATURE', px(18), py(246), .8 * K);
-  const rows = [['NAME', '@' + h.user, 19], ['CITIZEN №', h.cn ? num(h.cn) : '—', 15], ['HOME', homeLine(h), 15], ['NATIONALITY', 'Vinlandian', 15], ['MOVED IN', `Day ${h.joined}, ${dayDate(h.joined)}`, 15], ['STATUS', statusOf(h), 15]]; let yy = 72;
-  rows.forEach(r => { g.fillStyle = '#8a6a4a'; g.font = `600 ${8.4 * K}px ${SAN}`; sp(r[0], px(142), py(yy), .8 * K); let fs = r[2]; g.fillStyle = '#14233f'; g.font = `700 ${fs * K}px ${SER}`; while (g.measureText(r[1]).width > 196 * K && fs > 9) { fs -= 1; g.font = `700 ${fs * K}px ${SER}`; } g.textAlign = 'left'; g.fillText(r[1], px(142), py(yy + 17 + (r[2] - 15) * .5)); yy += r[2] === 19 ? 47 : 43; });
-  const st = stampsOf(h).find(s => s.k === 'founding');
-  if (st) { g.save(); g.translate(px(282), py(372)); g.rotate(-13 * Math.PI / 180); g.scale(K * .85, K * .85); g.globalAlpha = .86; g.strokeStyle = g.fillStyle = st.col; [[52, 2.6], [47.5, .9], [31, .9]].forEach(([r, w]) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); });
-    const arc = (t, r, top, fs, ls) => { g.font = `600 ${fs}px ${SAN}`; g.textAlign = 'center'; const ws = [...t].map(ch => g.measureText(ch).width + ls), tot = ws.reduce((a, b) => a + b, 0); let a = -tot / 2 / r; [...t].forEach((ch, i) => { const w = ws[i], ang = a + w / 2 / r; g.save(); if (top) { g.rotate(ang); g.fillText(ch, 0, -r); } else { g.rotate(-ang); g.fillText(ch, 0, r + fs * .72); } g.restore(); a += w / r; }); };
-    arc(st.top, 36.5, true, 8.2, 1.3); arc(st.bot, 37, false, 7.6, 1.1); g.textAlign = 'center'; g.font = `600 8.5px ${SAN}`; g.fillText(st.mid[0], 0, -2); g.font = `600 14px ${SAN}`; g.fillText(st.mid[1], 0, 12); g.restore(); }
-  g.fillStyle = 'rgba(20,35,63,.25)'; g.fillRect(px(18), py(446), 322 * K, 1.5); g.fillStyle = '#14233f'; g.textAlign = 'left'; g.font = `${12.2 * K}px ui-monospace, Menlo, Consolas, 'Courier New', monospace`; mrz(h).forEach((l, i) => { let cx = px(18); const step = 322 * K / 34; for (const ch of l) { g.fillText(ch, cx, py(464 + i * 18)); cx += step; } });
-  g.restore();
-  g.fillStyle = '#ecd9a4'; g.textAlign = 'center'; g.font = '600 46px ' + SER; g.fillText('Your home is waiting.', 540, 1736); g.fillStyle = '#fff'; g.font = '500 32px ' + SAN; g.fillText('Follow @buildacountry and comment HOME', 540, 1796);
+async function storyCanvas(h) {   // 4 Dec (Dev OK): the story picture in the new game style (sky, cream card, your Kenney citizen, tiles, your best stamp)
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'), SAN = 'Poppins, system-ui, sans-serif';
+  try { if (document.fonts) await Promise.all(['800 40px Poppins', '700 40px Poppins', '600 20px Poppins'].map(f => document.fonts.load(f))); } catch (e) {}
+  const face = await img(charURL(h)).catch(() => null), all = stampsOf(h), best = all.find(s => s.k === 'founding') || all[0];
+  const rr = (x, y, w, hh, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, hh, r); else g.rect(x, y, w, hh); };
+  const fit = (t, max, w, f) => { let fs = max; g.font = `${f} ${fs}px ${SAN}`; while (g.measureText(t).width > w && fs > 18) { fs -= 2; g.font = `${f} ${fs}px ${SAN}`; } };
+  let gr = g.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, '#bfe0f2'); gr.addColorStop(0.55, '#e9f1e4'); gr.addColorStop(1, '#cfe3b4'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  g.fillStyle = '#a9cf86'; g.beginPath(); g.ellipse(540, 2050, 900, 420, 0, 0, 7); g.fill();
+  g.textAlign = 'center'; g.fillStyle = '#1f7466'; g.font = `800 62px ${SAN}`; g.fillText('🏰 VINLAND PASSPORT', 540, 176);
+  g.save(); g.shadowColor = 'rgba(43,36,32,.22)'; g.shadowBlur = 40; g.shadowOffsetY = 16; g.fillStyle = '#FFF8EA'; rr(90, 236, 900, 1330, 60); g.fill(); g.restore();
+  g.fillStyle = '#e3f1ec'; rr(700, 268, 258, 64, 32); g.fill(); g.fillStyle = '#1f7466'; g.font = `800 30px ${SAN}`; g.fillText('VN ' + String(h.cn || 0).padStart(6, '0'), 829, 311);
+  g.save(); rr(130, 356, 820, 600, 46); g.clip(); gr = g.createLinearGradient(0, 356, 0, 956); gr.addColorStop(0, '#bfe0f2'); gr.addColorStop(0.72, '#e8f3e0'); gr.addColorStop(0.72, '#cfe3b4'); gr.addColorStop(1, '#cfe3b4'); g.fillStyle = gr; g.fillRect(130, 356, 820, 600);
+  if (face) { const hh = 620, ww = hh * face.width / face.height; g.drawImage(face, 540 - ww / 2, 956 - hh + 20, ww, hh); } g.restore();
+  g.lineWidth = 12; g.strokeStyle = '#fff'; rr(130, 356, 820, 600, 46); g.stroke();
+  { const t = '@' + h.user; fit(t, 46, 600, 800); const w = g.measureText(t).width + 56; g.fillStyle = 'rgba(255,248,234,.96)'; rr(160, 386, w, 78, 39); g.fill(); g.fillStyle = '#2B2420'; g.textAlign = 'left'; g.fillText(t, 188, 440); }
+  if (best) { g.save(); g.translate(860, 900); g.rotate(-0.12); g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(0, 12, 112, 0, 7); g.fill(); g.fillStyle = best.col; g.beginPath(); g.arc(0, 0, 112, 0, 7); g.fill();
+    g.setLineDash([18, 12]); g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(0, 0, 100, 0, 7); g.stroke(); g.setLineDash([]);
+    const em = /^host/.test(best.k) ? '🎉' : /^guest/.test(best.k) ? '🎂' : /^tr/.test(best.k) ? '🗝️' : ({ pioneer: '🚀', founding: '🏛️', og: '⭐', diwali: '🪔', driver: '🚗', driver10: '🔟' })[best.k] || '🎖️';
+    g.textAlign = 'center'; g.font = `72px ${SAN}`; g.fillText(em, 0, 6); g.fillStyle = '#fff'; g.font = `800 24px ${SAN}`; const lb = best.top.length > 16 ? best.mid.join(' ') : best.top; lb.split(' ').slice(0, 2).forEach((w, i) => g.fillText(w, 0, 46 + i * 26)); g.restore(); }
+  const tiles = [['CITIZEN №', h.cn ? num(h.cn) : '—'], ['HOME', homeLine(h)], ['MOVED IN', 'Day ' + h.joined + ' · ' + dayDate(h.joined)], ['JOB', h.job || 'Looking'], ['STAMPS', '🎖️ ' + all.length], ['STATUS', statusOf(h)]];
+  tiles.forEach((t, i) => { const x = 130 + (i % 2) * 420, y = 996 + Math.floor(i / 2) * 176; g.fillStyle = '#fff'; rr(x, y, 400, 152, 34); g.fill(); g.textAlign = 'left';
+    g.fillStyle = 'rgba(43,36,32,.5)'; g.font = `700 24px ${SAN}`; g.fillText(t[0], x + 30, y + 54); g.fillStyle = '#2B2420'; fit(String(t[1]), 40, 344, 800); g.fillText(String(t[1]), x + 30, y + 112); });
+  g.textAlign = 'center'; g.fillStyle = '#1f7466'; g.font = `800 58px ${SAN}`; g.fillText('Your home is waiting.', 540, 1710); g.fillStyle = '#2B2420'; g.font = `600 34px ${SAN}`; g.fillText('Follow @buildacountry and comment HOME', 540, 1776);
   return c;
 }
 async function ppShare() {
@@ -848,7 +1053,8 @@ function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the co
     <div style="font:700 38px/1 var(--serif);letter-spacing:4px;text-align:center;margin:14px 0 6px;color:var(--ink)">VIN-${esc(CL.code)}</div>
     <p class="sub" style="text-align:center">Copy it, send it in an Instagram DM, then come back here. You're logged in within seconds. We won't reply in DMs for now: this page does it.</p>
     <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="code-go">Copy code + open Instagram</a></div>
-    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>`;
+    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>
+    <div class="row" style="margin-top:8px"><button class="push sm" style="flex:1" data-a="code-check"${CL.checking ? ' disabled' : ''}>${CL.checking ? 'Checking…' : '🔄 I sent it · check now'}</button></div>`;
   if (CL.st === 'getting') return `<div class="h" id="lcT" style="font-size:19px">Getting your code…</div>`;
   const why = CL.st === 'expired' ? '<p class="err">That code expired. Get a new one.</p>' : CL.st === 'error' ? '<p class="err">Could not reach Vinland. Check your internet and try again.</p>' : '';
   return `<div class="h" id="lcT" style="font-size:19px">Log in with Instagram</div>
@@ -885,7 +1091,8 @@ async function clCheck1() {
   if (r && r.error) { clStop(r.error === 'expired' ? 'expired' : 'error'); clShow(); }
 }
 function clLoop() { clearTimeout(CL.timer); if (!CL.poll) return; CL.timer = setTimeout(async () => { await clCheck(); clLoop(); }, 3000); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && CL.poll) clCheck(); });   // back from Instagram: check at once
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CL.poll) clCheck(); });
+addEventListener('pageshow', () => { if (CL.poll) { clCheck(); clLoop(); } }); addEventListener('focus', () => { if (CL.poll) clCheck(); });   // 5 Dec (Dev): also when the phone brings the page back from memory   // back from Instagram: check at once
 // logged in (or out) in another tab of this site: show it here too
 window.addEventListener('storage', e => { if (e.key === 'vin_session') { if (session()) { clStop(''); lcClose(); } render(true); } else if (e.key === 'vin_code' && !CL.poll) { try { const o = JSON.parse(e.newValue || 'null'); if (o && o.poll && o.exp > Date.now()) { Object.assign(CL, o, { st: 'wait' }); clLoop(); clShow(); } } catch (er) {} } });
 (function clResume() { try { const o = JSON.parse(store.get('vin_code') || 'null'); if (o && o.poll && o.exp > Date.now()) { Object.assign(CL, o, { st: 'wait' }); clLoop(); } } catch (e) {} })();
@@ -928,12 +1135,17 @@ function supClose(fromHistory) { if (sup.hidden) return; sup.hidden = true; docu
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'tab') setTab(el.dataset.t);
+  else if (a === 'me-sec') { ME.sec = ME.sec === el.dataset.v ? '' : el.dataset.v; render(true); }
+  else if (a === 'mail-chat') { RQ.mailView = el.dataset.v || 'chat'; if (tab !== 'mail') setTab('mail'); else render(); }
+  else if (a === 'town') { RQ.town = el.dataset.v; if (tab !== 'ideas') setTab('ideas'); else render(); }
   else if (a === 'rq-view') { RQ.view = el.dataset.v; RQ.msg = ''; render(true); }
   else if (a === 'rq-sort') { RQ.sort = RQ.sort === 'new' ? 'pop' : 'new'; render(true); }
   else if (a === 'rq-form') { RQ.form = !RQ.form; RQ.err = ''; RQ.msg = ''; render(true); if (RQ.form) setTimeout(() => { const t = $('#rqT'); t && t.focus(); }, 30); }
   else if (a === 'rq-retry') { RQ.failed = false; render(true); }
-  else if (a === 'rq-sup') { const se = readSession(), id = +el.dataset.id, on = !RQ.sup.has(id); if (!se) { lcOpen(); return; } el.disabled = true;
-    socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { on ? RQ.sup.add(id) : RQ.sup.delete(id); const x = RQ.open.find(o => o.id === id); if (x) x.supports = r.supports; track('rq-support'); } else if (r && r.msg) RQ.msg = r.msg; render(true); }).catch(() => { el.disabled = false; }); }
+  else if (a === 'rq-sup') { const se = readSession(), id = +el.dataset.id, on = !RQ.sup.has(id); if (!se) { lcOpen(); return; }
+    const x = RQ.open.find(o => o.id === id), flip = v => { v ? RQ.sup.add(id) : RQ.sup.delete(id); if (x) x.supports = Math.max(0, (x.supports || 0) + (v ? 1 : -1)); };   // 4 Dec (Dev: "it takes time"): show it at once, the server confirms after
+    flip(on); rqRender(); track('rq-support');
+    socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { if (x && r.supports != null) x.supports = r.supports; } else { flip(!on); if (r && r.msg) RQ.msg = r.msg; } rqRender(); }).catch(() => { flip(!on); toast('No internet. Try again.'); rqRender(); }); }
   else if (a === 'find') find(el.dataset.u);
   else if (a === 'retry') load();
   else if (a === 'pp-open') { if (!ppOpen(el.dataset.u, +el.dataset.i || 0)) find(el.dataset.u); }
@@ -944,6 +1156,7 @@ document.addEventListener('click', e => {
   else if (a === 'go-map') track('site-open-map');
   else if (a === 'go-ig') track('site-open-ig');
   else if (a === 'code-new') clNew();
+  else if (a === 'code-check') { CL.checking = true; clShow(); clCheck().finally(() => { CL.checking = false; if (CL.poll && !session()) { clShow(); toast('Not here yet. Send VIN-' + CL.code + ' to @buildacountry, then tap again.'); } }); }
   else if (a === 'code-me') lcOpen();
   else if (a === 'key-go') { try { navigator.clipboard && navigator.clipboard.writeText('KEY'); } catch (er) {} track('site-key-open-ig'); }
   else if (a === 'code-go') { try { navigator.clipboard && navigator.clipboard.writeText('VIN-' + CL.code); } catch (er) {} track('site-code-open-ig'); }
@@ -961,12 +1174,13 @@ document.addEventListener('click', e => {
   else if (a === 'find-toggle') { SOC.find = !SOC.find; render(true); if (SOC.find) { const q = $('#q'); if (q) q.focus(); } }
   else if (a === 'sh-open') shOpen(el.dataset.v);
   else if (a === 'sh-close') { $('#sh').hidden = true; SH.draft = null; }
+  else if (a === 'lk-tab') { SH.lt = el.dataset.v; shRender(); }
   else if (a === 'sh-cat') { SH.cat = el.dataset.v; SH.ask = ''; shRender(); }
   else if (a === 'sh-ask') { SH.ask = el.dataset.i; shRender(); }
   else if (a === 'sh-buy') shBuy(el.dataset.i);
   else if (a === 'sh-use') shUse(el.dataset.k, el.dataset.v);
   else if (a === 'lk-set') { const k = el.dataset.k, v = el.dataset.v; SH.draft[k] = /^\d+$/.test(v) && ['skin', 'hair', 'top', 'bottom', 'hatColor'].includes(k) ? +v : v; shRender(); }
-  else if (a === 'lk-save') shSave(Object.assign({}, SH.look, SH.draft), 'Saved. This is you in Vinland now ✨');
+  else if (a === 'lk-save') { try { if (SH.draft && SH.draft.char) localStorage.setItem('vin_char', SH.draft.char); } catch (e) {} shSave(Object.assign({}, SH.look, SH.draft), 'Saved. This is you in Vinland now ✨'); }
   else if (a === 'ps-open') psOpen();
   else if (a === 'ps-close') psClose();
   else if (a === 'ps-set') { PS[el.dataset.k] = el.dataset.k === 'day' || el.dataset.k === 'hour' ? +el.dataset.v : el.dataset.v; if (el.dataset.k === 'day') PS.hour = -1; PS.err = ''; $('#psIn').innerHTML = psHTML(); }
@@ -986,6 +1200,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('form[data
   if (f.dataset.a === 'find-form') find(f.querySelector('input').value);
   else if (f.dataset.a === 'rq-search') { RQ.q = f.querySelector('input').value; render(true); }
   else if (f.dataset.a === 'rq-new') { const se = readSession(), t = ($('#rqT') || {}).value || ''; if (!se) return lcOpen(); if (t.trim().length < 4) { RQ.err = 'Write a bit more (at least 4 letters).'; render(true); return; }
+    { const d = rqSimilar(t).find(x => x.sc >= 0.8); if (d && RQ.dupOk !== t) { RQ.dupOk = t; RQ.err = 'This is already asked: "' + d.r.text + '". Support it above so it climbs faster, or tap Post again to post yours anyway.'; render(true); setTimeout(() => { const ta = $('#rqT'); if (ta) { ta.value = t; rqSimShow(t); } }, 0); return; } }
     socApi({ action: 'req_new', token: se.token, text: t }).then(r => { if (r && r.ok) { RQ.form = false; RQ.err = ''; RQ.msg = '📌 Posted! Share it so other citizens support it.'; RQ.open.unshift(r.req); RQ.sup.add(r.req.id); RQ.view = 'now'; RQ.sort = 'new'; track('rq-new'); } else RQ.err = (r && r.msg) || 'Could not post. Try again.'; render(true); }).catch(() => { RQ.err = 'Could not post. Check your internet.'; render(true); }); }
   else if (f.dataset.a === 'ask-form') { const se = readSession(), t = ($('#askT') || {}).value || ''; if (!se) return lcOpen(); if (t.trim().length < 3) { RQ.askErr = 'Write your question first.'; render(true); return; }
     socApi({ action: 'ask_new', token: se.token, text: t }).then(r => { if (r && r.ok) { RQ.askErr = ''; RQ.askMsg = '✅ Sent! Our answer will show right here. Check back in a day or two.'; RQ.asks.unshift({ text: t.trim(), reply: null }); track('ask-new'); } else RQ.askErr = (r && r.msg) || 'Could not send. Try again.'; render(true); }).catch(() => { RQ.askErr = 'Could not send. Check your internet.'; render(true); }); }
