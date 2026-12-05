@@ -971,13 +971,18 @@ VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1
 (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW + C.ST, TX = BD + C.ST, hsh = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   C.districts = [['Southgate', -1, -1], ['Seaview', 1, -1], ['Parkside', -1, 1], ['Highfield', 1, 1]].map(([name, sx, sz], di) => ({ name, sx, sz, di }));
   C.blocks = []; C.plots = []; C.squares = []; let pid = 0;
+  // 5 Dec (Dev: "have the city square in the middle"): the same number of blocks on every side of City Hall. The extra strips on the far sides
+  // are left empty (their plot ids are skipped, so every other plot keeps its id).
+  const TRIM = true, LIM = { i: 99, j: 99 }; if (TRIM) { const m = {}; C.districts.forEach(({ sx, sz }) => { for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue; m['i' + sz] = Math.max(m['i' + sz] ?? -1, i); }
+    for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue; m['j' + sx] = Math.max(m['j' + sx] ?? -1, j); } });
+    LIM.i = Math.min(m['i-1'], m['i1']); LIM.j = Math.min(m['j-1'], m['j1']); }
   C.districts.forEach(D => { const { sx, sz } = D, cells = [];
     for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue;
       for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue;
         if (za < C.cz + C.RZ && zb > C.cz - C.RZ && xa < C.cx + C.RX && xb > C.cx - C.RX) continue; cells.push({ D, i, j, xa, xb, za, zb }); } }
-    const I = Math.max(...cells.map(c => c.i)), J = Math.max(...cells.map(c => c.j)), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
+    const I = Math.min(LIM.i, Math.max(...cells.map(c => c.i))), J = Math.min(LIM.j, Math.max(...cells.map(c => c.j))), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
     cells.forEach(c => { c.x = (c.xa + c.xb) / 2; c.z = (c.za + c.zb) / 2; c.D = D; if (c.i === mi && c.j >= mj && c.j <= mj + 2) { c.kind = ['shops', 'plaza', 'services'][c.j - mj]; c.open = true; C.blocks.push(c); C.squares.push(c); pid += 10; } });
-    cells.forEach(c => { if (c.kind) return; const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
+    cells.forEach(c => { if (c.kind) return; if (c.i > LIM.i || c.j > LIM.j) { pid += 10; return; } const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
       c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = true; C.blocks.push(c);   // 5 Dec (Dev): the whole New City is laid out now (every road, block and plot, all claimable); was: near || byHall
       if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
       else pid += 10; }); });
