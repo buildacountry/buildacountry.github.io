@@ -2280,6 +2280,440 @@
       return g;
     } });
 
+  // restaurant: Dev's picture (5 Dec). A big corner restaurant, 34 x 26 m lot. L-shaped, two floors: tall warm glass all
+  // round the ground floor, a sign band, terracotta hipped roof with dormers and chimneys, two ivy pergolas over outdoor
+  // tables at the front, a tree, lamps, bike rack and menu board on the pavement; side wing with a roller door,
+  // parking at the side and back with a bin store and fence. Front = +z.
+  const HIPR = (p, w, h, d, m, x, y, z, o) => put(p, geo('hipr' + (w / d).toFixed(3), () => { const r = Math.max(0, (w - d) / (2 * w)), A = [-.5, 0, .5], Bq = [.5, 0, .5], C = [.5, 0, -.5], Dq = [-.5, 0, -.5], R1 = [-r, 1, 0], R2 = [r, 1, 0];
+    return flat([[...A, ...Bq, ...R2], [...A, ...R2, ...R1], [...C, ...Dq, ...R1], [...C, ...R1, ...R2], [...Dq, ...A, ...R1], [...Bq, ...C, ...R2]]); }), m, x, y, z, Object.assign({}, o, { s: [w, h, d] }));
+  def({ key: 'restaurant', name: 'Restaurant (corner)', cat: 'Downtown', part: 2, budget: 4500, size: '34 × 26 m lot · 2 floors · parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['', 'RESTAURANT', 'THE VINLAND KITCHEN', 'FAMILY DINER'] }, wall: colours('Walls', ['#f3e3b8', PAL.cream, '#f2cfb3', '#e8d5b0']), roof: colours('Roof', [PAL.terra, PAL.terra2, '#8a5a3a']) },
+    make(o) {
+      const g = new THREE.Group(), W = o.wall || '#f3e3b8', RF = o.roof || PAL.terra, RD = '#a84a32', TRIM = '#8a6a4e', GLW = glowMat('#ecc98c', '#ffd27a'), MUL = '#5a4636', GF = 4.4, H = GF + 3.6, PAVE = CP.PAVE, ASPH = '#5d5a58';
+      // ground: pavement in front + round the building, asphalt parking, kerb edge
+      B(g, 34, 0.2, 26, PAVE, 0, 0, 0, { shadow: false }); B(g, 7.4, 0.03, 22, ASPH, 13.3, 0.2, -2, NE); B(g, 19, 0.03, 9.5, ASPH, -6.5, 0.2, -8.25, NE);
+      B(g, 34, 0.12, 0.3, '#cfc4b0', 0, 0.2, 12.85, NE);
+      for (let i = 0; i < 5; i++) B(g, 5, 0.02, 0.12, '#f6f0e2', 14, 0.23, 7.6 - i * 4.4, FLAT);          // bay lines (side)
+      for (let i = 0; i < 5; i++) B(g, 0.12, 0.02, 4.6, '#f6f0e2', -15.5 + i * 3.6, 0.23, -10.5, FLAT);   // bay lines (back)
+      // FRONT WING: x -16..2, z 0..9 · SIDE WING: x 2..10, z -8..9
+      const fw = [-16, 2, 0, 9], sw = [2, 10, -8, 9], cx = r => (r[0] + r[1]) / 2, cz = r => (r[2] + r[3]) / 2, wd = r => r[1] - r[0], dp = r => r[3] - r[2];
+      [fw, sw].forEach(r => { B(g, wd(r), 0.6, dp(r), TRIM, cx(r), 0.2, cz(r), NE); B(g, wd(r), H - 0.6, dp(r), W, cx(r), 0.8, cz(r)); B(g, wd(r) + 0.12, 0.35, dp(r) + 0.12, TRIM, cx(r), GF + 0.2, cz(r), NE); });   // plinth, walls, band between floors
+      // ground floor glass: a strip of tall panes with wooden mullions on each open face
+      const glassRun = (x0, x1, z, ry, door) => { const s = grp(g, 0, 0, 0, ry), L = x1 - x0, n = Math.max(1, Math.round(L / 2.4)), pw = L / n;
+        P(s, L, 3.3, GLW, (x0 + x1) / 2, 0.85, z + 0.03); B(s, L, 0.18, 0.12, MUL, (x0 + x1) / 2, 4.15, z + 0.06, FLAT); B(s, L, 0.12, 0.12, MUL, (x0 + x1) / 2, 0.8, z + 0.06, FLAT);
+        for (let i = 0; i <= n; i++) B(s, 0.14, 3.4, 0.12, MUL, x0 + i * pw, 0.8, z + 0.06, FLAT);
+        if (door != null) { B(s, 2.2, 2.7, 0.14, MUL, door, 0.8, z + 0.08, FLAT); P(s, 0.9, 2.4, GLW, door - 0.5, 0.95, z + 0.16); P(s, 0.9, 2.4, GLW, door + 0.5, 0.95, z + 0.16); B(s, 2.6, 0.12, 1.2, MUL, door, 3.55, z + 0.6, NE); } };
+      glassRun(-15.4, 1.6, 9, 0, -7.5);                       // front of the front wing (door)
+      glassRun(2.4, 9.6, 9, 0);                               // front of the side wing
+      glassRun(0.6, 8.4, 16, -Math.PI / 2);                   // left end (z 0..9)
+      glassRun(-8.6, 5.6, 10, Math.PI / 2);                   // right side of the side wing (front part)
+      // roller door at the back of the side wing (right face) + a small back door
+      { const s = grp(g, 10, 0, -5.5, Math.PI / 2); B(s, 3.4, 3.2, 0.1, '#e9e6df', 0, 0.8, 0.02, NE); for (let i = 1; i < 7; i++) B(s, 3.4, 0.05, 0.12, '#c9c4ba', 0, 0.8 + i * 0.45, 0.03, FLAT); B(s, 3.8, 0.2, 0.2, MUL, 0, 4, 0.05, FLAT);
+        CYL(s, 0.12, 0.12, 1, 6, '#e0b23a', 2.3, 0.2, 0.3, NE); CYL(s, 0.12, 0.12, 1, 6, '#e0b23a', -2.3, 0.2, 0.3, NE); }
+      B(g, 1.1, 2.3, 0.1, PAL.shutter, -10, 0.8, -0.03, FLAT);
+      // sign band on the front wall (cream panel with a frame)
+      B(g, 11.4, 2.0, 0.3, '#f0d8bb', -6.5, GF + 0.7, 9.15); B(g, 11.8, 0.18, 0.4, TRIM, -6.5, GF + 2.7, 9.15, NE); B(g, 11.8, 0.18, 0.4, TRIM, -6.5, GF + 0.55, 9.15, NE);
+      if (o.sign) P(g, 10.4, 1.3, textMat(String(o.sign).toUpperCase(), '#f0d8bb', '#7a4a33'), -6.5, GF + 1.05, 9.32);
+      // first floor windows (warm, cross bars)
+      const upWin = (x, z, ry) => { const s = grp(g, x, GF + 1.25, z, ry); P(s, 1.9, 1.9, TRIM, 0, -0.1, 0.03); P(s, 1.6, 1.65, BK.WIN, 0, 0, 0.06); B(s, 0.08, 1.65, 0.06, MUL, 0, 0, 0.09, FLAT); B(s, 1.6, 0.08, 0.06, MUL, 0, 0.8, 0.09, FLAT); };
+      [-14.2, 0.2].forEach(x => upWin(x, 9, 0)); [4, 8].forEach(x => upWin(x, 9, 0)); [2.5, 6.5].forEach(z => upWin(-16, z, -Math.PI / 2)); [6.5, 2.5, -1.5, -5.5].forEach(z => upWin(10, -z + 1, Math.PI / 2));
+      // ROOFS: hipped, terracotta, tile rows, small overhang
+      const roof = (r, along) => { const w = wd(r) + 1.2, d = dp(r) + 1.2, h = 3.6; along ? HIPR(g, d, h, w, RF, cx(r), H, cz(r), { ry: Math.PI / 2 }) : HIPR(g, w, h, d, RF, cx(r), H, cz(r)); };
+      roof(fw, false); roof(sw, true);
+      const rows = (r, along) => { const w = wd(r) + 1.2, d = dp(r) + 1.2, h = 3.6, L = along ? d : w, Dd = along ? w : d, a = Math.atan2(h, Dd / 2);
+        [1, -1].forEach(sd => { for (let k = 1; k <= 6; k++) { const t = k / 7.3, len = L - t * Dd, off = (Dd / 2) * (1 - t) * sd + 0.05 * sd;
+          const s = grp(g, cx(r), H + h * t + 0.03, cz(r), along ? Math.PI / 2 : 0); B(s, len, 0.07, 0.22, RD, 0, 0, off, { edge: false, shadow: false, rx: sd * a }); } }); };
+      rows(fw, false); rows(sw, true);
+      B(g, wd(fw) - dp(fw) + 0.4, 0.2, 0.35, RD, cx(fw), H + 3.5, cz(fw), NE); B(g, 0.35, 0.2, dp(sw) - wd(sw) + 0.4, RD, cx(sw), H + 3.5, cz(sw), NE);   // ridge caps
+      // dormers on the front slope + chimneys
+      [-11.5, -3].forEach(x => { const s = grp(g, x, H + 0.9, 7.4); B(s, 1.9, 1.7, 1.6, W, 0, 0, 0); GABLE(s, 2.3, 1.0, 1.9, RF, 0, 1.7, 0.1, { ry: Math.PI / 2 }); P(s, 1.0, 1.0, BK.WIN, 0, 0.4, 0.82); P(s, 1.2, 1.2, TRIM, 0, 0.3, 0.81); });
+      B(g, 1.2, 2.6, 1.2, '#a8553c', -6, H + 2.4, 3.5); B(g, 1.4, 0.25, 1.4, '#8c3f2e', -6, H + 5, 3.5, NE); CYL(g, 0.2, 0.2, 0.5, 6, '#7a3a2a', -6.25, H + 5.25, 3.5, NE);
+      B(g, 1.1, 2.4, 1.1, '#a8553c', 6, H + 2.6, -2); B(g, 1.3, 0.25, 1.3, '#8c3f2e', 6, H + 5, -2, NE); CYL(g, 0.18, 0.18, 0.5, 6, '#7a3a2a', 5.8, H + 5.25, -2, NE); CYL(g, 0.18, 0.18, 0.5, 6, '#7a3a2a', 6.25, H + 5.25, -2, NE);
+      // PERGOLAS with ivy over the outdoor tables
+      const IVY = ['#5e9a4e', '#4f8a42', '#6aa656'], pergola = (x, z, w, d) => { const s = grp(g, x, 0.2, z), WD = '#8a6040';
+        [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].forEach(([a, b]) => B(s, 0.22, 3.1, 0.22, WD, a, 0, b, NE));
+        B(s, w + 0.6, 0.2, 0.2, WD, 0, 3.1, d / 2, NE); B(s, w + 0.6, 0.2, 0.2, WD, 0, 3.1, -d / 2, NE); for (let i = 0; i < 6; i++) B(s, 0.14, 0.16, d + 0.5, WD, -w / 2 + i * w / 5, 3.3, 0, NE);
+        for (let i = 0; i < 7; i++) { const a = -w / 2 + (i * 1.37 % 1) * w, b = (i % 3 - 1) * d * 0.4; ICO(s, 0.55 + (i % 3) * 0.12, 0, IVY[i % 3], a, 3.45, b, NE); }
+        [[-w / 2, d / 2], [w / 2, d / 2]].forEach(([a, b]) => { for (let k = 0; k < 3; k++) ICO(s, 0.32, 0, IVY[k % 3], a + 0.05, 0.6 + k * 0.95, b + 0.05, NE); });   // ivy climbing the front posts
+        [[-w / 4, 0], [w / 4, 0]].forEach(([a, b]) => { CYL(s, 0.45, 0.45, 0.06, 7, '#8a6040', a, 0.75, b, NE); B(s, 0.08, 0.75, 0.08, CP.IRON, a, 0, b, FLAT);
+          [[-0.75, 0], [0.75, 0]].forEach(([u, v]) => { B(s, 0.42, 0.45, 0.42, WD, a + u, 0, b + v, NE); B(s, 0.42, 0.5, 0.06, WD, a + u * 1.25, 0.45, b + v, { edge: false, ry: Math.PI / 2 }); }); }); };
+      pergola(-12.3, 10.7, 5.2, 2.6); pergola(-1.6, 10.7, 5.2, 2.6);
+      // pavement things: tree, lamps, bike rack, menu board, post box, planters
+      tree(g, -15.4, 0.2, 11.6, 'green', 0.85); B(g, 1.3, 0.25, 1.3, CP.STONE, -15.4, 0.2, 11.6, NE);
+      [[-16.3, 12.2], [4.2, 12.2]].forEach(([x, z]) => { const l = KIT.streetLamp({}); l.position.set(x, 0.2, z); g.add(l); });
+      for (let i = 0; i < 4; i++) { const s = grp(g, 1.6 + i * 0.7, 0.2, 12.1); B(s, 0.06, 0.8, 0.06, '#9aa3a8', -0.3, 0, 0, FLAT); B(s, 0.06, 0.8, 0.06, '#9aa3a8', 0.3, 0, 0, FLAT); B(s, 0.66, 0.06, 0.06, '#9aa3a8', 0, 0.8, 0, FLAT); }
+      { const s = grp(g, -7.5, 0.2, 11.4, 0.3); TAPER(s, 0.7, 1.1, 0.35, '#3a2a20', 0, 0, 0, { tw: 0.9, td: 0.3 }); P(s, 0.55, 0.7, '#2b2b2e', 0, 0.25, 0.12, { rx: -0.15 }); }   // menu A-board
+      B(g, 0.6, 1.0, 0.5, '#47684a', -9.6, 0.2, 11.9); B(g, 0.66, 0.1, 0.56, '#3f5e42', -9.6, 1.2, 11.9, NE);                          // green bin
+      [-4.3, 6].forEach(x => { B(g, 1.0, 0.6, 1.0, PAL.terra2, x, 0.2, 9.9, NE); ICO(g, 0.6, 0, PAL.leaf2, x, 1.2, 9.9, NE); });
+      // back: bin store, fence, cars
+      B(g, 2.6, 1.3, 1.4, '#3f7a5a', -14.4, 0.2, -11.6); B(g, 2.7, 0.15, 1.5, '#356a4c', -14.4, 1.5, -11.6, NE); B(g, 2.0, 1.2, 1.2, '#7a8288', -11.4, 0.2, -11.8);
+      const fence = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), s = grp(g, (x0 + x1) / 2, 0.2, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0)); B(s, L, 1.7, 0.12, '#d8d3c8', 0, 0, 0);
+        for (let i = 0; i <= Math.round(L / 2.5); i++) B(s, 0.25, 1.9, 0.25, '#c9c2b4', -L / 2 + i * L / Math.round(L / 2.5), 0, 0, NE); };
+      fence(-17, -13, 17, -13); fence(17, -13, 17, 6); fence(-17, -13, -17, -0.5);
+      [['carHatch', '#e8d5b0', 14, 5.4], ['carSedan', '#6f9a7a', 14, -7.8], ['carHatch', '#f6f0e2', -10.1, -10.3]].forEach(([k, c, x, z], i) => { const car = KIT[k]({ body: c }); car.position.set(x, 0.22, z); car.rotation.y = i < 2 ? Math.PI / 2 : 0; g.add(car); });
+      return g;
+    } });
+
+  // ---- Dev's shop pictures (5 Dec): squat 2-floor shops on a 32 x 30 m lot. Shared lot: pavement in front, side car park on
+  //      the right (+x) running back to a fenced yard with a dumpster; tree, lamps, green bin, bike stand and bollards on the pavement.
+  //      Building x -15..7 (22 m), z -9..9 (18 m), front +z. Ground floor 4.4 m, upper floor 3.8 m. Each piece adds its own look.
+  const SH = { x0: -15, x1: 7, z0: -9, z1: 9, GF: 4.4, H: 8.2, ROOFC: '#b8aca6', ASPH: '#6c6a6c', GLW: glowMat('#d9c9a4', '#ffd98a') };
+  function shopLot(g, o) { const PAVE = '#e4e0da', ASPH = SH.ASPH;
+    B(g, 32, 0.2, 30, PAVE, 0, 0, 0, { shadow: false }); B(g, 32, 0.12, 0.3, '#cfc8bd', 0, 0.2, 14.85, NE);
+    B(g, 8.2, 0.03, 24, ASPH, 11.7, 0.2, -2.6, NE); B(g, 23, 0.03, 5.6, ASPH, -4.2, 0.2, -12.0, NE);           // side car park + back yard
+    B(g, 8.2, 0.14, 0.3, '#cfc8bd', 11.7, 0.2, 9.45, NE);                                                       // kerb between pavement and car park
+    for (let i = 0; i < 7; i++) B(g, 5, 0.02, 0.12, '#f3efe6', 12.6, 0.23, 8.4 - i * 2.9, FLAT);               // bay lines
+    B(g, 0.12, 0.02, 3.0, '#f3efe6', 8.2, 0.23, -6.8, FLAT); B(g, 2.6, 0.02, 2.4, '#d9d6cf', 9.6, 0.23, -6.2, FLAT);   // loading box by the roller door
+    // fence: back + right side of the yard, a chain-link gate panel
+    const fence = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), s = grp(g, (x0 + x1) / 2, 0.2, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0)); B(s, L, 1.8, 0.14, '#ddd6ca', 0, 0, 0);
+      for (let i = 0; i <= Math.round(L / 3); i++) B(s, 0.28, 2.0, 0.28, '#cbc3b5', -L / 2 + i * L / Math.round(L / 3), 0, 0, NE); };
+    fence(-16, -15, 16, -15); fence(16, -15, 16, -4);
+    { const s = grp(g, 15.9, 0.2, -10, Math.PI / 2); for (let i = 0; i < 9; i++) B(s, 0.05, 1.8, 0.05, '#a9aeb2', -2 + i * 0.5, 0, -0.1, FLAT); B(s, 4.2, 0.08, 0.08, '#a9aeb2', 0, 1.8, -0.1, FLAT); }
+    B(g, 3.0, 1.4, 1.6, '#4f7f5a', 12.2, 0.2, -13.2); B(g, 3.1, 0.18, 1.7, '#3f6a4a', 12.2, 1.6, -13.2, { ry: 0, rx: 0.08, edge: false });   // dumpster
+    B(g, 0.8, 1.1, 0.8, '#b9a68a', 7.8, 0.2, -9.8, NE);                                                       // pallet box
+    [['carHatch', o.car1 || '#e8d9b8', -11.5, -12.2, 0], ['carSedan', o.car2 || '#8fb394', 11.7, -8.6, Math.PI / 2]].forEach(([k, c, x, z, r]) => { const car = KIT[k]({ body: c }); car.position.set(x, 0.22, z); car.rotation.y = r; g.add(car); });
+    // pavement things
+    tree(g, -14.2, 0.2, 12.6, 'green', 0.85); B(g, 1.3, 0.25, 1.3, CP.STONE, -14.2, 0.2, 12.6, NE);
+    [[-15.4, 13.8], [5.2, 13.8]].forEach(([x, z]) => { const l = KIT.streetLamp({}); l.position.set(x, 0.2, z); g.add(l); });
+    B(g, 0.7, 1.1, 0.6, '#3f7a52', -9.2, 0.2, 12.4); B(g, 0.76, 0.1, 0.66, '#356a46', -9.2, 1.3, 12.4, NE);   // green bin
+    for (let i = 0; i < 3; i++) { const s = grp(g, -0.6 + i * 0.75, 0.2, 13.6); B(s, 0.06, 0.8, 0.06, '#9aa3a8', -0.3, 0, 0, FLAT); B(s, 0.06, 0.8, 0.06, '#9aa3a8', 0.3, 0, 0, FLAT); B(s, 0.66, 0.06, 0.06, '#9aa3a8', 0, 0.8, 0, FLAT); }
+    [[-7.4, 10.0], [3.6, 10.0], [7.6, 10.4]].forEach(([x, z]) => CYL(g, 0.13, 0.13, 0.9, 6, '#e0b23a', x, 0.2, z, NE));   // bollards
+    { const s = grp(g, -2.6, 0.2, 13.4); B(s, 0.12, 1.1, 0.12, '#8d9096', 0, 0, 0, FLAT); B(s, 0.28, 0.4, 0.22, '#3a3d42', 0, 1.1, 0, NE); }   // parking meter
+  }
+  // a run of shop glass: panes with thin frames every ~2.2 m, frame bars top + bottom. Face = a grp facing +z, x0..x1 along it, at z.
+  function shopGlass(s, x0, x1, y, h, z, FR, glass, door) { const L = x1 - x0, n = Math.max(1, Math.round(L / 2.2)), pw = L / n, G = glass || SH.GLW;
+    P(s, L, h, G, (x0 + x1) / 2, y, z + 0.03); B(s, L + 0.1, 0.2, 0.16, FR, (x0 + x1) / 2, y + h - 0.1, z + 0.06, FLAT); B(s, L + 0.1, 0.18, 0.16, FR, (x0 + x1) / 2, y - 0.08, z + 0.06, FLAT);
+    for (let i = 0; i <= n; i++) if (door == null || Math.abs(x0 + i * pw - door) > 1.3) B(s, 0.13, h, 0.14, FR, x0 + i * pw, y, z + 0.06, FLAT);
+    if (door != null) { B(s, 2.5, 2.75, 0.16, FR, door, y, z + 0.08, FLAT); P(s, 1.05, 2.5, G, door - 0.58, y + 0.1, z + 0.17); P(s, 1.05, 2.5, G, door + 0.58, y + 0.1, z + 0.17); B(s, 0.08, 0.6, 0.06, '#c9ced2', door - 0.15, y + 1.1, z + 0.2, FLAT); B(s, 0.08, 0.6, 0.06, '#c9ced2', door + 0.15, y + 1.1, z + 0.2, FLAT); } }
+  // the shared box of a flat-roofed shop: plinth, walls, band between floors, glass on the front + the front part of the right side,
+  // upper windows in 3 bays, parapet + railing, roof kit (2 AC units with ducts, a big air unit, the stair box). Returns the front + side groups.
+  function shopBox(g, o) { const { x0, x1, z0, z1, GF, H } = SH, W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, WALL = o.wall, TR = o.trim, FR = o.frame || TR, PAR = o.par || TR;
+    B(g, W, 0.5, D, o.plinth || TR, cx, 0.2, cz, NE); B(g, W, H - 0.5, D, WALL, cx, 0.7, cz);
+    if (o.band !== false) B(g, W + 0.16, 0.45, D + 0.16, o.bandC || TR, cx, GF + 0.15, cz, NE);
+    const F = grp(g, 0, 0, z1), S = grp(g, x1, 0, cz, Math.PI / 2);                                         // front face + right side face
+    if (o.groundGlass !== false) { shopGlass(F, x0 + 0.9, x1 - 0.9, 0.85, GF - 1.1, 0, FR, o.glass, o.door == null ? -2 : o.door); shopGlass(S, -1.2, D / 2 - 0.9, 0.85, GF - 1.1, 0, FR, o.glass); }
+    // upper floor: 3 bays split by wall piers, each a run of framed panes (or o.upper(face, x0, x1) for a custom look)
+    const bays = [[x0 + 0.9, x0 + W / 3 - 0.5], [x0 + W / 3 + 0.5, x0 + 2 * W / 3 - 0.5], [x0 + 2 * W / 3 + 0.5, x1 - 0.9]];
+    if (o.upper) o.upper(F, bays, S); else { bays.forEach(([a, b]) => shopGlass(F, a, b, GF + 0.85, H - GF - 1.7, 0, FR, o.glass2 || o.glass)); shopGlass(S, -1.2, D / 2 - 0.9, GF + 0.85, H - GF - 1.7, 0, FR, o.glass2 || o.glass); shopGlass(S, -D / 2 + 1.0, -2.0, GF + 0.85, H - GF - 1.7, 0, FR, o.glass2 || o.glass); }
+    { const L = grp(g, x0, 0, cz, -Math.PI / 2); shopGlass(L, -D / 2 + 0.9, D / 2 - 10, 0.85, GF - 1.1, 0, FR, o.glass);   // left side: shop glass at the front end, windows upstairs
+      [-6, -2, 2, 6].forEach(x => { P(L, 1.9, 2.0, o.trim, x, GF + 1.05, 0.02); P(L, 1.6, 1.75, winAt(x, 1, 3), x, GF + 1.15, 0.04); }); }
+    if (o.piers !== false) [x0 + W / 3, x0 + 2 * W / 3].forEach(x => { if (o.door == null || Math.abs(x - o.door) > 2) B(F, 0.8, H - 0.6, 0.32, WALL, x, 0.7, 0.12); });
+    // roller door at the back of the right side + a back door
+    { const s = grp(S, -D / 2 + 3.6, 0, 0); B(s, 3.6, 3.4, 0.1, '#ecebe7', 0, 0.7, 0.02, NE); for (let i = 1; i < 7; i++) B(s, 3.6, 0.05, 0.12, '#c9c4ba', 0, 0.7 + i * 0.48, 0.03, FLAT); B(s, 4.0, 0.22, 0.22, FR, 0, 4.1, 0.06, FLAT); }
+    B(g, 1.1, 2.3, 0.1, '#8a8f96', x0 + 4, 0.7, z0 - 0.04, FLAT);
+    // parapet ring + coping, roof, railing
+    if (o.roof !== false) { const ph = 1.1, t = 0.45; [[cx, z1 - t / 2, W, t], [cx, z0 + t / 2, W, t], [x0 + t / 2, cz, t, D], [x1 - t / 2, cz, t, D]].forEach(([x, z, w, d]) => B(g, w + 0.12, ph, d + 0.12, PAR, x, H, z, NE));
+      B(g, W - 0.9, 0.06, D - 0.9, o.roofC || SH.ROOFC, cx, H + 0.21, cz, FLAT);
+      const ry = H + ph + 0.95, RL = o.rail || '#9aa0a6'; [[cx, z1 - 0.25, W - 0.6, 0], [cx, z0 + 0.25, W - 0.6, 0], [x0 + 0.25, cz, D - 0.6, 1], [x1 - 0.25, cz, D - 0.6, 1]].forEach(([x, z, L, sd]) => {
+        B(g, sd ? 0.07 : L, 0.07, sd ? L : 0.07, RL, x, ry, z, FLAT); const n = Math.round(L / 2.6); for (let i = 0; i <= n; i++) B(g, 0.06, 0.95, 0.06, RL, sd ? x : x - L / 2 + i * L / n, ry - 0.95, sd ? z - L / 2 + i * L / n : z, FLAT); });
+      // stair box at the back-left with its own parapet colour, AC units, ducts, the big air unit
+      B(g, 6.5, 1.6, 4.6, PAR, x0 + 3.5, H, z0 + 2.6); B(g, 6.1, 0.05, 4.2, o.roofC || SH.ROOFC, x0 + 3.5, H + 1.61, z0 + 2.6, FLAT);
+      [[cx - 4.6, cz + 3.2], [cx - 2.2, cz + 4.2]].forEach(([x, z]) => { B(g, 2.0, 1.3, 1.7, '#eeeeea', x, H, z); CYL(g, 0.62, 0.62, 0.06, 10, '#8f949b', x, H + 1.3, z, NE); });
+      CYL(g, 0.3, 0.3, 7.5, 8, '#d9d9d6', cx + 0.8, H + 0.55, cz + 3.2, { rz: Math.PI / 2, edge: false }); CYL(g, 0.3, 0.3, 6, 8, '#d9d9d6', cx + 4.4, H + 0.55, cz + 0.6, { rx: Math.PI / 2, edge: false });
+      CYL(g, 1.0, 1.0, 1.6, 8, '#d4d4d1', cx + 0.6, H + 0.1, cz + 3.2, { rz: Math.PI / 2, open: false });
+      B(g, 7.5, 1.7, 3.6, '#d9d9d6', cx + 5.0, H, cz - 2.2); B(g, 4.0, 1.2, 2.8, '#d9d9d6', cx + 2.4, H, cz - 0.4); B(g, 2.4, 1.0, 2.4, '#d9d9d6', cx + 6.6, H + 1.7, cz - 2.4, NE); }
+    return { F, S, cx, cz, W, D };
+  }
+  // the name board: a flat framed panel on the front wall, its top just over the parapet (like Dev's pictures)
+  function shopSign(g, o, x, w, y0, y1, zz) { const y = y0 || SH.GF + 1.3, h = (y1 || SH.H + 1.3) - y, z = SH.z1 + 0.35 + (zz || 0), FR = o.signFrame || o.trim, BG = o.signBg || '#f3ecd0';
+    B(g, w + 0.6, h + 0.5, 0.3, FR, x, y - 0.25, z, NE); B(g, w, h, 0.38, BG, x, y, z, NE);
+    if (o.sign) P(g, w - 1.0, h * 0.6, textMat(String(o.sign).toUpperCase(), BG, o.signInk || '#5b4a3e'), x, y + h * 0.2, z + 0.21); }
+  const umbrella = (g, x, z, c1, c2) => { CYL(g, 0.05, 0.05, 2.3, 5, '#8d9096', x, 0.2, z, FLAT); const n = 8; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; put(g, geo('box', () => new THREE.BoxGeometry(1, 1, 1)), i % 2 && c2 ? c2 : c1, x + Math.cos(a) * 0.62, 2.18, z + Math.sin(a) * 0.62, { ry: -a, rz: 0, rx: 0, s: [1.3, 0.08, 0.85], edge: false }); }
+    CYL(g, 0.001, 1.45, 0.55, 8, c1, x, 2.15, z, NE); if (c2) CYL(g, 0.001, 0.5, 0.2, 8, c2, x, 2.52, z, NE); };
+  const cafeSet = (g, x, z, WD) => { CYL(g, 0.45, 0.45, 0.06, 7, WD, x, 0.95, z, NE); B(g, 0.08, 0.75, 0.08, CP.IRON, x, 0.2, z, FLAT); [-0.8, 0.8].forEach(u => { B(g, 0.42, 0.45, 0.42, WD, x + u, 0.2, z, NE); B(g, 0.06, 0.5, 0.42, WD, x + u * 1.25, 0.65, z, FLAT); }); };
+
+  // S1. supermarket (Dev's picture): white + mint green, glass on both floors with shelves glowing, white canopy over the doors,
+  //     trolley shelter on the pavement, a car in the first bay.
+  def({ key: 'supermarket', name: 'Supermarket (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['SUPERMARKET', 'FRESH MARKET', ''] } },
+    make(o) { const g = new THREE.Group(), WALL = '#f3f2ec', MINT = '#9fd49a', FR = '#8fc48a', q = Object.assign({ sign: 'SUPERMARKET' }, o);
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: WALL, trim: MINT, frame: FR, par: MINT, plinth: MINT, glass: glowMat('#cdd9d2', '#fff0c0'), door: -4.5, sign: q.sign, signFrame: MINT, signBg: '#f3efdc', signInk: '#4f8a56', roofC: '#e2e0dc' };
+      const { F, S } = shopBox(g, sh);
+      [SH.x0 + 22 / 3, SH.x0 + 44 / 3].forEach(x => B(F, 0.16, SH.H - 0.6, 0.36, MINT, x - 0.42, 0.7, 0.14, FLAT));   // white piers with a mint edge
+      B(g, 22.2, 0.35, 0.35, MINT, -4, SH.H - 0.1, SH.z1 + 0.1, NE);
+      // shelves seen through the glass: soft coloured rows
+      for (let r = 0; r < 2; r++) [-12, -8.5, 1.5, 5].forEach((x, i) => B(F, 2.2, 0.16, 0.05, ['#e8a27a', '#e9d27a', '#9fc4e8', '#e88f8f'][(i + r) % 4], x, 1.6 + r * 0.9 + (r ? SH.GF - 0.2 : 0), 0.08, FLAT));
+      // white canopy over the doors on two thin rods
+      B(g, 6.4, 0.3, 2.4, '#f6f6f2', -4.5, 3.85, SH.z1 + 1.2); [-1, 1].forEach(s => B(g, 0.06, 0.06, 2.2, '#9aa0a6', -4.5 + s * 2.8, 4.6, SH.z1 + 1.0, { rx: 0.55, edge: false }));
+      shopSign(g, sh, -6.5, 10);
+      // trolley shelter + trolleys
+      { const s = grp(g, 3.0, 0.2, 12.2); B(s, 5.6, 0.2, 2.4, '#eef0ee', 0, 2.4, 0); [-2.6, 2.6].forEach(x => [-1, 1].forEach(z => B(s, 0.1, 2.4, 0.1, '#9aa0a6', x, 0, z * 1.05, FLAT)));
+        for (let i = 0; i < 6; i++) { B(s, 0.62, 0.5, 1.6, '#c9ced2', -2 + i * 0.75, 0.35, 0, { edge: false }); B(s, 0.04, 0.35, 1.6, '#9aa0a6', -2 + i * 0.75, 0, 0, FLAT); } }
+      { const car = KIT.carHatch({ body: '#e8d9b8' }); car.position.set(11.7, 0.22, 2.6); car.rotation.y = Math.PI / 2; g.add(car); }
+      return g; } });
+
+  // S2. bakery (Dev's picture): warm yellow walls, two hipped red-tile roofs (front + back) with dormers and chimneys,
+  //     red/white striped awning over the door, 4 tables with red/white umbrellas, cream sign board under the eaves.
+  def({ key: 'bakery', name: 'Bakery (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['BAKERY', 'VINLAND BAKERY', ''] } },
+    make(o) { const g = new THREE.Group(), WALL = '#f0c862', TR = '#e2b24e', FR = '#c99a44', RF = '#d0604a', RD = '#b04c38', q = Object.assign({ sign: 'BAKERY' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: WALL, trim: TR, frame: FR, plinth: '#d9a84a', door: -4.2, roof: false, sign: q.sign, signFrame: '#b98a5a', signBg: '#f6ead2', signInk: '#8a4a33',
+        upper: (F, bays, S) => { bays.forEach(([a, b]) => shopGlass(F, a, b, GF + 0.8, 2.3, 0, FR)); shopGlass(S, 1.0, 8.1, GF + 0.8, 2.3, 0, FR); [-3, -6.5].forEach(z => { P(S, 1.8, 1.9, '#d9c49a', z, GF + 0.95, 0.03); P(S, 1.5, 1.6, BK.WIN, z, GF + 1.1, 0.05); }); } };
+      shopBox(g, sh);
+      // roofs: front hip (ridge along x) + back hip, red tiles with rows, eaves, ridge caps
+      const hip = (cx, cz, w, d, h) => { HIPR(g, w, h, d, RF, cx, H, cz); const a = Math.atan2(h, d / 2);
+        [1, -1].forEach(sd => { for (let k = 1; k <= 5; k++) { const t = k / 6.2, len = w - t * d, off = (d / 2) * (1 - t) * sd + 0.05 * sd; const s = grp(g, cx, H + h * t + 0.03, cz); B(s, len, 0.07, 0.22, RD, 0, 0, off, { edge: false, shadow: false, rx: sd * a }); } });
+        B(g, w - d + 0.4, 0.2, 0.35, RD, cx, H + h - 0.1, cz, NE); };
+      B(g, 23.2, 0.3, 19.2, '#e9e2d4', -4, H - 0.1, 0, NE);                                                       // eaves board
+      hip(-4, -4.4, 22.8, 9.6, 3.0); hip(-4, 4.6, 23.4, 9.6, 3.6);
+      [-10, -1].forEach(x => { const s = grp(g, x, H + 0.9, 6.9); B(s, 2.0, 1.7, 1.6, WALL, 0, 0, 0); GABLE(s, 2.4, 1.0, 2.0, RF, 0, 1.7, 0.1, { ry: Math.PI / 2 }); P(s, 1.2, 1.2, '#e9e2d4', 0, 0.3, 0.81); P(s, 1.0, 1.0, BK.WIN, 0, 0.4, 0.82); });
+      B(g, 1.3, 2.9, 1.3, '#b0654e', -6.5, H + 2.0, 3.4); B(g, 1.5, 0.25, 1.5, '#8c4a38', -6.5, H + 4.9, 3.4, NE); CYL(g, 0.2, 0.2, 0.5, 6, '#7a3a2a', -6.5, H + 5.15, 3.4, NE);
+      B(g, 1.2, 2.6, 1.2, '#b0654e', 3.2, H + 1.8, -4.0); B(g, 1.4, 0.25, 1.4, '#8c4a38', 3.2, H + 4.4, -4.0, NE); [-0.25, 0.25].forEach(d => CYL(g, 0.17, 0.17, 0.5, 6, '#7a3a2a', 3.2 + d, H + 4.65, -4.0, NE));
+      shopSign(g, Object.assign({}, sh, { trim: '#b98a5a' }), -5.5, 10, GF + 1.2, H + 2.2, 0.6);
+      // striped awning over the door, then tables + umbrellas on the pavement, a bread display in the right window
+      stripes(g, 5.6, 8, '#d9534a', '#f7f2ea', -4.2, 3.95, z1 + 0.65, 1.5); B(g, 5.6, 0.35, 0.08, '#d9534a', -4.2, 3.4, z1 + 1.35, FLAT);
+      [[-12.5, 11.4], [-8.2, 12.6], [0.6, 11.4], [4.6, 12.6]].forEach(([x, z]) => { cafeSet(g, x, z, '#8a6040'); umbrella(g, x, z, '#d9534a', '#f7f2ea'); });
+      for (let i = 0; i < 6; i++) B(g, 0.9, 0.35, 0.5, ['#d9a05a', '#c98a4a', '#e8c27a'][i % 3], 1.0 + (i % 3) * 1.1, 1.2 + Math.floor(i / 3) * 0.8, z1 - 0.3, NE);
+      return g; } });
+
+  // S3. fashion store (Dev's picture): soft pink box, full glass on both floors with mannequins, pink/white striped awning, pink parapet.
+  def({ key: 'fashionStore', name: 'Fashion store (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['FASHION', 'VINLAND STYLE', ''] } },
+    make(o) { const g = new THREE.Group(), WALL = '#f2b8b2', TR = '#e9a39d', FR = '#d98f8a', q = Object.assign({ sign: 'FASHION' }, o), { x0, x1, z1, GF } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: WALL, trim: TR, frame: FR, par: '#f0aaa4', plinth: TR, glass: glowMat('#d8c6c2', '#ffe2c0'), door: -4.2, sign: q.sign, signFrame: '#e39c96', signBg: '#f6ead8', signInk: '#b0606a', roofC: '#bdb1ab' };
+      const { F, S } = shopBox(g, sh);
+      // mannequins behind the glass: pale figures, both floors, front + side
+      const man = (s, x, y) => { B(s, 0.5, 1.25, 0.05, '#f7efec', x, y, 0.07, FLAT); B(s, 0.32, 0.36, 0.05, '#f7efec', x, y + 1.3, 0.07, FLAT); B(s, 0.56, 0.5, 0.06, ['#c97a8a', '#7f9fbf', '#e8c27a', '#9fbf8f'][Math.abs(Math.round(x * 3)) % 4], x, y + 0.75, 0.08, FLAT); };
+      [-13.3, -11.4, -9.4, 1.2, 3.1, 5.0].forEach(x => { man(F, x, 1.0); man(F, x, GF + 0.95); }); [2.2, 4.2, 6.2].forEach(x => { man(S, x, 1.0); man(S, x, GF + 0.95); });
+      stripes(g, 5.6, 10, '#ef9aae', '#fbf1f2', -4.2, 3.95, z1 + 0.65, 1.5); B(g, 5.6, 0.35, 0.08, '#ef9aae', -4.2, 3.4, z1 + 1.35, FLAT);
+      shopSign(g, sh, -6.5, 10);
+      return g; } });
+
+  // S4. books + café (Dev's picture): red brick with brick lines, arched windows upstairs, mint band between floors,
+  //     green/white striped awning, green umbrellas over café tables, menu A-board, a little CAFÉ word on the side glass.
+  def({ key: 'booksCafe', name: 'Books + café (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['BOOKS + CAFÉ', 'THE READING ROOM', ''] } },
+    make(o) { const g = new THREE.Group(), BR = '#b5685b', BR2 = '#9c5649', MINT = '#a9d2a1', FR = '#5d4a3e', q = Object.assign({ sign: 'BOOKS + CAFÉ' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const AW = glowMat('#c9b89a', '#ffd27a'), archRow = (s, xs) => xs.forEach(x => { P(s, 1.7, 1.9, '#e6dac2', x, GF + 1.05, 0.02); P(s, 1.4, 1.7, AW, x, GF + 1.15, 0.05); ARCH(s, 1.4, AW, x, GF + 2.85, 0.05); ARCH(s, 1.7, '#e6dac2', x, GF + 2.85, 0.03); B(s, 1.9, 0.14, 0.24, '#e6dac2', x, GF + 1.0, 0.1, FLAT); });
+      const sh = { wall: BR, trim: MINT, frame: FR, par: BR2, plinth: '#8a4a3e', bandC: MINT, door: -4.2, sign: q.sign, signFrame: '#7a5a46', signBg: '#f6ead2', signInk: '#5b3a2e', roofC: '#b8aca6', rail: '#9aa0a6',
+        upper: (F, bays, S) => { archRow(F, [-13.6, -10.8, -8.0, 1.4, 4.0, 6.0 - 0.2]); archRow(S, [-6.6, -3.6, 1.2, 4.2, 7.2]); } };
+      const { F, S } = shopBox(g, sh);
+      // brick lines on the front + right side
+      for (let y = 1.1; y < H; y += 0.6) { if (y > GF - 0.1 && y < GF + 0.5) continue; if (y < GF) continue; B(g, 22.04, 0.05, 0.02, BR2, -4, y, z1 + 0.01, FLAT); B(g, 0.02, 0.05, 18.04, BR2, x1 + 0.01, y, 0, FLAT); }
+      [-3.8, 4.2].forEach(x => {});
+      [[-4, z1 - 0.2, 22.6, 0.7], [-4, z0 + 0.2, 22.6, 0.7], [x0 + 0.2, 0, 0.7, 18.6], [x1 - 0.2, 0, 0.7, 18.6]].forEach(([x, z, w, d]) => B(g, w, 0.3, d, '#d9cdb8', x, H + 1.1, z, NE));   // stone coping on the parapet
+      stripes(g, 5.6, 8, '#7fbf86', '#f7f5ef', -4.2, 3.95, z1 + 0.65, 1.5); B(g, 5.6, 0.35, 0.08, '#7fbf86', -4.2, 3.4, z1 + 1.35, FLAT);
+      shopSign(g, sh, -3.2, 9.5);
+      [[-12.6, 11.4], [-8.6, 12.6], [0.8, 11.4], [4.8, 12.6]].forEach(([x, z]) => { cafeSet(g, x, z, '#8a6040'); umbrella(g, x, z, '#7fbf86'); });
+      { const s = grp(g, -2.0, 0.2, 12.3, 0.3); TAPER(s, 0.7, 1.1, 0.35, '#3a2a20', 0, 0, 0, { tw: 0.9, td: 0.3 }); P(s, 0.55, 0.7, '#2b2b2e', 0, 0.25, 0.12, { rx: -0.15 }); }
+      P(S, 2.4, 0.7, textMat('café', '#c9b89a', '#ffffff'), 6.0, 2.6, 0.12); P(F, 2.4, 0.7, textMat('books', '#c9b89a', '#ffffff'), -12, 2.8, 0.12);
+      // shelves through the glass
+      for (let r = 0; r < 3; r++) B(S, 4.4, 0.12, 0.05, '#7a5a46', 2.2, 1.3 + r * 0.8, 0.08, FLAT);
+      return g; } });
+
+  // grey (or white) door canopy on 2 tie rods
+  const doorCanopy = (g, x, c, w) => { w = w || 6.4; B(g, w, 0.3, 2.4, c || '#b9bec4', x, 3.85, SH.z1 + 1.2); [-1, 1].forEach(s => B(g, 0.06, 0.06, 2.2, '#8d9298', x + s * (w / 2 - 0.4), 4.6, SH.z1 + 1.0, { rx: 0.55, edge: false })); };
+
+  // S5. department store (Dev's picture): cream walls, terracotta plinth, band, piers and parapet, glass on both floors,
+  //     grey canopy on rods over the doors, little coloured flags round the roof.
+  def({ key: 'deptStore', name: 'Department store (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['DEPARTMENT STORE', 'VINLAND STORES', ''] } },
+    make(o) { const g = new THREE.Group(), CR = '#f2ead6', TC = '#c98272', FR = '#a8604e', q = Object.assign({ sign: 'DEPARTMENT STORE' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: CR, trim: TC, frame: '#8a8f96', par: TC, plinth: TC, door: -4.2, sign: q.sign, signFrame: TC, signBg: '#f3ecd0', signInk: '#8a4a33' };
+      const { F } = shopBox(g, sh);
+      [x0 + 22 / 3, x0 + 44 / 3].forEach(x => B(F, 0.8, GF - 0.3, 0.36, TC, x, 0.5, 0.14, NE));                     // terracotta pier feet
+      doorCanopy(g, -4.2); shopSign(g, sh, -5.5, 11);
+      [[x0 + 1, z1 - 1], [x0 + 7, z1 - 1], [-1, z1 - 1.2], [4.5, z1 - 1], [x0 + 1, z0 + 6], [x1 - 1, 0]].forEach(([x, z], i) => { B(g, 0.07, 2.6, 0.07, '#b9bdc2', x, H + 1.1, z, FLAT); B(g, 1.2, 0.75, 0.04, ['#d07a5e', '#a9c3dd', '#e9d79a', '#e39a7a', '#9fc79a', '#d07a5e'][i], x + 0.62, H + 2.95, z, FLAT); });
+      return g; } });
+
+  // S6. electronics (Dev's picture): blue-grey walls, dark grey trims + parapet + rail, glass both floors with glowing screens inside.
+  def({ key: 'electronicsStore', name: 'Electronics (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['ELECTRONICS', 'VINLAND TECH', ''] } },
+    make(o) { const g = new THREE.Group(), WL = '#93a8bd', DK = '#4f5864', q = Object.assign({ sign: 'ELECTRONICS' }, o), { x0, GF } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: WL, trim: DK, frame: DK, par: DK, plinth: DK, rail: '#3f454d', glass: glowMat('#c3ced8', '#dff0ff'), door: -4.2, sign: q.sign, signFrame: DK, signBg: '#eef2f5', signInk: '#3f4a58', roofC: '#8f9fb0' };
+      const { F, S } = shopBox(g, sh);
+      const SCR = glowMat('#bfe3f7', '#9fd8ff'); [-13, -9.4, 0.8, 4.4].forEach(x => { P(F, 1.4, 0.85, SCR, x, 1.7, 0.09); P(F, 1.4, 0.85, SCR, x, GF + 1.4, 0.09); B(F, 1.6, 0.6, 0.05, '#c9b89a', x, 0.85, 0.08, FLAT); });
+      [2.5, 5.5].forEach(x => { P(S, 1.4, 0.85, SCR, x, 1.7, 0.09); P(S, 1.4, 0.85, SCR, x, GF + 1.4, 0.09); });
+      shopSign(g, sh, -5.5, 10.5);
+      return g; } });
+
+  // S7. pharmacy (Dev's picture): white walls, green frames + bands + parapet, a green/white check strip under the parapet,
+  //     a glowing green cross on the front corner, white canopy, shelves through the glass.
+  def({ key: 'pharmacy', name: 'Pharmacy (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['PHARMACY', 'VINLAND PHARMACY', ''] } },
+    make(o) { const g = new THREE.Group(), WH = '#f4f4f1', GN = '#55bd61', q = Object.assign({ sign: 'PHARMACY' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: WH, trim: GN, frame: GN, par: GN, plinth: GN, glass: glowMat('#d6e2dc', '#f2fff0'), door: -4.2, sign: q.sign, signFrame: GN, signBg: '#f7f7f3', signInk: '#3f9a4c', roofC: '#e6e6e2' };
+      const { F, S } = shopBox(g, sh);
+      for (let i = 0; i < 22; i++) if (i % 2 === 0) B(F, 1.0, 0.7, 0.06, GN, x0 + 0.5 + i, H - 0.55, 0.1, FLAT);
+      for (let i = 0; i < 18; i++) if (i % 2 === 0) B(S, 1.0, 0.7, 0.06, GN, -9 + 0.5 + i, H - 0.55, 0.1, FLAT);
+      for (let r = 0; r < 3; r++) [-12.5, -9, 1.3, 4.8].forEach((x, i) => B(F, 2.6, 0.1, 0.05, ['#e8a27a', '#9fc4e8', '#f2d27a', '#e88f8f'][(i + r) % 4], x, 1.4 + r * 0.8, 0.08, FLAT));
+      { const s = grp(g, x0 - 0.2, GF + 1.6, z1 + 1.4); B(s, 0.16, 0.16, 1.8, '#8d9298', 0, 1.3, -0.9, FLAT); const C = glowMat('#4fc263', '#7dff8f'); B(s, 0.5, 2.6, 0.9, C, 0, -0.1, 0); B(s, 0.5, 0.9, 2.6, C, 0, 0.75, 0); }
+      doorCanopy(g, -4.2, '#f6f6f2'); shopSign(g, sh, -5.5, 10);
+      return g; } });
+
+  // S8. music store (Dev's picture): lavender walls, a piano-key band round the front + side between the floors,
+  //     dark grey striped awning over the door, guitars and a drum kit in the windows.
+  def({ key: 'musicStore', name: 'Music store (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['MUSIC', 'VINLAND MUSIC', ''] } },
+    make(o) { const g = new THREE.Group(), LV = '#b9a3df', TR = '#a38bd0', q = Object.assign({ sign: 'MUSIC' }, o), { x0, x1, z1, GF } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: LV, trim: TR, frame: '#7d6aa8', par: TR, plinth: TR, band: false, door: -4.2, sign: q.sign, signFrame: TR, signBg: '#f3ecd0', signInk: '#5b4a7a' };
+      const { F, S } = shopBox(g, sh);
+      const keys = (s, L) => { B(s, L, 1.0, 0.22, '#faf8f3', 0, GF - 0.15, 0.1, NE); for (let t = -L / 2 + 0.3, i = 0; t < L / 2 - 0.3; t += 0.5, i++) if ([1, 2, 4, 5, 6].includes(i % 7)) B(s, 0.24, 0.6, 0.06, '#2f3038', t, GF + 0.25, 0.23, FLAT); };
+      keys(grp(F, -4, 0, 0), 22.3); keys(grp(S, 0, 0, 0), 18.3);
+      stripes(g, 5.6, 8, '#4c4f5c', '#9a9ca6', -4.2, 3.95, z1 + 0.65, 1.5); B(g, 5.6, 0.35, 0.08, '#4c4f5c', -4.2, 3.4, z1 + 1.35, FLAT);
+      [-13, -11.8, 2, 3.4].forEach((x, i) => { const c = ['#c98a4a', '#e0b070', '#b5543a', '#d9a05a'][i]; TAPER(F, 0.55, 0.9, 0.08, c, x, 1.1, 0.1, { tw: 0.75, td: 1 }); B(F, 0.12, 0.9, 0.06, '#5a3a24', x, 2.0, 0.1, FLAT); });
+      [5.6, 6.4].forEach(x => CYL(F, 0.32, 0.32, 0.4, 8, '#c94a4a', x, 1.1, 0.12, { rx: Math.PI / 2, edge: false }));
+      shopSign(g, sh, -6.5, 9);
+      return g; } });
+
+  // S9. sports store (Dev's picture): light blue walls, two orange bands round the building, glass both floors,
+  //     kayaks + bike stand at the front, a row of bikes along the car park, a basketball hoop.
+  def({ key: 'sportsStore', name: 'Sports store (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['SPORTS', 'VINLAND SPORTS', ''] } },
+    make(o) { const g = new THREE.Group(), BL = '#a3ccef', OR = '#f08c3c', q = Object.assign({ sign: 'SPORTS' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: BL, trim: '#8fbfe6', frame: '#6f9fc8', par: '#8fc0e8', plinth: '#8fbfe6', bandC: OR, door: -4.2, sign: q.sign, signFrame: '#8fc0e8', signBg: '#f7f7f3', signInk: '#d9702a' };
+      shopBox(g, sh);
+      B(g, 22.2, 0.5, 18.2, OR, -4, H - 0.75, 0, NE);                                                            // the top orange band
+      [[-14.3, 10.5, 0.4], [-13.3, 10.7, -0.3]].forEach(([x, z, r]) => { const s = grp(g, x, 0.2, z, r); CYL(s, 0.28, 0.28, 3.4, 6, '#f2c84b', 0, 0.5, 0, { rx: Math.PI / 2, edge: false }); });
+      const bike = (x, z, c, r) => { const s = grp(g, x, 0.2, z, r || 0); [-0.55, 0.55].forEach(d => CYL(s, 0.36, 0.36, 0.05, 10, '#3a3f47', 0, 0.05, d, { rz: Math.PI / 2, edge: false })); B(s, 0.06, 0.08, 1.1, c, 0, 0.55, 0, FLAT); B(s, 0.06, 0.45, 0.06, c, 0, 0.42, -0.2, FLAT); B(s, 0.5, 0.05, 0.08, '#3a3f47', 0, 0.9, 0.4, FLAT); };
+      ['#e5675a', '#7fbf86', '#7fb0e0', '#f2c86b', '#e78fa8', '#9a7fd0'].forEach((c, i) => bike(8.6, 7.2 - i * 1.5, c, Math.PI / 2 + 0.2));
+      ['#e5675a', '#7fbf86', '#7fb0e0'].forEach((c, i) => bike(-0.5 + i * 1.0, 11.6, c, 0.3));
+      { const s = grp(g, 4.2, 0.2, 11.4); B(s, 0.12, 3.0, 0.12, '#3a3f47', 0, 0, 0, FLAT); B(s, 1.4, 0.95, 0.08, '#f6f6f2', 0, 2.8, -0.1, NE); CYL(s, 0.28, 0.28, 0.04, 10, OR, 0, 2.95, 0.25, NE); }
+      shopSign(g, sh, -6.5, 9);
+      return g; } });
+
+  // S10. toy store (Dev's picture): light blue walls covered in big coloured toy bricks, round windows upstairs,
+  //      a blue/white awning over each shop window, balloons on the roof corners and the lamp.
+  def({ key: 'toyStore', name: 'Toy store (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['TOY STORE', 'VINLAND TOYS', ''] } },
+    make(o) { const g = new THREE.Group(), BL = '#a6c8e8', BC = ['#7fb0e0', '#e5675a', '#f2c84b', '#7fbf86'], q = Object.assign({ sign: 'TOY STORE' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: BL, trim: '#8fb6dc', frame: '#6f9fc8', par: '#9cc2e6', plinth: '#8fb6dc', door: -4.2, sign: q.sign, signFrame: '#7fb0e0', signBg: '#f7f3e2', signInk: '#d9534a', upper: () => {} };
+      const { F, S } = shopBox(g, sh);
+      const bricks = (s, L, seed) => { for (let r = 0; r < 3; r++) { let t = -L / 2 + (r % 2) * 1.4 - 1.4; for (let i = 0; t < L / 2; i++) { const w = 2.8 + ((i + seed) % 2) * 0.6, a = Math.max(t, -L / 2), b = Math.min(t + w, L / 2); if (b - a > 0.3) B(s, b - a - 0.08, 1.15, 0.14, BC[(i + r + seed) % 4], (a + b) / 2, GF + 0.45 + r * 1.2, 0.07, FLAT); t += w; } } };
+      bricks(grp(F, -4, 0, 0), 22, 0); bricks(grp(S, 0, 0, 0), 18, 1);
+      const roundWin = (s, x) => { CYL(s, 1.15, 1.15, 0.25, 12, '#f6f6f2', x, GF + 1.0, 0.1, { rx: Math.PI / 2, edge: false }); CYL(s, 0.9, 0.9, 0.1, 12, BK.WIN, x, GF + 1.0, 0.28, { rx: Math.PI / 2, edge: false }); };
+      [-12.5, -7.5, -0.5, 4].forEach(x => roundWin(F, x)); [-4, 4].forEach(x => roundWin(S, x));
+      [[x0 + 0.9, x0 + 22 / 3 - 0.4], [x0 + 22 / 3 + 0.4, x0 + 44 / 3 - 0.4], [x0 + 44 / 3 + 0.4, x1 - 0.9]].forEach(([a, b]) => { stripes(g, b - a, 8, '#7fb3e0', '#f7f5ef', (a + b) / 2, 3.95, z1 + 0.65, 1.5); B(g, b - a, 0.35, 0.08, '#7fb3e0', (a + b) / 2, 3.4, z1 + 1.35, FLAT); });
+      const balloons = (x, y, z) => { B(g, 0.03, 1.6, 0.03, '#9a9ba0', x, y, z, FLAT); [['#e5675a', 0, 0], ['#7fb0e0', -0.4, -0.3], ['#f2c84b', 0.4, -0.25]].forEach(([c, dx, dy]) => ICO(g, 0.38, 0, c, x + dx, y + 1.9 + dy, z, NE)); };
+      balloons(x0 + 0.4, H + 1.1, z1 - 0.4); balloons(x1 - 0.4, H + 1.1, z1 - 0.4); balloons(x1 - 0.4, H + 1.1, z0 + 0.4); balloons(-15.0, 4.4, 13.8); balloons(-1.5, 0.2, z1 + 1.0);
+      shopSign(g, sh, -5.5, 9);
+      return g; } });
+
+  // S11. cinema (Dev's picture): mauve walls, blank upper walls with framed posters, a lit marquee over the doors,
+  //      a tall vertical CINEMA sign with bulbs between two stepped piers that rise over the parapet.
+  def({ key: 'cinema', name: 'Cinema (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['CINEMA', ''] } },
+    make(o) { const g = new THREE.Group(), MV = '#c9b2bc', TR = '#b9a0ab', MR = '#5c3b3e', q = Object.assign({ sign: 'CINEMA' }, o), { x0, x1, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const PST = [glowMat('#6f8fb4', '#9fc0e8'), glowMat('#8fc46e', '#b8f090'), glowMat('#e0a0b0', '#ffc0d0'), glowMat('#f2c86b', '#ffe08a')];
+      const poster = (s, x, i) => { B(s, 2.2, 2.9, 0.18, '#7a5a4a', x, GF + 0.6, 0.06, NE); P(s, 1.8, 2.5, PST[i % 4], x, GF + 0.8, 0.17); P(s, 1.0, 0.9, '#f6efe6', x, GF + 1.8, 0.18); };
+      const sh = { wall: MV, trim: TR, frame: '#8a6f7a', par: TR, plinth: TR, door: -4.2, upper: (F, bays, S) => { [-13, -10, 1.6, 4.6].forEach((x, i) => poster(F, x, i)); [-4.5, -1].forEach((x, i) => poster(S, x, i + 2)); } };
+      const { F, S } = shopBox(g, sh);
+      [-12.5, -10, 1.8, 4.2].forEach((x, i) => P(F, 1.6, 2.2, PST[(i + 1) % 4], x, 1.2, 0.1));
+      // marquee with bulbs
+      B(g, 8.6, 2.0, 2.0, '#f3ece4', -4.2, 3.7, z1 + 1.0); B(g, 8.8, 0.3, 2.2, '#a9757a', -4.2, 3.55, z1 + 1.0, NE); B(g, 8.8, 0.3, 2.2, '#a9757a', -4.2, 5.7, z1 + 1.0, NE);
+      const BUL = CP.BULB; for (let x = -3.9; x <= 3.95; x += 0.6) [3.75, 5.6].forEach(y => B(g, 0.2, 0.2, 0.06, BUL, -4.2 + x, y, z1 + 2.03, FLAT));
+      P(g, 7.4, 1.1, textMat('NOW SHOWING', '#f3ece4', '#8a5a60'), -4.2, 4.15, z1 + 2.02);
+      // stepped piers + the vertical sign
+      [-6.6, -1.8].forEach(x => { B(g, 1.6, H - 3.6, 1.4, MV, x, 5.9, z1 + 0.6); B(g, 1.1, 1.4, 1.0, MV, x, H + 2.3, z1 + 0.6); });
+      B(g, 2.4, 9.6, 0.7, MR, -4.2, 6.2, z1 + 1.0); for (let y = 6.4; y < 15.6; y += 0.55) [-1.05, 1.05].forEach(d => B(g, 0.16, 0.16, 0.06, BUL, -4.2 + d, y, z1 + 1.36, FLAT));
+      const letter = c => { if (typeof document === 'undefined') return mat('#fff4d6'); const cv = document.createElement('canvas'); cv.width = cv.height = 96; const x = cv.getContext('2d'); x.fillStyle = MR; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff4d6'; x.font = "700 78px Poppins, 'Segoe UI', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c, 48, 52); const t = new THREE.CanvasTexture(cv), m = toon('#ffffff'); m.map = t; m.emissiveMap = t; m.userData.glow = '#c8c8c8'; return m; };
+      if (q.sign) String(q.sign).toUpperCase().split('').slice(0, 6).forEach((c, i) => P(g, 1.4, 1.4, letter(c), -4.2, 14.0 - i * 1.5, z1 + 1.37));
+      return g; } });
+
+  // S12. flowers + gifts (Dev's picture): mint walls, a glass lean-to over the pavement with white frames, pots, flower tables
+  //      and plants everywhere, plants in the windows.
+  def({ key: 'flowerShop', name: 'Flowers + gifts (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['FLOWERS + GIFTS', 'VINLAND BLOOMS', ''] } },
+    make(o) { const g = new THREE.Group(), MT = '#acd6a5', TR = '#c6e4bf', q = Object.assign({ sign: 'FLOWERS + GIFTS' }, o), { x0, x1, z1, GF } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: MT, trim: TR, frame: '#8fbf88', par: TR, plinth: '#9cc994', door: -4.2, glass: glowMat('#d6e4cf', '#fff0c0'), sign: q.sign, signFrame: '#9cc994', signBg: '#f6f1dc', signInk: '#4f7f4a' };
+      const { F, S } = shopBox(g, sh);
+      // plants behind the glass
+      for (let i = 0; i < 8; i++) { const x = x0 + 1.6 + i * 2.7; if (Math.abs(x + 4.2) < 1.6) continue; ICO(F, 0.45, 0, ['#6fa556', '#86c068', '#5e9a4e'][i % 3], x, 1.4, 0.14, NE); ICO(F, 0.4, 0, ['#86c068', '#6fa556'][i % 2], x + 0.6, GF + 1.2, 0.14, NE); }
+      [1.5, 4.0, 6.5].forEach(x => ICO(S, 0.45, 0, '#6fa556', x, 1.4, 0.14, NE));
+      // glass lean-to over the pavement
+      { const s = grp(g, -4, 4.3, z1, 0); B(s, 20, 0.08, 3.7, CP.GLASS_SEE, 0, 0, 1.85, { rx: 0.3, edge: false });
+        for (let i = 0; i <= 8; i++) B(s, 0.1, 0.14, 3.8, '#f6f6f2', -10 + i * 2.5, 0.05, 1.85, { rx: 0.3, edge: false }); B(s, 20.2, 0.16, 0.16, '#f6f6f2', 0, -1.15, 3.55, FLAT); }
+      [-13.9, -9, -4, 1, 5.9].forEach(x => B(g, 0.14, 3.0, 0.14, '#f6f6f2', x, 0.2, z1 + 3.5, FLAT));
+      const FL = ['#e78fa8', '#f2c86b', '#f4f0f4', '#e5675a', '#b49be0'];
+      for (let i = 0; i < 18; i++) { const x = x0 + 0.8 + (i * 1.27) % 20.5, z = z1 + 0.8 + (i % 3) * 0.95; CYL(g, 0.3, 0.22, 0.5, 6, '#c98f6a', x, 0.2, z, NE); ICO(g, 0.42, 0, i % 3 ? '#6fa556' : '#5e9a4e', x, 1.0, z, NE); if (i % 2) ICO(g, 0.22, 0, FL[i % 5], x + 0.15, 1.35, z + 0.1, NE); }
+      [[-11.5, 12.2], [2.5, 12.2]].forEach(([x, z]) => { B(g, 2.6, 0.9, 1.0, '#c49a6c', x, 0.2, z); for (let j = 0; j < 4; j++) ICO(g, 0.3, 0, FL[j], x - 0.9 + j * 0.6, 1.3, z, NE); });
+      shopSign(g, sh, -5.5, 11);
+      return g; } });
+
+  // S13. furniture store (Dev's picture): wood-clad walls with plank lines, dark grey parapet + frames, 5 slanted skylights
+  //      along the front of the roof, grey canopy on rods, sofas in the windows.
+  def({ key: 'furnitureStore', name: 'Furniture store (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['FURNITURE', 'VINLAND HOME', ''] } },
+    make(o) { const g = new THREE.Group(), WD = '#c9a582', WD2 = '#9c7a5c', DK = '#5c5c62', q = Object.assign({ sign: 'FURNITURE' }, o), { x0, x1, z0, z1, GF, H } = SH;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const sh = { wall: WD, trim: DK, frame: DK, par: DK, plinth: DK, rail: '#4a4a50', door: -4.2, sign: q.sign, signFrame: DK, signBg: '#f3ecd0', signInk: '#5b4a3e', roofC: '#a7a3a0',
+        upper: (F, bays, S) => { [-12, -0.5].forEach(x => shopGlass(F, x - 2.3, x + 2.3, GF + 0.9, 2.2, 0, DK)); shopGlass(S, 1.5, 8.1, GF + 0.9, 2.2, 0, DK); } };
+      const { F, S } = shopBox(g, sh);
+      for (let x = x0 + 0.6; x < x1; x += 0.9) B(g, 0.07, H - GF - 0.4, 0.04, WD2, x, GF + 0.4, z1 + 0.02, FLAT);
+      for (let y = GF + 0.6; y < H; y += 0.6) B(g, 0.04, 0.07, 18, WD2, x1 + 0.02, y, 0, FLAT);
+      const a = Math.atan2(1.7, 3.4); for (let i = 0; i < 5; i++) { const x = x0 + 2.4 + i * 4.3, zf = z1 - 2.6;
+        const t = grp(g, x, H + 0.25, zf, 0); B(t, 3.2, 1.7, 0.25, WD2, 0, 0.0, -1.6); [-1, 1].forEach(sd => B(t, 0.2, 0.9, 3.0, WD2, sd * 1.5, 0.0, -0.1, { rx: a * 0.5 }));
+        const r = grp(g, x, H + 0.95, zf - 0.1, 0); B(r, 3.5, 0.2, 3.9, DK, 0, 0, 0, { rx: a, edge: false }); B(r, 2.7, 0.06, 3.2, BK.WIN, 0, 0.2, 0, { rx: a, edge: false }); B(r, 0.08, 0.08, 3.2, DK, 0, 0.26, 0, { rx: a, edge: false }); }
+      [-12.5, 2].forEach(x => { B(F, 2.4, 0.5, 0.06, '#9fb7c9', x, 1.2, 0.09, FLAT); B(F, 2.4, 0.4, 0.06, '#8aa5ba', x, 1.7, 0.09, FLAT); });
+      doorCanopy(g, -4.2); shopSign(g, sh, -5.5, 9.5, GF + 1.0, H + 0.6);
+      return g; } });
+
+  // S14. hotel (Dev's picture): a 4-floor white block on the front with tan pilasters and bands, two windows a bay with little
+  //      balconies, glass ground floor, a white porch on columns over a drop-off cut into the pavement, a 2-floor tan wing behind.
+  def({ key: 'hotel', name: 'Hotel (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 4 floors · drop-off · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['HOTEL', 'HOTEL VINLAND', ''] } },
+    make(o) { const g = new THREE.Group(), WH = '#f3f1ec', TN = '#dcc8a2', TN2 = '#e6d6b6', q = Object.assign({ sign: 'HOTEL' }, o), { x0, x1, z0, z1, GF } = SH, FH = 3.4, H = GF + 3 * FH, zm = -1, cx = -4;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      // drop-off lane cut into the pavement
+      B(g, 13, 0.03, 4.4, SH.ASPH, -8.5, 0.2, 12.6, NE); B(g, 13, 0.14, 0.25, '#cfc8bd', -8.5, 0.2, 10.3, NE);
+      // back wing (2 floors, tan) + front block (4 floors, white)
+      B(g, 22, GF + FH, z0 === -9 ? 8 : 8, TN2, cx, 0.2, -5); B(g, 22.3, 0.6, 8.3, TN, cx, GF + FH + 0.2, -5, NE); B(g, 21.4, 0.05, 7.4, SH.ROOFC, cx, GF + FH + 0.8, -5, FLAT);
+      B(g, 7, 1.6, 3.6, '#d9d9d6', cx + 4, GF + FH + 0.8, -5); { const s = grp(g, x1, 0, -5, Math.PI / 2); B(s, 3.6, 3.4, 0.1, '#ecebe7', 0, 0.7, 0.02, NE); for (let i = 1; i < 7; i++) B(s, 3.6, 0.05, 0.12, '#c9c4ba', 0, 0.7 + i * 0.48, 0.03, FLAT); shopGlass(s, 1.6, 3.6, 0.85, 3.2, 0, TN); }
+      B(g, 22, 0.5, 10, TN, cx, 0.2, zm + 5, NE); B(g, 22, H - 0.3, 10, WH, cx, 0.7, zm + 5);
+      [GF + 0.1].forEach(y => B(g, 22.2, 0.4, 10.2, TN, cx, y, zm + 5, NE)); B(g, 22.6, 0.9, 10.6, WH, cx, H + 0.4, zm + 5); B(g, 21.6, 0.05, 9.6, '#c9c4bc', cx, H + 1.31, zm + 5, FLAT);
+      const F = grp(g, 0, 0, z1), S = grp(g, x1, 0, zm + 5, Math.PI / 2), L = grp(g, x0, 0, zm + 5, -Math.PI / 2);
+      shopGlass(F, x0 + 0.9, x1 - 0.9, 0.85, GF - 1.2, 0, '#b9a37e', null, -8.5); shopGlass(S, -4.2, 4.2, 0.85, GF - 1.2, 0, '#b9a37e');
+      for (let i = 0; i <= 4; i++) B(F, 0.7, H - GF - 0.1, 0.35, TN, x0 + 0.35 + i * 21.3 / 4, GF + 0.5, 0.1, NE);                       // pilasters
+      for (let f = 0; f < 3; f++) { const y = GF + 0.75 + f * FH; for (let b = 0; b < 4; b++) [-1, 1].forEach(sd => { const x = x0 + 0.35 + (b + 0.5) * 21.3 / 4 + sd * 1.25;
+          P(F, 1.3, 2.0, TN2, x, y - 0.1, 0.03); P(F, 1.0, 1.85, winAt(x, f, 1), x, y, 0.05); B(F, 1.6, 0.12, 0.7, WH, x, y - 0.12, 0.35, NE); for (let k = 0; k < 5; k++) B(F, 0.05, 0.7, 0.05, '#b9a37e', x - 0.7 + k * 0.35, y, 0.67, FLAT); B(F, 1.6, 0.06, 0.06, '#b9a37e', x, y + 0.7, 0.67, FLAT); });
+        [-3, 0, 3].forEach(z => { P(S, 1.1, 1.8, winAt(z, f, 2), z, y, 0.05); P(S, 1.4, 2.1, TN2, z, y - 0.15, 0.03); P(L, 1.1, 1.8, winAt(z, f, 3), z, y, 0.05); P(L, 1.4, 2.1, TN2, z, y - 0.15, 0.03); }); }
+      // porch over the drop-off
+      B(g, 8.4, 1.0, 6.4, WH, -8.5, 4.2, z1 + 3.1); B(g, 8.8, 0.25, 6.8, '#e9e5dc', -8.5, 5.2, z1 + 3.1, NE); [-11.8, -5.2].forEach(x => { B(g, 0.9, 4.0, 0.9, WH, x, 0.2, z1 + 5.6); B(g, 1.2, 0.3, 1.2, TN2, x, 0.2, z1 + 5.6, NE); });
+      // AC units + the name board on the roof edge
+      [[-8, 1], [-5.6, 2]].forEach(([x, z]) => { B(g, 2.0, 1.2, 1.7, '#eeeeea', x, H + 1.3, z); CYL(g, 0.6, 0.6, 0.06, 10, '#8f949b', x, H + 2.5, z, NE); });
+      B(g, 11.5, 2.9, 0.3, TN, -6, H + 1.3, z1 - 0.6, NE); B(g, 11, 2.5, 0.4, '#f3ecd0', -6, H + 1.5, z1 - 0.55, NE); if (q.sign) P(g, 9.4, 1.5, textMat(String(q.sign).toUpperCase(), '#f3ecd0', '#7a5a3a'), -6, H + 2.0, z1 - 0.33);
+      return g; } });
+
+  // S15. food court (Dev's picture): a 2-floor glass box on a light steel frame, one big thin roof that overhangs on every side,
+  //      a mint band between the floors with 4 colourful stall signs, booths and counters lit inside, café tables + umbrellas outside.
+  def({ key: 'foodCourt', name: 'Food court (Dev pic)', cat: 'Downtown', part: 2, budget: 5000, size: '32 × 30 m lot · 2 floors · side parking', night: true,
+    opts: { sign: { label: 'Sign', choices: ['FOOD COURT', ''] } },
+    make(o) { const g = new THREE.Group(), ST = '#9aa0a6', MT = '#a9d2a1', q = Object.assign({ sign: 'FOOD COURT' }, o), { x0, x1, z0, z1, GF, H } = SH, W = 22, D = 18, cx = -4;
+      shopLot(g, { car1: '#e8d9b8', car2: '#8fb394' });
+      const GW = CP.GLASS_SEE, F = grp(g, 0, 0, z1), S = grp(g, x1, 0, 0, Math.PI / 2), L = grp(g, x0, 0, 0, -Math.PI / 2), BKF = grp(g, 0, 0, z0, Math.PI);
+      B(g, W, 0.4, D, '#c9c4bc', cx, 0.2, 0, NE); B(g, W - 0.4, 0.3, D - 0.4, '#e9e1d2', cx, GF - 0.1, 0, NE);           // floor + first floor slab
+      // inside: booths, tables, counters (seen through the glass)
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x = x0 + 3 + i * 5, z = 5 - j * 6; B(g, 1.6, 0.8, 1.0, '#c96a5a', x, 0.6, z, NE); B(g, 1.2, 0.75, 0.8, '#b98a5e', x, 0.6, z - 1.0, NE); B(g, 1.6, 0.75, 1.0, '#c96a5a', x, GF + 0.2, z, NE); B(g, 1.2, 0.75, 0.8, '#b98a5e', x, GF + 0.2, z - 1.0, NE); }
+      { const WM = glowMat('#ecd9b0', '#ffd28a'); [0.6, GF + 0.2].forEach(y => { P(g, W - 0.6, GF - 0.8, WM, cx, y, z0 + 0.3); const r = grp(g, x0 + 0.3, 0, 0, Math.PI / 2); P(r, D - 0.6, GF - 0.8, WM, 0, y, 0); }); B(g, W - 0.6, 0.12, D - 0.6, '#fff1c8', cx, GF - 0.35, 0, FLAT); B(g, W - 0.6, 0.12, D - 0.6, '#fff1c8', cx, H - 0.1, 0, FLAT); }
+      B(g, 14, 1.1, 1.0, '#f2c55a', cx, 0.6, -6.5, NE); B(g, 6, 1.1, 1.0, '#e05a4a', cx - 3, GF + 0.2, -6.5, NE);
+      // glass walls + steel frame
+      [[F, W, cx, 0], [S, D, 0, 0], [L, D, 0, 0], [BKF, W, -cx, 0]].forEach(([s, L2, ox]) => { [0, 1].forEach(f => { const y = f ? GF + 0.4 : 0.6, h = f ? H - GF - 0.4 : GF - 0.6, n = Math.round(L2 / 2.4);
+        P(s, L2, h, GW, ox, y, 0.02); for (let i = 0; i <= n; i++) B(s, 0.12, h, 0.12, ST, ox - L2 / 2 + i * L2 / n, y, 0.05, FLAT); }); });
+      [[x0, z1], [x1, z1], [x0, z0], [x1, z0], [x0 + W / 3, z1], [x0 + 2 * W / 3, z1]].forEach(([x, z]) => B(g, 0.5, H + 0.8, 0.5, ST, x, 0.2, z, NE));
+      // mint band + stall signs
+      B(g, W + 0.3, 0.7, D + 0.3, MT, cx, GF - 0.2, 0, NE);
+      [['#f2a65e', x0 + 3.4, 0, 3.6], ['#f2d16b', x0 + 9.2, -1.1, 4.2], ['#e5675a', x0 + 12.6, 0.9, 3.4], ['#7fb0e0', x0 + 18.4, -0.9, 3.8]].forEach(([c, x, dy, w]) => { B(g, w + 0.3, 1.5, 0.25, c, x, GF - 0.6 + dy, z1 + 0.35, NE); B(g, w - 0.3, 1.0, 0.3, '#fbf1d0', x, GF - 0.35 + dy, z1 + 0.38, NE); });
+      // the big thin roof, slightly sloped up to the front
+      { const s = grp(g, cx - 0.5, H + 0.9, 0.5); B(s, W + 3.4, 0.4, D + 3.4, '#d8d4cf', 0, 0, 0, { rx: -0.05 }); }
+      B(g, 2.0, 1.1, 1.7, '#eeeeea', cx + 4, H + 0.2, -3);
+      // tables + beige umbrellas outside, the name on the roof edge
+      [[-13, 11.4], [-9, 12.6], [1, 11.4], [4.8, 12.6]].forEach(([x, z]) => { cafeSet(g, x, z, '#8a6040'); umbrella(g, x, z, '#e9dccb'); });
+      if (q.sign) { B(g, 10, 1.4, 0.3, MT, cx, H + 1.4, z1 + 2.7, NE); P(g, 9.2, 1.1, textMat(String(q.sign).toUpperCase(), MT, '#ffffff'), cx, H + 1.55, z1 + 2.86); }
+      return g; } });
+
+
   // 3. palazzoBlock: courtyard apartment block, 50 x 50 m, 5-8 floors. A square ring of homes round an inner garden
   //    (blossom trees, a small fountain), one big arched gate (front, +z), terracotta roofs, cornice, balconies, shutters.
   def({ key: 'palazzoBlock', name: 'Palazzo block', cat: 'Downtown', part: 2, budget: 2500, size: '50 × 50 m · courtyard · 5–8 floors', night: true,
