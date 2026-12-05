@@ -1272,17 +1272,18 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       load();
       const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || NPL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < 12 && Math.abs(dx * sn + dz * c) < 16; }) || null;
       const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
+      const TESTERS = ['devsinghbuilds'];   // TESTING ONLY (Dev, 5 Dec): may claim more than one free plot (the server lets them too)
       const buildUrl = id => '../map/?cozy&hud&lt&build=' + encodeURIComponent(id);   // 5 Dec: the test game (cozy2-test.js, Dev's test link); this folder's cozy2.js is an old 4 Dec copy without the builder
       function ncCard(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), where = q.district + ' · plot ' + q.id.slice(2);
         let st = u ? (u === m ? 'Yours' : 'Taken by @' + esc(row[1])) : 'Free', act = u ? (u === m ? `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>` : '') : `<a class="btn" href="${buildUrl(q.id)}">Claim it in the game</a>`;
-        if (NC_ONLINE && !u) { const kept = C.rows.find(r => r[2] === q.id), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);   // 5 Dec: online, the same real claim as the game
+        if (NC_ONLINE && !u) { const kept = C.rows.find(r => r[2] === q.id), mine = m && !TESTERS.includes(m) && C.rows.find(r => String(r[1]).toLowerCase() === m);   // 5 Dec: online, the same real claim as the game
           if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; act = ''; }
           else if (C.st === 'wait') { st = 'Free · checking…'; act = ''; }
           else if (C.st !== 'on') { st = 'Free · could not reach the server, try again in a minute'; act = ''; }
           else act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : mine ? `<p class="p">One free plot each. Yours is ${esc(whereOf(mine[0]))}.</p><a class="btn ghost" href="${buildUrl(mine[0])}">Build on my plot</a>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
         show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>24 × 32 m · city home</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">${NC_ONLINE ? 'You build your home in the game. Claiming here or in the game is the same claim.' : 'The game opens at this plot. Tap Claim there, then build your home.'}</p>`);
         const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); }
-      function card(q) { if (/^NC/.test(q.id)) return ncCard(q); const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);
+      function card(q) { if (/^NC/.test(q.id)) return ncCard(q); const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && !TESTERS.includes(m) && C.rows.find(r => String(r[1]).toLowerCase() === m);
         let st, act = '';
         if (u) { st = u === m ? 'Yours' : 'Taken by @' + esc(row[1]); if (u === m) act = `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>`; }
         else if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; }

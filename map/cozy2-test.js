@@ -1487,6 +1487,7 @@ const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(me
 // Test link only. Claims are saved on this phone for now (online claims wait for Dev's OK, like Dream Home saving).
 // 29 Nov (Dev): ONE free plot in total (forest or ranch, later the new city). The plot next door is kept for that person for HOLD days,
 // so a second plot (bought later with coins) sits right beside the first. After that anyone can claim it.
+const TESTERS = ['devsinghbuilds'], TESTER = () => TESTERS.includes(landMe() || '');   // TESTING ONLY (Dev, 5 Dec): may claim more than one free plot (the server lets them too)
 const HOLD = 30, freePlot = () => (FOR.mine && FOR.mine()) || (RAN.mine && RAN.mine()) || (typeof NCL !== 'undefined' && NCL.mine && NCL.mine()) || null;
 const nextDoor = (plots, p, ps) => { if (p.twin) return p.twin.user || p.twin.held ? null : p.twin; let best = null, bd = 1e9; plots.forEach(q => { if (q === p || q.user || q.held) return; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(a) < 0.5 && d < ps * 2.2 && d < bd) { bd = d; best = q; } }); return best; };
 const holdOn = rec => rec && rec.next && rec.t && Date.now() - rec.t < HOLD * 864e5;
@@ -1710,12 +1711,12 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus();   // the bus list was drawn before the forest existed
 }
 function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
-  if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
+  if (p.user) return mine === p || ((DEV || TESTER()) && p.user.toLowerCase() === landMe()) ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
   if (p.held && !DEV) return landMe() && p.held.toLowerCase() === landMe() ? ['fnext', 'Plot ' + p.id, 'next door · kept for you', p] : ['fheld', 'Plot ' + p.id, 'kept for @' + p.held, p];
   if (LAND.st === 'wait' || LAND.st === 'net') return ['lwait', 'Plot ' + p.id, LAND.st === 'wait' ? 'free · checking…' : 'free · no internet', p];
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = !DEV && (mine || freePlot()); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
   return ['claim', 'Claim', 'plot ' + p.id + ' · free' + (nextDoor(FOR.plots, p, FOR.ps) ? ' · room for 2' : ' · single'), p]; }
 function forestDo(kind, p) {
   if (kind === 'claim') { const go = n => { me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Tap Build to make your forest home 🪵'), 2600); };
@@ -2014,12 +2015,12 @@ if (RA) {
   STOPS.push(...TOWNS.map(t => ({ t: t.name, x: t.x - 26, z: t.z + 44, raw: true }))); renderBus();
 } else { RAN.inside = RAN.near = () => false; RAN.stream = RAN.step = () => {}; }
 function ranchAct() { if (!RAN.inside(px, pz) || driving) return null; const p = RAN.plotHere(px, pz); if (!p) return null; const mine = RAN.mine();
-  if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
+  if (p.user) return mine === p || ((DEV || TESTER()) && p.user.toLowerCase() === landMe()) ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
   if (p.held && !DEV) return landMe() && p.held.toLowerCase() === landMe() ? ['rnext', p.addr, 'next door · kept for you', p] : ['rheld', p.addr, 'kept for @' + p.held, p];
   if (LAND.st === 'wait' || LAND.st === 'net') return ['lwait', p.addr, LAND.st === 'wait' ? 'free · checking…' : 'free · no internet', p];
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = !DEV && (mine || freePlot()); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['rclaim', 'Claim', p.where + ' · free', p]; }
 function ranchDo(kind, p) {
   if (kind === 'rclaim') { const go = () => { me.once('interact-right'); toast(p.where + ' is yours! 🐄 Cutting the meadow…'); setTimeout(() => toast('Your ranch plot is ready. Tap Build to make your ranch 🌾'), 2600); };
@@ -2065,9 +2066,9 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
 const ncEdge = (() => { const g = new T.BufferGeometry(), h = 12, l = 16; g.setAttribute('position', new T.Float32BufferAttribute([-h, 0, -l, h, 0, -l, h, 0, l, -h, 0, l], 3)); const m = new T.LineLoop(g, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); m.visible = false; m.renderOrder = 4; S3.add(m); return m; })();
 const ncShow = p => { if (!p || DR.on) { ncEdge.visible = false; return; } ncEdge.visible = true; ncEdge.position.set(p.x, 0.32, p.z); ncEdge.rotation.y = p.ry; ncEdge.material.color.set(p.user ? (NCL.mine() === p ? 0xffc446 : 0xe8473a) : 0xffffff); };
 function ncAct() { if (!NCL.inside(px, pz) || driving) { ncShow(null); return null; } const p = NCL.plotHere(px, pz); ncShow(p); if (!p) return null; const mine = NCL.mine();
-  if (p.user) return mine === p || DEV ? ['nplot', 'Build', 'my city home · ' + p.addr, p] : ['nlook', p.addr, "@" + p.user + "'s home", p];
+  if (p.user) return mine === p || DEV || (TESTER() && p.user.toLowerCase() === landMe()) ? ['nplot', 'Build', 'my city home · ' + p.addr, p] : ['nlook', p.addr, "@" + p.user + "'s home", p];
   if (!landMe()) return ['fwho', 'Claim', p.where + ' · find your home first', p];
-  const any = !DEV && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['nclaim', 'Claim', p.where + ' · free', p]; }
 function ncDo(kind, p) {
   if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); };
@@ -2933,7 +2934,7 @@ CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) 
 // 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
 { const bid = QS.get('build'); if (bid) { const A = /^NC/.test(bid) ? NCL : /^F/.test(bid) ? FOR : RAN; let tries = 0;
   const go = () => { const p = A && A.byId && A.byId(bid); if (!p) { toast('Could not find plot ' + bid); return; } if (!p.user && LAND.st === 'wait' && tries++ < 24) { setTimeout(go, 500); return; }
-    px = p.sign[0]; pz = p.sign[1]; const mine = A.mine && A.mine() === p;
+    px = p.sign[0]; pz = p.sign[1]; const mine = A.mine && A.mine() === p || (TESTER() && p.user && p.user.toLowerCase() === landMe());
     if (mine || DEV) setTimeout(() => openEditor(A.target(p)), 1200); else toast(p.user ? (p.where || p.id) + ' belongs to @' + p.user : landMe() ? 'Tap Claim to make ' + (p.where || p.id) + ' yours' : 'Log in to build on ' + (p.where || p.id)); };
   setTimeout(go, 900); } }
 frame();
