@@ -1036,8 +1036,36 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     quad(X - RX + 13, Z - aH, X - oX, Z + aH, y, ASP); quad(X + oX, Z - aH, X + RX - 13, Z + aH, y, ASP);  // west + east roads
     quad(X - aH, Z - RZ + 13, X + aH, Z - oZ, y, ASP); quad(X - aH, Z + oZ, X + aH, Z + RZ - 13, y, ASP);  // north + south roads
     quad(X - Q.hx - 1.5, Z - Q.hz - 1.5, X + Q.hx + 1.5, Z + Q.hz + 1.5, y + 0.01, KERB); quad(X - Q.hx, Z - Q.hz, X + Q.hx, Z + Q.hz, y + 0.02, '#e3d8be');   // hall block
-    for (let t = X - RX + 16; t < X + RX - 16; t += 9) if (Math.abs(t - X) > oX + 2) quad(t, Z - 0.15, t + 4.5, Z + 0.15, y + 0.01, LINE);   // dashed centre lines
-    for (let t = Z - RZ + 16; t < Z + RZ - 16; t += 9) if (Math.abs(t - Z) > oZ + 2) quad(X - 0.15, t, X + 0.15, t + 4.5, y + 0.01, LINE);
+    // 5 Dec (Dev: "road systems ... sizes, divider, lights"): New City road types. Square roads = avenue type (24 m): a grass median with
+    // small trees, 2 lanes each way (dashed lane lines, solid edge lines), stop lines, zebra crossings and traffic lights at every junction,
+    // lamps every 25 m on both kerbs. The hall ring (12 m) is a local street: dashed centre line, a crossing on each side of every mouth.
+    { const Y1 = y + 0.012, Y2 = y + 0.03, pole = '#5d6168', head = '#2f3236';
+      // r(u0, v0, u1, v1): a rectangle in road space for each of the 4 cross roads (u = distance out from the hall, v = across the road)
+      const legs = [[-1, 'x'], [1, 'x'], [-1, 'z'], [1, 'z']];
+      const R = (sg, ax, u0, v0, u1, v1, yy, col) => ax === 'x' ? quad(X + Math.min(sg * u0, sg * u1), Z + v0, X + Math.max(sg * u0, sg * u1), Z + v1, yy, col) : quad(X + v0, Z + Math.min(sg * u0, sg * u1), X + v1, Z + Math.max(sg * u0, sg * u1), yy, col);
+      const Bx = (sg, ax, u, v, w, h, d, y0, col) => ax === 'x' ? box(w, h, d, X + sg * u, y0, Z + v, col) : box(d, h, w, X + v, y0, Z + sg * u, col);
+      legs.forEach(([sg, ax]) => { const o = ax === 'x' ? oX : oZ, e = (ax === 'x' ? RX : RZ) - 13, L = e - o;
+        // median (kerbed grass, trees) between the two junction zones
+        R(sg, ax, o + 14, -1.6, e - 14, 1.6, Y1, KERB); R(sg, ax, o + 14.3, -1.3, e - 14.3, 1.3, Y2, '#8fbf5a');
+        for (let u = o + 20; u < e - 18; u += 12) Bx(sg, ax, u, 0, 0.35, 1.4, 0.35, y + 0.05, '#664632'), (ax === 'x' ? cone(X + sg * u, Z, 1.5, y + 1.3, 2.6, '#5a9a44', 6) : cone(X, Z + sg * u, 1.5, y + 1.3, 2.6, '#5a9a44', 6));
+        // lane lines (dashed) + edge lines (solid)
+        [-1, 1].forEach(sd => { for (let u = o + 14; u < e - 14; u += 7) R(sg, ax, u, sd * 6.3 - 0.12, u + 3.2, sd * 6.3 + 0.12, Y1, LINE);
+          R(sg, ax, o + 9, sd * 11.2 - 0.12, e - 9, sd * 11.2 + 0.12, Y1, LINE); });
+        // both ends: stop lines, zebra crossing, traffic lights on the corners, arrows painted in the lanes
+        [[o, 1], [e, -1]].forEach(([u0, dir]) => { const zc = u0 + dir * 4.2;
+          for (let v = -11; v <= 10.6; v += 1.3) R(sg, ax, zc - 1.8, v, zc + 1.8, v + 0.65, Y2, LINE);
+          R(sg, ax, u0 + dir * 7.4, dir * sg > 0 ? (ax === 'x' ? -11.6 : 0.2) : (ax === 'x' ? 0.2 : -11.6), u0 + dir * 7.8, dir * sg > 0 ? (ax === 'x' ? -0.2 : 11.6) : (ax === 'x' ? 11.6 : -0.2), Y1, LINE);
+          [-1, 1].forEach(sd => { const pu = u0 + dir * 1.6, pv = sd * 13.2; Bx(sg, ax, pu, pv, 0.3, 5.4, 0.3, y, pole); Bx(sg, ax, pu + dir * 0.0, pv - sd * 2.6, 0.2, 0.2, 5.2, y + 5.2, pole);
+            Bx(sg, ax, pu, pv - sd * 4.6, 0.5, 1.3, 0.5, y + 4.0, head); Bx(sg, ax, pu, pv, 0.45, 1.2, 0.45, y + 2.3, head); }); });
+        // lamps every 25 m on both kerbs
+        for (let u = o + 16; u < e - 10; u += 25) [-1, 1].forEach(sd => { Bx(sg, ax, u, sd * 13.4, 0.22, 6.2, 0.22, y, pole); Bx(sg, ax, u, sd * 12.4, 0.2, 0.18, 2.0, y + 6.1, pole); Bx(sg, ax, u, sd * 11.6, 0.5, 0.25, 0.8, y + 5.85, '#fff2c0'); }); });
+      // hall ring: dashed centre line all round, crossings on each side of every mouth (onto the plaza paths)
+      const ring = (Q.rw / 2), cxr = Q.hx + ring, czr = Q.hz + ring;
+      for (let t = -cxr; t < cxr; t += 8) if (Math.abs(t) > aH + 6) [-1, 1].forEach(s2 => quad(X + t, Z + s2 * czr - 0.12, X + t + 4, Z + s2 * czr + 0.12, Y1, LINE));
+      for (let t = -czr; t < czr; t += 8) if (Math.abs(t) > aH + 6) [-1, 1].forEach(s2 => quad(X + s2 * cxr - 0.12, Z + t, X + s2 * cxr + 0.12, Z + t + 4, Y1, LINE));
+      [-1, 1].forEach(s2 => [-1, 1].forEach(sd => { const zc = sd * (aH + 3);
+        for (let v = Q.hx + 0.3; v < oX - 0.3; v += 1.3) quad(X + s2 * v - 0.32, Z + zc - 1.6, X + s2 * v + 0.32, Z + zc + 1.6, Y2, LINE);
+        for (let v = Q.hz + 0.3; v < oZ - 0.3; v += 1.3) quad(X + zc - 1.6, Z + s2 * v - 0.32, X + zc + 1.6, Z + s2 * v + 0.32, Y2, LINE); })); }
     // 5 Dec (Dev: "shops on all roads ... a dedicated alley, a parking alley"): each quarter is a paved city block. Shops face the main roads,
     // the service building sits on the outer corner, and an L-shaped service alley runs behind them all (outer road <-> hall ring road), so every
     // car park, loading bay and depot opens onto the alley, not the main road.
