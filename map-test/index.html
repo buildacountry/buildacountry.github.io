@@ -1165,16 +1165,17 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     // builder straight on that plot (?cozy&hud&build=ID). Claimed plots are tinted warm on the map, kept next-door plots pale gold. No extra cost until you tap.
     try { window.CPLOT = (() => { const socApi = body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
       const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
-      const CT = window.VIN_CITY, NTX = CT ? 2 * CT.PD + CT.ST : 0, NTZ = CT ? 5 * CT.PW + CT.ST : 0, NC_ONLINE = false;   // 5 Dec: New City home plots too (not the big-shop blocks round City Hall). NC_ONLINE = true once the server knows NC plots
-      const NPL = CT && CT.plots ? CT.plots.filter(p => !(Math.abs(p.block.x - CT.cx) < CT.RX + NTX && Math.abs(p.block.z - CT.cz) < CT.RZ + NTZ)) : [];
+      const CT = window.VIN_CITY, NTX = CT ? 2 * CT.PD + CT.ST : 0, NTZ = CT ? 5 * CT.PW + CT.ST : 0, NC_ONLINE = true;   // 5 Dec: New City home plots too (not the big-shop blocks round City Hall). Online since Dev's server update (5 Dec): real claims, same as the game
+      const NPL = CT && CT.plots ? CT.plots.filter(p => !(Math.abs(p.block.x - CT.cx) < CT.RX + NTX && Math.abs(p.block.z - CT.cz) < CT.RZ + NTZ)) : [], NBY = new Map(NPL.map(p => [p.id, p]));
+      const plotOf = id => VIN_RANCH.byId.get(id) || NBY.get(id), whereOf = id => { const q = plotOf(id); return q ? (q.where || (q.district ? 'New City · ' + q.district + ' · plot ' + q.id.slice(2) : id)) : id; };
       const PL = VIN_RANCH.plotList(), PH2 = VIN_RANCH.block.PS / 2, plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.31), hv = new THREE.Vector3();
       const C = { rows: [], st: 'wait', busy: false };
       const hi = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a * (PH2 + 0.6), 0, b * (PH2 + 0.6)))), new THREE.LineBasicMaterial({ color: 0xffd34d }));
       hi.visible = false; hi.position.y = 0.6; scene.add(hi);
       let over = null; const paint = () => { if (over) { scene.remove(over); over.geometry.dispose(); } const Pp = [], Cc = [], cc = new THREE.Color();
-        const sq = (q, col, y) => { cc.set(col); const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, y, q.z - a * sn + b * c], h = PH2 - 1.5;
-          [[v(-h, -h), v(-h, h), v(h, h)], [v(-h, -h), v(h, h), v(h, -h)]].forEach(t => t.forEach(pt => { Pp.push(...pt); Cc.push(cc.r, cc.g, cc.b); })); };
-        C.rows.forEach(([id, u, nx]) => { const q = VIN_RANCH.byId.get(id); if (q) sq(q, '#e2a87e', 0.37); const n = nx && VIN_RANCH.byId.get(nx); if (n && !C.rows.some(r => r[0] === nx)) sq(n, '#efe0a4', 0.36); });
+        const sq = (q, col, y) => { cc.set(col); const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, y, q.z - a * sn + b * c], nc = /^NC/.test(q.id), h = nc ? 10.5 : PH2 - 1.5, hz = nc ? 14.5 : h;
+          [[v(-h, -hz), v(-h, hz), v(h, hz)], [v(-h, -hz), v(h, hz), v(h, -hz)]].forEach(t => t.forEach(pt => { Pp.push(...pt); Cc.push(cc.r, cc.g, cc.b); })); };
+        C.rows.forEach(([id, u, nx]) => { const q = plotOf(id); if (q) sq(q, '#e2a87e', 0.37); const n = nx && plotOf(nx); if (n && !C.rows.some(r => r[0] === nx)) sq(n, '#efe0a4', 0.36); });
         if (!Pp.length) { over = null; return; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
         over = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); over.receiveShadow = true; scene.add(over); if (window.__vinKick) __vinKick(); };
       const load = () => socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { C.st = 'on'; C.rows = r.plots.filter(x => /^(RC|NC)/.test(x[0])); paint(); } else C.st = 'off'; }).catch(() => { C.st = 'net'; });
@@ -1183,15 +1184,21 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
       const buildUrl = id => '../map/?cozy&hud&lt&build=' + encodeURIComponent(id);   // 5 Dec: the test game (cozy2-test.js, Dev's test link); this folder's cozy2.js is an old 4 Dec copy without the builder
       function ncCard(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), where = q.district + ' · plot ' + q.id.slice(2);
-        const st = u ? (u === m ? 'Yours' : 'Taken by @' + esc(row[1])) : 'Free', act = u ? (u === m ? `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>` : '') : `<a class="btn" href="${buildUrl(q.id)}">Claim it in the game</a>`;
-        show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>24 × 32 m · city home</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">The game opens at this plot. Tap Claim there, then build your home.</p>`); }
-      function card(q) { if (/^NC/.test(q.id) && !NC_ONLINE) return ncCard(q); const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);
+        let st = u ? (u === m ? 'Yours' : 'Taken by @' + esc(row[1])) : 'Free', act = u ? (u === m ? `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>` : '') : `<a class="btn" href="${buildUrl(q.id)}">Claim it in the game</a>`;
+        if (NC_ONLINE && !u) { const kept = C.rows.find(r => r[2] === q.id), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);   // 5 Dec: online, the same real claim as the game
+          if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; act = ''; }
+          else if (C.st === 'wait') { st = 'Free · checking…'; act = ''; }
+          else if (C.st !== 'on') { st = 'Free · could not reach the server, try again in a minute'; act = ''; }
+          else act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : mine ? `<p class="p">One free plot each. Yours is ${esc(whereOf(mine[0]))}.</p><a class="btn ghost" href="${buildUrl(mine[0])}">Build on my plot</a>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
+        show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>24 × 32 m · city home</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">${NC_ONLINE ? 'You build your home in the game. Claiming here or in the game is the same claim.' : 'The game opens at this plot. Tap Claim there, then build your home.'}</p>`);
+        const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); }
+      function card(q) { if (/^NC/.test(q.id)) return ncCard(q); const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);
         let st, act = '';
         if (u) { st = u === m ? 'Yours' : 'Taken by @' + esc(row[1]); if (u === m) act = `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>`; }
         else if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; }
         else if (C.st === 'wait') st = 'Free · checking…';
         else if (C.st !== 'on') st = 'Free · could not reach the server, try again in a minute';
-        else { st = 'Free'; act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : mine ? `<p class="p">One free plot each. Yours is ${esc(VIN_RANCH.byId.get(mine[0]) ? VIN_RANCH.byId.get(mine[0]).where : mine[0])}.</p><a class="btn ghost" href="${buildUrl(mine[0])}">Build on my plot</a>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
+        else { st = 'Free'; act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : mine ? `<p class="p">One free plot each. Yours is ${esc(whereOf(mine[0]))}.</p><a class="btn ghost" href="${buildUrl(mine[0])}">Build on my plot</a>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
         show((q.farm ? 'Countryside farm' : q.town) + ' · plot ' + q.id, q.addr, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>${VIN_RANCH.block.PS} × ${VIN_RANCH.block.PS} m${q.twin ? ' · has a twin next door' : ''}</dd></dl>
           ${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">You build your home in the game. Claiming here or in the game is the same claim.</p>`);
         const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); }
