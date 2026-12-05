@@ -978,7 +978,7 @@ VIN_CITY.d = (x, z) => { const C = VIN_CITY, dx = Math.max(C.x0 - x, 0, x - C.x1
     const I = Math.max(...cells.map(c => c.i)), J = Math.max(...cells.map(c => c.j)), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
     cells.forEach(c => { c.x = (c.xa + c.xb) / 2; c.z = (c.za + c.zb) / 2; c.D = D; if (c.i === mi && c.j >= mj && c.j <= mj + 2) { c.kind = ['shops', 'plaza', 'services'][c.j - mj]; c.open = true; C.blocks.push(c); C.squares.push(c); pid += 10; } });
     cells.forEach(c => { if (c.kind) return; const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
-      c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = near || byHall; C.blocks.push(c);
+      c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = true; C.blocks.push(c);   // 5 Dec (Dev): the whole New City is laid out now (every road, block and plot, all claimable); was: near || byHall
       if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
       else pid += 10; }); });
   C.open = C.blocks.filter(b => b.open);
