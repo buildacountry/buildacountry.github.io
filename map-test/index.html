@@ -435,7 +435,7 @@ let started3d = false, mode = null, samples = [], judged = false;
 async function start3D() {
   if (started3d) return; started3d = true; showLoad();
   try { progress(8, 'Loading the 3D engine…'); await loadScript(CDN[0]); progress(30); await loadScript(CDN[1]);
-    await Promise.all(['roads.js', 'kit.js?v=5dec', 'cars/vcars.js?v=1dec3'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
+    await Promise.all(['roads.js', 'kit.js?v=5dec2', 'cars/vcars.js?v=1dec3'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
     if (!window.VIN_LAYOUT) { const txt = await fetch('layout.json', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
       let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0; window.VIN_LAYOUT_BASE = String(h);   // fingerprint of the layout on the site
       let site = null; try { site = txt ? JSON.parse(txt) : null; } catch (e) {}
@@ -624,7 +624,7 @@ const penTeamOf = u => { const h = V.byUser ? V.byUser.get(String(u || '').toLow
 const penTeamSize = () => { const n = {}; (V.homes || []).forEach(h => { if (h.status === 'active' || h.status === 'founding') { const k = penTeamKey(h); n[k] = (n[k] || 0) + 1; } }); return n; };   // citizens per district: the Cup is per 1,000 citizens
 const penJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 window.VinPenStart = async (game = 'pen') => { if (window.PEN_ON) return; const G = game === 'cricket' ? ['VinCricket', 'cricket.js?v=16nov'] : ['VinPenalty', 'penalty.js?v=20nov'];
-  try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js?v=5dec'); if (!window[G[0]]) await penJS(G[1]); }
+  try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js?v=5dec2'); if (!window[G[0]]) await penJS(G[1]); }
   catch (e) { toast('The game could not load. Check your internet and try again.'); return; }
   const se = socSess(), lk = se && window.VLOOKS ? window.VLOOKS[String(se.user).toLowerCase()] : null; window.PEN_ON = true;
   window[G[0]].open({ api: socApi, session: se, look: lk || null, teamOf: penTeamOf, teamSize: penTeamSize, onClose: () => { window.PEN_ON = false; if (window.VIN3D_KICK) window.VIN3D_KICK(); } }); };
@@ -1073,7 +1073,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   C.hall = { x: C.cx, z: C.cz, r: -Math.PI / 2, s: 1.5 };
   const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=5dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec6')).then(() => {
-    if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
+    if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = new THREE.Group(), H = C.hall;   // 5 Dec (Dev OK): the hall + its plaza are now the Asset Kit piece 'cityHall', drawn with the square's shops (C.kitShops)
     g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(g); scene.add(g);
     try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
   // 5 Dec (Dev's sketch + pictures): the City Square corner buildings: police, post office, hospital, transit, each filling its corner block.
@@ -1089,7 +1089,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
     const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) (Array.isArray(foot[0]) ? foot : [foot]).forEach(f => C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: f.map(v => v * k) })); };
     const SV = { '-1,-1': ['policeStation', [[-12, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [[-8.5, 6, 21.5, 30], [-0.5, -16, 21.5, 6]]], '1,-1': ['hospital', [[-1.5, 7, 23.5, 32], [-11.5, 14, 1.5, 30], [4.5, -34, 21.5, 10], [-10.5, -8, 9.5, 10]]], '1,1': ['transitHub', [[-2, -10.5, 26, 17.5], [26, -10.5, 34.5, 23]]] };
-    const KS = [], KEY = { dept: 'deptStore', books: 'booksCafe', bakery: 'bakery', fashion: 'fashionStore', super: 'supermarket', furniture: 'furnitureStore', toys: 'toyStore', pharmacy: 'pharmacy', restaurant: 'restaurant', sports: 'sportsStore', music: 'musicStore', flowers: 'flowerShop', cinema: 'cinema', electronics: 'electronicsStore', hotel: 'hotel', food: 'foodCourt' };
+    const KS = [['cityHall', 0, 0, -Math.PI / 2, 0, 1]], KEY = { dept: 'deptStore', books: 'booksCafe', bakery: 'bakery', fashion: 'fashionStore', super: 'supermarket', furniture: 'furnitureStore', toys: 'toyStore', pharmacy: 'pharmacy', restaurant: 'restaurant', sports: 'sportsStore', music: 'musicStore', flowers: 'flowerShop', cinema: 'cinema', electronics: 'electronicsStore', hotel: 'hotel', food: 'foodCourt' };
     const SHOPS = { '-1,-1': ['dept', 'books', 'bakery', 'fashion'], '1,-1': ['super', 'furniture', 'toys', 'pharmacy'], '-1,1': ['restaurant', 'sports', 'music', 'flowers'], '1,1': ['cinema', 'electronics', 'hotel', 'food'] };   // placeholders until Dev's shop pictures
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, nm = SV[q][0];
       { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5;   // corner building on its corner lot; parking rows link the lot to the alley
@@ -1113,8 +1113,8 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   // the 16 shops (kit pieces, 32 x 30 m lots drawn 1.2x): every flat-colour part merged into 2 vertex-colour meshes, glass by material,
   // sign words kept as they are, all ink outlines in one line mesh. About 40 draws for all 16.
   C.kitShops = (KS, X, Z, Y0) => { if (C.kitShopMesh || !window.VinlandKit) return; const K = window.VinlandKit, SC = 1.2, out = new THREE.Group(), T = new THREE.Group();
-    KS.forEach(([key, x, z, r, dz]) => { let g; try { g = K.make(key, {}); } catch (e) { console.warn('shop', key, e); return; }
-      const h = new THREE.Group(); h.position.set(X + x, Y0, Z + z); h.rotation.y = r; g.scale.setScalar(SC); g.position.z = dz; h.add(g); T.add(h);
+    KS.forEach(([key, x, z, r, dz, sc]) => { let g; try { g = K.make(key, {}); } catch (e) { console.warn('shop', key, e); return; }
+      const h = new THREE.Group(); h.position.set(X + x, Y0, Z + z); h.rotation.y = r; g.scale.setScalar(sc || SC); g.position.z = dz; h.add(g); T.add(h); if (sc) return;
       const c = Math.cos(r), s = Math.sin(r); C.sqSolid.push({ x: X + x, z: Z + z, c, s, f: [-15 * SC, -9 * SC + dz, 7 * SC, 9 * SC + dz] }); });
     T.updateMatrixWorld(true); const flat = [[], []], other = new Map(), lines = [], col = new THREE.Color(); let base = null, inkM = null;
     const all = []; T.traverse(o => all.push(o)); all.forEach(o => { if (o.isLineSegments) { inkM = inkM || o.material; const ge = o.geometry.clone(); ge.applyMatrix4(o.matrixWorld); lines.push(ge.attributes.position.array); return; }
@@ -1133,7 +1133,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     if (lines.length && inkM) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(cat(lines), 3)); G.computeBoundingSphere(); out.add(new THREE.LineSegments(G, inkM)); }
     scene.add(out); C.kitShopMesh = out; C.kitShopTris = out.children.reduce((t, m) => t + (m.isMesh ? m.geometry.attributes.position.count / 3 : 0), 0); };
   { const f0 = C.free, H = C.hall, X = H.x, Z = H.z, k = H.s;   // walking: the hall body and its porch are solid (local footprint turned to face west)
-    C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X - 1 * k && x < X + 12.2 * k && Math.abs(z - Z) < 12.7 * k) || (x > X - 6.6 * k && x < X - 1 * k && Math.abs(z - Z) < 5.3 * k)));
+    C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X + 10.8 && x < X + 29.2 && Math.abs(z - Z) < 19) || (x > X + 0.5 && x < X + 10.8 && Math.abs(z - Z) < 8)));   // the kit hall: body + porch/steps
     const inSq = (x, z) => C.sqMesh && C.sqSolid.some(q => { const dx = x - q.x, dz = z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; return lx > q.f[0] && lx < q.f[2] && lz > q.f[1] && lz < q.f[3]; });
     const f1 = C.free; C.free = (x, z) => f1(x, z) && !inSq(x, z); }
   if (!COZYG) C.buildHall(0); }
@@ -2184,7 +2184,7 @@ function makeTemplate(make) {
 }
 // load map/kit.js once, then run every waiting job
 function whenKit(cb) { if (window.VinlandKit) return cb(); (window.__kitCbs = window.__kitCbs || []).push(cb);
-  if (!window.__kitLoading) { window.__kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec'; sc.onload = () => (window.__kitCbs || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); document.head.appendChild(sc); } }
+  if (!window.__kitLoading) { window.__kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec2'; sc.onload = () => (window.__kitCbs || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); document.head.appendChild(sc); } }
 window.whenKit = whenKit;
 // GARDEN DISTRICT buildings (16 Nov): one template per kind (kit gd* pieces), every building drawn once, each in its own shades of the
 // kit colour sets (walls, roof, doors); a detached house takes its owner's chosen colours. Ink outlines go into the shared outline piece.
@@ -2817,14 +2817,14 @@ function rsDrawBlds(occupied) {
   const WALLS = ['#f6ead3', '#f3dcc4', '#efe3cf', '#f5e1cf'], wallM = mat('#fffffe'), Q = new THREE.Quaternion(), UPv = new THREE.Vector3(0, 1, 0), SC = new THREE.Vector3(RS.SCALE, RS.SCALE, RS.SCALE);
   RS.tpl = RS.tpl || {};
   { const bl = RS.blds.filter(b => b.style === 'beach' && occupied.has(b.id));   // Beach Lane: Beach Flats from the asset kit (loaded only when needed)
-    if (bl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    if (bl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec2'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
     else if (bl.length) { const K = window.VinlandKit; RS.beachBaked = RS.beachBaked || K.bake(K.make ? K.make('beachFlats', {}) : K.beachFlats({}));
       const SETS = K.SETS.beachSets, order = RS.blds.filter(b => b.style === 'beach').sort((a, c) => a.x - c.x || a.z - c.z), ix = new Map(order.map((b, i) => [b.id, i]));
       const mats = bl.map(b => new THREE.Matrix4().compose(new THREE.Vector3(b.x, 0, b.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(2.1, 2.1, 2.1)));
       const grp = K.instances(RS.beachBaked, mats, i => { const j = ix.get(bl[i].id), st = SETS[(j + (Math.round(bl[i].z) < -640 ? 2 : 0)) % SETS.length]; return { wall: st[1], accent: st[2] }; });
       [...grp.children].forEach(ch => { ch.userData.blds = bl; if (ch.isMesh) pickables.push(ch); scene.add(ch); RS.bldMeshes.push(ch); }); } }
   { const tl = RS.blds.filter(b => b.style === 'tower' && occupied.has(b.id));   // City Centre Towers: the kit's penthouse tower, one shared drawing for all
-    if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec2'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
     else if (tl.length && DTN.MOVE) { const K = window.VinlandKit; RS.redrawTowers = () => rsDrawBlds(occupied);
       if (!K.dtResClad && !RS.dtLoading) { RS.dtLoading = true; const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { RS.dtLoading = false; rsDrawBlds(occupied); }; document.head.appendChild(sc); }
       if (K.dtResClad) { const TY = ['dtResClad', 'dtResWood', 'dtResGlass']; RS.dtBaked = RS.dtBaked || TY.map(k => K.bake(K[k]({ floors: 12 })));

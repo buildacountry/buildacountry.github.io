@@ -2714,6 +2714,82 @@
       return g; } });
 
 
+  // S16. City Hall + its civic plaza (Dev, 5 Dec: "the city hall looks plastic ... the sand all round looks empty"). Same design as the
+  //      map's first hall (two-floor body with wings, a columned porch + pediment, wide steps, a clock tower with a dome), redrawn in the
+  //      Asset Kit look (flat colours, ink outlines) so it matches the square's shops. Soft stone body, white trim, muted green roofs.
+  //      The piece fills the whole hall block: 84 m wide (x) x 92 m deep (z); the hall sits at the back, its front (+z) faces the plaza:
+  //      a paved forecourt with the fountain, flags, benches and lamps, lawns with trees and flower beds at the sides, paths in from all
+  //      4 roads, a drop-off lay-by on the front road and bike racks. No bare ground left.
+  def({ key: 'cityHall', name: 'City Hall + plaza', cat: 'Downtown', part: 2, budget: 11000, size: '84 × 92 m block · hall 36 × 17 m · 2 floors + clock tower', night: true,
+    opts: { sign: { label: 'Name', choices: ['CITY HALL', 'VINLAND CITY HALL', ''] } },
+    make(o) { const g = new THREE.Group(), q = Object.assign({ sign: 'CITY HALL' }, o);
+      const ST = '#eee3c9', ST2 = '#e2d4b4', TR = '#f7f3ea', RF = '#8fb0a0', RF2 = '#7a9c8c', PV = '#e7e1d6', PV2 = '#d6cebf', GR = '#93c25e', STEP = '#d9d4cb';
+      const BW = 84, BD = 92, hz = -20, W = 36, D = 17, GF = 5.2, H = 10.6, y0 = 0.2;
+      // ground: kerb ring, pavement round the edge, lawns, paved forecourt + paths
+      B(g, BW, 0.2, BD, PV2, 0, 0, 0, FLAT); B(g, BW - 1, 0.05, BD - 1, PV, 0, 0.2, 0, FLAT);
+      const lawn = (x0, z0, x1, z1) => { B(g, x1 - x0, 0.32, z1 - z0, '#cfc6b6', (x0 + x1) / 2, 0.2, (z0 + z1) / 2, NE); B(g, x1 - x0 - 0.5, 0.1, z1 - z0 - 0.5, GR, (x0 + x1) / 2, 0.45, (z0 + z1) / 2, FLAT); };
+      lawn(-39, -43, -24, 8); lawn(24, -43, 39, 8); lawn(-39, 14, -8, 39); lawn(8, 14, 39, 39); lawn(-22, -43, 22, -32);
+      // forecourt paving pattern (a lighter cross + a ring round the fountain)
+      B(g, 14, 0.04, 44, '#efe9de', 0, 0.26, 23, FLAT); B(g, 46, 0.04, 6, '#efe9de', 0, 0.26, 11, FLAT);
+      CYL(g, 9, 9, 0.05, 24, '#dcd3c3', 0, 0.27, 26, NE); CYL(g, 8.2, 8.2, 0.05, 24, '#efe9de', 0, 0.28, 26, NE);
+      // the hall: plinth, body, floor band, cornice, roof
+      const hall = grp(g, 0, y0, hz);
+      B(hall, W + 1.6, 1.0, D + 1.6, STEP, 0, 0, 0); B(hall, W, H, D, ST, 0, 1.0, 0);
+      B(hall, W + 0.3, 0.4, D + 0.3, TR, 0, 1.0 + GF - 0.2, 0, NE); B(hall, W + 1.0, 0.7, D + 1.0, TR, 0, 1.0 + H, 0);
+      HIPR(hall, W + 0.6, 3.2, D + 0.6, RF, 0, 1.7 + H, 0);
+      // wings step forward a little at each end
+      [-1, 1].forEach(s => { const wx = s * (W / 2 - 4.5); B(hall, 9, H + 0.4, 1.6, ST2, wx, 1.0, D / 2 + 0.7); B(hall, 9.6, 0.7, 2.2, TR, wx, 1.4 + H, D / 2 + 0.7, NE); });
+      // windows: tall, framed, 2 floors
+      const win = (s, x, y, w, h) => { B(s, w + 0.5, h + 0.5, 0.12, TR, x, y - 0.25, 0.05, NE); P(s, w, h, winAt(x, y, s.id), x, y, 0.13); B(s, w, 0.08, 0.08, TR, x, y + h * 0.62, 0.16, FLAT); B(s, w + 0.8, 0.25, 0.45, TR, x, y - 0.4, 0.2, NE); };
+      const F = grp(hall, 0, 1.0, D / 2), BKF = grp(hall, 0, 1.0, -D / 2, Math.PI), SR = grp(hall, W / 2, 1.0, 0, Math.PI / 2), SL = grp(hall, -W / 2, 1.0, 0, -Math.PI / 2);
+      [-1, 1].forEach(s => { [7.2, 10.2].forEach(a => [1.0, GF + 1.0].forEach(y => win(F, s * a + (s > 0 ? -0.0 : 0), y, 1.5, 2.6))); [2.4, 4.6].forEach(a => [1.0, GF + 1.0].forEach(y => win(grp(F, 0, 0, 1.6), s * (W / 2 - a), y, 1.4, 2.6))); });
+      for (let x = -15; x <= 15.1; x += 3.75) [1.0, GF + 1.0].forEach(y => win(BKF, x, y, 1.5, 2.6));
+      [SR, SL].forEach(s => [-5, 0, 5].forEach(z => [1.0, GF + 1.0].forEach(y => win(s, z, y, 1.5, 2.6))));
+      // centre block + porch: 6 columns, beam, pediment with a round medallion, the name on the beam
+      const C0 = grp(hall, 0, 1.0, D / 2);
+      B(C0, 13, H + 1.6, 3.0, ST, 0, 0, 1.5); B(C0, 13.8, 0.7, 3.6, TR, 0, H + 1.6, 1.5, NE);
+      B(C0, 15, 0.3, 6.2, STEP, 0, 0, 6.0); [-5.6, -3.4, -1.15, 1.15, 3.4, 5.6].forEach(x => { CYL(C0, 0.62, 0.62, 0.35, 10, TR, x, 0.3, 8.3, NE); CYL(C0, 0.42, 0.48, 5.3, 10, TR, x, 0.65, 8.3); B(C0, 1.2, 0.4, 1.2, TR, x, 5.95, 8.3, NE); });
+      B(C0, 14.4, 1.1, 6.8, TR, 0, 6.3, 5.8); GABLE(C0, 15.2, 3.0, 6.8, TR, 0, 7.4, 5.8); GABLE(C0, 15.8, 3.3, 6.4, RF, 0, 7.5, 5.4); B(C0, 15.4, 0.3, 0.4, TR, 0, 7.3, 9.0, NE);
+      CYL(C0, 0.95, 0.95, 0.2, 14, '#e6c35a', 0, 8.6, 9.25, { rx: Math.PI / 2, edge: false });
+      P(C0, 2.4, 3.6, '#7a5a3a', 0, 0, 3.02); B(C0, 2.8, 0.25, 0.2, TR, 0, 3.6, 3.05, NE); [-3.6, 3.6].forEach(x => win(grp(C0, 0, 0, 3.0), x, 1.0, 1.4, 2.6)); [-3.6, 0, 3.6].forEach(x => win(grp(C0, 0, 0, 3.0), x, GF + 1.0, 1.4, 2.4));
+      if (q.sign) P(C0, 9.6, 0.85, textMat(String(q.sign).toUpperCase(), TR, '#5e7a6c'), 0, 6.42, 9.21);
+      // wide front steps down to the forecourt
+      for (let i = 0; i < 4; i++) B(hall, 16 - i * 0.4, 1.0 - i * 0.25, 1.0, STEP, 0, -y0 + 0.2, D / 2 + 9.6 + 1.6 - i * 0.9 + 0.9, NE);
+      // clock tower: square base on the roof, clock faces, open belfry, dome + lantern + flag
+      const T = grp(hall, 0, 1.0 + H + 0.7, 1.2);
+      B(T, 6.4, 5.2, 6.4, ST, 0, 0, 0); B(T, 7.0, 0.5, 7.0, TR, 0, 5.2, 0, NE);
+      [[0, 3.2, 0], [0, -3.2, Math.PI], [3.2, 0, Math.PI / 2], [-3.2, 0, -Math.PI / 2]].forEach(([x, z, r]) => { const c = grp(T, x, 2.8, z, r); CYL(c, 1.75, 1.75, 0.22, 16, TR, 0, 0, 0, { rx: Math.PI / 2 }); CYL(c, 1.45, 1.45, 0.06, 16, '#fffaf0', 0, 0, 0.14, { rx: Math.PI / 2, edge: false }); B(c, 0.16, 1.0, 0.06, '#3a2a20', 0, -0.1, 0.2, FLAT); B(c, 0.7, 0.14, 0.06, '#3a2a20', 0.3, -0.06, 0.2, FLAT); });
+      [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([x, z]) => B(T, 0.7, 3.2, 0.7, TR, x, 5.7, z));
+      B(T, 3.6, 3.0, 3.6, ST2, 0, 5.7, 0); CYL(T, 0.7, 0.9, 1.1, 8, '#c9a24a', 0, 6.6, 0, NE);
+      B(T, 6.0, 0.5, 6.0, TR, 0, 8.9, 0, NE); CYL(T, 2.7, 2.8, 0.6, 12, RF2, 0, 9.4, 0);
+      { const d = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); put(T, geo('halfdome', () => d), RF, 0, 10.0, 0, { s: [2.6, 2.4, 2.6] }); }
+      CYL(T, 0.45, 0.45, 0.9, 8, TR, 0, 12.3, 0); CYL(T, 0.001, 0.55, 0.8, 8, '#e6c35a', 0, 13.2, 0, NE); CYL(T, 0.05, 0.05, 2.4, 5, '#5a5a5a', 0, 14.0, 0, NE); B(T, 1.3, 0.8, 0.04, '#3f8f8a', 0.68, 15.4, 0, FLAT);
+      // roof units hidden behind the cornice
+      [[-12, -4], [12, -4]].forEach(([x, z]) => B(hall, 2.2, 1.2, 1.8, '#e8e6e0', x, 2.4 + H, z));
+      // forecourt: fountain, flags, benches, lamps, flower beds, bins
+      CYL(g, 5.2, 5.4, 0.8, 20, TR, 0, 0.25, 26); CYL(g, 4.6, 4.6, 0.06, 20, PAL.water, 0, 0.95, 26, NE); CYL(g, 1.3, 1.6, 1.4, 10, TR, 0, 0.95, 26); CYL(g, 2.4, 0.3, 0.5, 12, TR, 0, 2.35, 26); CYL(g, 1.9, 1.9, 0.05, 12, PAL.water, 0, 2.8, 26, NE); CYL(g, 0.25, 0.35, 1.6, 8, TR, 0, 2.85, 26); BALL(g, 0.45, '#cfe9f2', 0, 4.55, 26, NE);
+      [[-17, '#3f8f8a'], [-14.5, '#f2c14e'], [12.5, '#c8603f'], [15, '#3f8f8a']].forEach(([x, c]) => { CYL(g, 0.08, 0.1, 11, 6, '#e9e9e4', x, 0.25, 9.5, { edge: false }); B(g, 2.2, 1.3, 0.05, c, x + 1.15, 9.4, 9.5, FLAT); BALL(g, 0.14, '#e6c35a', x, 11.3, 9.5, NE); B(g, 0.8, 0.4, 0.8, PV2, x, 0.25, 9.5, NE); });
+      const bench = (x, z, r) => { const b = grp(g, x, 0.25, z, r); B(b, 2.2, 0.12, 0.6, '#9a6a44', 0, 0.45, 0, NE); B(b, 2.2, 0.5, 0.1, '#9a6a44', 0, 0.6, -0.28, NE); [-0.9, 0.9].forEach(d => B(b, 0.1, 0.45, 0.6, PAL.iron, d, 0, 0, FLAT)); };
+      [[-11, 20, Math.PI / 2], [-11, 32, Math.PI / 2], [11, 20, -Math.PI / 2], [11, 32, -Math.PI / 2], [-30, 9, 0], [30, 9, 0], [-22, 30, 0], [22, 30, 0], [-30, -20, Math.PI / 2], [30, -20, -Math.PI / 2]].forEach(([x, z, r]) => bench(x, z, r));
+      const lamp = (x, z) => { const l = KIT.streetLamp({}); l.position.set(x, 0.25, z); g.add(l); };
+      [[-7.5, 14], [7.5, 14], [-7.5, 38], [7.5, 38], [-20, 11], [20, 11], [-36, 11], [36, 11], [-41, -20], [41, -20], [-22, -38], [22, -38]].forEach(([x, z]) => lamp(x, z));
+      const bed = (x, z, w, d) => { B(g, w, 0.45, d, TR, x, 0.25, z, NE); B(g, w - 0.4, 0.1, d - 0.4, '#5e9a4e', x, 0.62, z, FLAT); for (let i = 0; i < Math.round(w * d / 2.2); i++) ICO(g, 0.28, 0, ['#e78fa8', '#f2c86b', '#e5675a', '#f4f0f4', '#b49be0'][i % 5], x - w / 2 + 0.5 + ((i * 1.37) % (w - 1)), 0.85, z - d / 2 + 0.5 + ((i * 0.73) % (d - 1)), NE); };
+      bed(-12, 26, 3, 8); bed(12, 26, 3, 8); bed(-14, 5, 6, 2.4); bed(14, 5, 6, 2.4);
+      [[-9, 39], [9, 39]].forEach(([x, z]) => B(g, 0.7, 1.0, 0.6, '#5a9c5a', x, 0.25, z, NE));
+      // lawns: trees in rows, hedges along the paths, a little rose ring in each front lawn
+      for (let z = -38; z <= 4; z += 8) [-31.5, 31.5].forEach(x => tree(g, x + (z % 16 ? 3 : -3), 0.55, z, 'green', 0.95));
+      [[-30, 22], [-17, 33], [30, 22], [17, 33], [-34, 34], [34, 34]].forEach(([x, z], i) => tree(g, x, 0.55, z, i % 3 === 2 ? 'pink' : 'green', 1.05));
+      [-14, -6, 6, 14].forEach(x => tree(g, x, 0.55, -37.5, 'cypress', 1));
+      [[-23.5, 26.5, 31], [23.5, 26.5, 31]].forEach(([x, z, d]) => B(g, 0.9, 0.9, 20, PAL.leaf, x, 0.5, z, NE));
+      [-1, 1].forEach(s => { B(g, 22, 0.9, 0.9, PAL.leaf, s * 20, 0.5, 14.6, NE); B(g, 0.9, 0.9, 40, PAL.leaf, s * 24.6, 0.5, -17, NE); });
+      [[-24, 28], [24, 28]].forEach(([x, z]) => { CYL(g, 3.2, 3.2, 0.3, 14, TR, x + (x < 0 ? -3 : 3), 0.5, z - 4, NE); CYL(g, 2.8, 2.8, 0.1, 14, '#5e9a4e', x + (x < 0 ? -3 : 3), 0.78, z - 4, FLAT); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; ICO(g, 0.35, 0, i % 2 ? '#e5675a' : '#f4f0f4', x + (x < 0 ? -3 : 3) + Math.cos(a) * 2.1, 1.1, z - 4 + Math.sin(a) * 2.1, NE); } });
+      // drop-off lay-by on the front road + bike racks
+      B(g, 22, 0.04, 4.4, '#6c6a6c', 0, 0.18, 43.6, FLAT); B(g, 22, 0.25, 0.3, '#cfc8bd', 0, 0.2, 41.3, NE); for (let x = -9; x <= 9; x += 6) B(g, 0.15, 0.02, 3.8, '#f3f0ea', x, 0.23, 43.6, FLAT);
+      [-1, 1].forEach(s => { for (let i = 0; i < 4; i++) { const r = grp(g, s * (16 + i * 0.9), 0.25, 40.4, 0); CYL(r, 0.4, 0.4, 0.06, 10, '#8d9096', 0, 0.4, 0, { rz: Math.PI / 2, edge: false }); } });
+      // side entrances: paths from the side roads into the side doors
+      [-1, 1].forEach(s => { B(g, 22, 0.04, 5, '#efe9de', s * 31, 0.26, hz, FLAT); const d = grp(g, s * W / 2, y0 + 1.0, hz, s * Math.PI / 2); P(d, 2.2, 3.2, '#7a5a3a', 0, 0, 0.12); B(d, 3.2, 0.3, 1.6, TR, 0, 3.5, 0.7, NE); });
+      return g; } });
+
   // 3. palazzoBlock: courtyard apartment block, 50 x 50 m, 5-8 floors. A square ring of homes round an inner garden
   //    (blossom trees, a small fountain), one big arched gate (front, +z), terracotta roofs, cornice, balconies, shutters.
   def({ key: 'palazzoBlock', name: 'Palazzo block', cat: 'Downtown', part: 2, budget: 2500, size: '50 × 50 m · courtyard · 5–8 floors', night: true,
