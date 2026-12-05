@@ -1459,7 +1459,7 @@ ed.addEventListener('pointerup', () => setTimeout(edSnap, 0)); ed.addEventListen
 addEventListener('keydown', e => { if (!DR.on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return; e.preventDefault(); edGo(e.shiftKey ? 1 : -1); });
 function closeEditor(save) { const h = DR.home;
   if (save && h && h.land && !DR.held) { DR.held = true; ed.hidden = true; showGhost(null); if (gridObj) gridObj.visible = false;   // 5 Dec: the build moment. Stay on the plot, the house rises, evening comes and the lights go on, then back to walking
-    DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); const onl = LAND.st === 'on' && h.land !== NCL; if (onl) landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
+    DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); const onl = LAND.st === 'on'; if (onl) landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
     const y0 = DR.yaw, p0 = DR.pit == null ? dreamCam().pitch : DR.pit; tween(4600, u => { DR.yaw = y0 + u * 0.7; DR.pit = p0 + (0.62 - p0) * Math.min(1, u * 3); }); setTimeout(() => { DR.held = false; closeEditor(false); if (!onl) toast(h.land.savedMsg); }, 4800); return; }
   if (DR.held) return; DR.on = false; if (fixedHour !== edHour) { fixedHour = edHour; tick(); } ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
   if (save && h.land) { h.land.save(h, DR.rec); if (LAND.st === 'on') landBuild(h.land, h.id, DR.rec); else toast(h.land.savedMsg); }
@@ -1502,8 +1502,8 @@ const landSess = csess;
 const landMe = () => { if (DEV) return String(meName || 'tester').toLowerCase(); const s = LAND.st === 'on' ? landSess() : null; return String(s ? s.user : LAND.st === 'on' ? '' : meName || '').toLowerCase(); };
 const nextList = (plots, p, ps) => p.twin ? [p.twin.id] : plots.filter(q => { if (q === p) return false; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < ps * 2.2; })
   .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).map(q => q.id);
-const landArea = id => /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;
-function landApply(rows) { LAND.rows = rows; [FOR, RAN].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
+const landArea = id => /^NC/.test(id) ? NCL : /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;   // 5 Dec: NC = New City homes (online since the server update)
+function landApply(rows) { LAND.rows = rows; [FOR, RAN, NCL].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
     A.plots.forEach(p => { delete p.user; delete p.held; }); A.claimed.length = 0;
     rows.forEach(([id, u, nx]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); const n = nx && A.byId(nx); if (n && !n.user) n.held = u; });
     A.plots.forEach(p => { if (p.held && p.user) delete p.held; });
@@ -1514,15 +1514,15 @@ function landLoad() { LAND.t = Date.now(); if (DEV) { LAND.st = 'off'; return; }
   capi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { LAND.st = 'on'; landApply(r.plots); landDesigns(true); } else if (LAND.st !== 'on') LAND.st = r && (r.error === 'bad request' || r.error === 'no session') ? 'off' : 'net'; })   // the server answers but does not know 'land' yet
     .catch(() => { if (LAND.st !== 'on') LAND.st = 'net'; }); }
 // designs: once per area when you are near it (and again with each refresh), then drawn by distance in landTick
-function landDesigns(again) { if (LAND.st !== 'on') return; if (again) LAND.got.clear(); [['F', FOR], ['R', RAN]].forEach(([k, A]) => { if (LAND.got.has(k) || !A.inside || !A.plots.length || !A.near(px, pz)) return; LAND.got.add(k);
+function landDesigns(again) { if (LAND.st !== 'on') return; if (again) LAND.got.clear(); [['F', FOR], ['R', RAN], ['N', NCL]].forEach(([k, A]) => { if (LAND.got.has(k) || !A.inside || !A.plots.length || !A.near(px, pz)) return; LAND.got.add(k);
   capi({ action: 'land_designs', area: k }).then(r => { if (!r || !r.ok || !r.designs) return; const ch = [];
     Object.entries(r.designs).forEach(([id, rec]) => { const p = A.byId(id); if (!p || !p.user || !rec || !Array.isArray(rec.b)) return; if (DR.on && DR.home && DR.home.id === id) return; const had = A.designs.has(id), old = JSON.stringify(A.designs.get(id) || null);
       if (old === JSON.stringify(rec)) return; A.designs.set(id, rec); if (A.placed(id)) A.place(A.target(p), rec); if (!had) ch.push(p); });
     if (ch.length) A.redoMany(ch); }).catch(() => LAND.got.delete(k)); }); }
 // every 1.5 s: draw designs near you, take away far ones; refresh everyone's claims every 2 minutes while you are in the new land
-function landTick() { [FOR, RAN].forEach(A => { if (!A.designs) return; let n = 0; A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p) return; const d = Math.hypot(p.x - px, p.z - pz), on = A.placed(id);
+function landTick() { [FOR, RAN, NCL].forEach(A => { if (!A.designs) return; let n = 0; A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p) return; const d = Math.hypot(p.x - px, p.z - pz), on = A.placed(id);
     if (!on && d < 260 && n < 3) { n++; A.place(A.target(p), rec); } else if (on && d > 360 && !(DR.on && DR.home && DR.home.id === id)) A.place({ id }, null); }); });
-  if (LAND.st === 'on') { landDesigns(false); if (Date.now() - LAND.t > 120e3 && (FOR.near(px, pz) || RAN.near(px, pz))) landLoad(); } else if (LAND.st === 'net' && Date.now() - LAND.t > 60e3) landLoad(); }
+  if (LAND.st === 'on') { landDesigns(false); if (Date.now() - LAND.t > 120e3 && (FOR.near(px, pz) || RAN.near(px, pz) || NCL.near(px, pz))) landLoad(); } else if (LAND.st === 'net' && Date.now() - LAND.t > 60e3) landLoad(); }
 const landErr = r => r && r.msg ? r.msg : r && r.error === 'no session' ? 'Please log in again (Me tab on our website)' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not reach the server, try again in a minute';
 function landClaim(A, p, done) { const se = landSess(); if (!se) { landLogin(); return; } if (LAND.busy) return; LAND.busy = true; toast('Claiming ' + (p.where || 'plot ' + p.id) + '…');
   capi({ action: 'land_claim', token: se.token, plot: p.id }).then(r => { LAND.busy = false;
@@ -2047,10 +2047,10 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
   NCL.target = p => ({ city: true, land: NCL, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: PS, gs: 1, user: p.user });
   NCL.def = () => { const N = PS, f = []; for (let i = 0; i < N; i++) if (i !== 11 && i !== 12) f.push([i, N - 1]);   // a low white fence along the front, gate in the middle
     return { v: 1, n: N, b: [[7, 8, 16, 15, 2, 0]], r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', f, g: [['tree', 3, 19], ['tree', 20, 19], ['bush', 6, 17], ['bush', 17, 17], ['flowers', 9, 17], ['flowers', 14, 17], ['lamp', 10, 21]] }; };
-  NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone 🏙️ Everyone sees it once New City is online';
+  NCL.redoMany = () => {}; NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone. It goes online when the server answers again';
   NCL.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); edPlaced(t, g); };
   NCL.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); NCL.designs.set(t.id, rec); LS.set('vin_ndream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); };
-  NCL.claim = (p, user) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
+  NCL.claim = (p, user) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
     [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(([a, b], q) => setTimeout(() => CZ.buildFx && CZ.buildFx(p.x + a * 8, p.z + b * 8, 'path'), q * 150)); CZ.sfx && CZ.sfx('build', 'path', 4); };
   NCL.reset = () => { const p = NCL.claimed.pop(); try { localStorage.removeItem('vin_nplot'); } catch (e) {} if (p) { NCL.place({ id: p.id }, null); NCL.designs.delete(p.id); delete p.user; } };
   NCL.mine = () => { const m = landMe(); return m ? NCL.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
@@ -2070,7 +2070,8 @@ function ncAct() { if (!NCL.inside(px, pz) || driving) { ncShow(null); return nu
   const any = !DEV && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['nclaim', 'Claim', p.where + ' · free', p]; }
 function ncDo(kind, p) {
-  if (kind === 'nclaim') { NCL.claim(p, meName || landMe()); toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); return true; }
+  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); };
+    if (LAND.st === 'on') landClaim(NCL, p, go); else if (LAND.st === 'off') { NCL.claim(p, meName || landMe()); go(); } else { toast(LAND.st === 'net' ? 'No internet right now, so claims are paused' : 'Checking who owns what… one second'); if (LAND.st === 'net') landLoad(); } return true; }   // 5 Dec: online = the server claims it (one free plot each, for everyone to see)
   if (kind === 'nhave') { toast('One free plot each. Yours is ' + (freePlot().where || freePlot().id)); return true; }
   if (kind === 'nplot') { openEditor(NCL.target(p)); return true; }
   if (kind === 'nlook') { toast(p.where + ' belongs to @' + p.user); return true; }
