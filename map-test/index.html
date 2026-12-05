@@ -435,7 +435,7 @@ let started3d = false, mode = null, samples = [], judged = false;
 async function start3D() {
   if (started3d) return; started3d = true; showLoad();
   try { progress(8, 'Loading the 3D engine…'); await loadScript(CDN[0]); progress(30); await loadScript(CDN[1]);
-    await Promise.all(['roads.js', 'kit.js?v=1dec3', 'cars/vcars.js?v=1dec3'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
+    await Promise.all(['roads.js', 'kit.js?v=5dec', 'cars/vcars.js?v=1dec3'].map(f => loadScript(f).catch(() => null)));   // 1 Dec: cars/vcars.js = the real car models (Dev: no fake cars)   // step 4: real roads + street life. If one fails to load, the map still opens with the old roads and no street pieces.
     if (!window.VIN_LAYOUT) { const txt = await fetch('layout.json', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
       let h = 5381; for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0; window.VIN_LAYOUT_BASE = String(h);   // fingerprint of the layout on the site
       let site = null; try { site = txt ? JSON.parse(txt) : null; } catch (e) {}
@@ -624,7 +624,7 @@ const penTeamOf = u => { const h = V.byUser ? V.byUser.get(String(u || '').toLow
 const penTeamSize = () => { const n = {}; (V.homes || []).forEach(h => { if (h.status === 'active' || h.status === 'founding') { const k = penTeamKey(h); n[k] = (n[k] || 0) + 1; } }); return n; };   // citizens per district: the Cup is per 1,000 citizens
 const penJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 window.VinPenStart = async (game = 'pen') => { if (window.PEN_ON) return; const G = game === 'cricket' ? ['VinCricket', 'cricket.js?v=16nov'] : ['VinPenalty', 'penalty.js?v=20nov'];
-  try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js?v=1dec3'); if (!window[G[0]]) await penJS(G[1]); }
+  try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js?v=5dec'); if (!window[G[0]]) await penJS(G[1]); }
   catch (e) { toast('The game could not load. Check your internet and try again.'); return; }
   const se = socSess(), lk = se && window.VLOOKS ? window.VLOOKS[String(se.user).toLowerCase()] : null; window.PEN_ON = true;
   window[G[0]].open({ api: socApi, session: se, look: lk || null, teamOf: penTeamOf, teamSize: penTeamSize, onClose: () => { window.PEN_ON = false; if (window.VIN3D_KICK) window.VIN3D_KICK(); } }); };
@@ -1028,8 +1028,30 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
   for (let x = C.link + 14; x < xTop - 10; x += 26) if (Math.abs(x - C.cx) > C.RX + 4 && Math.abs(x - C.x0) > 14) tree(x, C.cz, 0.8); for (let z = zL + 16; z < zR - 10; z += 26) if (Math.abs(z - C.cz) > C.RZ + 4) tree(C.cx, z, 0.8);
   [-1, 1].forEach(s => { quad(C.link, C.cz + s * (AH - 0.6) - 0.15, xTop, C.cz + s * (AH - 0.6) + 0.15, YA + 0.03, LINE); quad(C.cx + s * (AH - 0.6) - 0.15, zL, C.cx + s * (AH - 0.6) + 0.15, zR, YA + 0.03, LINE); });
   const RX = C.RX, RZ = C.RZ; quad(C.cx - RX, C.cz - RZ, C.cx + RX, C.cz + RZ, YA + 0.015, ASP); quad(C.cx - RX + 13, C.cz - RZ + 13, C.cx + RX - 13, C.cz + RZ - 13, YA + 0.04, KERB);
-  quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e'); quad(C.cx - 62, C.cz - 40, C.cx + 40, C.cz + 40, YA + 0.08, '#e3d8be');   // City Hall plaza, and paths across the park
-  quad(C.cx - RX + 15, C.cz - 4, C.cx - 62, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx + 40, C.cz - 4, C.cx + RX - 15, C.cz + 4, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz - RZ + 15, C.cx + 4, C.cz - 40, YA + 0.08, '#e3d8be'); quad(C.cx - 4, C.cz + 40, C.cx + 4, C.cz + RZ - 15, YA + 0.08, '#e3d8be');
+  quad(C.cx - RX + 15, C.cz - RZ + 15, C.cx + RX - 15, C.cz + RZ - 15, YA + 0.06, '#93c25e');
+  // 4 Dec (Dev's sketch): City Square. The hall block in the exact centre with a ring road round it, 4 roads out to the outer ring (on the avenues),
+  // 4 service corner blocks (police, hospital, post office, transport: buildings come next), the rest stays park / parking.
+  { const Q = C.sq = { hx: 46, hz: 42, rw: 12, aw: 24, cx0: 75, cz0: 72 }, X = C.cx, Z = C.cz, oX = Q.hx + Q.rw, oZ = Q.hz + Q.rw, aH = Q.aw / 2, y = YA + 0.09;
+    quad(X - oX, Z - oZ, X + oX, Z + oZ, y, ASP);                                                       // inner ring road (the hall block is drawn on top)
+    quad(X - RX + 13, Z - aH, X - oX, Z + aH, y, ASP); quad(X + oX, Z - aH, X + RX - 13, Z + aH, y, ASP);  // west + east roads
+    quad(X - aH, Z - RZ + 13, X + aH, Z - oZ, y, ASP); quad(X - aH, Z + oZ, X + aH, Z + RZ - 13, y, ASP);  // north + south roads
+    quad(X - Q.hx - 1.5, Z - Q.hz - 1.5, X + Q.hx + 1.5, Z + Q.hz + 1.5, y + 0.01, KERB); quad(X - Q.hx, Z - Q.hz, X + Q.hx, Z + Q.hz, y + 0.02, '#e3d8be');   // hall block
+    for (let t = X - RX + 16; t < X + RX - 16; t += 9) if (Math.abs(t - X) > oX + 2) quad(t, Z - 0.15, t + 4.5, Z + 0.15, y + 0.01, LINE);   // dashed centre lines
+    for (let t = Z - RZ + 16; t < Z + RZ - 16; t += 9) if (Math.abs(t - Z) > oZ + 2) quad(X - 0.15, t, X + 0.15, t + 4.5, y + 0.01, LINE);
+    // 5 Dec (Dev: "shops on all roads ... a dedicated alley, a parking alley"): each quarter is a paved city block. Shops face the main roads,
+    // the service building sits on the outer corner, and an L-shaped service alley runs behind them all (outer road <-> hall ring road), so every
+    // car park, loading bay and depot opens onto the alley, not the main road.
+    const al = [];
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = (a, b, c, d, yy, col) => quad(X + Math.min(sx * a, sx * c), Z + Math.min(sz * b, sz * d), X + Math.max(sx * a, sx * c), Z + Math.max(sz * b, sz * d), yy, col);
+      q(oX + 1.5, aH + 1.5, RX - 13, RZ - 13, y + 0.01, KERB); q(aH + 1.5, oZ + 1.5, oX + 1.5, RZ - 13, y + 0.01, KERB);
+      q(oX + 3, aH + 3, RX - 15, oZ + 3, y + 0.02, '#e6dccb'); q(aH + 3, oZ + 3, RX - 15, RZ - 15, y + 0.02, '#e6dccb');
+      q(oX, oZ + 3, RX - 13, oZ + 11, y + 0.03, ASP); q(oX + 3, oZ, oX + 11, RZ - 13, y + 0.03, ASP); q(oX, oZ, oX + 11, oZ + 11, y + 0.03, ASP);   // the alley + its mouth on the hall ring
+      for (let t = oX + 14; t < RX - 16; t += 7) q(t, oZ + 6.9, t + 3.5, oZ + 7.1, y + 0.04, LINE); for (let t = oZ + 14; t < RZ - 16; t += 7) q(oX + 6.9, t, oX + 7.1, t + 3.5, y + 0.04, LINE);
+      al.push([sx, sz]); }));
+    const D = window.VIN_DRIVE; if (D) { const R = (x0, z0, x1, z1) => D.push({ x0: x0 - 1.5, z0: z0 - 1.5, x1: x1 + 1.5, z1: z1 + 1.5 });
+      R(X - oX, Z - oZ, X + oX, Z - Q.hz); R(X - oX, Z + Q.hz, X + oX, Z + oZ); R(X - oX, Z - oZ, X - Q.hx, Z + oZ); R(X + Q.hx, Z - oZ, X + oX, Z + oZ);
+      R(X - RX, Z - aH, X - oX, Z + aH); R(X + oX, Z - aH, X + RX, Z + aH); R(X - aH, Z - RZ, X + aH, Z - oZ); R(X - aH, Z + oZ, X + aH, Z + RZ);
+      al.forEach(([sx, sz]) => { const r = (a, b, c, d) => R(X + Math.min(sx * a, sx * c), Z + Math.min(sz * b, sz * d), X + Math.max(sx * a, sx * c), Z + Math.max(sz * b, sz * d)); r(oX, oZ + 3, RX, oZ + 11); r(oX + 3, oZ, oX + 11, RZ); }); } }
   // blocks: home plots (lawn squares with corner posts), parks (lawn, paths, trees), squares (paving)
   C.open.forEach(b => { quad(b.xa, b.za, b.xb, b.zb, YA - 0.02, KERB);
     if (b.kind === 'plaza') { quad(b.xa + 2, b.za + 2, b.xb - 2, b.zb - 2, YA, '#e3d8be'); quad(b.x - 16, b.z - 20, b.x + 16, b.z + 20, YA + 0.02, '#d9cdb1'); return; }
@@ -1046,7 +1068,75 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       const c = Math.cos(r), s = Math.sin(r); ['main', 'glass', 'glow'].forEach(b => { const P = R[b].p, Q = R[b].c; for (let i = 0; i < P.length; i += 3) { const lx = P[i], lz = P[i + 2]; Kp.push(x + lx * c + lz * s, P[i + 1] + Y, z - lx * s + lz * c); Kc.push(Q[i], Q[i + 1], Q[i + 2]); } }); });
     const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
     const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
-  if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } }
+  if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=5dec'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } }
+  // 4 Dec (Dev: "place it here in middle"): the cozy City Hall (map/vkit/toykit.js, soft cozy look) on the City Hall plaza, facing the first city (west). One group, 5 draws.
+  C.hall = { x: C.cx, z: C.cz, r: -Math.PI / 2, s: 1.5 };
+  const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=5dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec6')).then(() => {
+    if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
+    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(g); scene.add(g);
+    try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
+  // 5 Dec (Dev's sketch + pictures): the City Square corner buildings: police, post office, hospital, transit, each filling its corner block.
+  // (Dev: "first make those four, then we will talk": no shops / parks in the gaps yet.)
+  // Everything is merged into ONE mesh (3 draws); only the sign words stay separate. Phones get the far versions (no bevels).
+  C.sqSolid = [];
+  // 5 Dec (Dev: "dark, hard, cheap colours"): the kit writes its colours for an sRGB screen (the game). The plain 3D map draws in linear,
+  // so on the map the kit's colours came out too dark and too contrasty. On the map, give kit meshes plain vertex-colour materials (no darkening).
+  // + a soft fill (Dev: "too much contrast"): the side away from the sun is lifted, like the soft studio light in Dev's pictures.
+  const soft = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.26;').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= vec3(0.84, 0.88, 0.96);\n#include <tonemapping_fragment>'); }; return m; };   // 5 Dec (Dev: colours look different from the pictures): neutral white balance, the map sun is warm
+  C.mapMats = () => C._mm || (C._mm = [soft(new THREE.MeshLambertMaterial({ vertexColors: true })), soft(new THREE.MeshLambertMaterial({ vertexColors: true })), new THREE.MeshBasicMaterial({ vertexColors: true })]);
+  C.flatten = g => { if (COZYG) return; g.traverse(m => { if (m.isMesh && Array.isArray(m.material) && m.geometry.attributes.color) m.material = C.mapMats(); }); };
+  C.buildSquare = lod => { if (C.sqMesh || !VCK.toy.policeStation) return; const Y = VCK.toy, X = C.cx, Z = C.cz, root = new THREE.Group(), pcs = [], o = x => Object.assign({ lod: lod ? 1 : 0 }, x);
+    const put = (g, x, z, r, foot, k) => { k = k || 1; g.position.set(X + x, 0, Z + z); g.rotation.y = r; g.scale.setScalar(k); root.add(g); pcs.push(g); if (foot) (Array.isArray(foot[0]) ? foot : [foot]).forEach(f => C.sqSolid.push({ x: X + x, z: Z + z, c: Math.cos(r), s: Math.sin(r), f: f.map(v => v * k) })); };
+    const SV = { '-1,-1': ['policeStation', [[-12, 8.5, 24, 21.5], [11, -12.5, 24, 15.5], [15, 13, 30, 27], [11.5, -25.5, 23.5, -13.5]]], '-1,1': ['postOffice', [[-8.5, 6, 21.5, 30], [-0.5, -16, 21.5, 6]]], '1,-1': ['hospital', [[-1.5, 7, 23.5, 32], [-11.5, 14, 1.5, 30], [4.5, -34, 21.5, 10], [-10.5, -8, 9.5, 10]]], '1,1': ['transitHub', [[-2, -10.5, 26, 17.5], [26, -10.5, 34.5, 23]]] };
+    const KS = [], KEY = { dept: 'deptStore', books: 'booksCafe', bakery: 'bakery', fashion: 'fashionStore', super: 'supermarket', furniture: 'furnitureStore', toys: 'toyStore', pharmacy: 'pharmacy', restaurant: 'restaurant', sports: 'sportsStore', music: 'musicStore', flowers: 'flowerShop', cinema: 'cinema', electronics: 'electronicsStore', hotel: 'hotel', food: 'foodCourt' };
+    const SHOPS = { '-1,-1': ['dept', 'books', 'bakery', 'fashion'], '1,-1': ['super', 'furniture', 'toys', 'pharmacy'], '-1,1': ['restaurant', 'sports', 'music', 'flowers'], '1,1': ['cinema', 'electronics', 'hotel', 'food'] };   // placeholders until Dev's shop pictures
+    [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, nm = SV[q][0];
+      { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5;   // corner building on its corner lot; parking rows link the lot to the alley
+        put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1]);
+        if (Y.parkRow) { put(Y.parkRow(o({ len: 84, seed: 470 + (sx + 1) * 2 + (sz + 1) })), sx * 112, sz * 68.6, sz > 0 ? Math.PI : 0); put(Y.parkRow(o({ len: 62, seed: 480 + (sx + 1) * 2 + (sz + 1) })), sx * 72.6, sz * 104, sx > 0 ? -Math.PI / 2 : Math.PI / 2); }
+        { const K = SHOPS[q], sh = (kind, x, z, r, lw, ld) => KS.push([KEY[kind], x, z, r, ld / 2 - 18]);   // 5 Dec (Dev OK): the 16 shops Dev drew, from the Asset Kit (kit.js), 2 on the cross road, 2 on the hall road
+          sh(K[0], sx * 84.5, sz * 36, sz < 0 ? 0 : Math.PI, 47, 42); sh(K[1], sx * 131.5, sz * 36, sz < 0 ? 0 : Math.PI, 47, 42); sh(K[2], sx * 38, sz * 76.5, -sx * Math.PI / 2, 39, 46); sh(K[3], sx * 38, sz * 115.5, -sx * Math.PI / 2, 39, 46); }
+        return; }   // corner building: faces its street corner
+      put(Y[nm](o({})), sx * 115, sz * 103.5, sz < 0 ? 0 : Math.PI, SV[q][1]); }));   // 5 Dec (Dev): only the 4 corners for now
+    // merge every piece's main mesh into one (they share the kit's 3 materials); drop the soft shadow planes; keep the sign words
+    root.updateMatrixWorld(true); const B = [[[], []], [[], []], [[], []]], v = new THREE.Vector3(); let mats = null;
+    pcs.forEach(g => { const m = g.children[0]; if (!m || !m.geometry || !Array.isArray(m.material)) return; mats = mats || m.material; const P = m.geometry.attributes.position, Cl = m.geometry.attributes.color;
+      m.geometry.groups.forEach(gr => { const b = B[gr.materialIndex]; for (let i = gr.start; i < gr.start + gr.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b[0].push(v.x, v.y, v.z); b[1].push(Cl.getX(i), Cl.getY(i), Cl.getZ(i)); } });
+      g.remove(m); m.geometry.dispose(); g.children.slice().forEach(c => { if (c.material && c.material.map && !c.material.map.image.getContext) return; if (c.material && c.material.depthWrite === false) g.remove(c); }); });
+    const G = new THREE.BufferGeometry(), np = B.reduce((n, b) => n + b[0].length, 0), pos = new Float32Array(np), col = new Float32Array(np); let at = 0;
+    B.forEach((b, mi) => { if (!b[0].length) return; pos.set(b[0], at * 3); col.set(b[1], at * 3); G.addGroup(at, b[0].length / 3, mi); at += b[0].length / 3; });
+    G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.computeVertexNormals(); G.computeBoundingSphere();
+    const M = new THREE.Mesh(G, mats); M.castShadow = M.receiveShadow = true; root.add(M); C.sqMesh = root; C.sqTris = np / 9;
+    root.position.y = YA + 0.08; root.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(root); scene.add(root);
+    { let t = 0; const wk = () => window.VinlandKit ? C.kitShops(KS, X, Z, root.position.y) : ++t < 120 && setTimeout(wk, 500); wk(); } return root; };   // map-test: no whenKit here, kit.js comes in at step 4
+  // the 16 shops (kit pieces, 32 x 30 m lots drawn 1.2x): every flat-colour part merged into 2 vertex-colour meshes, glass by material,
+  // sign words kept as they are, all ink outlines in one line mesh. About 40 draws for all 16.
+  C.kitShops = (KS, X, Z, Y0) => { if (C.kitShopMesh || !window.VinlandKit) return; const K = window.VinlandKit, SC = 1.2, out = new THREE.Group(), T = new THREE.Group();
+    KS.forEach(([key, x, z, r, dz]) => { let g; try { g = K.make(key, {}); } catch (e) { console.warn('shop', key, e); return; }
+      const h = new THREE.Group(); h.position.set(X + x, Y0, Z + z); h.rotation.y = r; g.scale.setScalar(SC); g.position.z = dz; h.add(g); T.add(h);
+      const c = Math.cos(r), s = Math.sin(r); C.sqSolid.push({ x: X + x, z: Z + z, c, s, f: [-15 * SC, -9 * SC + dz, 7 * SC, 9 * SC + dz] }); });
+    T.updateMatrixWorld(true); const flat = [[], []], other = new Map(), lines = [], col = new THREE.Color(); let base = null, inkM = null;
+    const all = []; T.traverse(o => all.push(o)); all.forEach(o => { if (o.isLineSegments) { inkM = inkM || o.material; const ge = o.geometry.clone(); ge.applyMatrix4(o.matrixWorld); lines.push(ge.attributes.position.array); return; }
+      if (!o.isMesh) return; const m = o.material;
+      if (m.map || m.transparent || Array.isArray(m)) { const w = o.matrixWorld.clone(); o.parent.remove(o); w.decompose(o.position, o.quaternion, o.scale); o.updateMatrix(); o.userData.place = 'land';
+        if (m.map) { out.add(o); return; } const k = m.uuid; if (!other.has(k)) other.set(k, { m, L: [] }); other.get(k).L.push([o.geometry, w]); return; }
+      base = base || m; const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); ge.applyMatrix4(o.matrixWorld); if (!ge.attributes.normal) ge.computeVertexNormals();
+      col.copy(m.color); flat[o.castShadow ? 0 : 1].push([ge.attributes.position.array, ge.attributes.normal.array, col.r, col.g, col.b]); });
+    const cat = a => { const n = a.reduce((t, x) => t + x.length, 0), r = new Float32Array(n); let k = 0; a.forEach(x => { r.set(x, k); k += x.length; }); return r; };
+    if (base) { const vm = base.clone(); vm.vertexColors = true; vm.color.set('#ffffff'); vm.userData = {};
+      flat.forEach((L, i) => { if (!L.length) return; const P = cat(L.map(e => e[0])), N = cat(L.map(e => e[1])), Cl = new Float32Array(P.length); let k = 0; L.forEach(e => { for (let j = 0; j < e[0].length; j += 3) { Cl[k++] = e[2]; Cl[k++] = e[3]; Cl[k++] = e[4]; } });
+        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', new THREE.BufferAttribute(Cl, 3)); G.computeBoundingSphere();
+        const M = new THREE.Mesh(G, vm); M.castShadow = !i; M.receiveShadow = true; M.userData.place = 'land'; out.add(M); }); }
+    other.forEach(({ m, L }) => { const P = [], N = []; L.forEach(([g0, w]) => { const ge = g0.index ? g0.toNonIndexed() : g0.clone(); ge.applyMatrix4(w); if (!ge.attributes.normal) ge.computeVertexNormals(); P.push(ge.attributes.position.array); N.push(ge.attributes.normal.array); });
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(cat(P), 3)); G.setAttribute('normal', new THREE.BufferAttribute(cat(N), 3)); G.computeBoundingSphere(); const M = new THREE.Mesh(G, m); M.userData.place = 'land'; out.add(M); });
+    if (lines.length && inkM) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(cat(lines), 3)); G.computeBoundingSphere(); out.add(new THREE.LineSegments(G, inkM)); }
+    scene.add(out); C.kitShopMesh = out; C.kitShopTris = out.children.reduce((t, m) => t + (m.isMesh ? m.geometry.attributes.position.count / 3 : 0), 0); };
+  { const f0 = C.free, H = C.hall, X = H.x, Z = H.z, k = H.s;   // walking: the hall body and its porch are solid (local footprint turned to face west)
+    C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X - 1 * k && x < X + 12.2 * k && Math.abs(z - Z) < 12.7 * k) || (x > X - 6.6 * k && x < X - 1 * k && Math.abs(z - Z) < 5.3 * k)));
+    const inSq = (x, z) => C.sqMesh && C.sqSolid.some(q => { const dx = x - q.x, dz = z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; return lx > q.f[0] && lx < q.f[2] && lz > q.f[1] && lz < q.f[3]; });
+    const f1 = C.free; C.free = (x, z) => f1(x, z) && !inSq(x, z); }
+  if (!COZYG) C.buildHall(0); }
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -1219,7 +1309,7 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
       const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
       const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
     const kitGo2 = () => (window.VCARS && VCARS.ready ? VCARS.ready : Promise.resolve()).then(kitGo);   // 1 Dec: wait for the real car models (cars/vcars.js) so the town car parks get them
-    if (window.VCK && window.VCK.blocks) kitGo2(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo2(); document.head.appendChild(sc); } }
+    if (window.VCK && window.VCK.blocks) kitGo2(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=5dec'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo2(); document.head.appendChild(sc); } }
   // low hills (flat-shaded, green, pine forest on top)
   const hillMats = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), lo = new THREE.Color('#86ad5c'), hi = new THREE.Color('#5e8f45'), top = new THREE.Color('#9db86a');
   HILLS.forEach(([hx, hz, r, hh]) => { const g = new THREE.PlaneGeometry(r * 2.1, r * 2.1 / 1.3, 36, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position, col = [];
@@ -2094,7 +2184,7 @@ function makeTemplate(make) {
 }
 // load map/kit.js once, then run every waiting job
 function whenKit(cb) { if (window.VinlandKit) return cb(); (window.__kitCbs = window.__kitCbs || []).push(cb);
-  if (!window.__kitLoading) { window.__kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=1dec3'; sc.onload = () => (window.__kitCbs || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); document.head.appendChild(sc); } }
+  if (!window.__kitLoading) { window.__kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec'; sc.onload = () => (window.__kitCbs || []).splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); document.head.appendChild(sc); } }
 window.whenKit = whenKit;
 // GARDEN DISTRICT buildings (16 Nov): one template per kind (kit gd* pieces), every building drawn once, each in its own shades of the
 // kit colour sets (walls, roof, doors); a detached house takes its owner's chosen colours. Ink outlines go into the shared outline piece.
@@ -2727,14 +2817,14 @@ function rsDrawBlds(occupied) {
   const WALLS = ['#f6ead3', '#f3dcc4', '#efe3cf', '#f5e1cf'], wallM = mat('#fffffe'), Q = new THREE.Quaternion(), UPv = new THREE.Vector3(0, 1, 0), SC = new THREE.Vector3(RS.SCALE, RS.SCALE, RS.SCALE);
   RS.tpl = RS.tpl || {};
   { const bl = RS.blds.filter(b => b.style === 'beach' && occupied.has(b.id));   // Beach Lane: Beach Flats from the asset kit (loaded only when needed)
-    if (bl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=1dec3'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    if (bl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
     else if (bl.length) { const K = window.VinlandKit; RS.beachBaked = RS.beachBaked || K.bake(K.make ? K.make('beachFlats', {}) : K.beachFlats({}));
       const SETS = K.SETS.beachSets, order = RS.blds.filter(b => b.style === 'beach').sort((a, c) => a.x - c.x || a.z - c.z), ix = new Map(order.map((b, i) => [b.id, i]));
       const mats = bl.map(b => new THREE.Matrix4().compose(new THREE.Vector3(b.x, 0, b.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Vector3(2.1, 2.1, 2.1)));
       const grp = K.instances(RS.beachBaked, mats, i => { const j = ix.get(bl[i].id), st = SETS[(j + (Math.round(bl[i].z) < -640 ? 2 : 0)) % SETS.length]; return { wall: st[1], accent: st[2] }; });
       [...grp.children].forEach(ch => { ch.userData.blds = bl; if (ch.isMesh) pickables.push(ch); scene.add(ch); RS.bldMeshes.push(ch); }); } }
   { const tl = RS.blds.filter(b => b.style === 'tower' && occupied.has(b.id));   // City Centre Towers: the kit's penthouse tower, one shared drawing for all
-    if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=1dec3'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
+    if (tl.length && !window.VinlandKit) { if (!RS.kitLoading) { RS.kitLoading = true; const sc = document.createElement('script'); sc.src = 'kit.js?v=5dec'; sc.onload = () => rsDrawBlds(occupied); document.head.appendChild(sc); } }
     else if (tl.length && DTN.MOVE) { const K = window.VinlandKit; RS.redrawTowers = () => rsDrawBlds(occupied);
       if (!K.dtResClad && !RS.dtLoading) { RS.dtLoading = true; const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { RS.dtLoading = false; rsDrawBlds(occupied); }; document.head.appendChild(sc); }
       if (K.dtResClad) { const TY = ['dtResClad', 'dtResWood', 'dtResGlass']; RS.dtBaked = RS.dtBaked || TY.map(k => K.bake(K[k]({ floors: 12 })));
@@ -7320,7 +7410,7 @@ if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('B
 if (/[?&](reel|film)\b/.test(location.search)) { const runR = code => eval(code); (function wR() { if (RUN.homes && homes.length) fetch('reel.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runR(t + '\n//# sourceURL=reel.js')).catch(e => console.error(e)); else setTimeout(wR, 300); })(); }
 // LIFE IN VINLAND (24 Nov): /map/?life (the /play page sends you here) opens the map straight into walking, with the game's screen on top. life.js is downloaded only then.
 if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 28 Nov: ?cozy&hud = TEST LINK for the new sideways game screen (cozy2.js); plain ?cozy unchanged */ // ?cozy (27 Nov): the whole country redrawn in the cozy low-poly style, on its own screen (cozy.js). The normal map is unchanged.
-  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=1dec4'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=4dec2', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
+  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=5dec'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? 'cozy2' : 'cozy') + '.js?v=4dec2', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }
