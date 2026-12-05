@@ -1459,7 +1459,7 @@ ed.addEventListener('pointerup', () => setTimeout(edSnap, 0)); ed.addEventListen
 addEventListener('keydown', e => { if (!DR.on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return; e.preventDefault(); edGo(e.shiftKey ? 1 : -1); });
 function closeEditor(save) { const h = DR.home;
   if (save && h && h.land && !DR.held) { DR.held = true; ed.hidden = true; showGhost(null); if (gridObj) gridObj.visible = false;   // 5 Dec: the build moment. Stay on the plot, the house rises, evening comes and the lights go on, then back to walking
-    DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); const onl = LAND.st === 'on' && h.land !== NCL; if (onl) landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
+    DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); const onl = LAND.st === 'on'; if (onl) landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
     const y0 = DR.yaw, p0 = DR.pit == null ? dreamCam().pitch : DR.pit; tween(4600, u => { DR.yaw = y0 + u * 0.7; DR.pit = p0 + (0.62 - p0) * Math.min(1, u * 3); }); setTimeout(() => { DR.held = false; closeEditor(false); if (!onl) toast(h.land.savedMsg); }, 4800); return; }
   if (DR.held) return; DR.on = false; if (fixedHour !== edHour) { fixedHour = edHour; tick(); } ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
   if (save && h.land) { h.land.save(h, DR.rec); if (LAND.st === 'on') landBuild(h.land, h.id, DR.rec); else toast(h.land.savedMsg); }
@@ -1487,6 +1487,7 @@ const nearMyHome = () => meHome && canDream(meHome) && !driving && Math.hypot(me
 // Test link only. Claims are saved on this phone for now (online claims wait for Dev's OK, like Dream Home saving).
 // 29 Nov (Dev): ONE free plot in total (forest or ranch, later the new city). The plot next door is kept for that person for HOLD days,
 // so a second plot (bought later with coins) sits right beside the first. After that anyone can claim it.
+const TESTERS = ['devsinghbuilds'], TESTER = () => TESTERS.includes(landMe() || '');   // TESTING ONLY (Dev, 5 Dec): may claim more than one free plot (the server lets them too)
 const HOLD = 30, freePlot = () => (FOR.mine && FOR.mine()) || (RAN.mine && RAN.mine()) || (typeof NCL !== 'undefined' && NCL.mine && NCL.mine()) || null;
 const nextDoor = (plots, p, ps) => { if (p.twin) return p.twin.user || p.twin.held ? null : p.twin; let best = null, bd = 1e9; plots.forEach(q => { if (q === p || q.user || q.held) return; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(q.x - p.x, q.z - p.z); if (Math.abs(a) < 0.5 && d < ps * 2.2 && d < bd) { bd = d; best = q; } }); return best; };
 const holdOn = rec => rec && rec.next && rec.t && Date.now() - rec.t < HOLD * 864e5;
@@ -1502,8 +1503,8 @@ const landSess = csess;
 const landMe = () => { if (DEV) return String(meName || 'tester').toLowerCase(); const s = LAND.st === 'on' ? landSess() : null; return String(s ? s.user : LAND.st === 'on' ? '' : meName || '').toLowerCase(); };
 const nextList = (plots, p, ps) => p.twin ? [p.twin.id] : plots.filter(q => { if (q === p) return false; let a = q.ry - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < ps * 2.2; })
   .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).map(q => q.id);
-const landArea = id => /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;
-function landApply(rows) { LAND.rows = rows; [FOR, RAN].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
+const landArea = id => /^NC/.test(id) ? NCL : /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;   // 5 Dec: NC = New City homes (online since the server update)
+function landApply(rows) { LAND.rows = rows; [FOR, RAN, NCL].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
     A.plots.forEach(p => { delete p.user; delete p.held; }); A.claimed.length = 0;
     rows.forEach(([id, u, nx]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); const n = nx && A.byId(nx); if (n && !n.user) n.held = u; });
     A.plots.forEach(p => { if (p.held && p.user) delete p.held; });
@@ -1514,15 +1515,15 @@ function landLoad() { LAND.t = Date.now(); if (DEV) { LAND.st = 'off'; return; }
   capi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { LAND.st = 'on'; landApply(r.plots); landDesigns(true); } else if (LAND.st !== 'on') LAND.st = r && (r.error === 'bad request' || r.error === 'no session') ? 'off' : 'net'; })   // the server answers but does not know 'land' yet
     .catch(() => { if (LAND.st !== 'on') LAND.st = 'net'; }); }
 // designs: once per area when you are near it (and again with each refresh), then drawn by distance in landTick
-function landDesigns(again) { if (LAND.st !== 'on') return; if (again) LAND.got.clear(); [['F', FOR], ['R', RAN]].forEach(([k, A]) => { if (LAND.got.has(k) || !A.inside || !A.plots.length || !A.near(px, pz)) return; LAND.got.add(k);
+function landDesigns(again) { if (LAND.st !== 'on') return; if (again) LAND.got.clear(); [['F', FOR], ['R', RAN], ['N', NCL]].forEach(([k, A]) => { if (LAND.got.has(k) || !A.inside || !A.plots.length || !A.near(px, pz)) return; LAND.got.add(k);
   capi({ action: 'land_designs', area: k }).then(r => { if (!r || !r.ok || !r.designs) return; const ch = [];
     Object.entries(r.designs).forEach(([id, rec]) => { const p = A.byId(id); if (!p || !p.user || !rec || !Array.isArray(rec.b)) return; if (DR.on && DR.home && DR.home.id === id) return; const had = A.designs.has(id), old = JSON.stringify(A.designs.get(id) || null);
       if (old === JSON.stringify(rec)) return; A.designs.set(id, rec); if (A.placed(id)) A.place(A.target(p), rec); if (!had) ch.push(p); });
     if (ch.length) A.redoMany(ch); }).catch(() => LAND.got.delete(k)); }); }
 // every 1.5 s: draw designs near you, take away far ones; refresh everyone's claims every 2 minutes while you are in the new land
-function landTick() { [FOR, RAN].forEach(A => { if (!A.designs) return; let n = 0; A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p) return; const d = Math.hypot(p.x - px, p.z - pz), on = A.placed(id);
+function landTick() { [FOR, RAN, NCL].forEach(A => { if (!A.designs) return; let n = 0; A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p) return; const d = Math.hypot(p.x - px, p.z - pz), on = A.placed(id);
     if (!on && d < 260 && n < 3) { n++; A.place(A.target(p), rec); } else if (on && d > 360 && !(DR.on && DR.home && DR.home.id === id)) A.place({ id }, null); }); });
-  if (LAND.st === 'on') { landDesigns(false); if (Date.now() - LAND.t > 120e3 && (FOR.near(px, pz) || RAN.near(px, pz))) landLoad(); } else if (LAND.st === 'net' && Date.now() - LAND.t > 60e3) landLoad(); }
+  if (LAND.st === 'on') { landDesigns(false); if (Date.now() - LAND.t > 120e3 && (FOR.near(px, pz) || RAN.near(px, pz) || NCL.near(px, pz))) landLoad(); } else if (LAND.st === 'net' && Date.now() - LAND.t > 60e3) landLoad(); }
 const landErr = r => r && r.msg ? r.msg : r && r.error === 'no session' ? 'Please log in again (Me tab on our website)' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not reach the server, try again in a minute';
 function landClaim(A, p, done) { const se = landSess(); if (!se) { landLogin(); return; } if (LAND.busy) return; LAND.busy = true; toast('Claiming ' + (p.where || 'plot ' + p.id) + '…');
   capi({ action: 'land_claim', token: se.token, plot: p.id }).then(r => { LAND.busy = false;
@@ -1710,12 +1711,12 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   STOPS.push({ t: 'Forest', x: HUB.x, z: HUB.z + HUB.r - 6, raw: true }); renderBus();   // the bus list was drawn before the forest existed
 }
 function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p = FOR.plotHere(px, pz); if (!p) return null; const mine = FOR.mine();
-  if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
+  if (p.user) return mine === p || ((DEV || TESTER()) && p.user.toLowerCase() === landMe()) ? ['fplot', 'Build', FOR.designs.has(p.id) ? 'my forest home' : 'my forest home · ' + p.id, p] : ['look', 'Plot ' + p.id, "@" + p.user + "'s land", p];
   if (p.held && !DEV) return landMe() && p.held.toLowerCase() === landMe() ? ['fnext', 'Plot ' + p.id, 'next door · kept for you', p] : ['fheld', 'Plot ' + p.id, 'kept for @' + p.held, p];
   if (LAND.st === 'wait' || LAND.st === 'net') return ['lwait', 'Plot ' + p.id, LAND.st === 'wait' ? 'free · checking…' : 'free · no internet', p];
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = !DEV && (mine || freePlot()); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
   return ['claim', 'Claim', 'plot ' + p.id + ' · free' + (nextDoor(FOR.plots, p, FOR.ps) ? ' · room for 2' : ' · single'), p]; }
 function forestDo(kind, p) {
   if (kind === 'claim') { const go = n => { me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Tap Build to make your forest home 🪵'), 2600); };
@@ -2014,12 +2015,12 @@ if (RA) {
   STOPS.push(...TOWNS.map(t => ({ t: t.name, x: t.x - 26, z: t.z + 44, raw: true }))); renderBus();
 } else { RAN.inside = RAN.near = () => false; RAN.stream = RAN.step = () => {}; }
 function ranchAct() { if (!RAN.inside(px, pz) || driving) return null; const p = RAN.plotHere(px, pz); if (!p) return null; const mine = RAN.mine();
-  if (p.user) return mine === p || (DEV && p.user.toLowerCase() === landMe()) ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
+  if (p.user) return mine === p || ((DEV || TESTER()) && p.user.toLowerCase() === landMe()) ? ['rplot', 'Build', 'my ranch · ' + p.addr, p] : ['rlook', p.addr, "@" + p.user + "'s ranch", p];
   if (p.held && !DEV) return landMe() && p.held.toLowerCase() === landMe() ? ['rnext', p.addr, 'next door · kept for you', p] : ['rheld', p.addr, 'kept for @' + p.held, p];
   if (LAND.st === 'wait' || LAND.st === 'net') return ['lwait', p.addr, LAND.st === 'wait' ? 'free · checking…' : 'free · no internet', p];
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
-  const any = !DEV && (mine || freePlot()); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['rhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['rclaim', 'Claim', p.where + ' · free', p]; }
 function ranchDo(kind, p) {
   if (kind === 'rclaim') { const go = () => { me.once('interact-right'); toast(p.where + ' is yours! 🐄 Cutting the meadow…'); setTimeout(() => toast('Your ranch plot is ready. Tap Build to make your ranch 🌾'), 2600); };
@@ -2047,10 +2048,10 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
   NCL.target = p => ({ city: true, land: NCL, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: PS, gs: 1, user: p.user });
   NCL.def = () => { const N = PS, f = []; for (let i = 0; i < N; i++) if (i !== 11 && i !== 12) f.push([i, N - 1]);   // a low white fence along the front, gate in the middle
     return { v: 1, n: N, b: [[7, 8, 16, 15, 2, 0]], r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', f, g: [['tree', 3, 19], ['tree', 20, 19], ['bush', 6, 17], ['bush', 17, 17], ['flowers', 9, 17], ['flowers', 14, 17], ['lamp', 10, 21]] }; };
-  NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone 🏙️ Everyone sees it once New City is online';
+  NCL.redoMany = () => {}; NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone. It goes online when the server answers again';
   NCL.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; const g = dreamMesh(rec); g.position.set(t.x, 0, t.z); g.rotation.y = t.ry; S3.add(g); dOn.set(t.id, g); edPlaced(t, g); };
   NCL.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); NCL.designs.set(t.id, rec); LS.set('vin_ndream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); };
-  NCL.claim = (p, user) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
+  NCL.claim = (p, user) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
     [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(([a, b], q) => setTimeout(() => CZ.buildFx && CZ.buildFx(p.x + a * 8, p.z + b * 8, 'path'), q * 150)); CZ.sfx && CZ.sfx('build', 'path', 4); };
   NCL.reset = () => { const p = NCL.claimed.pop(); try { localStorage.removeItem('vin_nplot'); } catch (e) {} if (p) { NCL.place({ id: p.id }, null); NCL.designs.delete(p.id); delete p.user; } };
   NCL.mine = () => { const m = landMe(); return m ? NCL.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
@@ -2065,12 +2066,13 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
 const ncEdge = (() => { const g = new T.BufferGeometry(), h = 12, l = 16; g.setAttribute('position', new T.Float32BufferAttribute([-h, 0, -l, h, 0, -l, h, 0, l, -h, 0, l], 3)); const m = new T.LineLoop(g, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); m.visible = false; m.renderOrder = 4; S3.add(m); return m; })();
 const ncShow = p => { if (!p || DR.on) { ncEdge.visible = false; return; } ncEdge.visible = true; ncEdge.position.set(p.x, 0.32, p.z); ncEdge.rotation.y = p.ry; ncEdge.material.color.set(p.user ? (NCL.mine() === p ? 0xffc446 : 0xe8473a) : 0xffffff); };
 function ncAct() { if (!NCL.inside(px, pz) || driving) { ncShow(null); return null; } const p = NCL.plotHere(px, pz); ncShow(p); if (!p) return null; const mine = NCL.mine();
-  if (p.user) return mine === p || DEV ? ['nplot', 'Build', 'my city home · ' + p.addr, p] : ['nlook', p.addr, "@" + p.user + "'s home", p];
+  if (p.user) return mine === p || DEV || (TESTER() && p.user.toLowerCase() === landMe()) ? ['nplot', 'Build', 'my city home · ' + p.addr, p] : ['nlook', p.addr, "@" + p.user + "'s home", p];
   if (!landMe()) return ['fwho', 'Claim', p.where + ' · find your home first', p];
-  const any = !DEV && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
+  const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['nclaim', 'Claim', p.where + ' · free', p]; }
 function ncDo(kind, p) {
-  if (kind === 'nclaim') { NCL.claim(p, meName || landMe()); toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); return true; }
+  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️'); setTimeout(() => openEditor(NCL.target(p)), 1200); };
+    if (LAND.st === 'on') landClaim(NCL, p, go); else if (LAND.st === 'off') { NCL.claim(p, meName || landMe()); go(); } else { toast(LAND.st === 'net' ? 'No internet right now, so claims are paused' : 'Checking who owns what… one second'); if (LAND.st === 'net') landLoad(); } return true; }   // 5 Dec: online = the server claims it (one free plot each, for everyone to see)
   if (kind === 'nhave') { toast('One free plot each. Yours is ' + (freePlot().where || freePlot().id)); return true; }
   if (kind === 'nplot') { openEditor(NCL.target(p)); return true; }
   if (kind === 'nlook') { toast(p.where + ' belongs to @' + p.user); return true; }
@@ -2932,7 +2934,7 @@ CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) 
 // 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
 { const bid = QS.get('build'); if (bid) { const A = /^NC/.test(bid) ? NCL : /^F/.test(bid) ? FOR : RAN; let tries = 0;
   const go = () => { const p = A && A.byId && A.byId(bid); if (!p) { toast('Could not find plot ' + bid); return; } if (!p.user && LAND.st === 'wait' && tries++ < 24) { setTimeout(go, 500); return; }
-    px = p.sign[0]; pz = p.sign[1]; const mine = A.mine && A.mine() === p;
+    px = p.sign[0]; pz = p.sign[1]; const mine = A.mine && A.mine() === p || (TESTER() && p.user && p.user.toLowerCase() === landMe());
     if (mine || DEV) setTimeout(() => openEditor(A.target(p)), 1200); else toast(p.user ? (p.where || p.id) + ' belongs to @' + p.user : landMe() ? 'Tap Claim to make ' + (p.where || p.id) + ' yours' : 'Log in to build on ' + (p.where || p.id)); };
   setTimeout(go, 900); } }
 frame();
