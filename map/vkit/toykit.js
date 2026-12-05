@@ -687,7 +687,7 @@
     books: { n: 'BOOKS + CAFE', wall: '#b8695b', acc: '#a5cf9f', ent: 'awn', aw: ['#7fbf86', '#f7f5ef'], ex: ['brick', 'arches', 'umbrellas'], umb: '#7fbf86' }
   };
   function bigShop(o = {}) { const K = BIG[o.kind] || BIG.dept, kn = Object.keys(BIG).indexOf(o.kind), k = new Kit(o.seed || 460 + kn, o.lod), lo = k.lod, LW = o.lotW || 47, LD = o.lotD || 42, y = 0.2, rr = rng(91 + kn), ex = K.ex || [];
-    const GL = '#9bb0bf', GL2 = '#e2eaee', SWc = '#eeebe6', SWd = '#d6d1c9', ASP = '#8f8c8c', WH = '#f6f4ef', FRM = '#8b9097', RAIL = K.rail || '#a9adb3', ROOF = '#a8a29e', CREAM = '#f3ecd0', TILE = '#d4644f';
+    const GL = '#5f7786', GL2 = '#a9bcc6', SWc = '#e4e0dc', SWd = '#cbc5bf', ASP = '#77767b', WH = '#f6f4ef', FRM = '#8b9097', RAIL = K.rail || '#a9adb3', ROOF = '#a8a29e', CREAM = '#f3ecd0', TILE = '#d4644f';
     const fl = K.fl || 2, fh = K.fh || 4.6, H = fl * fh, bx0 = -LW / 2 + 2, bx1 = LW / 2 - 14, BW = bx1 - bx0, cx = (bx0 + bx1) / 2, z1 = LD / 2 - 5, BD0 = Math.min(26, LD - 16), zB = z1 - BD0, z0 = ex.includes('annex') ? z1 - Math.round(BD0 * 0.55) : zB, BD = z1 - z0, zc = (z0 + z1) / 2, tile = K.roof === 'tile';
     // lot: pavement in front, side car park + rear yard (asphalt) that opens onto the alley
     box(k, LW, 0.3, LD, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, LW - 0.6, 0.04, LD - 0.6, SWc, [0, 0.18, 0], { r: 0, ao: false, jit: 0.01 });
@@ -695,7 +695,7 @@
     box(k, bx1 - bx0 + 2, 0.05, zB + LD / 2 - 0.3, ASP, [cx, 0.2, (zB - LD / 2 + 0.3) / 2], { r: 0, ao: false, jit: 0.01 });
     box(k, LW / 2 - bx1 - 0.6, 0.25, 0.4, SWd, [(bx1 + 0.6 + LW / 2) / 2, 0.15, z1 + 1.2], { r: 0.06 });
     const px0 = LW / 2 - 6.2; for (let z = z1 - 1; z > -LD / 2 + 6; z -= 2.9) box(k, 5.4, 0.03, 0.14, '#f3f0ea', [px0 + 2.7, 0.24, z], { r: 0, ao: false });
-    const cars = ['#efe2c2', '#9cc3a2', '#d98f7d', '#a9bdd6', '#ece7de'];
+    const cars = ['#e6d6b0', '#8fb394', '#cf8a76', '#97adc6', '#ddd6c8'];
     for (let z = z1 - 2.45, i = 0; z > -LD / 2 + 7; z -= 2.9, i++) if (rr() < 0.3) vehicle(k, px0 + 2.7, z, Math.PI / 2, i === 0 && rr() < 0.4 ? 'van' : 'car', cars[Math.floor(rr() * cars.length)]);
     vehicle(k, bx0 + 3, -LD / 2 + 4, 0, 'car', cars[Math.floor(rr() * cars.length)]);
     box(k, 3.0, 1.5, 1.6, '#6f9a6f', [bx0 + 9, y, zB - 1.4], { r: 0.08 }); box(k, 3.1, 0.15, 1.7, '#5b7f5b', [bx0 + 9, y + 1.5, zB - 1.4, 0, 0.12], { r: 0.03 });
@@ -800,7 +800,7 @@
     if (K.ent === 'marquee') text(g, 'NOW SHOWING', WH, '#8a5a60', 7.6, 1.6, dX, y + 5.2, z1 + 2.32, 0, { size: 0.6 });
     return g; }
   // a row of parking bays along the service alley (cars nose-in, the alley is the aisle): front +z = the alley side
-  function parkRow(o = {}) { const k = new Kit(o.seed || 470, o.lod), L = o.len || 60, rr = rng(o.seed || 470), cols = ['#8fa7c9', '#ece7de', '#d98f7d', '#9aa0a8', '#f2d98a', '#a7c9a0', '#c9b3d9'];
+  function parkRow(o = {}) { const k = new Kit(o.seed || 470, o.lod), L = o.len || 60, rr = rng(o.seed || 470), cols = ['#97adc6', '#ddd6c8', '#cf8a76', '#9aa0a8', '#e6d6b0', '#8fb394', '#b7a6c9'];
     box(k, L, 0.05, 6.2, '#a49d97', [0, 0.17, 0], { r: 0, ao: false, jit: 0.01 }); box(k, L, 0.3, 0.5, '#ddd4c6', [0, 0, -3.35], { r: 0.08 });
     for (let x = -L / 2 + 0.4; x < L / 2 - 2.5; x += 2.9) { box(k, 0.14, 0.03, 5.0, '#f3f0ea', [x, 0.21, 0.4], { r: 0, ao: false }); if (rr() < (k.lod ? 0.3 : 0.62)) vehicle(k, x + 1.45, 0.5, 0, 'car', cols[Math.floor(rr() * cols.length)]); }
     if (!k.lod) for (let x = -L / 2 + 6; x < L / 2 - 3; x += 14.5) cubeTree(k, x, -3.9, 0.75);
