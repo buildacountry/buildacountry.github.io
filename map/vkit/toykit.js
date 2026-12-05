@@ -664,114 +664,145 @@
     text(g, o.title || 'TRANSIT', '#5a5e66', '#ffffff', 7.0, 1.4, LW / 2 + dx, y + 3.5 + 0.1, LD / 2 + z1 + 2.25, 0, { size: 0.78 });
     return g; }
 
-  // P6 (Dev, 5 Dec: "shops on all roads ... not the same style, different different shops, the same size as these four buildings"): 16 big shops
-  // for the City Square blocks. One builder, 16 recipes: each has its own height, walls, front (grid / glass / arches / balconies / toy blocks /
-  // blank + posters / food stalls), roof (flat / gable / sawtooth), entrance (canopy / awning / marquee / hotel porch / pergola / glasshouse /
-  // big roof) and props. Lot: front street +z, car park at the back (-z) opening straight onto the service alley. No brands: plain words.
+  // P6 v2 (Dev, 5 Dec: 16 shop pictures). One shared base taken from Dev's pictures: a 2-floor box on the left of its lot, 3 glass bays per floor,
+  // a floor band, parapet + roof rail, a cream name board standing on the front edge, roof AC units + ducts + a big air unit + a stair box,
+  // a side car park on the right that runs back to the rear yard (dumpster, loading door), the yard opening onto the service alley.
+  // Sidewalk: tree, lamp, green bin, bike hoops, bollards. Each shop then adds its own look (colours, roof, awnings, signs, props).
   const BIG = {
-    dept: { n: 'DEPARTMENT STORE', fl: 3, fh: 4.4, wall: '#f0e2cf', acc: '#c98a6a', fac: 'grid', ent: 'canopy', roof: 'flat', ex: ['planters', 'flags'] },
-    books: { n: 'BOOKS + CAFE', fl: 2, fh: 4.2, wall: '#dcae94', acc: '#5f806b', fac: 'arch', ent: 'awn', aw: ['#5f806b', '#f3ede2'], roof: 'flat', ex: ['terrace'] },
-    fashion: { n: 'FASHION', fl: 2, fh: 4.8, wall: '#f3dcd6', acc: '#c98f98', fac: 'glass', ent: 'awn', aw: ['#c98f98', '#fbf4ef'], roof: 'flat', ex: ['display', 'planters'] },
-    bakery: { n: 'BAKERY', fl: 2, fh: 4.0, wall: '#f6e3bd', acc: '#b9815a', fac: 'grid', ent: 'awn', aw: ['#e7887c', '#fbf4ea'], roof: 'gable', rc: '#c9775f', ex: ['terrace'] },
-    super: { n: 'SUPERMARKET', fl: 1, fh: 7.2, wall: '#eef1ea', acc: '#6fb38a', fac: 'glass', ent: 'canopy', roof: 'flat', ex: ['trolley', 'planters'] },
-    furniture: { n: 'FURNITURE', fl: 1, fh: 7.6, wall: '#dcbb98', acc: '#8b6a50', fac: 'glass', ent: 'canopy', roof: 'saw', rc: '#c9c5bf', ex: ['sofa'] },
-    pharmacy: { n: 'PHARMACY', fl: 2, fh: 4.2, wall: '#f5f6f2', acc: '#5aa57a', fac: 'grid', ent: 'canopy', roof: 'flat', ex: ['cross', 'planters'] },
-    toys: { n: 'TOY STORE', fl: 2, fh: 4.4, wall: '#f6e7b8', acc: '#e3946b', fac: 'blocks', ent: 'awn', aw: ['#8fc1e3', '#fbf4e3'], roof: 'flat', ex: ['balloons'] },
-    restaurant: { n: 'RESTAURANT', fl: 2, fh: 4.2, wall: '#efe4d0', acc: '#b5654f', fac: 'arch', ent: 'pergola', roof: 'gable', rc: '#c97b63', ex: ['terrace'] },
-    sports: { n: 'SPORTS', fl: 2, fh: 4.8, wall: '#dfe8f0', acc: '#e59a5c', fac: 'glass', ent: 'canopy', roof: 'flat', ex: ['stripes', 'bikes'] },
-    music: { n: 'MUSIC', fl: 2, fh: 4.4, wall: '#d6cfe6', acc: '#56546e', fac: 'grid', ent: 'awn', aw: ['#56546e', '#f2efe8'], roof: 'flat', ex: ['keys'] },
-    flowers: { n: 'FLOWERS + GIFTS', fl: 1, fh: 5.6, wall: '#eef3e6', acc: '#7fae6a', fac: 'glass', ent: 'glasshouse', roof: 'gable', rc: '#9fb8a0', ex: ['plants'] },
-    cinema: { n: 'CINEMA', fl: 2, fh: 5.6, wall: '#d3c0d6', acc: '#86669a', fac: 'blank', ent: 'marquee', roof: 'flat', ex: ['posters'] },
-    electronics: { n: 'ELECTRONICS', fl: 2, fh: 4.8, wall: '#e5e9ee', acc: '#5e7ea8', fac: 'glass', ent: 'canopy', roof: 'flat', ex: ['screens'] },
-    hotel: { n: 'HOTEL', fl: 5, fh: 3.6, wall: '#dfe7ee', acc: '#6f8fae', fac: 'balcony', ent: 'porte', roof: 'flat', ex: ['flags', 'planters'], d: 20 },
-    food: { n: 'FOOD COURT', fl: 1, fh: 6.6, wall: '#f4dcc0', acc: '#d99a5c', fac: 'stalls', ent: 'bigroof', roof: 'flat', ex: ['terrace'] }
+    dept: { n: 'DEPARTMENT STORE', wall: '#ece3c8', acc: '#c47a66', ent: 'canopy', ex: ['flags'] },
+    food: { n: 'FOOD COURT', wall: '#e9e6e0', acc: '#a6cfa2', ent: 'none', glassBox: true, ex: ['umbrellas', 'stalls'], umb: '#e9dccb' },
+    hotel: { n: 'HOTEL', wall: '#f2efe9', acc: '#dccaa6', fl: 4, fh: 3.6, ent: 'porte', ex: ['balconies', 'annex'] },
+    electronics: { n: 'ELECTRONICS', wall: '#a9b9c9', acc: '#56616e', rail: '#4f5862', ent: 'none', ex: ['screens'] },
+    cinema: { n: 'CINEMA', wall: '#c9b2bc', acc: '#b39aa6', ent: 'marquee', blank: true, ex: ['posters', 'blade'] },
+    flowers: { n: 'FLOWERS + GIFTS', wall: '#aed6a8', acc: '#c4e2bd', ent: 'glasshouse', ex: ['pots'] },
+    music: { n: 'MUSIC', wall: '#bba6e0', acc: '#a58fd0', ent: 'awn', aw: ['#4c4f5c', '#9a9ca6'], ex: ['keys'] },
+    sports: { n: 'SPORTS', wall: '#a7cff0', acc: '#f0954a', par: '#8fc0e8', ent: 'none', ex: ['stripes', 'bikes', 'kayaks', 'hoop'] },
+    restaurant: { n: 'RESTAURANT', wall: '#f1e6c6', acc: '#cdb995', roof: 'tile', ent: 'pergola', ex: ['tables'] },
+    toys: { n: 'TOY STORE', wall: '#a9cbe9', acc: '#a9cbe9', ent: 'awns', aw: ['#7fb3e0', '#f7f5ef'], ex: ['bricks', 'balloons'] },
+    pharmacy: { n: 'PHARMACY', wall: '#f4f4f1', acc: '#5dba63', ent: 'canopyW', ex: ['checks', 'cross'] },
+    furniture: { n: 'FURNITURE', wall: '#c99a6c', acc: '#5f5f66', ent: 'canopy', ex: ['planks', 'skylights'] },
+    super: { n: 'SUPERMARKET', wall: '#f5f4ef', acc: '#aad9a4', ent: 'canopyW', ex: ['trolleys'] },
+    bakery: { n: 'BAKERY', wall: '#f1c75e', acc: '#e3b14c', roof: 'tile', ent: 'awn', aw: ['#e0594c', '#f7f2ea'], ex: ['umbrellas'], umb: ['#e0594c', '#f7f2ea'] },
+    fashion: { n: 'FASHION', wall: '#f2b9b5', acc: '#e8a7a3', ent: 'awn', aw: ['#ef8fa3', '#fbf1f1'], ex: ['mannequins'] },
+    books: { n: 'BOOKS + CAFE', wall: '#b8695b', acc: '#a5cf9f', ent: 'awn', aw: ['#7fbf86', '#f7f5ef'], ex: ['brick', 'arches', 'umbrellas'], umb: '#7fbf86' }
   };
-  function bigShop(o = {}) { const K = BIG[o.kind] || BIG.dept, kn = Object.keys(BIG).indexOf(o.kind), k = new Kit(o.seed || 460 + kn, o.lod), LW = o.lotW || 47, LD = o.lotD || 42, y = 0.2, rr = rng(91 + kn),
-      GL = '#7c9cc0', GL2 = '#cfe3f2', SWc = '#f1ebe1', SWd = '#ddd4c6', ASP = '#a49d97', WH = '#f6f3ec', FRM = '#8d929a';
-    const BW = Math.min(LW - 6, K.w || 99), BD = K.d || 22, z1 = LD / 2 - 6, z0 = z1 - BD, zc = (z0 + z1) / 2, fh = K.fh, H = K.fl * fh, x0 = -BW / 2, x1 = BW / 2;
+  function bigShop(o = {}) { const K = BIG[o.kind] || BIG.dept, kn = Object.keys(BIG).indexOf(o.kind), k = new Kit(o.seed || 460 + kn, o.lod), lo = k.lod, LW = o.lotW || 47, LD = o.lotD || 42, y = 0.2, rr = rng(91 + kn), ex = K.ex || [];
+    const GL = '#9bb0bf', GL2 = '#e2eaee', SWc = '#eeebe6', SWd = '#d6d1c9', ASP = '#8f8c8c', WH = '#f6f4ef', FRM = '#8b9097', RAIL = K.rail || '#a9adb3', ROOF = '#a8a29e', CREAM = '#f3ecd0', TILE = '#d4644f';
+    const fl = K.fl || 2, fh = K.fh || 4.6, H = fl * fh, bx0 = -LW / 2 + 2, bx1 = LW / 2 - 14, BW = bx1 - bx0, cx = (bx0 + bx1) / 2, z1 = LD / 2 - 5, BD0 = Math.min(26, LD - 16), zB = z1 - BD0, z0 = ex.includes('annex') ? z1 - Math.round(BD0 * 0.55) : zB, BD = z1 - z0, zc = (z0 + z1) / 2, tile = K.roof === 'tile';
+    // lot: pavement in front, side car park + rear yard (asphalt) that opens onto the alley
     box(k, LW, 0.3, LD, SWd, [0, -0.1, 0], { r: 0.1 }); box(k, LW - 0.6, 0.04, LD - 0.6, SWc, [0, 0.18, 0], { r: 0, ao: false, jit: 0.01 });
-    if (!k.lod) for (let x = -LW / 2 + 3; x < LW / 2; x += 3) box(k, 0.05, 0.02, z1 - z0 + 6, SWd, [x, 0.2, (z0 + LD / 2) / 2], { r: 0, ao: false });
-    // the body + floor bands + parapet
-    box(k, BW, H, BD, K.wall, [0, y, zc], { r: 0.1, grad: [0.9, 1.02] }); box(k, BW + 0.1, 0.6, BD + 0.1, '#b7aea4', [0, y, zc], { r: 0.05 });
-    for (let f = 1; f < K.fl; f++) box(k, BW + 0.3, 0.35, BD + 0.3, K.acc, [0, y + f * fh - 0.2, zc], { r: 0.06 });
-    if (K.roof === 'flat') { box(k, BW + 0.6, 1.0, BD + 0.6, WH, [0, y + H, zc], { r: 0.2 }); box(k, BW - 0.6, 0.1, BD - 0.6, '#c9c5bf', [0, y + H + 0.95, zc], { r: 0, ao: false }); k.shade(x0, y + H, z0, x1, y + H + 2.5, z1, 0.86);
-      if (!k.lod) { ac(k, x0 + 4, y + H + 1, zc - 3); ac(k, x0 + 6.5, y + H + 1, zc - 3); ac(k, x1 - 5, y + H + 1, zc - 5, Math.PI / 2); } box(k, 3.4, 1.6, 2.6, '#a9adb3', [x1 - 7, y + H + 1, zc + 1], { r: 0.12 }); }
-    else if (K.roof === 'gable') { const rh = BD * 0.32, a = Math.atan2(rh, BD / 2), L = Math.hypot(rh, BD / 2) + 0.9;
-      k.add(prism([[-BD / 2, 0], [BD / 2, 0], [0, rh - 0.3]], BW - 0.1), K.wall, { at: [0, y + H, zc, Math.PI / 2] });
-      [1, -1].forEach(s => box(k, BW + 1.4, 0.45, L, K.rc, [0, y + H + rh / 2 - 0.25, zc + s * BD / 4, 0, s * a], { r: 0.1, grad: [0.88, 1.05] }));
-      box(k, BW + 1.5, 0.5, 0.7, K.rc, [0, y + H + rh - 0.35, zc], { r: 0.15 }); }
-    else { const n = Math.max(3, Math.round(BD / 6)), w = BD / n, h = 3.0; for (let i = 0; i < n; i++) { const za = z0 + i * w;   // sawtooth: glass faces the back
-      k.add(prism([[0, 0], [w, 0], [0, h]], BW), K.rc, { at: [0, y + H, za, Math.PI / 2] }); box(k, BW - 0.4, h - 0.4, 0.12, GL, [0, y + H + 0.1, za + 0.1], { r: 0, bucket: 'glass', to: GL2, ao: false }); }
-      box(k, BW + 0.4, 0.8, BD + 0.4, WH, [0, y + H - 0.4, zc], { r: 0.15 }); }
-    // ground floor shop front: big windows + doors in the middle
-    const gh = Math.min(fh - 1.0, 4.2), dw = K.ent === 'porte' ? 4.6 : 3.4;
-    box(k, BW - 2, gh, 0.14, GL, [0, y + 0.5, z1 + 0.05], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, BW - 1.6, 0.3, 0.3, FRM, [0, y + 0.3, z1 + 0.12], { r: 0.04 }); box(k, BW - 1.6, 0.3, 0.3, FRM, [0, y + 0.5 + gh, z1 + 0.12], { r: 0.04 });
-    for (let x = x0 + 1; x <= x1 - 0.9; x += 3) if (Math.abs(x) > dw / 2 + 0.3) box(k, 0.2, gh, 0.25, FRM, [x, y + 0.5, z1 + 0.1], { r: 0 });
-    box(k, dw + 0.5, 3.4, 0.3, '#5b6470', [0, y, z1 + 0.12], { r: 0.04 }); box(k, dw, 3.1, 0.12, '#3f6aa8', [0, y, z1 + 0.3], { r: 0, bucket: 'glass', to: '#8fb0d6', ao: false }); box(k, 0.1, 3.1, 0.14, '#2e3a4a', [0, y, z1 + 0.38], { r: 0 });
-    for (let s = 0; s < 3; s++) box(k, dw + 2.4 - s * 0.6, 0.18, 1.2 + s * 0.4, SWd, [0, y - 0.18 * s, z1 + 0.6 + s * 0.2], { r: 0.03 });
-    // upper floors
-    for (let f = 1; f < K.fl; f++) { const yy = y + f * fh;
-      if (K.fac === 'grid' || K.fac === 'balcony') { const st = K.fac === 'balcony' ? 4.4 : 4, n = Math.floor((BW - 1) / st);
-        for (let i = 0; i < n; i++) { const x = -((n - 1) * st) / 2 + i * st; box(k, st * 0.62, fh * 0.56, 0.14, GL, [x, yy + fh * 0.18, z1 + 0.06], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, st * 0.62 + 0.5, 0.22, 0.4, WH, [x, yy + fh * 0.18 - 0.2, z1 + 0.15], { r: 0.04 });
-          if (K.fac === 'balcony') { box(k, st * 0.8, 0.22, 1.5, WH, [x, yy - 0.1, z1 + 0.75], { r: 0.06 }); box(k, st * 0.8, 1.0, 0.08, GL2, [x, yy + 0.12, z1 + 1.45], { r: 0, bucket: 'glass', ao: false }); } } }
-      else if (K.fac === 'glass') { box(k, BW - 1.2, fh - 1.0, 0.14, GL, [0, yy + 0.3, z1 + 0.06], { r: 0, bucket: 'glass', to: GL2, ao: false }); for (let x = x0 + 0.6; x <= x1 - 0.5; x += 2.5) box(k, 0.16, fh - 1.0, 0.24, FRM, [x, yy + 0.3, z1 + 0.1], { r: 0 }); }
-      else if (K.fac === 'arch') { const st = 3.6, n = Math.floor((BW - 1) / st); for (let i = 0; i < n; i++) { const x = -((n - 1) * st) / 2 + i * st, ww = 1.8, wh = fh * 0.42;
-          box(k, ww, wh, 0.14, GL, [x, yy + 0.6, z1 + 0.06], { r: 0, bucket: 'glass', to: GL2, ao: false }); const pts = []; for (let j = 0; j <= 6; j++) { const t = Math.PI * j / 6; pts.push([Math.cos(t) * ww / 2, Math.sin(t) * ww / 2]); }
-          k.add(prism(pts, 0.14), GL, { at: [x, yy + 0.6 + wh, z1 + 0.06], bucket: 'glass', ao: false }); box(k, ww + 0.5, 0.22, 0.4, WH, [x, yy + 0.4, z1 + 0.15], { r: 0.04 }); } }
-      else if (K.fac === 'blocks') { const cols = ['#8fc1e3', '#f2a7a0', '#a9d58c', '#f6cf6e', '#c6a8dc'], st = 3.2, n = Math.floor((BW - 1) / st);
-        for (let i = 0; i < n; i++) { const x = -((n - 1) * st) / 2 + i * st; box(k, st - 0.4, fh - 0.9, 0.2, cols[i % 5], [x, yy + 0.3, z1 + 0.08], { r: 0.15 });
-          if (i % 2) k.add(lathe([[0.85, 0], [0.85, 0.12]], 12), GL, { at: [x, yy + fh / 2, z1 + 0.2, 0, Math.PI / 2], bucket: 'glass', to: GL2 }); } } }
-    // side windows on the upper floors (both ends are seen from the street)
-    if (!k.lod && K.fac !== 'blank' && K.fac !== 'stalls') for (let f = 1; f < K.fl; f++) [x0, x1].forEach(xx => { for (let z = z1 - 3; z > z0 + 2; z -= 4.5) box(k, 0.14, fh * 0.5, 2.6, GL, [xx + Math.sign(xx) * 0.06, y + f * fh + fh * 0.2, z], { r: 0, bucket: 'glass', to: GL2, ao: false }); });
-    // the name sign (on the roof edge for flat roofs, over the doors for gables)
-    const sw = Math.min(BW - 4, Math.max(12, K.n.length * 1.15)), sy = K.roof === 'flat' ? y + H + 0.9 : y + fh + 0.25, sz = K.roof === 'flat' ? z1 + 0.05 : z1 + 0.3;
-    if (K.ent !== 'marquee') { box(k, sw, 2.1, 0.4, K.acc, [0, sy, sz], { r: 0.1, grad: [0.9, 1.05] }); box(k, sw + 0.15, 0.12, 0.46, WH, [0, sy + 2.1, sz], { r: 0.03 }); }
-    // entrance
-    if (K.ent === 'canopy') { box(k, Math.min(16, BW * 0.5), 0.45, 3.4, K.acc, [0, y + Math.min(fh - 0.4, 4.6), z1 + 1.7], { r: 0.1 }); [-1, 1].forEach(s => box(k, 0.3, Math.min(fh - 0.4, 4.6), 0.3, FRM, [s * Math.min(7.6, BW * 0.24), y, z1 + 3.1], { r: 0.05 })); }
-    else if (K.ent === 'awn') awn(k, x0 + 0.6, x1 - 0.6, y + gh + 0.7, z1 + 0.1, 2.2, K.aw[0], K.aw[1]);
-    else if (K.ent === 'marquee') { box(k, 16, 3.0, 2.6, K.acc, [0, y + 4.4, z1 + 1.3], { r: 0.15, grad: [0.9, 1.05] }); box(k, 16.2, 0.2, 2.8, WH, [0, y + 7.4, z1 + 1.3], { r: 0.04 });
-      if (!k.lod) for (let x = -7.5; x <= 7.5; x += 1.0) [y + 4.55, y + 7.2].forEach(yy => k.add(lathe([[0.12, 0], [0.12, 0.1]], 6), '#ffe9a8', { at: [x, yy, z1 + 2.62, 0, Math.PI / 2], bucket: 'glow' }));
-      box(k, 2.2, 8, 0.6, K.acc, [x1 - 1.6, y + fh + 0.6, z1 + 0.6], { r: 0.15 }); }
-    else if (K.ent === 'porte') { box(k, 13, 0.6, 8, WH, [0, y + 4.4, z1 + 4], { r: 0.15 }); box(k, 12.6, 0.15, 7.6, K.acc, [0, y + 4.3, z1 + 4], { r: 0 }); [-5.6, 5.6].forEach(x => box(k, 0.6, 4.4, 0.6, WH, [x, y, z1 + 7.2], { r: 0.1 })); }
-    else if (K.ent === 'pergola') { for (let x = x0 + 1; x <= x1 - 1; x += 2.2) box(k, 0.25, 0.3, 5.4, K.wall === WH ? C.wood : '#b98a62', [x, y + 3.6, z1 + 2.7], { r: 0.03 }); [x0 + 1, 0, x1 - 1].forEach(x => box(k, 0.3, 3.6, 0.3, '#a7764e', [x, y, z1 + 5.2], { r: 0.05 })); box(k, BW - 1.6, 0.3, 0.3, '#a7764e', [0, y + 3.6, z1 + 5.2], { r: 0.03 }); }
-    else if (K.ent === 'glasshouse') { const gw = BW * 0.6, gd = 4.6, gH = 3.4; box(k, gw, gH, gd, GL2, [0, y, z1 + gd / 2], { r: 0.05, bucket: 'glass', to: '#e8f3ea' }); for (let x = -gw / 2; x <= gw / 2 + 0.01; x += gw / 6) box(k, 0.14, gH + 0.1, gd + 0.1, WH, [x, y, z1 + gd / 2], { r: 0 });
-      k.add(prism([[-gd / 2, 0], [gd / 2, 0], [0, 1.6]], gw), GL2, { at: [0, y + gH, z1 + gd / 2, Math.PI / 2], bucket: 'glass' }); }
-    else if (K.ent === 'bigroof') { box(k, BW + 2, 0.6, 7.5, K.acc, [0, y + fh - 0.5, z1 + 3.4], { r: 0.15 }); for (let x = x0 + 1; x <= x1 - 1; x += (BW - 2) / 4) box(k, 0.4, fh - 0.5, 0.4, WH, [x, y, z1 + 6.6], { r: 0.08 });
-      const sc = ['#e7887c', '#f2c55a', '#7fbf8f', '#8fb8e3']; for (let i = 0; i < 4; i++) { const x = x0 + BW * (i + 0.5) / 4; box(k, BW / 4 - 1.4, 1.0, 0.3, sc[i], [x, y + 3.5, z1 + 0.3], { r: 0.08 }); } }
-    // props in front
-    const ex = K.ex || [];
-    if (ex.includes('terrace')) { const tz = K.ent === 'bigroof' ? z1 + 3.6 : z1 + 3.4, umb = ['#f3ede2', K.acc]; for (let x = x0 + 2.5; x <= x1 - 2.5; x += 4.5) if (Math.abs(x) > 3.2) { table(k, x, tz); chair(k, x - 0.9, tz, Math.PI / 2, K.acc); chair(k, x + 0.9, tz, -Math.PI / 2, K.acc);
-        if (K.ent !== 'bigroof' && K.ent !== 'pergola') { k.add(lathe([[0.04, 0], [0.04, 2.3]], 5), '#8d9096', { at: [x, y, tz] }); k.add(lathe([[1.5, 0], [0, 0.6]], 8), umb[Math.round(x) & 1], { at: [x, y + 2.2, tz] }); } } }
-    if (ex.includes('planters')) [x0 + 1.5, x1 - 1.5].forEach(x => { box(k, 1.4, 0.8, 1.4, '#cfc6b8', [x, y, z1 + 1.6], { r: 0.1 }); bush(k, x, z1 + 1.6, 1.1); });
-    if (ex.includes('flags')) [x0 + 0.5, x1 - 0.5].forEach(x => flagPole(k, x, z1 + 4.6, 9, VFLAG()));
-    if (ex.includes('trolley')) { const tx = x1 - 5; box(k, 6, 0.2, 2.4, '#d6dbe0', [tx, y + 2.4, z1 + 3.6], { r: 0.04 }); [-2.8, 2.8].forEach(d2 => box(k, 0.15, 2.4, 0.15, FRM, [tx + d2, y, z1 + 4.7], { r: 0 })); for (let i = 0; i < 6; i++) box(k, 0.7, 0.9, 0.9, '#9aa3ad', [tx - 2.2 + i * 0.85, y, z1 + 3.6], { r: 0.05 }); }
-    if (ex.includes('display')) for (let x = x0 + 3; x <= x1 - 3; x += 3.2) if (Math.abs(x) > 3) k.add(lathe([[0.25, 0], [0.18, 1.0], [0.28, 1.4], [0.12, 1.7], [0.16, 1.9], [0, 2.1]], 6), ['#f6f3ec', '#c98f98', '#8fb8e3'][Math.abs(Math.round(x)) % 3], { at: [x, y + 0.5, z1 - 0.7] });
-    if (ex.includes('posters')) [x0 + 3.5, x0 + 7, x1 - 7, x1 - 3.5].forEach((x, i) => { box(k, 2.4, 3.4, 0.2, WH, [x, y + 0.6, z1 + 0.25], { r: 0.04 }); box(k, 2.0, 3.0, 0.08, ['#8fb8e3', '#f2c55a', '#e7887c', '#7fbf8f'][i], [x, y + 0.8, z1 + 0.38], { r: 0, bucket: 'glow' }); });
-    if (ex.includes('cross')) { k.push().at(x1 - 1.2, y + fh + 1.2, z1 + 1.3); box(k, 0.2, 0.2, 1.6, FRM, [0, 1.0, -0.8], { r: 0 }); box(k, 0.4, 2.4, 0.8, '#5aa57a', [0, 0, 0], { r: 0.08, bucket: 'glow' }); box(k, 0.4, 0.8, 2.4, '#5aa57a', [0, 0.8, 0], { r: 0.08, bucket: 'glow' }); k.pop(); }
-    if (ex.includes('balloons') && !k.lod) [[x0 + 1.5, '#f2a7a0'], [x0 + 2.3, '#8fc1e3'], [x1 - 1.6, '#f6cf6e'], [x1 - 2.4, '#a9d58c']].forEach(([x, c], i) => { k.add(lathe([[0.02, 0], [0.02, 3 + i % 2]], 4), '#9a9ba0', { at: [x, y, z1 + 1.8] }); k.add(blob(0.5, { detail: 0 }), c, { at: [x, y + 3.4 + i % 2, z1 + 1.8] }); });
-    if (ex.includes('sofa')) [x0 + 3.5, x1 - 3.5].forEach(x => { box(k, 2.6, 0.6, 1.0, '#9fb7c9', [x, y + 0.5, z1 - 1.0], { r: 0.15 }); box(k, 2.6, 0.7, 0.3, '#9fb7c9', [x, y + 1.0, z1 - 1.4], { r: 0.1 }); });
-    if (ex.includes('stripes')) [x0, x1].forEach(xx => [K.acc, '#5e7ea8'].forEach((c, i) => box(k, 0.2, 0.6, BD - 1, c, [xx + Math.sign(xx) * 0.08, y + fh * 1.5 + i * 0.8, zc], { r: 0 })));
-    if (ex.includes('bikes')) bikeRack(k, x1 - 5, z1 + 3.8, 5);
-    if (ex.includes('keys')) for (let i = 0; i < Math.floor((BW - 2) / 0.8); i++) box(k, 0.7, i % 7 === 2 || i % 7 === 6 ? 0.9 : 1.3, 0.15, i % 7 === 2 || i % 7 === 6 ? '#3a3a48' : '#fbf8f2', [x0 + 1 + i * 0.8 + 0.35, y + fh - 1.6, z1 + 0.25], { r: 0.02 });
-    if (ex.includes('plants')) for (let x = x0 + 1.5; x <= x1 - 1.5; x += 2.2) if (Math.abs(x) > 6) { box(k, 1.0, 0.6, 1.0, '#c98f6a', [x, y, z1 + 1.2], { r: 0.1 }); bush(k, x, z1 + 1.2, 0.9); }
-    if (ex.includes('screens')) [x0 + 4, x1 - 4].forEach(x => box(k, 4.4, 2.2, 0.12, '#9ec9ec', [x, y + 1.3, z1 + 0.2], { r: 0, bucket: 'glow' }));
-    // street furniture on the pavement: a lamp, a tree, a bin
-    stLamp(k, x0 - 1, LD / 2 - 1.2, Math.PI); cubeTree(k, x1 + 0.5, LD / 2 - 1.8, 0.9); bin(k, x0 + 4, LD / 2 - 1.2, '#7fa38a');
-    // back: loading door + bins, then the car park that opens onto the alley
-    box(k, 4.4, 3.8, 0.2, '#b9bec5', [x1 - 5, y, z0 - 0.1], { r: 0.04 }); for (let i = 0; i < 6; i++) box(k, 4.3, 0.06, 0.24, '#9aa0a8', [x1 - 5, y + 0.4 + i * 0.6, z0 - 0.22], { r: 0 }); box(k, 1.2, 2.4, 0.15, '#8a8f96', [x0 + 4, y, z0 - 0.08], { r: 0.03 });
-    bins3(k, x0 + 7, z0 - 1.0, 0);
-    { const pz0 = -LD / 2 + 0.3, pz1 = z0 - 1.6; box(k, LW - 0.6, 0.05, pz1 - pz0, ASP, [0, 0.2, (pz0 + pz1) / 2], { r: 0, ao: false, jit: 0.01 });
-      const cols = ['#8fa7c9', '#ece7de', '#d98f7d', '#9aa0a8', '#f2d98a', '#a7c9a0'], bz = pz1 - 2.8; for (let x = -LW / 2 + 2; x < x1 - 8.5; x += 2.9) { box(k, 0.14, 0.03, 5.2, '#f3f0ea', [x, 0.24, bz], { r: 0, ao: false }); if (rr() < 0.6) vehicle(k, x + 1.45, bz, Math.PI, 'car', cols[Math.floor(rr() * cols.length)]); }
-      box(k, 7, 0.03, 0.2, '#f2c14e', [x1 - 5, 0.24, pz1 - 0.2], { r: 0, ao: false }); }
+    box(k, LW / 2 - bx1 - 0.6, 0.05, z1 + 1 + LD / 2, ASP, [(bx1 + 0.6 + LW / 2) / 2, 0.2, (z1 + 1 - LD / 2) / 2], { r: 0, ao: false, jit: 0.01 });
+    box(k, bx1 - bx0 + 2, 0.05, zB + LD / 2 - 0.3, ASP, [cx, 0.2, (zB - LD / 2 + 0.3) / 2], { r: 0, ao: false, jit: 0.01 });
+    box(k, LW / 2 - bx1 - 0.6, 0.25, 0.4, SWd, [(bx1 + 0.6 + LW / 2) / 2, 0.15, z1 + 1.2], { r: 0.06 });
+    const px0 = LW / 2 - 6.2; for (let z = z1 - 1; z > -LD / 2 + 6; z -= 2.9) box(k, 5.4, 0.03, 0.14, '#f3f0ea', [px0 + 2.7, 0.24, z], { r: 0, ao: false });
+    const cars = ['#efe2c2', '#9cc3a2', '#d98f7d', '#a9bdd6', '#ece7de'];
+    for (let z = z1 - 2.45, i = 0; z > -LD / 2 + 7; z -= 2.9, i++) if (rr() < 0.3) vehicle(k, px0 + 2.7, z, Math.PI / 2, i === 0 && rr() < 0.4 ? 'van' : 'car', cars[Math.floor(rr() * cars.length)]);
+    vehicle(k, bx0 + 3, -LD / 2 + 4, 0, 'car', cars[Math.floor(rr() * cars.length)]);
+    box(k, 3.0, 1.5, 1.6, '#6f9a6f', [bx0 + 9, y, zB - 1.4], { r: 0.08 }); box(k, 3.1, 0.15, 1.7, '#5b7f5b', [bx0 + 9, y + 1.5, zB - 1.4, 0, 0.12], { r: 0.03 });
+    if (!lo) { fence(k, LW / 2 - 0.4, zB + 2, LW / 2 - 0.4, -LD / 2 + 0.5, 2.0); [[bx1 + 0.9, zB + 1.5], [bx1 + 0.9, zB + 5.5]].forEach(([x, z]) => box(k, 0.25, 0.9, 0.25, '#e6c14f', [x, y, z], { r: 0.05 })); }
+    // the building
+    const body = (x0, x1, za, zb, h, col) => { box(k, x1 - x0, h, zb - za, col, [(x0 + x1) / 2, y, (za + zb) / 2], { r: 0.08, grad: [0.92, 1.02] }); };
+    if (!K.glassBox) body(bx0, bx1, z0, z1, H, K.wall);
+    const plin = K.glassBox ? '#9a9ea5' : K.acc; box(k, BW + 0.2, 0.55, BD + 0.2, plin, [cx, y, zc], { r: 0.05 });
+    for (let f = 1; f < fl; f++) box(k, BW + 0.35, 0.75, BD + 0.35, K.acc, [cx, y + f * fh - 0.45, zc], { r: 0.08 });
+    // fronts: 3 bays a floor on the street face, the side face's front part glazed; mullions every ~2.3 m
+    const GLs = K.glassBox ? ['#c8b79c', '#f1e6d2'] : [GL, GL2], bays = 3, pier = 1.2, bw = (BW - pier * (bays + 1)) / bays, gtop = [], gl = (x, yy, z, w, h, side) => { if (side) box(k, 0.14, h, w, GLs[0], [x, yy, z], { r: 0, bucket: 'glass', to: GLs[1], ao: false }); else box(k, w, h, 0.14, GLs[0], [x, yy, z], { r: 0, bucket: 'glass', to: GLs[1], ao: false });
+      const n = Math.max(1, Math.round(w / 2.3)); if (!lo) for (let i = 1; i < n; i++) { const t = -w / 2 + i * w / n; if (side) box(k, 0.2, h, 0.14, FRM, [x, yy, z + t], { r: 0 }); else box(k, 0.14, h, 0.2, FRM, [x + t, yy, z], { r: 0 }); }
+      if (side) { box(k, 0.24, 0.16, w + 0.2, FRM, [x, yy - 0.08, z], { r: 0 }); box(k, 0.24, 0.16, w + 0.2, FRM, [x, yy + h - 0.08, z], { r: 0 }); } else { box(k, w + 0.2, 0.16, 0.24, FRM, [x, yy - 0.08, z], { r: 0 }); box(k, w + 0.2, 0.16, 0.24, FRM, [x, yy + h - 0.08, z], { r: 0 }); } };
+    const bayX = i => bx0 + pier + bw / 2 + i * (bw + pier), sideL = BD * 0.62;
+    for (let f = 0; f < fl; f++) { const yy = y + f * fh + (f ? 0.25 : 0.55), hh = fh - (f ? 1.15 : 1.25);
+      if (K.blank && f > 0) continue; if (ex.includes('balconies') && f > 0) continue; if (tile && f > 0) { /* upper floor under the tiles: windows only */ }
+      for (let i = 0; i < bays; i++) { if (f === 0 && i === 1 && !K.glassBox) { const dw = Math.min(bw - 1.5, 4.4); gl(bayX(i) - (bw - dw) / 4 - dw / 4 - 0.4, yy, z1 + 0.07, (bw - dw) / 2 - 0.4, hh); gl(bayX(i) + (bw - dw) / 4 + dw / 4 + 0.4, yy, z1 + 0.07, (bw - dw) / 2 - 0.4, hh);
+          box(k, dw + 0.5, 3.4, 0.3, '#6f7780', [bayX(i), y, z1 + 0.1], { r: 0.03 }); box(k, dw, 3.15, 0.12, '#6f8fb4', [bayX(i), y, z1 + 0.27], { r: 0, bucket: 'glass', to: '#a9c3dd', ao: false }); box(k, 0.1, 3.15, 0.14, '#4a5560', [bayX(i), y, z1 + 0.34], { r: 0 }); continue; }
+        gl(bayX(i), yy, z1 + 0.07, bw, hh); }
+      gl(bx1 + 0.07, yy, z1 - pier - sideL / 2, sideL, hh, true); gl(bx0 - 0.07, yy, z1 - pier - sideL / 2, sideL, hh, true); }
+    if (!ex.includes('annex')) { box(k, 0.25, 4.0, 4.6, '#e6e6e3', [bx1 + 0.08, y, z0 + 3.4], { r: 0.04 }); if (!lo) for (let i = 0; i < 6; i++) box(k, 0.08, 0.06, 4.4, '#b9bec5', [bx1 + 0.22, y + 0.5 + i * 0.6, z0 + 3.4], { r: 0 }); box(k, 0.3, 0.3, 5.0, FRM, [bx1 + 0.12, y + 4.0, z0 + 3.4], { r: 0.03 }); box(k, 3.4, 0.03, 5.0, '#d9d6d0', [bx1 + 1.9, 0.24, z0 + 3.4], { r: 0, ao: false }); }
+    if (K.glassBox) { [bx0, bx1].forEach(x => [z0, z1].forEach(z => box(k, 0.7, H, 0.7, '#8f949b', [x, y, z], { r: 0.06 }))); for (let i = 1; i < bays; i++) box(k, 0.5, H, 0.5, '#8f949b', [bx0 + i * BW / bays, y, z1], { r: 0.05 });
+      gl(cx, y + fh + 0.25, z0 - 0.07, BW - 1, fh - 1.15); gl(bx1 + 0.07, y + fh + 0.25, zc - sideL / 2 + 1, BD - sideL - 2, fh - 1.15, true);
+      box(k, BW, H - 0.2, BD, '#dcd6cc', [cx, y + 0.1, zc], { r: 0, ao: false }); box(k, BW - 2, 0.3, BD - 2, '#c9a27e', [cx, y + fh - 0.4, zc], { r: 0, ao: false }); }
+    // door canopies / awnings / porches
+    const dX = bayX(1);
+    if (K.ent === 'canopy' || K.ent === 'canopyW') { const c = K.ent === 'canopyW' ? WH : '#b7bcc2'; k.push().at(dX, y + 3.9, z1 + 1.3, 0, -0.12); box(k, 6.4, 0.3, 2.8, c, [0, 0, 0], { r: 0.06 }); k.pop(); if (!lo && K.ent === 'canopy') [-2.8, 2.8].forEach(x => box(k, 0.08, 0.08, 2.6, FRM, [dX + x, y + 4.4, z1 + 1.1, 0, -0.45], { r: 0 })); }
+    else if (K.ent === 'awn') awn(k, dX - 3.2, dX + 3.2, y + 3.9, z1 + 0.1, 1.7, K.aw[0], K.aw[1]);
+    else if (K.ent === 'awns') for (let i = 0; i < bays; i++) awn(k, bayX(i) - bw / 2, bayX(i) + bw / 2, y + 3.9, z1 + 0.1, 1.7, K.aw[0], K.aw[1]);
+    else if (K.ent === 'porte') { const px = bayX(0) + 1; box(k, 9, 1.0, 7.2, WH, [px, y + 4.2, z1 + 3.4], { r: 0.15 }); box(k, 9.4, 0.25, 7.6, '#e9e5dc', [px, y + 5.2, z1 + 3.4], { r: 0.05 }); [-3.8, 3.8].forEach(x => box(k, 0.9, 4.2, 0.9, WH, [px + x, y, z1 + 6.4], { r: 0.1 }));
+      box(k, 12, 0.06, 5.2, ASP, [px, 0.2, LD / 2 - 2.6], { r: 0, ao: false }); }
+    else if (K.ent === 'marquee') { box(k, 8.4, 2.4, 2.2, WH, [dX, y + 4.0, z1 + 1.2], { r: 0.15 }); box(k, 8.6, 0.35, 2.4, '#a9757a', [dX, y + 3.9, z1 + 1.2], { r: 0.06 }); box(k, 8.6, 0.35, 2.4, '#a9757a', [dX, y + 6.4, z1 + 1.2], { r: 0.06 });
+      if (!lo) for (let x = -3.9; x <= 3.95; x += 0.6) [y + 4.1, y + 6.3].forEach(yy => box(k, 0.22, 0.22, 0.1, '#ffe7a0', [dX + x, yy, z1 + 2.35], { r: 0, bucket: 'glow' })); }
+    else if (K.ent === 'glasshouse') { const gw = BW - 4; k.push().at(cx, y + 4.4, z1, 0, 0.32); box(k, gw, 0.12, 3.8, '#a9c9c4', [0, 0, 1.9], { r: 0, bucket: 'glass', to: '#dcefe8' }); if (!lo) for (let x = -gw / 2; x <= gw / 2 + 0.01; x += gw / 8) box(k, 0.14, 0.2, 3.9, WH, [x, 0, 1.9], { r: 0 }); k.pop();
+      [-gw / 2, 0, gw / 2].forEach(x => box(k, 0.18, 3.2, 0.18, WH, [cx + x, y, z1 + 3.5], { r: 0 })); }
+    else if (K.ent === 'pergola') [bayX(0), bayX(2)].forEach(x => { [-2.2, 2.2].forEach(d => [z1 + 0.6, z1 + 3.8].forEach(z => box(k, 0.3, 3.4, 0.3, '#a9794e', [x + d, y, z], { r: 0.04 })));
+      for (let t = -2.4; t <= 2.41; t += 0.8) box(k, 0.18, 0.25, 3.9, '#b98a5e', [x + t, y + 3.4, z1 + 2.2], { r: 0.02 }); if (!lo) for (let i = 0; i < 4; i++) k.add(blob(0.8, { detail: 0, lump: 0.2, seed: i + kn }), '#6fa556', { at: [x - 1.8 + i * 1.2, y + 3.6, z1 + 1 + (i % 2) * 2.2], to: '#94c46e' }); });
+    // roof: tiles, or parapet + rail + kit
+    if (tile) { const rh = BD * 0.3, a = Math.atan2(rh, BD / 2), L = Math.hypot(rh, BD / 2) + 1.0;
+      k.add(prism([[-BD / 2, 0], [BD / 2, 0], [0, rh - 0.3]], BW - 0.1), K.wall, { at: [cx, y + H, zc, Math.PI / 2] });
+      [1, -1].forEach(s => box(k, BW + 1.2, 0.45, L, TILE, [cx, y + H + rh / 2 - 0.3, zc + s * BD / 4, 0, s * a], { r: 0.1, grad: [0.86, 1.06] }));
+      if (!lo) for (let i = 1; i < 6; i++) { const t = i / 6; [1, -1].forEach(s => box(k, BW + 1.2, 0.12, 0.12, '#b9523f', [cx, y + H + rh * (1 - t) - 0.05 + 0.3, zc + s * (BD / 2) * t + s * 0.25], { r: 0 })); }
+      box(k, BW + 1.3, 0.45, 0.8, '#b9523f', [cx, y + H + rh - 0.4, zc], { r: 0.15 });
+      [bx0 + BW * 0.3, bx0 + BW * 0.72].forEach(x => { const dz = z1 - BD * 0.22; box(k, 2.4, 2.6, 2.6, K.wall, [x, y + H + rh * 0.3, dz], { r: 0.08 }); k.add(prism([[-1.6, 0], [1.6, 0], [0, 1.3]], 3.0), TILE, { at: [x, y + H + rh * 0.3 + 2.5, dz, 0] }); box(k, 1.4, 1.3, 0.12, GL, [x, y + H + rh * 0.3 + 0.7, dz + 1.33], { r: 0, bucket: 'glass', to: '#f6d58a' }); });
+      [[bx0 + BW * 0.5, zc - 2], [bx1 - 3, zc + 3]].forEach(([x, z]) => { box(k, 1.8, 4.6, 1.8, '#b06a52', [x, y + H + rh * 0.35, z], { r: 0.05 }); box(k, 2.1, 0.35, 2.1, '#9a5a44', [x, y + H + rh * 0.35 + 4.6, z], { r: 0.04 }); }); }
+    else { const PC = K.glassBox ? '#d8d2ca' : K.par || K.acc, ph = 1.1; box(k, BW - 0.4, 0.1, BD - 0.4, ROOF, [cx, y + H, zc], { r: 0, ao: false, jit: 0.01 });
+      if (K.glassBox) { k.push().at(cx - 1, y + H + 0.9, zc + 1, 0, -0.07, 0.04); box(k, BW + 5, 0.45, BD + 5, '#cbc4bb', [0, 0, 0], { r: 0.12, grad: [0.9, 1.04] }); k.pop(); box(k, 0.5, 1.4, 0.5, '#8f949b', [bx1, y + H, z0], { r: 0 }); box(k, 0.5, 1.4, 0.5, '#8f949b', [bx0, y + H, z0], { r: 0 }); box(k, 0.5, 2.0, 0.5, '#8f949b', [bx0, y + H, z1], { r: 0 }); box(k, 0.5, 2.0, 0.5, '#8f949b', [bx1, y + H, z1], { r: 0 }); }
+      else { [[cx, z1, BW + 0.6, 0.7], [cx, z0, BW + 0.6, 0.7], [bx0, zc, 0.7, BD + 0.6], [bx1, zc, 0.7, BD + 0.6]].forEach(([x, z, w, d]) => box(k, w, ph, d, PC, [x, y + H, z], { r: 0.1 })); k.shade(bx0, y + H, z0, bx1, y + H + 2, z1, 0.85);
+        box(k, 6.5, 1.6, 5.5, PC, [bx0 + 4.5, y + H, z0 + 3.6], { r: 0.1 }); box(k, 6.1, 0.08, 5.1, ROOF, [bx0 + 4.5, y + H + 1.6, z0 + 3.6], { r: 0, ao: false });
+        if (!lo) { const ry = y + H + ph + 1.0; [[cx, z1 - 0.1, BW, 0], [cx, z0 + 0.1, BW, 0], [bx0 + 0.1, zc, BD, 1], [bx1 - 0.1, zc, BD, 1]].forEach(([x, z, L, s]) => { box(k, s ? 0.08 : L, 0.08, s ? L : 0.08, RAIL, [x, ry, z], { r: 0 }); for (let t = -L / 2 + 0.2; t <= L / 2; t += 3) box(k, 0.07, 1.0, 0.07, RAIL, [s ? x : x + t, ry - 1.0, s ? z + t : z], { r: 0 }); }); }
+        // AC units + ducts + the long air unit
+        const ay = y + H + 0.1; [[cx - BW * 0.18, zc + 2], [cx - BW * 0.18 + 2.6, zc + 3.2]].forEach(([x, z]) => { box(k, 2.2, 1.2, 1.8, WH, [x, ay, z], { r: 0.12 }); if (!lo) k.add(lathe([[0.55, 0], [0.55, 0.05]], 10), '#9a9ea5', { at: [x, ay + 1.21, z] }); });
+        if (!lo) { k.add(lathe([[0.32, 0], [0.32, BW * 0.35]], 8), '#d4d4d2', { at: [cx - BW * 0.1, ay + 0.4, zc + 0.3, Math.PI / 2, 0, -Math.PI / 2] }); k.add(lathe([[0.32, 0], [0.32, 5]], 8), '#d4d4d2', { at: [cx + BW * 0.05, ay + 0.4, zc + 0.3, 0, Math.PI / 2] }); }
+        box(k, 2.4, 1.6, 2.4, '#d2d1cf', [cx + BW * 0.05, ay, zc - 2], { r: 0.4 }); box(k, BW * 0.3, 2.0, 4.2, '#d8d7d5', [bx1 - BW * 0.2, ay, zc - 2.5], { r: 0.15 }); box(k, BW * 0.18, 1.2, 3.2, '#d8d7d5', [bx1 - BW * 0.2 - 3, ay, zc + 2], { r: 0.15 }); } }
+    // the name board on the front edge (dark letters on cream)
+    const sw = Math.min(BW * 0.55, Math.max(11, K.n.length * 0.95)), sbx = cx - BW * 0.1, sy = tile ? y + H - 0.6 : y + H - 0.9, sH = 3.4, sz = z1 + (tile ? 0.6 : 0.45);
+    if (!ex.includes('blade')) { box(k, sw + 0.5, sH + 0.5, 0.45, K.glassBox ? '#9a9ea5' : (K.ent === 'awn' && K.aw[0]) || K.acc, [sbx, sy - 0.25, sz - 0.1], { r: 0.12 }); box(k, sw, sH, 0.5, CREAM, [sbx, sy, sz], { r: 0.06 }); }
+    // shop details
+    if (ex.includes('flags') && !lo) [bx0 + 2, bx0 + BW * 0.33, bx0 + BW * 0.62, bx1 - 4].forEach((x, i) => { box(k, 0.08, 2.6, 0.08, '#b9bdc2', [x, y + H + 1.1, z1 - 1.5], { r: 0 }); box(k, 1.3, 0.8, 0.05, ['#c47a66', '#a9c3dd', '#e9d79a', '#e39a7a'][i], [x + 0.68, y + H + 2.85, z1 - 1.5], { r: 0 }); });
+    if (ex.includes('stalls')) { box(k, BW + 0.5, 0.8, BD + 0.5, K.acc, [cx, y + fh - 0.5, zc], { r: 0.08 }); [['#f2a65e', bayX(0) - 1], ['#f2d16b', bayX(1) - 3], ['#e5675a', bayX(1) + 1.8], ['#7fb0e0', bayX(2) + 1]].forEach(([c, x], i) => { box(k, 4.4, 1.6, 0.4, c, [x, y + fh - (i % 2 ? 1.6 : 0.3), z1 + 0.5], { r: 0.25, grad: [0.92, 1.05] }); box(k, 3.8, 1.1, 0.12, '#fbf1d0', [x, y + fh - (i % 2 ? 1.35 : 0.05), z1 + 0.72], { r: 0.1 }); }); }
+    if (ex.includes('umbrellas') || ex.includes('tables')) { const xs = [bayX(0) - 1.5, bayX(0) + 2.5, bayX(2) - 1.5, bayX(2) + 2.5]; xs.forEach((x, i) => { const z = z1 + 2.6 + (i % 2) * 0.9; table(k, x, z, '#b98a5e'); chair(k, x - 0.9, z, Math.PI / 2, '#a9794e'); chair(k, x + 0.9, z, -Math.PI / 2, '#a9794e');
+      if (ex.includes('umbrellas')) { const u = Array.isArray(K.umb) ? K.umb[i % 2] : K.umb; k.add(lathe([[0.04, 0], [0.04, 2.3]], 5), '#8d9096', { at: [x, y, z] }); k.add(lathe([[1.5, 0], [0, 0.55]], 8), u, { at: [x, y + 2.1, z] }); if (Array.isArray(K.umb) && !lo) k.add(lathe([[0.55, 0], [0, 0.2]], 8), K.umb[(i + 1) % 2], { at: [x, y + 2.45, z] }); } }); }
+    if (ex.includes('balconies')) for (let f = 1; f < fl; f++) { const yy = y + f * fh; for (let i = 0; i < bays; i++) [-1, 1].forEach(s => { const x = bayX(i) + s * bw / 4.2; box(k, 1.5, fh - 1.2, 0.14, GL, [x, yy + 0.25, z1 + 0.07], { r: 0, bucket: 'glass', to: GL2, ao: false }); box(k, 2.0, 0.18, 1.0, WH, [x, yy + 0.2, z1 + 0.5], { r: 0.04 }); if (!lo) box(k, 2.0, 0.9, 0.12, '#d2c3a6', [x, yy + 0.38, z1 + 0.95], { r: 0.02 }); });
+      [bx0, bx1].forEach(xx => [z1 - 3, z1 - 8].forEach(z => box(k, 0.14, fh - 1.4, 1.5, GL, [xx + Math.sign(xx - cx) * 0.07, yy + 0.4, z], { r: 0, bucket: 'glass', to: GL2, ao: false }))); for (let i = 0; i <= bays; i++) box(k, 0.6, H - fh, 0.4, K.acc, [bx0 + pier / 2 + i * (bw + pier), y + fh, z1 + 0.1], { r: 0.05 }); }
+    if (ex.includes('annex')) { body(bx0 + 0.5, bx1 - 0.5, zB, z0, 2 * fh, '#e3d3b4'); box(k, BW - 0.4, 0.9, z0 - zB + 0.3, '#d6c39e', [cx, y + 2 * fh, (zB + z0) / 2 - 0.1], { r: 0.1 }); box(k, BW * 0.4, 1.6, 4, '#d8d7d5', [cx + 3, y + 2 * fh + 0.9, (zB + z0) / 2], { r: 0.15 });
+      gl(bx1 - 0.43, y + 0.55, (zB + z0) / 2 + 2, z0 - zB - 7, fh - 1.25, true); box(k, 0.2, 3.8, 4.4, '#b9bec5', [bx1 - 0.4, y, zB + 3], { r: 0.04 }); }
+    if (ex.includes('screens') && !lo) for (let i = 0; i < bays; i++) [y + 1.6, y + fh + 1.4].forEach(yy => box(k, 1.4, 0.9, 0.06, '#cfeaff', [bayX(i) + (i === 1 ? 3 : 0), yy, z1 + 0.17], { r: 0, bucket: 'glow' }));
+    if (ex.includes('posters')) { const P = ['#6f8fb4', '#8fc46e', '#e0a0b0', '#f2c86b']; [bayX(0) - 1.6, bayX(0) + 1.6, bayX(2) - 1.6, bayX(2) + 1.6].forEach((x, i) => { box(k, 2.4, 3.2, 0.2, '#7a5a4a', [x, y + fh + 0.6, z1 + 0.1], { r: 0.04 }); box(k, 2.0, 2.8, 0.08, P[i], [x, y + fh + 0.8, z1 + 0.22], { r: 0, bucket: 'glow' }); });
+      [z1 - 4, z1 - 8].forEach((z, i) => { box(k, 0.2, 3.2, 2.4, '#7a5a4a', [bx1 + 0.1, y + fh + 0.6, z], { r: 0.04 }); box(k, 0.08, 2.8, 2.0, P[i + 2], [bx1 + 0.22, y + fh + 0.8, z], { r: 0, bucket: 'glow' }); }); }
+    if (ex.includes('blade')) { [-2.6, 2.6].forEach(d => { box(k, 2.2, H - 4.6, 1.6, K.wall, [dX + d, y + 6.6, z1 + 0.5], { r: 0.1 }); box(k, 1.6, 1.4, 1.2, K.wall, [dX + d, y + H + 2, z1 + 0.5], { r: 0.1 }); }); box(k, 2.4, 10.2, 0.8, '#5c3b3e', [dX, y + 6.6, z1 + 0.9], { r: 0.1 });
+      if (!lo) for (let t = 0; t < 9.8; t += 0.55) [-1.05, 1.05].forEach(d => box(k, 0.16, 0.16, 0.1, '#ffe7a0', [dX + d, y + 6.8 + t, z1 + 1.32], { r: 0, bucket: 'glow' })); }
+    if (ex.includes('pots')) { if (!lo) [bayX(0), bayX(2)].forEach(x => { box(k, 3.4, 0.9, 1.2, '#c49a6c', [x, y, z1 + 2.2], { r: 0.05 }); for (let j = 0; j < 4; j++) k.add(blob(0.4, { detail: 0, seed: j + 9 }), ['#e78fa8', '#f2c86b', '#f4f0f4', '#e5675a'][j], { at: [x - 1.2 + j * 0.8, y + 1.2, z1 + 2.2], to: '#86c068' }); });
+      for (let i = 0; i < (lo ? 4 : 22); i++) { const x = bx0 + 1.5 + (i * 1.9) % (BW - 2), z = z1 + 0.8 + (i % 4) * 0.9; k.add(lathe([[0.32, 0], [0.42, 0.6]], 7), '#c97f5a', { at: [x, y, z] }); k.add(blob(0.55, { detail: 0, seed: i }), ['#6fa556', '#e78fa8', '#f2c86b', '#e5675a', '#b49be0'][i % 5], { at: [x, y + 0.95, z], to: '#86c068' }); } }
+    if (ex.includes('keys')) { const ky = y + fh - 0.75; [[cx, z1 + 0.25, BW + 0.3, 0], [bx1 + 0.25, zc, BD + 0.3, 1]].forEach(([x, z, L, s]) => { box(k, s ? 0.2 : L, 1.0, s ? L : 0.2, '#faf8f3', [x, ky, z], { r: 0.03 }); if (!lo) for (let t = -L / 2 + 0.5, i = 0; t < L / 2 - 0.3; t += 0.52, i++) if ([1, 2, 4, 5, 6].includes(i % 7)) box(k, s ? 0.1 : 0.26, 0.6, s ? 0.26 : 0.1, '#2f3038', [s ? x + 0.12 : x + t, ky + 0.4, s ? z + t : z + 0.12], { r: 0 }); }); }
+    if (ex.includes('stripes')) [y + fh - 0.9, y + H - 1.7].forEach(yy => box(k, BW + 0.4, 0.75, BD + 0.4, K.acc, [cx, yy, zc], { r: 0.06 }));
+    if (ex.includes('bikes') && !lo) { for (let i = 0; i < 5; i++) { const z = z1 - 4 - i * 2.2; box(k, 0.1, 0.9, 1.6, ['#e5675a', '#7fbf86', '#7fb0e0', '#f2c86b', '#e78fa8'][i], [bx1 + 1.4, y + 0.3, z], { r: 0.04 }); [-0.6, 0.6].forEach(d => k.add(lathe([[0.4, 0], [0.4, 0.06]], 8), '#3a3f47', { at: [bx1 + 1.4, y + 0.4, z + d, 0, 0, Math.PI / 2] })); } bikeRack(k, bayX(0), z1 + 3.2, 4); }
+    if (ex.includes('kayaks')) [0, 1].forEach(i => k.add(blob(0.5, { detail: 0, sy: 0.5 }), '#f2c84b', { at: [bx0 + 2 + i * 1.6, y + 0.5, z1 + 1.4 + i * 0.4, 0, 0, 0, new T.Vector3(1, 1, 4.6)] }));
+    if (ex.includes('hoop') && !lo) { box(k, 0.15, 3.2, 0.15, '#3a3f47', [bayX(2) + 2.5, y, z1 + 3.4], { r: 0 }); box(k, 1.4, 1.0, 0.1, WH, [bayX(2) + 2.5, y + 3.0, z1 + 3.3], { r: 0.02 }); k.add(lathe([[0.3, 0], [0.3, 0.04]], 10), '#f0954a', { at: [bayX(2) + 2.5, y + 3.0, z1 + 3.0] }); }
+    if (ex.includes('bricks')) { const BC = ['#7fb0e0', '#e5675a', '#f2c84b', '#7fbf86']; for (let f = 0; f < fl; f++) for (let r = 0; r < (lo ? 1 : 3); r++) { const yy = y + f * fh + 0.3 + r * 1.3 + (lo ? 1.3 : 0);
+        if (f === 0) continue; let t = (r % 2) * 1.4; for (let i = 0; t < BW - 1; i++) { const w = 2.6 + (i % 2) * 0.6; box(k, Math.min(w, BW - t) - 0.1, 1.2, 0.2, BC[(i + r + f) % 4], [bx0 + t + Math.min(w, BW - t) / 2, yy, z1 + 0.12], { r: 0.05 }); t += w; }
+        t = (r % 2) * 1.2; for (let i = 0; t < BD - 1; i++) { const w = 2.6 + (i % 2) * 0.6; box(k, 0.2, 1.2, Math.min(w, BD - t) - 0.1, BC[(i + r + 1) % 4], [bx1 + 0.12, yy, z1 - t - Math.min(w, BD - t) / 2], { r: 0.05 }); t += w; } }
+      for (let i = 0; i < bays; i++) { k.add(lathe([[1.3, 0], [1.3, 0.35]], 12), WH, { at: [bayX(i) + (i === 1 ? 2.6 : 0), y + fh + 2.0, z1 + 0.15, 0, Math.PI / 2] }); k.add(lathe([[1.0, 0], [1.0, 0.1]], 12), GL, { at: [bayX(i) + (i === 1 ? 2.6 : 0), y + fh + 2.0, z1 + 0.45, 0, Math.PI / 2], bucket: 'glass', to: GL2 }); }
+      [z1 - 4, z1 - 12].forEach(z => { k.add(lathe([[1.3, 0], [1.3, 0.35]], 12), WH, { at: [bx1 + 0.15, y + fh + 2.0, z, 0, 0, -Math.PI / 2] }); k.add(lathe([[1.0, 0], [1.0, 0.1]], 12), GL, { at: [bx1 + 0.45, y + fh + 2.0, z, 0, 0, -Math.PI / 2], bucket: 'glass', to: GL2 }); }); }
+    if (ex.includes('balloons') && !lo) [[bx0 + 0.5, z1 - 0.5, y + H + 1.2], [bx1 - 0.5, z1 - 0.5, y + H + 1.2], [bx1 - 0.5, z0 + 0.5, y + H + 1.2], [bx0 - 1, LD / 2 - 1.2, y + 4.6]].forEach(([x, z, yy]) => { k.add(lathe([[0.02, 0], [0.02, 1.6]], 4), '#9a9ba0', { at: [x, yy, z] }); [['#e5675a', 0, 0], ['#7fb0e0', -0.45, -0.3], ['#f2c84b', 0.45, -0.25]].forEach(([c, dx, dy]) => k.add(blob(0.42, { detail: 0 }), c, { at: [x + dx, yy + 2.0 + dy, z] })); });
+    if (ex.includes('checks')) { const cy = y + H - 0.2; for (let t = 0; t < BW; t += 1.4) box(k, 0.7, 0.7, 0.1, '#5dba63', [bx0 + t + 0.35 + (Math.round(t / 1.4) % 2) * 0.7, cy - 0.35 - (Math.round(t / 1.4) % 2) * 0.0, z1 + 0.12], { r: 0 });
+      for (let i = 0; i <= bays; i++) box(k, 0.5, H, 0.3, '#5dba63', [bx0 + pier / 2 + i * (bw + pier), y, z1 + 0.1], { r: 0.04 }); }
+    if (ex.includes('cross')) { k.push().at(bx0 - 0.4, y + fh + 2.2, z1 + 1.8); box(k, 0.2, 0.2, 1.6, FRM, [0, 0.6, -1.0], { r: 0 }); box(k, 0.5, 3.0, 1.0, '#4fc263', [0, -1.5, 0], { r: 0.1, bucket: 'glow' }); box(k, 0.5, 1.0, 3.0, '#4fc263', [0, -0.5, 0], { r: 0.1, bucket: 'glow' }); k.pop(); }
+    if (ex.includes('planks') && !lo) { for (let t = 1; t < BW; t += 0.9) box(k, 0.08, H - fh - 0.4, 0.06, '#a97c55', [bx0 + t, y + fh + 0.4, z1 + 0.04], { r: 0 }); for (let t = y + fh + 0.6; t < y + H; t += 0.7) box(k, 0.06, 0.08, BD - sideL - 2, '#a97c55', [bx1 + 0.04, t, z0 + (BD - sideL - 2) / 2 + 0.5], { r: 0 }); }
+    if (ex.includes('skylights')) { const a = Math.atan2(3.2, 6); for (let i = 0; i < 5; i++) { const x = bx0 + 3 + i * (BW - 6) / 4, zf = z1 - 3.4; k.add(prism([[-3, 0], [3, 0], [3, 3.2]], 3.8), '#9a7a5c', { at: [x, y + H + 0.3, zf, Math.PI / 2] });
+      k.push().at(x, y + H + 0.3 + 1.6, zf, 0, a); box(k, 4.0, 0.25, 6.9, '#55555b', [0, 0, 0], { r: 0.05 }); box(k, 3.0, 0.1, 5.6, GL, [0, 0.25, 0], { r: 0, bucket: 'glass', to: GL2, ao: false }); if (!lo) [-0.5, 0.5].forEach(d => box(k, 0.1, 0.14, 5.6, '#4a4f56', [d * 1.5, 0.28, 0], { r: 0 })); k.pop(); } }
+    if (ex.includes('trolleys')) { const tx = bayX(2) + 1, tz = z1 + 3.2; box(k, 6, 0.2, 2.6, '#eef0f2', [tx, y + 2.5, tz], { r: 0.04 }); [-2.8, 2.8].forEach(d => [-1, 1].forEach(e => box(k, 0.12, 2.5, 0.12, FRM, [tx + d, y, tz + e * 1.1], { r: 0 }))); for (let i = 0; i < (lo ? 2 : 7); i++) box(k, 0.7, 0.85, 1.8, '#b7bcc4', [tx - 2.4 + i * 0.75, y + 0.1, tz], { r: 0.05 }); }
+    if (ex.includes('mannequins') && !lo) for (let i = 0; i < bays; i++) for (let f = 0; f < fl; f++) [-1, 1].forEach(s => { if (f === 0 && i === 1) return; const x = bayX(i) + s * bw / 4; box(k, 0.55, 1.6, 0.05, '#fbf3f1', [x, y + f * fh + (f ? 0.6 : 1.0), z1 + 0.16], { r: 0.15 }); box(k, 0.35, 0.4, 0.05, '#fbf3f1', [x, y + f * fh + (f ? 2.25 : 2.65), z1 + 0.16], { r: 0.15 }); });
+    if (ex.includes('brick') && !lo) { for (let t = y + 0.9; t < y + H; t += 0.55) { box(k, BW + 0.04, 0.05, 0.03, '#9c5548', [cx, t, z1 + 0.02], { r: 0 }); box(k, 0.03, 0.05, BD + 0.04, '#9c5548', [bx1 + 0.02, t, zc], { r: 0 }); } }
+    if (ex.includes('arches')) { if (lo) for (let i = 0; i < bays; i++) gl(bayX(i), y + fh + 0.6, z1 + 0.07, bw - 1, 2.4); else  for (let i = 0; i < bays; i++) [-1, 0, 1].forEach(s => { const x = bayX(i) + s * bw / 3.2, ww = 1.5, wh = 1.9, yy = y + fh + 0.6; box(k, ww + 0.4, 0.2, 0.3, '#e9e1d2', [x, yy - 0.15, z1 + 0.12], { r: 0.03 }); box(k, ww, wh, 0.14, GL, [x, yy, z1 + 0.07], { r: 0, bucket: 'glass', to: GL2, ao: false }); const pts = []; for (let j = 0; j <= 6; j++) { const t = Math.PI * j / 6; pts.push([Math.cos(t) * ww / 2, Math.sin(t) * ww / 2]); } k.add(prism(pts, 0.14), GL, { at: [x, yy + wh, z1 + 0.07], bucket: 'glass', ao: false }); });
+      [z1 - 2.5, z1 - 6, z1 - 9.5, z1 - 13].forEach(z => box(k, 0.14, 2.4, 1.5, GL, [bx1 + 0.07, y + fh + 0.6, z], { r: 0, bucket: 'glass', to: GL2, ao: false })); }
+    // pavement: tree, lamp, bin, bike hoops, bollards
+    const fz = LD / 2 - 1.6; treeAt(k, bx0 + 1, fz, 1.0); stLamp(k, bx0 - 0.8, fz - 1.0, Math.PI); stLamp(k, bx1 - 1, fz + 0.2, Math.PI); box(k, 0.8, 1.2, 0.7, '#3f8a5a', [bx0 + 5, y, fz - 0.2], { r: 0.1 });
+    if (!lo) { bikeRack(k, bx0 + 7, fz - 0.4, 2); [bx0 + 3.5, bx1 - 4].forEach(x => box(k, 0.25, 0.9, 0.25, '#e6c14f', [x, y, z1 + 1.6], { r: 0.06 })); }
     const g = wrap(k, {});
-    if (K.ent === 'marquee') text(g, K.n, K.acc, '#ffffff', 15, 2.6, 0, y + 4.6, z1 + 2.62, 0, { size: 0.7 });
-    else text(g, K.n, K.acc, '#ffffff', sw - 0.4, 1.8, 0, sy + 0.15, sz + 0.22, 0, { size: 0.72 });
+    if (ex.includes('blade')) 'CINEMA'.split('').forEach((c, i) => text(g, c, null, '#fff4d6', 1.6, 1.4, dX, y + 15.6 - i * 1.55, z1 + 1.33, 0, { size: 0.9 }));
+    else text(g, K.n, CREAM, '#5b4a3e', sw - 0.5, sH - 0.8, sbx, sy + sH / 2, sz + 0.26, 0, { size: 0.62 });
+    if (K.ent === 'marquee') text(g, 'NOW SHOWING', WH, '#8a5a60', 7.6, 1.6, dX, y + 5.2, z1 + 2.32, 0, { size: 0.6 });
     return g; }
-
   // a row of parking bays along the service alley (cars nose-in, the alley is the aisle): front +z = the alley side
   function parkRow(o = {}) { const k = new Kit(o.seed || 470, o.lod), L = o.len || 60, rr = rng(o.seed || 470), cols = ['#8fa7c9', '#ece7de', '#d98f7d', '#9aa0a8', '#f2d98a', '#a7c9a0', '#c9b3d9'];
     box(k, L, 0.05, 6.2, '#a49d97', [0, 0.17, 0], { r: 0, ao: false, jit: 0.01 }); box(k, L, 0.3, 0.5, '#ddd4c6', [0, 0, -3.35], { r: 0.08 });
-    for (let x = -L / 2 + 0.4; x < L / 2 - 2.5; x += 2.9) { box(k, 0.14, 0.03, 5.0, '#f3f0ea', [x, 0.21, 0.4], { r: 0, ao: false }); if (rr() < 0.62) vehicle(k, x + 1.45, 0.5, 0, 'car', cols[Math.floor(rr() * cols.length)]); }
+    for (let x = -L / 2 + 0.4; x < L / 2 - 2.5; x += 2.9) { box(k, 0.14, 0.03, 5.0, '#f3f0ea', [x, 0.21, 0.4], { r: 0, ao: false }); if (rr() < (k.lod ? 0.3 : 0.62)) vehicle(k, x + 1.45, 0.5, 0, 'car', cols[Math.floor(rr() * cols.length)]); }
     if (!k.lod) for (let x = -L / 2 + 6; x < L / 2 - 3; x += 14.5) cubeTree(k, x, -3.9, 0.75);
     return wrap(k, {}); }
   // P5. Corner café: 3-floor warm brick, a dark teal shop floor with 2 striped awnings, window boxes, fire escape, roof tanks; a café plaza with umbrellas, fountain, string lights
