@@ -2909,6 +2909,12 @@ function startFlow() { const vh = VISIT && homeOf(VISIT);
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
 CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
+// 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
+{ const bid = QS.get('build'); if (bid) { const A = /^NC/.test(bid) ? NCL : /^F/.test(bid) ? FOR : RAN; let tries = 0;
+  const go = () => { const p = A && A.byId && A.byId(bid); if (!p) { toast('Could not find plot ' + bid); return; } if (!p.user && LAND.st === 'wait' && tries++ < 24) { setTimeout(go, 500); return; }
+    px = p.sign[0]; pz = p.sign[1]; const mine = A.mine && A.mine() === p;
+    if (mine || DEV) setTimeout(() => openEditor(A.target(p)), 1200); else toast(p.user ? (p.where || p.id) + ' belongs to @' + p.user : landMe() ? 'Tap Claim to make ' + (p.where || p.id) + ' yours' : 'Log in to build on ' + (p.where || p.id)); };
+  setTimeout(go, 900); } }
 frame();
 CZ.dbg = () => JSON.stringify({ kinds: (() => { const k = {}; homes.forEach(h => { const key = String(h.kind) + (h.flat ? '/flat' : '') + (h.fp ? '/fp' : '') + (h.villa ? '/villa' : ''); k[key] = (k[key] || 0) + 1; }); return k; })(), looks: Object.keys(window.VLOOKS || {}).length, labelled: labelled.length, chimneys: chimneys.length, nearCh: nearCh.length, smoke: smoke.count, RM, homesActive: homes.filter(h => h.status === 'active').length, withLp: homes.filter(h => h.lp && h.el).length, sample: homes.slice(0, 3).map(h => [h.status, !!h.lp, !!h.el, h.flat ? 1 : 0, h.kind, h.villa ? 1 : 0]) });
 CZ.inspect = (x, z) => { const k = tkey(x, z), list = tilePlaces.get(k) || [], pieces = chunks.get(k) || []; const bySize = {}, byB = {}; let pl = 0, pc = 0;

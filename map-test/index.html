@@ -1165,6 +1165,8 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     // builder straight on that plot (?cozy&hud&build=ID). Claimed plots are tinted warm on the map, kept next-door plots pale gold. No extra cost until you tap.
     try { window.CPLOT = (() => { const socApi = body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
       const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
+      const CT = window.VIN_CITY, NTX = CT ? 2 * CT.PD + CT.ST : 0, NTZ = CT ? 5 * CT.PW + CT.ST : 0, NC_ONLINE = false;   // 5 Dec: New City home plots too (not the big-shop blocks round City Hall). NC_ONLINE = true once the server knows NC plots
+      const NPL = CT && CT.plots ? CT.plots.filter(p => !(Math.abs(p.block.x - CT.cx) < CT.RX + NTX && Math.abs(p.block.z - CT.cz) < CT.RZ + NTZ)) : [];
       const PL = VIN_RANCH.plotList(), PH2 = VIN_RANCH.block.PS / 2, plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.31), hv = new THREE.Vector3();
       const C = { rows: [], st: 'wait', busy: false };
       const hi = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a * (PH2 + 0.6), 0, b * (PH2 + 0.6)))), new THREE.LineBasicMaterial({ color: 0xffd34d }));
@@ -1175,12 +1177,15 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
         C.rows.forEach(([id, u, nx]) => { const q = VIN_RANCH.byId.get(id); if (q) sq(q, '#e2a87e', 0.37); const n = nx && VIN_RANCH.byId.get(nx); if (n && !C.rows.some(r => r[0] === nx)) sq(n, '#efe0a4', 0.36); });
         if (!Pp.length) { over = null; return; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
         over = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); over.receiveShadow = true; scene.add(over); if (window.__vinKick) __vinKick(); };
-      const load = () => socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { C.st = 'on'; C.rows = r.plots.filter(x => /^RC/.test(x[0])); paint(); } else C.st = 'off'; }).catch(() => { C.st = 'net'; });
+      const load = () => socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { C.st = 'on'; C.rows = r.plots.filter(x => /^(RC|NC)/.test(x[0])); paint(); } else C.st = 'off'; }).catch(() => { C.st = 'net'; });
       load();
-      const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || null;
+      const at = (x, z) => PL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < PH2 && Math.abs(dx * sn + dz * c) < PH2; }) || NPL.find(q => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < 12 && Math.abs(dx * sn + dz * c) < 16; }) || null;
       const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
-      const buildUrl = id => 'index.html?cozy&hud&build=' + encodeURIComponent(id);
-      function card(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);
+      const buildUrl = id => '../map/?cozy&hud&build=' + encodeURIComponent(id);   // 5 Dec: the real test game (this folder's cozy2.js is an old 4 Dec copy without the builder)
+      function ncCard(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), where = q.district + ' · plot ' + q.id.slice(2);
+        const st = u ? (u === m ? 'Yours' : 'Taken by @' + esc(row[1])) : 'Free', act = u ? (u === m ? `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>` : '') : `<a class="btn" href="${buildUrl(q.id)}">Claim it in the game</a>`;
+        show('New City · ' + where, q.district, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>24 × 32 m · city home</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}<p class="p" style="margin-top:8px;opacity:.75">The game opens at this plot. Tap Claim there, then build your home.</p>`); }
+      function card(q) { if (/^NC/.test(q.id) && !NC_ONLINE) return ncCard(q); const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), kept = !row && C.rows.find(r => r[2] === q.id), m = me(), mine = m && C.rows.find(r => String(r[1]).toLowerCase() === m);
         let st, act = '';
         if (u) { st = u === m ? 'Yours' : 'Taken by @' + esc(row[1]); if (u === m) act = `<a class="btn" href="${buildUrl(q.id)}">Build your home</a>`; }
         else if (kept) { const k = String(kept[1]).toLowerCase(); st = k === m ? 'Next door to yours, kept for you' : 'Kept for @' + esc(kept[1]) + ' (next door to their plot)'; }
@@ -1196,9 +1201,9 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
           const msg = r && r.error === 'taken' ? 'Someone just took it' : r && r.error === 'held' ? 'It is kept for a neighbour' : r && r.error === 'have' ? 'You already have a free plot' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
           b.textContent = msg; load().then(() => setTimeout(() => card(q), 1600)); }).catch(() => { C.busy = false; b.disabled = false; b.textContent = 'No internet, try again'; }); }
       return { tap() { const pt = ray.ray.intersectPlane(plane, hv); if (!pt) return false; const q = at(pt.x, pt.z); if (!q) { hi.visible = false; return false; }
-          clearSelection(); stopTour(); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; hi.visible = true; card(q);
+          clearSelection(); stopTour(); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; const nc = /^NC/.test(q.id); hi.scale.set(nc ? 12.6 / (PH2 + 0.6) : 1, 1, nc ? 16.6 / (PH2 + 0.6) : 1); hi.visible = true; card(q);
           flyTo(new THREE.Vector3(q.x, 2, q.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); return true; },
-        hide() { hi.visible = false; }, state: C, list: PL, load }; })(); } catch (e) { console.error('cplot', e); }
+        hide() { hi.visible = false; }, state: C, list: PL, nlist: NPL, card: q => card(q), load }; })(); } catch (e) { console.error('cplot', e); }
     const kitGo = () => { const K = window.VCK, Kp = [], Kc = [], Y = 0.32, put = (name, o, x, z, rot) => { let r; try { r = K.raw(name, Object.assign({}, o, { lod: 2 })); } catch (e) { return; } const c = Math.cos(rot), sn = Math.sin(rot);
         ['main', 'glass', 'glow'].forEach(n => { const Pq = r[n].p, Cq = r[n].c; for (let i = 0; i < Pq.length; i += 3) { const lx = Pq[i], lz = Pq[i + 2]; Kp.push(x + lx * c + lz * sn, Pq[i + 1] + Y, z - lx * sn + lz * c); Kc.push(Cq[i], Cq[i + 1], Cq[i + 2]); } }); };
       kitQ.forEach(([kind, x, z, b]) => { if (kind === 'bridge') { put('bridge', b.road ? { len: Math.round(b.len), w: b.w, road: true } : { len: Math.round(b.len) }, x, z, Math.PI / 2); return; }
