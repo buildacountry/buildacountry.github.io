@@ -963,6 +963,19 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
     [-1, 1].forEach(s => box(a, H.z + s * (H.hw + 1.5) - 0.3, b, H.z + s * (H.hw + 1.5) + 0.3, Y, Y + 1.1, '#cfcac0')); for (let x = a + 12; x < b - 6; x += 22) box(x - 1, H.z - H.hw, x + 1, H.z + H.hw, -3, Y - 0.05, '#9a958c'); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
   const hw = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); hw.receiveShadow = true; hw.userData.place = 'land'; scene.add(hw); }
+// 6 Dec (Dev: "make it here"): VINLAND AIRPORT north of the highway beside the New City, made in Blender (studio airport/build_airport.py).
+// Same file and same spot as the test game (cozy2-test.js CZ.airport). Loaded a few seconds after the map is up, so the first load is unchanged.
+if (NEWLAND && !COZYG) setTimeout(async () => { try { const AP = { x: 2000, z: 1446, ry: Math.PI, y: 0.34 };
+  const buf = await (await fetch('../map/models/vinland_airport.glb?v=6dec')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+    J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), c = Math.cos(AP.ry), sn = Math.sin(AP.ry);
+  const MAT = { vin_main: new THREE.MeshLambertMaterial({ vertexColors: true }), vin_glass: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+  J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
+    const po = at(pa), ps = J.bufferViews[pa.bufferView].byteStride || 6, co = at(ca), n = ia.count, I = ia.componentType === 5125 ? new Uint32Array(buf, at(ia), n) : new Uint16Array(buf, at(ia), n), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, x = dv.getInt16(o, true) * 0.01, y = dv.getInt16(o + 2, true) * 0.01, z = dv.getInt16(o + 4, true) * 0.01, q = co + v * 4;
+      P[i * 3] = AP.x + x * c + z * sn; P[i * 3 + 1] = AP.y + y; P[i * 3 + 2] = AP.z - x * sn + z * c; for (let j = 0; j < 3; j++) C[i * 3 + j] = dv.getUint8(q + j) / 255; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, MAT[J.materials[pr.material].name] || MAT.vin_main); m.receiveShadow = true; m.userData.place = 'land'; scene.add(m); });
+  try { wake(); } catch (e) {} } catch (e) { console.warn('map: airport', e); } }, 4000);
 // 1 Dec (Dev's sketch, plan v4 OK'd: "do it"): THE NEW CITY, north of the first city between the sea and the highway. City Hall in the middle on a
 // ring road (the big one-of-a-kind buildings round it wait for Dev's layout), two avenues crossing there split the city into 4 districts, each an
 // even grid of 10-home blocks (plots 24 x 32 m) round its own District Square (shops, clinic, school, fire station, market, car park). Parks dotted in.
