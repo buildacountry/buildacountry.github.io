@@ -104,7 +104,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
-  <section data-p="me"><h3>Your home</h3><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button></section>
+  <section data-p="me"><h3>Your home</h3><div id="czMeCard"></div><button type="button" id="czLogin" class="big">🔑 Log in with Instagram</button><button type="button" id="czGoHome" class="big2">🏡 Go to my home</button><button type="button" id="czShare" class="big2">📤 Share my home</button><button type="button" id="czDream" class="big">🎨 Style my home</button></section>
   <section data-p="go"><h3 id="czFindT">Find a home</h3>
   <form id="czFind" autocomplete="off"><input id="czFindI" aria-labelledby="czFindT" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form>
   <small id="czFindMsg"></small>
@@ -799,7 +799,7 @@ const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appe
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
 const CARF = { carHatch: 'hatchback-sports', carSedan: 'sedan', carSUV: 'suv', carVan: 'van', carSports: 'sedan-sports', carPickup: 'truck' };   // 4 Dec: the car you chose in the Shop (My look) is the car you drive
 const myCarF = () => { const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return CARF[l && l.car] || CARF.carHatch; };
-const carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
+let carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
@@ -956,12 +956,12 @@ const setFold = f => { todayEl.classList.toggle('fold', f); $('czTodayH').setAtt
 setFold(LS.get('vin_fold') ?? (TOUCH && innerHeight > innerWidth));
 $('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); LS.set('vin_fold', f); };
 function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id);
-  toast(TD.done.length === TD.list.length ? 'All done for today! New tasks tomorrow 🌙' : '✓ ' + TASKS[id][0]); break; } }
+  if (TD.done.length === TD.list.length) { if (window.__czToday) window.__czToday(); else toast('All done for today! New tasks tomorrow 🌙'); } else toast('✓ ' + TASKS[id][0]); break; } }
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
 let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
 const FREE_STYLE = false;   /* 5 Dec (Dev): "no free home style". Building is only for claimed plots (Ranch Town, Forest, New City). true brings it back. */
-function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = meHome ? '@' + meHome.user : se ? '@' + se.user : 'Visitor'; $('czGoHome').hidden = !meHome;
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = meHome ? '@' + meHome.user : se ? '@' + se.user : 'Visitor'; $('czGoHome').hidden = !meHome; { const sb = $('czShare'); if (sb) sb.hidden = !meHome; }
     c.innerHTML = '<div class="fc" aria-hidden="true">' + (se ? '🙂' : '👋') + '</div><div><b></b><small></small></div>'; c.querySelector('b').textContent = se ? '@' + se.user : 'Visitor'; c.querySelector('small').textContent = meHome ? 'Citizen of Vinland' + (meHome.cn ? ' · № ' + meHome.cn : '') : se ? 'Home on the way' : 'Log in to find your home'; } { const li = $('czLogin'), lo = $('czOut'); if (li) li.hidden = !!SESS(); if (lo) { lo.hidden = !SESS(); lo.textContent = 'Log out' + (SESS() ? ' @' + SESS().user : ''); } } renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
@@ -975,12 +975,14 @@ let act = ['wave', 'Wave', ''], actK = '', actT = 0;
 function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (sitting) return ['stand', 'Stand up', ''];
   const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
+  if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
   const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; const p = nearPerson(); return p ? ['wave', 'Wave', 'to @' + p.name, p] : ['wave', 'Wave', '']; }
 function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
 function doAct() { if (DR.on) return; act = pickAct(); const [kind, , , o] = act;
   if (kind === 'edit') { openEditor(); actT = 0; return; }
+  if (kind === 'shop') { shopOpen(); actT = 0; return; }
   if (forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
@@ -2800,7 +2802,7 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 @keyframes czBig { 0% { opacity: 0; transform: translateY(14px) scale(.96); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes czUp { from { opacity: 0; transform: translate(var(--tx, 0), 18px); } to { opacity: 1; transform: translate(var(--tx, 0), 0); } } #czGuide { --tx: -50%; }
 #cozy .czHi { animation: czHi 1.1s ease-in-out infinite; } @keyframes czHi { 0%, 100% { box-shadow: 0 0 0 0 rgba(46,156,138,.0), var(--sh); } 50% { box-shadow: 0 0 0 10px rgba(46,156,138,.55), var(--sh); } }
-#czDream[hidden], #czGoHome[hidden] { display: none; }
+#czDream[hidden], #czGoHome[hidden], #czShare[hidden] { display: none; }
 /* 1 Dec step B: 4 corners. Top left = you + today; top right = menu + minimap; the clock moves into Settings */
 #czClock { display: none !important; }
 #czMe { left: auto !important; right: calc(122px + var(--r)); top: calc(18px + var(--t)) !important; width: 50px; height: 50px; padding: 0 !important; justify-content: center; border-radius: 50% !important; }
@@ -2812,7 +2814,7 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 #czMenu section[hidden] { display: none; } #czMenu .soon { margin: 14px 2px 0; font: 600 12px/1.4 Poppins, system-ui, sans-serif; opacity: .55; }
 #czMeCard { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.15); } #czMeCard .fc { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 20px Poppins, system-ui, sans-serif; }
 #czMeCard b { display: block; font: 800 16px Poppins, system-ui, sans-serif; overflow-wrap: anywhere; } #czMeCard small { display: block; font: 600 12px Poppins, system-ui, sans-serif; opacity: .6; }
-#czGoHome { width: 100%; min-height: 44px; margin: 10px 0 0; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.18); color: var(--ink); font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czGoHome, #czShare { width: 100%; min-height: 44px; margin: 10px 0 0; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(43,36,32,.18); color: var(--ink); font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
 #czMenu .grab { display: none; }
 #czMenu .lobby { flex: none; margin-right: 8px; padding: 6px 12px; border-radius: 99px; background: rgba(43,36,32,.08); color: var(--ink); font: 700 13px Poppins, system-ui, sans-serif; text-decoration: none; } #czMenu .mh { gap: 4px; } #czMenu .mh .x { margin-left: auto; }
 @media (orientation: portrait) { #czMenu { align-items: flex-end; } #czMenu .sh { width: 100% !important; height: 78% !important; border-radius: 22px 22px 0 0; padding-top: 8px !important; box-shadow: 0 -6px 20px rgba(43,36,32,.25) !important; animation: czUp .3s ease-out; } #czMenu .grab { display: block; width: 44px; height: 5px; margin: 0 auto 6px; border-radius: 9px; background: rgba(43,36,32,.18); } }
@@ -2859,6 +2861,7 @@ const clStop = st => { clearTimeout(LG.timer); LG.code = LG.poll = ''; LG.st = s
 let welMode = 'start';
 function welHTML(m) { const card = (icon, h, p, body) => `<div class="wf" aria-hidden="true">${icon}</div><h2 id="czWelT">${h}</h2>${p ? `<p>${p}</p>` : ''}${body}`;
   const green = (id, t) => `<button type="button" class="wb" id="${id}">${t}</button>`, link = (id, t) => `<button type="button" class="lk" id="${id}">${t}</button>`;
+  if (m && typeof m === 'object') return card(m.icon, m.h, m.p, m.body);   // 5 Dec: coin cards
   if (m === 'start') return card('🏡', 'Welcome to Vinland', 'Every home here belongs to a real follower of @buildacountry. Log in to find yours.', green('czWlIn', 'Log in with Instagram') + `<div class="wl">${link('czWlVis', 'Visit a friend’s home')}${link('czWelX', 'Just look around')}</div>`);
   if (m === 'cta') return card('🏡', 'Want your own home here?', 'Every home in Vinland belongs to a real follower. Follow @buildacountry and comment HOME on our latest reel to get yours.', green('czWlIn', 'I have a home: log in') + `<div class="wl">${link('czWelX', 'Not now')}</div>`);
   if (m === 'visit') return card('🔎', 'Visit a home', 'Type any citizen’s Instagram name.', `<form id="czWelF" autocomplete="off"><input id="czWelI" aria-label="Instagram name" placeholder="Instagram name" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit">Go</button></form><small id="czWelM" aria-live="polite"></small><div class="wl">${link('czWlBack', 'Back')}</div>`);
@@ -2898,12 +2901,29 @@ function logOut() { try { localStorage.removeItem('vin_session'); } catch (e) {}
 { const lo = document.createElement('button'); lo.type = 'button'; lo.id = 'czOut'; lo.className = 'lk2'; lo.hidden = true; lo.onclick = logOut; document.querySelector('#czMenu section[data-p=set]').appendChild(lo); }
 $('czLogin').onclick = () => { closeMenu(); showWelcome('login'); };
 $('czGoHome').onclick = () => { closeMenu(); if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); };
+// 5 Dec (Dev): SHARE MY HOME. The friend opens the game right at your gate. Phone share sheet, else copy the link.
+const shareURL = u => 'https://buildacountry.github.io/map/?cozy&hud' + (/[?&]lt\b/.test(location.search) ? '&lt' : '') + '&visit=' + encodeURIComponent(u);
+async function shareHome() { if (!meHome) return; const url = shareURL(meHome.user), text = 'Come see my home in Vinland 🏡'; closeMenu(); try { window.goatcounter && goatcounter.count({ path: 'game-share-home', title: 'game-share-home', event: true }); } catch (e) {}
+  if (navigator.share) { try { await navigator.share({ title: 'My home in Vinland', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied. Paste it to a friend 🏡'); } catch (e) { window.prompt('Copy this link and send it to a friend:', url); } }
+$('czShare').onclick = shareHome; CZ.share = { url: shareURL };
+// The friend's welcome: a big "This is @user's home" title, then a small banner that never blocks playing.
+{ const c = document.createElement('style'); c.textContent = `#czFr { --tx: -50%; position: absolute; z-index: 5; left: 50%; bottom: calc(18px + var(--b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(520px, 92vw); padding: 8px 8px 8px 14px; border-radius: 18px; background: #FBF6EC; color: var(--ink); box-shadow: 0 4px 14px rgba(43,36,32,.3); font: 600 13px/1.3 Poppins, system-ui, sans-serif; animation: czUp .4s ease-out; }
+#czFr[hidden] { display: none; } #czFr .em { font-size: 24px; } #czFr b { display: block; font-size: 14.5px; font-weight: 800; } #czFr button { flex: none; border: 0; cursor: pointer; font: 800 13px Poppins, system-ui, sans-serif; }
+#czFr .in { padding: 9px 12px; border-radius: 12px; background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; } #czFr .x { width: 32px; height: 32px; border-radius: 50%; background: rgba(43,36,32,.08); color: var(--ink); }
+@media (orientation: landscape) { #czFr { bottom: auto; top: calc(14px + var(--t)); max-width: min(440px, calc(100vw - 560px)); min-width: 260px; } }
+@media (orientation: portrait) { #czFr { bottom: calc(200px + var(--b)); } }
+#cozy.cine #czFr, #cozy.editing #czFr { display: none; }`; document.head.appendChild(c); }
+function friendBanner(h) { if (meName || $('czFr')) return; const b = document.createElement('div'); b.id = 'czFr'; b.setAttribute('role', 'status');
+  b.innerHTML = '<span class="em" aria-hidden="true">🏡</span><span style="flex:1;min-width:0"><b>Want your own home here?</b>Follow @buildacountry + comment HOME</span><button type="button" class="in">Log in</button><button type="button" class="x" aria-label="Close">✕</button>';
+  b.querySelector('.in').onclick = () => { b.remove(); showWelcome('login'); }; b.querySelector('.x').onclick = () => b.remove(); root.appendChild(b); }
+CZ.friend = friendBanner;   // test hook
 CZ.login = { LG, show: showWelcome };   // test hook
 showMe();
 CZ.dreamable = () => homes.filter(canDream).slice(0, 3).map(h => h.user);
 function startFlow() { const vh = VISIT && homeOf(VISIT);
-  if (vh) { toast(meHome && meHome === vh ? 'Welcome home, @' + vh.user : "This is @" + vh.user + "'s home"); visitedHome = true;
-    if (!meName && !LS.get('vin_visit_cta')) setTimeout(() => { if (meName || !welEl.hidden || DR.on) return; LS.set('vin_visit_cta', 1); showWelcome('cta'); }, 25000);
+  if (vh) { const own = meHome && meHome === vh; setTimeout(() => bigTitle(own ? 'Welcome home,' : 'This is', own ? '@' + vh.user : '@' + vh.user + '’s home'), 400); visitedHome = true;   /* 5 Dec (Dev): Share my home. The friend's welcome */
+    if (!own && !meName) setTimeout(() => friendBanner(vh), 4300);
     return; }
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
@@ -2930,4 +2950,138 @@ CZ.wmap = (R = 22) => { const s = 0.85, n = Math.round(R / s), rows = []; for (l
 CZ.vinfo = u => { const h = homes.find(x => (x.user || '').toLowerCase() === u), L = h && LOTS[h.villa]; return JSON.stringify({ hx: h && h.x, hz: h && h.z, villa: h && h.villa, L: L && { x: L.x, z: L.z, ry: L.ry, mansion: !!L.mansion }, px, pz }); };
 CZ.api = { land: { st: () => LAND.st, rows: () => LAND.rows, load: () => landLoad(), drawn: () => [FOR, RAN].map(A => A.designs ? [...A.designs.keys()].filter(id => A.placed(id)).length : 0),
     table: () => { const o = {}; [FOR, RAN].forEach(A => (A.plots || []).forEach(p => { o[p.id] = nextList(A.plots, p, A.PS); })); return o; } }, city: { n: () => NCL.plots.length, go: id => { const p = NCL.byId(id) || NCL.plots[0]; px = p.sign[0]; pz = p.sign[1]; return p.id; }, act: () => { const a = ncAct(); return a && a.slice(0, 3); }, edit: id => { const p = NCL.byId(id) || NCL.plots[0]; px = p.sign[0]; pz = p.sign[1]; setTimeout(() => { if (!p.user) NCL.claim(p, meName || landMe() || 'tester'); openEditor(NCL.target(p)); }, 1500); return p.id; }, plots: () => NCL.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, ranch: { n: () => RAN.plots.length, edit: id => { const p = RAN.plots.find(q => q.id === id) || RAN.plots[0]; busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); setTimeout(() => openEditor(RAN.target(p)), 1500); return p.id; }, go: id => { const p = id ? RAN.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(RAN.hub.x - 26, RAN.hub.z + 44, 'Ranch Town'); }, reset: () => RAN.reset(), animals: () => RAN.animals ? RAN.animals() : [], mine: () => (RAN.mine() || {}).id || null, ry: id => (RAN.plots.find(q => q.id === id) || {}).ry, plots: () => RAN.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z)]) }, forest: { n: () => FOR.plots.length, plots: () => FOR.plots.map(p => [p.id, Math.round(p.x), Math.round(p.z), +p.ry.toFixed(2), p.user || '']), go: id => { const p = id ? FOR.plots.find(q => q.id === id) : null; if (p) busTo(p.sign[0], p.sign[1], 'Plot ' + p.id); else busTo(FOR.hub.x, FOR.hub.z + 20, 'Vinland Forest'); }, claim: () => doAct(), reset: () => FOR.reset(), mine: () => (FOR.mine() || {}).id || null, falling: () => FOR.falling.length, look: (y, p) => { yaw = y; if (p != null) pitch = p; }, dbg: () => { const k = tkey(FOR.hub.x, FOR.hub.z), m = natTiles.get(k), f = FOR.far.get(k); let lowT = 0; if (m) { const P = m.geometry.attributes.position.array; for (let i = 0; i < P.length; i += 9) if (P[i + 1] < 40 && P[i + 4] < 40 && P[i + 7] < 40) lowT++; } return JSON.stringify({ near: m ? [m.visible, m.geometry.attributes.position.count / 3, lowT, m.material === FOR.mat] : m, far: f ? [f.visible] : f, ft: FOR.ftiles.has(k), tile: tiles.has(k) ? !!tiles.get(k) : 'none' }); }, ry: id => (FOR.plots.find(q => q.id === id) || {}).ry, at: () => [Math.round(px), Math.round(pz)] }, dream: () => ({ on: DR.on, rec: DR.rec, saved: DR.saved, hidden: HIDE.size, home: DR.home && DR.home.n }), edit: () => openEditor(), edTool: t => { const b = document.querySelector('#czEdTools [data-t="' + t + '"]'); if (b) b.click(); }, edDo: (a, b) => edApply(a, b, true), edSave: () => closeEditor(true), edSet: o => { Object.assign(DR.rec, o); edPanel(); dreamPlace(DR.home, DR.rec); }, edScreen: (i, j) => { const h = DR.home, n = GN(h), lx = (i - n / 2) * GS(h), lz = (j - n / 2) * GS(h), c = Math.cos(h.ry), sn = Math.sin(h.ry), v = new T.Vector3(h.x + lx * c + lz * sn, 0.2, h.z - lx * sn + lz * c).project(CAM); return [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; }, q: () => [QCAP, qSlow, qAge, R3.getPixelRatio(), sun.shadow.mapSize.x], edRot: n => { DR.yaw = n * Math.PI / 2; }, edCam: (y, p, z, pan) => { if (y != null) DR.yaw = y; if (p != null) DR.pit = p; if (z != null) DR.zm = z; if (pan) DR.pan = pan; }, hud: () => ({ act: act.slice(0, 3), where, tasks: TD, me: meName, sitting: !!sitting, benches: benches.length, stops: STOPS.map(s => s.t) }), act: () => doAct(), sity: (y, f) => { SITY.big = y; SITY.fw = f; if (sitting) sitDown(sitting); }, jump: () => jump(), bench: i => benches[i] && [Math.round(benches[i].x * 10) / 10, Math.round(benches[i].z * 10) / 10, Math.round(benches[i].ry * 100) / 100], bus: i => STOPS[i] && $('czBus').children[i + (meHome ? 1 : 0)].click(), find: u => { $('czFindI').value = u; $('czFind').requestSubmit(); }, menu: o => o ? openMenu(false) : closeMenu(), pos: () => [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], probe: (x, z) => (wetAt(x, z) ? 'W' : '') + (walkFree(x, z) ? '' : 'X') + (CZ.greenAt && CZ.greenAt(x, z) ? 'g' : '') + '.', pitch: v => { pitch = v; first = true; }, cam: (f, d) => { LFOV = f; LDIST = d; CAM.fov = camFov(); CAM.updateProjectionMatrix(); first = true; }, drive: () => enterCar(), out: () => leaveCar(), car: () => [Math.round(CAR.x * 10) / 10, Math.round(CAR.z * 10) / 10, Math.round(CAR.a * 100) / 100, Math.round(CAR.v * 10) / 10, Math.round(carY * 100)], carAt: (x, z, a) => { CAR.x = x; CAR.z = z; CAR.a = a; CAR.v = 0; }, keys, floor: (x, z) => { const f = fget(x, z); return f ? [f[0], f[1], f[2], Math.round(floorAt(x, z, footY) * 100)] : null; }, foot: () => Math.round(footY * 100), home: u => { const h = homes.find(h => h.user === u || h.n === u); return h ? [Math.round(h.x), Math.round(h.z), h.n, Math.round(h.ry * 1000) / 1000] : null; }, go: (x, z, y) => { px = x; pz = z; if (y != null) yaw = y; first = true; stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); }, setTime: h => { fixedHour = h; tick(); }, wt: v => { WT.fix = v; }, renderer: R3, tiles, scene: S3 };
+
+// ---------- 5 Dec (Dev): COINS IN THE GAME. Earn (daily visit +10, Today's tasks +30, every 7th day in a row +100) → spend in the lobby Shop → see it at your home ----------
+{ const css = document.createElement('style'); css.textContent = `
+#czCoin { position: absolute; z-index: 4; top: calc(22px + var(--t)); right: calc(182px + var(--r)); height: 42px; padding: 0 14px 0 9px; border: 0; border-radius: 999px; background: #fff6d6; color: #2B2420; font: 800 15px Poppins, system-ui, sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.18); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#czCoin[hidden] { display: none; } #czCoin i { font-style: normal; font-size: 19px; } #czCoin small { font: 700 12px Poppins, system-ui, sans-serif; color: #c0541f; }
+@media (orientation: portrait) { #czCoin { top: calc(142px + var(--t)); right: calc(16px + var(--r)); height: 36px; font-size: 14px; } }
+#cozy.guiding #czCoin { visibility: hidden; } #czCoin.pop { animation: czPop .6s; } @keyframes czPop { 35% { transform: scale(1.3); } }
+#czRain { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; } #czRain i { position: absolute; top: -48px; font-style: normal; animation: czFall 1.7s cubic-bezier(.45,.05,.8,.6) forwards; }
+@keyframes czFall { to { transform: translateY(115vh) rotate(600deg); } }
+#czWel .sk { display: flex; justify-content: center; gap: 7px; margin: 4px 0 14px; } #czWel .sk b { width: 26px; height: 26px; border-radius: 50%; background: rgba(43,36,32,.08); display: grid; place-items: center; font-size: 13px; }
+#czWel .sk b.on { background: #ffb52e; box-shadow: 0 2px 0 #c98a1a; } #czWel .sk b.big { width: 32px; height: 32px; font-size: 16px; }`; document.head.appendChild(css); }
+const CO = { n: null, streak: 0, done: false, busy: false, loading: false }, coinEl = document.createElement('button');
+coinEl.type = 'button'; coinEl.id = 'czCoin'; coinEl.hidden = true; coinEl.setAttribute('aria-label', 'Your coins'); coinEl.innerHTML = '<i>🪙</i><b>0</b><small></small>'; root.appendChild(coinEl);
+const LOBBY = /[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../';
+const coinShow = (n, pop) => { CO.n = n; coinEl.hidden = false; coinEl.querySelector('b').textContent = Number(n).toLocaleString('en-IN'); coinEl.querySelector('small').textContent = CO.streak > 1 ? '🔥' + CO.streak : ''; if (pop && !RM) { coinEl.classList.remove('pop'); void coinEl.offsetWidth; coinEl.classList.add('pop'); } };
+function coinRain(k) { if (RM) return; const box = document.createElement('div'); box.id = 'czRain'; for (let i = 0; i < k; i++) { const c = document.createElement('i'); c.textContent = '🪙'; c.style.left = (4 + Math.random() * 92) + '%'; c.style.fontSize = (20 + Math.random() * 18) + 'px'; c.style.animationDelay = (Math.random() * 0.7) + 's'; box.appendChild(c); } root.appendChild(box); setTimeout(() => box.remove(), 2600); }
+const whenFree = fn => { const go = () => (root.classList.contains('guiding') || !welEl.hidden || DR.on) ? setTimeout(go, 1200) : fn(); go(); };   // never on top of the guide, another card or building mode
+const coBtn = (id, t) => `<button type="button" class="wb" id="${id}">${t}</button>`, coLk = (id, t) => `<button type="button" class="lk" id="${id}">${t}</button>`;
+function coCard(o) { showWelcome(o); const sh = $('czCoShop'); if (sh) sh.onclick = () => { welEl.hidden = true; goMall(); }; const sx = $('czCoShopX'); if (sx) sx.onclick = () => { welEl.hidden = true; shopOpen(); }; const hm = $('czCoHome'); if (hm) hm.onclick = () => { welEl.hidden = true; if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); }; }
+const streakDots = n => { const w = n % 7 || (n ? 7 : 0); return `<div class="sk" aria-label="${n} days in a row">${[1, 2, 3, 4, 5, 6, 7].map(i => `<b class="${i <= w ? 'on' : ''}${i === 7 ? ' big' : ''}">${i === 7 ? '🎁' : i <= w ? '🔥' : ''}</b>`).join('')}</div>`; };
+coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' coins', p: 'Earn them by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Coins never buy votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Go to the Mall') + `<div class="wl">${coLk('czCoShopX', 'Open shop here')} · ${coLk('czWelX', 'Back to playing')}</div>` });
+const NAMES = { car: { carSedan: 'Sedan', carSUV: 'SUV', carVan: 'Van', carSports: 'Sports car', carPickup: 'Pickup' }, garden: { flowers: 'flower garden', vegetables: 'vegetable garden', rock: 'rock garden', fountain: 'fountain', swing: 'swing' }, fence: 'fence', gate: 'gate', pet: { dog: 'dog', cat: 'cat' }, home: 'home colours' };
+const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return typeof n === 'string' ? (k === 'home' ? v + ' ' + n : v + ' ' + n) : (n && n[v]) || v; };
+async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
+  CO.streak = r.streak || 0; CO.done = !!r.today_done; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
+  const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
+  if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
+  const owned = r.owned || [], seen = LS.get('vin_cown'), L = r.look || {}, inUse = id => { const [k, x] = id.split(':'); return L[k] === x; };
+  if (!Array.isArray(seen)) LS.set('vin_cown', owned);
+  else { const nu = owned.filter(i => !seen.includes(i) && inUse(i)); if (!nu.length) LS.set('vin_cown', owned);
+    else setTimeout(() => whenFree(() => { if (!meHome) return; LS.set('vin_cown', owned); const car = nu[0].startsWith('car:');
+      coCard({ icon: '🎁', h: 'Your new ' + itemName(nu[0]) + (car ? ' is ready' : ' is here'), p: car ? 'Walk to a road and tap the car button to drive it.' : 'It’s at your home now. Want to go and see it?', body: (car ? '' : coBtn('czCoHome', '🏡 Go to my home')) + `<div class="wl">${coLk('czWelX', car ? 'Let’s drive' : 'Later')}</div>` }); }), 6500); }
+  if (!CO.done && TD.done.length === TD.list.length) setTimeout(coinToday, 1500); }   // finished earlier without internet: pay now
+async function coinToday() { const se = SESS();
+  if (!se) { if (LS.get('vin_cvt') !== TD.d) { LS.set('vin_cvt', TD.d); coCard({ icon: '🎉', h: 'All done for today!', p: 'Citizens earn 30 coins for this every day, and spend them on their home. Want one? Follow @buildacountry and comment HOME on our latest reel.', body: coBtn('czWlIn', 'I have a home: log in') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); const b = $('czWlIn'); if (b) b.onclick = () => showWelcome('login'); } else toast('All done for today! New tasks tomorrow 🌙'); return; }
+  if (CO.busy || CO.done) { toast('All done for today! New tasks tomorrow 🌙'); return; } CO.busy = true; let r = null; try { r = await capi({ action: 'today', token: se.token }); } catch (e) {} CO.busy = false;
+  if (!r || !r.ok) { toast('All done for today! New tasks tomorrow 🌙'); return; }
+  CO.done = true; CO.streak = r.streak || 0; if (r.coins != null) coinShow(r.coins, true); if (!r.got) { toast('All done for today! New tasks tomorrow 🌙'); return; }
+  whenFree(() => coinDone(r)); }
+function coinDone(r) { coinRain(r.bonus ? 26 : 14); const tot = r.got + (r.bonus || 0), left = 7 - (CO.streak % 7 || 7);
+  coCard({ icon: r.bonus ? '🎁' : '🎉', h: (r.bonus ? '7 days in a row! ' : 'Today done! ') + '+' + tot + ' 🪙', p: r.bonus ? 'A whole week of Vinland. Here’s a bonus. Spend it on your home!' : CO.streak > 1 ? '🔥 ' + CO.streak + ' days in a row. ' + (left ? left + ' more for a +100 bonus.' : '') : 'Come back tomorrow for new tasks and start a streak. 7 days in a row = +100.',
+    body: streakDots(CO.streak) + coBtn('czCoShop', '🛍️ Spend it at the Mall') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); }
+window.__czToday = coinToday;
+setInterval(() => { if (SESS() && CO.n == null) coinLoad(); }, 8000); setTimeout(coinLoad, 2500);
+if (/[?&]dbg\b/.test(location.search)) setTimeout(() => toast('coins check: ' + (SESS() ? 'logged in as @' + SESS().user : 'not logged in') + ' · server: ' + (CO.last || CO.err || 'no answer yet') + ' · ' + (CO.n == null ? 'no coins' : CO.n + ' coins')), 15000);   // ?dbg: what the coin pill sees
+CZ.coins = { load: coinLoad, today: coinToday, rain: coinRain, st: () => JSON.stringify(CO) };   // test hook
+// ---------- 5 Dec (Dev): THE SHOP IN THE MALL. Walk to the Mall, the big button says Shop, buy with coins on the screen. Same items, pictures, prices and server as the lobby shop. ----------
+{ const css = document.createElement('style'); css.textContent = `
+#czShop { position: absolute; inset: 0; z-index: 7; display: flex; justify-content: flex-end; background: rgba(43,36,32,.35); color: #2B2420; font-family: Poppins, system-ui, sans-serif; }
+#czShop[hidden] { display: none; } #cozy.cine #czShop { display: none; }
+#czShop .sh { width: min(470px, 62vw); height: 100%; overflow-y: auto; box-sizing: border-box; padding: calc(12px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) 16px; background: #FBF6EC; box-shadow: -4px 0 16px rgba(43,36,32,.25); animation: czUp .3s ease-out; }
+#czShop .hd { display: flex; align-items: center; gap: 8px; font: 800 19px Poppins, system-ui, sans-serif; } #czShop .hd span { flex: 1; }
+#czShop .cb { padding: 6px 12px; border-radius: 99px; background: #fff1c7; font: 800 14px Poppins, system-ui, sans-serif; }
+#czShop .x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(43,36,32,.08); color: #2B2420; font: 700 16px Poppins, system-ui, sans-serif; cursor: pointer; flex: none; }
+#czShop .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0; padding-bottom: 2px; scrollbar-width: none; }
+#czShop .tabs button { flex: none; border: 0; border-radius: 99px; padding: 7px 12px; background: rgba(43,36,32,.07); color: #2B2420; font: 700 13px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czShop .tabs button.on { background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; }
+#czShop .note { margin: 0 2px 10px; font: 600 12.5px/1.4 Poppins, system-ui, sans-serif; opacity: .65; }
+#czShop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px; }
+#czShop .it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 10px; border-radius: 16px; background: var(--tint, #f6efe0); text-align: center; }
+#czShop .it img { width: 96px; height: 80px; object-fit: contain; } #czShop .it .dot { width: 64px; height: 64px; margin: 8px 0; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255,255,255,.7); }
+#czShop .it b { font: 800 13.5px/1.2 Poppins, system-ui, sans-serif; } #czShop .it small { font: 600 11px Poppins, system-ui, sans-serif; opacity: .6; }
+#czShop .it .own { position: absolute; top: 6px; left: 6px; padding: 1px 7px; border-radius: 99px; background: #fff; font: 700 10.5px Poppins, system-ui, sans-serif; }
+#czShop .it button { width: 100%; min-height: 36px; margin-top: 2px; border: 0; border-radius: 12px; background: #fff; color: #2B2420; box-shadow: 0 2px 0 rgba(43,36,32,.15); font: 800 13px Poppins, system-ui, sans-serif; cursor: pointer; }
+#czShop .it button.g { background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; } #czShop .it button.y { background: #ffc94a; box-shadow: 0 3px 0 #c98a1a; }
+#czShop .it button.need { opacity: .75; font-size: 12px; } #czShop .it button[disabled] { opacity: .6; cursor: default; }
+#czShop .ft { margin: 14px 2px 0; font: 600 11.5px/1.4 Poppins, system-ui, sans-serif; opacity: .55; text-align: center; }
+#czShop .msg { padding: 30px 10px; text-align: center; font: 600 14px/1.5 Poppins, system-ui, sans-serif; } #czShop .msg button { margin-top: 12px; padding: 12px 18px; border: 0; border-radius: 14px; background: #2e9c8a; color: #fff; box-shadow: 0 3px 0 #1f7466; font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; }
+@media (orientation: portrait) { #czShop { align-items: flex-end; } #czShop .sh { width: 100%; height: 80%; border-radius: 22px 22px 0 0; padding: 14px 14px calc(16px + var(--b)); } }`; document.head.appendChild(css); }
+const SHOP = { cats: [['car', '🚗', 'Cars'], ['garden', '🌷', 'Gardens'], ['fence', '🪵', 'Fences & gates'], ['pet', '🐾', 'Pets']], tint: { car: '#dceefa', home: '#fde4d8', garden: '#e2f2d5', fence: '#efe7d6', pet: '#fff0c9' },
+  items: { car: [['car:carSedan', 'Sedan'], ['car:carSUV', 'SUV'], ['car:carVan', 'Van'], ['car:carPickup', 'Pickup'], ['car:carSports', 'Sports car']], home: [['home:Rose', 'Rose'], ['home:Mint', 'Mint'], ['home:Sky', 'Sky'], ['home:Saffron', 'Saffron'], ['home:Lavender', 'Lavender'], ['home:Midnight', 'Midnight'], ['home:Royal gold', 'Royal gold']],
+    garden: [['garden:flowers', 'Flower garden'], ['garden:vegetables', 'Vegetable garden'], ['garden:rock', 'Rock garden'], ['garden:fountain', 'Fountain'], ['garden:swing', 'Swing']],
+    fence: [['fence:picket', 'Picket fence'], ['fence:hedge', 'Hedge'], ['fence:stone', 'Stone wall'], ['fence:iron', 'Iron fence'], ['fence:bamboo', 'Bamboo fence'], ['gate:wooden', 'Wooden gate'], ['gate:iron', 'Iron gate'], ['gate:arch', 'Arch gate']], pet: [['pet:dog', 'Dog'], ['pet:cat', 'Cat']] },
+  cat: 'car', ask: '', busy: false, st: 'idle', coins: 0, owned: new Set(), look: {}, prices: {} };
+const shopImg = id => { const [k, v] = id.split(':'); return 'kenney/shop/' + k + '-' + v.replace(' ', '-') + '.png'; };
+const shopEl = document.createElement('div'); shopEl.id = 'czShop'; shopEl.hidden = true; shopEl.innerHTML = '<div class="sh" role="dialog" aria-modal="true" aria-label="Mall shop"></div>'; root.appendChild(shopEl);
+shopEl.addEventListener('pointerdown', e => { if (e.target === shopEl) shopClose(); });
+const MALL = MDX.places.find(q => q[0] === 'Mall');
+function nearMall() { try { if (!MALL) return false; } catch (e) { return false; } const m = 12; return px > MALL[1] - m && px < MALL[1] + MALL[3] + m && pz > MALL[2] - m && pz < MALL[2] + MALL[4] + m; }
+function goMall() { if (!MALL) return shopOpen(); const p = roadNear(MALL[1] + MALL[3] / 2, MALL[2] + MALL[4] / 2); busTo(p[0], p[1], 'Free bus: Mall', () => setTimeout(() => toast('Tap 🛍️ Shop to open it'), 1200)); }
+const myHouse = () => meHome && !meHome.flat && !meHome.villa;
+async function shopLoad() { const se = SESS(); if (!se) { SH_set('out'); return; } SH_set('load'); let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) {}
+  if (!r || !r.ok) { SH_set('err'); return; } SHOP.coins = r.coins || 0; SHOP.owned = new Set(r.owned || []); SHOP.look = r.look || {}; SHOP.prices = r.prices || {}; coinShow(SHOP.coins); SH_set('ok'); }
+function SH_set(st) { SHOP.st = st; shopDraw(); }
+function shopOpen() { if (DR.on) return; closeMenu(); for (const k in keys) keys[k] = false; SHOP.ask = ''; shopEl.hidden = false; shopLoad(); try { window.goatcounter && goatcounter.count({ path: 'game-shop-open', title: 'game-shop-open', event: true }); } catch (e) {} }
+function shopClose() { shopEl.hidden = true; }
+const inUseS = id => { const [k, v] = id.split(':'); return k === 'car' && v === 'carHatch' ? !SHOP.look.car || SHOP.look.car === 'carHatch' : SHOP.look[k] === v; };
+function shopBtn(id) { const own = id === 'car:carHatch' || SHOP.owned.has(id), pr = SHOP.prices[id];
+  if (own) return inUseS(id) ? '<button disabled>In use ✓</button>' : `<button class="g" data-use="${id}">Use</button>`;
+  if (pr === undefined) return '<button disabled>Soon</button>';
+  if (SHOP.coins < pr) return `<button class="need" data-need="${pr - SHOP.coins}">🪙 ${pr} · need ${pr - SHOP.coins}</button>`;
+  return SHOP.ask === id ? `<button class="y" data-buy="${id}">Yes, get it</button>` : `<button data-ask="${id}">🪙 ${pr.toLocaleString('en-IN')}</button>`; }
+function shopDraw() { const box = shopEl.firstChild, hd = `<div class="hd"><span>🛍️ Mall shop</span>${SHOP.st === 'ok' ? `<b class="cb">🪙 ${SHOP.coins.toLocaleString('en-IN')}</b>` : ''}<button type="button" class="x" data-x="1" aria-label="Close shop">✕</button></div>`;
+  if (SHOP.st === 'out') { box.innerHTML = hd + '<div class="msg">The Mall shop is for citizens.<br>Log in with Instagram to spend your coins on cars, gardens, fences and pets.<br><button type="button" data-login="1">🔑 Log in</button></div>'; return; }
+  if (SHOP.st === 'load' || SHOP.st === 'idle') { box.innerHTML = hd + '<div class="msg">Opening the shop…</div>'; return; }
+  if (SHOP.st === 'err') { box.innerHTML = hd + '<div class="msg">Could not open the shop. Check your internet.<br><button type="button" data-retry="1">Try again</button></div>'; return; }
+  const c = SHOP.cat, list = (c === 'car' ? [['car:carHatch', 'Hatchback', 'Your free car']] : []).concat(SHOP.items[c]);
+  box.innerHTML = hd + `<div class="tabs" role="tablist">${SHOP.cats.map(t => `<button type="button" role="tab" aria-selected="${t[0] === c}" class="${t[0] === c ? 'on' : ''}" data-cat="${t[0]}">${t[1]} ${t[2]}</button>`).join('')}</div>`
+    + (c !== 'car' && !myHouse() ? '<p class="note">These show on houses. Your home is a flat or a villa, so they won’t show there yet.</p>' : c === 'car' ? '<p class="note">You drive the car you pick. Tap the car button near any road.</p>' : '<p class="note">It shows at your home right away.</p>')
+    + `<div class="grid" style="--tint:${SHOP.tint[c]}">${list.map(([id, n, sub]) => `<div class="it">${SHOP.owned.has(id) || id === 'car:carHatch' ? '<span class="own">Yours</span>' : ''}<img src="${shopImg(id)}" alt="" loading="lazy" decoding="async"><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}${shopBtn(id)}</div>`).join('')}</div>`
+    + '<p class="ft">Earn coins free by playing: Today’s tasks +30, every day +10, 7 days in a row +100. Coins never buy votes, jobs or titles.</p>'; }
+shopEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.x) shopClose(); else if (d.login) { shopClose(); showWelcome('login'); } else if (d.retry) shopLoad();
+  else if (d.cat) { SHOP.cat = d.cat; SHOP.ask = ''; shopDraw(); } else if (d.ask) { SHOP.ask = d.ask; shopDraw(); } else if (d.buy) shopBuy(d.buy); else if (d.use) shopUse(d.use, false);
+  else if (d.need) toast('Need ' + d.need + ' more 🪙 Finish Today’s tasks for +30'); });
+async function shopBuy(id) { const se = SESS(); if (!se || SHOP.busy) return; SHOP.busy = true; SHOP.ask = ''; let r = null; try { r = await capi({ action: 'buy', token: se.token, item: id }); } catch (e) {} SHOP.busy = false;
+  if (!r || !r.ok) { toast((r && r.msg) || 'That did not work. Try again.'); shopDraw(); return; }
+  SHOP.owned.add(id); if (r.coins != null) { SHOP.coins = r.coins; coinShow(r.coins, true); } try { window.goatcounter && goatcounter.count({ path: 'game-shop-buy', title: 'game-shop-buy', event: true }); } catch (e) {}
+  coinRain(10); shopUse(id, true); }
+async function shopUse(id, fresh) { const se = SESS(); if (!se) return; const [k, v] = id.split(':'), before = SHOP.look, look = Object.assign({}, SHOP.look); look[k] = v; SHOP.look = look; shopDraw(); lookApply(look, k);
+  let r = null; try { r = await capi({ action: 'look', token: se.token, look }); } catch (e) {}
+  if (!r || !r.ok) { SHOP.look = before; lookApply(before, k); shopDraw(); toast((r && r.msg) || 'That did not save. Try again.'); return; }
+  SHOP.look = Object.assign({}, look, r.look); try { const o = LS.get('vin_cown'); LS.set('vin_cown', [...new Set([...(Array.isArray(o) ? o : []), ...SHOP.owned])]); } catch (e) {}   // the "your new X" card already happened here
+  const car = k === 'car', name = itemName(id);
+  if (!fresh) { toast(car ? 'Your ' + name + ' is ready 🚗' : 'Done! It’s at your home now'); return; }
+  shopClose(); coCard({ icon: '🎁', h: 'Your new ' + name + (car ? ' is ready' : ' is at your home'), p: car ? 'Walk to any road and tap the car button to drive it.' : !myHouse() ? 'It’s yours. It will show when flats and villas get gardens.' : 'Want to go and see it?', body: (car || !myHouse() ? '' : coBtn('czCoHome', '🏡 Go to my home')) + `<div class="wl">${coLk('czWelX', car ? 'Let’s drive' : 'Keep shopping')}</div>` });
+  if (!car) { const x = $('czWelX'); if (x) x.onclick = () => { welEl.hidden = true; shopOpen(); }; } }
+function lookApply(look, k) { const u = meName; if (!u) return; window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, look);
+  if (k === 'car') swapCar(); else homeLooksGame(); }
+async function swapCar() { const f = myCarF(), lib = await loadGLB('kenney/cars/' + f + '.gltf.json').catch(() => null); if (!lib) return; carLib = lib;
+  if (car) { const old = car; S3.remove(old); car = null; makeCar(); if (car) { car.position.copy(old.position); car.rotation.copy(old.rotation); car.visible = old.visible; car.userData.placed = old.userData.placed; } } }
+// Gardens, fences, gates and pets at homes IN THE GAME (the 3D map drew them, the game did not). Same kit pieces and spots as the 3D map's homeLooks().
+const HLK = { g: null, key: '' };
+function homeLooksGame() { const K = window.VinlandKit, L = window.VLOOKS || {}; if (!K || !K.bake || !K.instances) return;
+  const hs = homes.filter(h => h.status === 'active' && !h.flat && !h.villa && !h.fp && h.user && L[String(h.user).toLowerCase()]), lk = h => L[String(h.user).toLowerCase()];
+  const key = hs.map(h => { const l = lk(h); return h.n + ':' + [l.garden, l.fence, l.gate, l.pet].join('/'); }).join('|'); if (key === HLK.key) return; HLK.key = key;
+  if (HLK.g) { S3.remove(HLK.g); HLK.g = null; } const mats = {}, O = new T.Object3D(), UP = new T.Vector3(0, 1, 0);
+  const put = (k, h, x, z, ry, sx, sz) => { const v = new T.Vector3(x * 0.92, 0, z * 0.92).applyAxisAngle(UP, h.ry || 0); O.position.set(h.x + v.x, 0.2, h.z + v.z); O.rotation.set(0, (h.ry || 0) + (ry || 0), 0); O.scale.set(0.92 * (sx || 1), 0.92, 0.92 * (sz || 1)); O.updateMatrix(); (mats[k] = mats[k] || []).push(O.matrix.clone()); };
+  hs.forEach(h => { const l = lk(h); if (l.garden) put('garden|' + l.garden, h, 0, 3.35, 0, 0.94, 0.62);
+    if (l.fence) { put('fence|' + l.fence, h, -2.95, 5.12, 0, 0.4, 1); put('fence|' + l.fence, h, 2.95, 5.12, 0, 0.4, 1); }
+    if (l.gate) put('gate|' + l.gate, h, 0, 4.95, 0, 0.72, 1); if (l.pet === 'dog') put('dog|', h, -1.7, 3.5, 0.6); if (l.pet === 'cat') put('cat|', h, 1.8, 2.5, -0.5); });
+  const g = HLK.g = new T.Group(); Object.keys(mats).forEach(k => { const [kind, style] = k.split('|'); try { if (K[kind]) g.add(K.instances(K.bake(K[kind](style ? { style } : {})), mats[k], () => null)); } catch (e) { console.warn('cozy: look', k, e); } }); S3.add(g); }
+setInterval(homeLooksGame, 4000); setTimeout(homeLooksGame, 3000);   // the looks list comes from the server a little after the game starts
+CZ.shop = { looks: homeLooksGame, open: shopOpen, close: shopClose, S: SHOP, near: nearMall, go: goMall, draw: shopDraw };   // test hook
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });

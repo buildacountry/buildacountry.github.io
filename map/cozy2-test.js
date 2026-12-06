@@ -2058,7 +2058,7 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
   NCL.mine = () => { const m = landMe(); return m ? NCL.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
   // 5 Dec (Dev's step 3): the new-cut plots (NC41a…) get the kit home + yard designer (map/yard.js, loaded only when needed). Saved records are { v: 2, home, grid, paths, ponds, plants }.
   var yardJs = cb => { if (window.VYARD) return cb(); (window.__ydCbs = window.__ydCbs || []).push(cb); if (window.__ydLoading) return; window.__ydLoading = 1;
-    const go = () => { const hs = document.createElement('script'); hs.src = 'homes.js?v=5dec'; hs.onload = hs.onerror = go2; document.head.appendChild(hs); }, go2 = () => { const sc = document.createElement('script'); sc.src = 'yard.js?v=5dec2'; sc.onload = () => window.__ydCbs.splice(0).forEach(f => f()); sc.onerror = () => { window.__ydLoading = 0; toast('Could not load the home builder, try again'); }; document.head.appendChild(sc); };
+    const go = () => { const sc = document.createElement('script'); sc.src = 'yard.js?v=5dec'; sc.onload = () => window.__ydCbs.splice(0).forEach(f => f()); sc.onerror = () => { window.__ydLoading = 0; toast('Could not load the home builder, try again'); }; document.head.appendChild(sc); };
     if (window.VinlandKit) go(); else { const k = document.createElement('script'); k.src = 'kit.js?v=5dec'; k.onload = go; k.onerror = go; document.head.appendChild(k); } };
   var yardPlace = (t, rec, on) => yardJs(() => { const p = NCL.byId(t.id); if (!p || NCL.designs.get(t.id) !== rec) return; const old = on.get(t.id); if (old) { S3.remove(old); on.delete(t.id); }
     const g = VYARD.build(rec, p, p.user && !ncBad(p.user) ? p.user : ''), H = CZ.terrain ? CZ.terrain.hAt(p.x, p.z) : 0; g.position.set(p.x, H + 0.36, p.z); g.rotation.y = p.ry; g.traverse(o => { if (o.geometry) o.userData.keep = 1; }); S3.add(g); on.set(t.id, g); YARD.box.set(t.id, g.userData.parts.house.userData.box); });
@@ -2798,8 +2798,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
-  else if (!YARD.cam) { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
-  if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec fix: only the builder moves the camera while building (two cameras pulling at once made the screen shake)   // 5 Dec: the home + yard designer flies its own camera round your plot
+  else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
+  if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
