@@ -3105,28 +3105,29 @@ function startFlow() { const vh = VISIT && homeOf(VISIT);
     return; }
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
-// 6 Dec (Dev: "make it here", his map screenshot): VINLAND AIRPORT, north of the highway beside the New City. Made in Blender by script
-// (studio repo airport/build_airport.py) -> models/vinland_airport.glb (451 KB, ~22.7k triangles, 3 parts: main / glass / glow).
-// Loads only when you come within ~1.1 km (never at start, so the first load is unchanged); hidden again when you are far away.
-// The file's ground faces south (towards the highway) after turning it round (ry = PI). Nature (trees, flowers) does not grow on it.
-const AP = CZ.airport = { x: 2000, z: 1446, ry: Math.PI, y: 0.34, mesh: null, busy: false };
-CZ.apMask = (x, z) => { const dx = AP.x - x, dz = z - AP.z; return (Math.abs(dx) < 194 && dz > -154 && dz < 129) || (Math.abs(dx + 100) < 9 && dz < -140 && dz > -186); };   // (model metres: x = -dx)
+// 6 Dec (Dev: "make it international ... proper planning", his orange spot + "airport will face this side"): VINLAND INTERNATIONAL, between the
+// New City road and the river, south of the highway. Front (terminal, VINLAND gate, welcome plaza, hotel, car park) faces the town; two roads go down
+// to the town (x 547, x 1402) and one joins the New City road (z 978). Runway, taxiway, 12 gates, cargo, hangars, fuel farm, tower, fire station behind.
+// Made in Blender by script (studio repo airport/build_intl.py) -> models/vinland_international.glb (~0.9 MB, ~45k triangles, 3 parts: main / glass / glow).
+// Loads only when you come within ~1.1 km (never at start, so the first load is unchanged); hidden again when you are far away. Nature does not grow on it.
+const AP = CZ.airport = { x: 975, z: 968, ry: Math.PI, y: 0.34, mesh: null, busy: false };
+CZ.apMask = (x, z) => (x > 535 && x < 1415 && z > 780 && z < 1135) || (z > 580 && z < 800 && (Math.abs(x - 547) < 8 || Math.abs(x - 1402) < 8)) || (Math.abs(z - 978) < 8 && x > 1400 && x < 1606);
 async function apLoad() { AP.busy = true;
-  try { const buf = await (await fetch('models/vinland_airport.glb?v=6dec')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
-      J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0);
+  try { const buf = await (await fetch('models/vinland_international.glb?v=6dec2')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+      J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), Q = (J.nodes[0].scale || [0.01])[0];
     const g = new T.Group(), c = Math.cos(AP.ry), sn = Math.sin(AP.ry), y0 = AP.y + (CZ.terrain ? CZ.terrain.hAt(AP.x, AP.z) : 0);
     const MAT = { vin_main: new T.MeshLambertMaterial({ vertexColors: true }), vin_glass: new T.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new T.MeshBasicMaterial({ vertexColors: true }) };
     J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
       const po = at(pa), ps = J.bufferViews[pa.bufferView].byteStride || 6, co = at(ca), n = ia.count, I = ia.componentType === 5125 ? new Uint32Array(buf, at(ia), n) : new Uint16Array(buf, at(ia), n);
       const P = new Float32Array(n * 3), C = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, x = dv.getInt16(o, true) * 0.01, y = dv.getInt16(o + 2, true) * 0.01, z = dv.getInt16(o + 4, true) * 0.01, q = co + v * 4;
+      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, x = dv.getInt16(o, true) * Q, y = dv.getInt16(o + 2, true) * Q, z = dv.getInt16(o + 4, true) * Q, q = co + v * 4;
         P[i * 3] = AP.x + x * c + z * sn; P[i * 3 + 1] = y0 + y; P[i * 3 + 2] = AP.z - x * sn + z * c; C[i * 3] = dv.getUint8(q) / 255; C[i * 3 + 1] = dv.getUint8(q + 1) / 255; C[i * 3 + 2] = dv.getUint8(q + 2) / 255; }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('color', new T.BufferAttribute(C, 3)); geo.computeVertexNormals();
       const m = new T.Mesh(geo, MAT[J.materials[pr.material].name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !PH && J.materials[pr.material].name === 'vin_main'; m.matrixAutoUpdate = false; g.add(m); });
     S3.add(g); AP.mesh = g; } catch (e) { console.warn('cozy: airport', e); } AP.busy = false; }
 setInterval(() => { const d = Math.hypot(px - AP.x, pz - AP.z); if (!AP.mesh && !AP.busy && d < 1100) apLoad(); if (AP.mesh) AP.mesh.visible = d < 1600; }, 1000);
-STOPS.push({ t: 'Airport', x: AP.x + 20, z: AP.z - 70, raw: true }); renderBus();   // free bus: the WELCOME TO VINLAND plaza in front of the terminal
-AP.go = () => busTo(AP.x + 20, AP.z - 70, 'Free bus: Airport');   // test hook
+STOPS.push({ t: 'Airport', x: 1245, z: 818, raw: true }); renderBus();   // free bus: the welcome plaza in front of the terminal
+AP.go = () => busTo(1245, 818, 'Free bus: Airport');   // test hook
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
 CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 // 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
