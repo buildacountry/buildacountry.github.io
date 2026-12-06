@@ -3126,7 +3126,8 @@ async function apLoad() { AP.busy = true;
       const m = new T.Mesh(geo, MAT[J.materials[pr.material].name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !PH && J.materials[pr.material].name === 'vin_main'; m.matrixAutoUpdate = false; g.add(m); });
     S3.add(g); AP.mesh = g; } catch (e) { console.warn('cozy: airport', e); } AP.busy = false; }
 setInterval(() => { const d = Math.hypot(px - AP.x, pz - AP.z); if (!AP.mesh && !AP.busy && d < 1100) apLoad(); if (AP.mesh) AP.mesh.visible = d < 1600; }, 1000);
-STOPS.push({ t: 'Airport', x: 1245, z: 818, raw: true }); renderBus();   // free bus: the welcome plaza in front of the terminal
+STOPS.push({ t: 'Airport', x: 1245, z: 818, raw: true }); renderBus();
+if (window.VIN_CITY && NCL.plots.length) { STOPS.push({ t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, raw: true }); renderBus(); }   // 6 Dec (Dev): a free bus straight to the New City: on the square beside City Hall, looking at it   // free bus: the welcome plaza in front of the terminal
 AP.go = () => busTo(1245, 818, 'Free bus: Airport');   // test hook
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
 CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
