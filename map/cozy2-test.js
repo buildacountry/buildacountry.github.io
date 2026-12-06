@@ -2428,7 +2428,7 @@ const GRASS = (() => { const R = PHONE ? 24 : 32, CELL = 6, DENS = PHONE ? 2.0 :
   const lc = h => { const c = new T.Color(h); c.convertSRGBToLinear(); return c; }, FRESH = lc('#86c43c'), DRY = lc('#b8c255'), COOL = lc('#55a957'), tmp = new T.Color();
   const hs = (x, z, s) => { const v = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
   const noise = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.031 + Math.sin(z * 0.023) * 2.1) * Math.sin(z * 0.027 + Math.sin(x * 0.019) * 1.7);
-  const ok = (x, z) => { if (Math.abs(x) > 7800 || z < COAST.shore + 14) return false;
+  const ok = (x, z) => { if (Math.abs(x) > 7800 || z < COAST.shore + 14) return false; if (CZ.apMask && CZ.apMask(x, z)) return false;   // 6 Dec: no grass blades on the airport and its roads
     if (FO && FO.d(x, z) < 1) { if (FOR.trailD && FOR.trailD(x, z) < 2.6) return false; for (const p of FOR.plotsNear(x, z)) if (p.user && FOR.inPlot(p, x, z, 1)) return false; return hs(x, z, 9) < 0.45; }
     if (RAN.inside(x, z)) { const pl = RAN.plotHere && RAN.plotHere(x, z), inP = pl && RAN.inPlot && RAN.inPlot(pl, x, z, -1.2);
       if (RAN.townAt(x, z)) return !!(inP && !pl.user);   // in Ranch Town: the free plots are meadow, the streets and squares stay clear
@@ -3106,14 +3106,14 @@ function startFlow() { const vh = VISIT && homeOf(VISIT);
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
 // 6 Dec (Dev: "make it international ... proper planning", his orange spot + "airport will face this side"): VINLAND INTERNATIONAL, between the
-// New City road and the river, south of the highway. Front (terminal, VINLAND gate, welcome plaza, hotel, car park) faces the town; two roads go down
-// to the town (x 547, x 1402) and one joins the New City road (z 978). Runway, taxiway, 12 gates, cargo, hangars, fuel farm, tower, fire station behind.
+// New City road and the river, south of the highway. Front (terminal, VINLAND gate, car parks) faces the town. Roads (Dev's 2nd drawing): the avenue (z 798) runs
+// from the New City road to the river corner, a ring road goes round the fence, and three roads go down to the town (x 538, 972, 1410). Runway, taxiway, 12 gates, cargo, hangars, fuel farm, tower, fire station behind.
 // Made in Blender by script (studio repo airport/build_intl.py) -> models/vinland_international.glb (~0.9 MB, ~45k triangles, 3 parts: main / glass / glow).
 // Loads only when you come within ~1.1 km (never at start, so the first load is unchanged); hidden again when you are far away. Nature does not grow on it.
 const AP = CZ.airport = { x: 975, z: 968, ry: Math.PI, y: 0.34, mesh: null, busy: false };
-CZ.apMask = (x, z) => (x > 535 && x < 1415 && z > 780 && z < 1135) || (z > 580 && z < 800 && (Math.abs(x - 547) < 8 || Math.abs(x - 1402) < 8)) || (Math.abs(z - 978) < 8 && x > 1400 && x < 1606);
+CZ.apMask = (x, z) => (x > 530 && x < 1420 && z > 780 && z < 1146) || (z > 580 && z < 800 && (Math.abs(x - 972) < 8 || Math.abs(x - 1410) < 8 || Math.abs(x - 538) < 8)) || ((Math.abs(z - 978) < 8 || Math.abs(z - 798) < 8) && x > 1400 && x < 1606);
 async function apLoad() { AP.busy = true;
-  try { const buf = await (await fetch('models/vinland_international.glb?v=6dec2')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+  try { const buf = await (await fetch('models/vinland_international.glb?v=6dec3')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
       J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), Q = (J.nodes[0].scale || [0.01])[0];
     const g = new T.Group(), c = Math.cos(AP.ry), sn = Math.sin(AP.ry), y0 = AP.y + (CZ.terrain ? CZ.terrain.hAt(AP.x, AP.z) : 0);
     const MAT = { vin_main: new T.MeshLambertMaterial({ vertexColors: true }), vin_glass: new T.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new T.MeshBasicMaterial({ vertexColors: true }) };
@@ -3128,7 +3128,7 @@ async function apLoad() { AP.busy = true;
 setInterval(() => { const d = Math.hypot(px - AP.x, pz - AP.z); if (!AP.mesh && !AP.busy && d < 1100) apLoad(); if (AP.mesh) AP.mesh.visible = d < 1600; }, 1000);
 STOPS.push({ t: 'Airport', x: 1245, z: 818, raw: true }); renderBus();
 if (window.VIN_CITY && NCL.plots.length) { STOPS.push({ t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, raw: true }); renderBus(); }   // 6 Dec (Dev): a free bus straight to the New City: on the square beside City Hall, looking at it   // free bus: the welcome plaza in front of the terminal
-AP.go = () => busTo(1245, 818, 'Free bus: Airport');   // test hook
+AP.go = () => busTo(940, 786, 'Free bus: Airport');   // test hook
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
 CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 // 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
