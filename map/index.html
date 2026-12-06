@@ -7432,9 +7432,9 @@ if (NEWLAND && !COZYG && /[?&]lt\b/.test(location.search)) (function nc3d() {
   const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const drop = id => { const g = on.get(id); if (!g) return; scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !Object.values(MSN).includes(o.material)) o.material.dispose && o.material.dispose(); }); on.delete(id); };
   const put = (p, rec) => { drop(p.id); let g; try { g = K.dreamMesh(rec, K.NC_HSC || 1); } catch (e) { console.warn('nc3d', p.id, e); return; } g.position.set(p.x, 0.16, p.z); g.rotation.y = p.ry; if (p.cut) g.add(K.ncBorder(p.w || 32, 28, p.ry > 0 ? -1 : 1, rec.fs)); scene.add(g); on.set(p.id, g); };
-  const tick = () => { if (!K || BOOT && BOOT.paused) return; const t = controls.target, cy = camera.position.y; let n = 0;
-    designs.forEach((rec, id) => { const p = byId.get(id); if (!p) return; const d = Math.hypot(p.x - t.x, p.z - t.z), near = d < 520 && cy < 900;
-      if (near && !on.has(id) && n < 2) { n++; put(p, rec); } else if (!near && on.has(id) && (d > 700 || cy > 1100)) drop(id); });
+  const tick = () => { if (!K || BOOT && BOOT.paused) return; const t = controls.target; let n = 0;   // 6 Dec (Dev, looking from high up: "i cant see"): homes show from any height; only the 40 nearest within 3 km are kept, 2 built per second
+    const ids = [...designs.keys()].map(id => [id, byId.get(id)]).filter(([, p]) => p).map(([id, p]) => [id, Math.hypot(p.x - t.x, p.z - t.z)]).sort((x, y) => x[1] - y[1]), keep = new Set(ids.filter(([, d], k) => d < 3000 && k < 40).map(([id]) => id));
+    ids.forEach(([id]) => { if (keep.has(id) && !on.has(id) && n < 2) { n++; put(byId.get(id), designs.get(id)); } else if (!keep.has(id) && on.has(id)) drop(id); });
     if (n) kick(400); };
   const load = () => { if (busy) return; busy = true; const soc = body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()); Promise.all([soc({ action: 'land' }), soc({ action: 'land_designs', area: 'N' })]).then(([L, D]) => { busy = false; if (!L || !L.ok || !D || !D.ok || !D.designs) return;
     const owner = new Map((L.plots || []).filter(r => String(r[0]).startsWith('NC')).map(r => [r[0], String(r[1] || '').toLowerCase()])), seen = new Set();
