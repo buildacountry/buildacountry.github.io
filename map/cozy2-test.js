@@ -1448,7 +1448,7 @@ const pup = e => { if (lookTap && lookTap.id === e.pointerId) { if (Math.hypot(e
 pad.addEventListener('pointerup', pup); pad.addEventListener('pointercancel', e => { EP.delete(e.pointerId); if (!EP.size) emode = null; if (pdown) { pdown = null; showGhost(null); redraw(); } });
 let edBack = null;
 function openEditor(fp) { const h = fp || meHome; if (!h) { openMenu(true); toast('Find your home first'); return; } if (!fp && !canDream(h)) { toast('Dream homes are for houses first · flats and villas come next'); return; }
-  if (driving) leaveCar(); if (sitting) standUp(); DR.home = h; DR.rec = JSON.parse(JSON.stringify(fp ? (fp.land.designs.get(fp.id) || fp.land.def(fp)) : (DR.saved || dreamDefault()))); DR.sel = -1; DR.on = true; DR.yaw = 0; DR.pit = null; DR.zm = 1; DR.pan = [0, 0]; edTools(fp ? fp.land : null); ed.classList.toggle("sheet", !fp && MOB); edHour = fixedHour; if (night > 0.35) { fixedHour = 15.5; tick(); } EH = [JSON.stringify(DR.rec)]; EHi = 0; edUR(); toast(matchMedia('(pointer: coarse)').matches ? 'Drag outside the plot to turn · pinch to zoom · two fingers to move' : 'Drag outside the plot or right-drag to turn · scroll to zoom');
+  if (driving) leaveCar(); if (sitting) standUp(); DR.home = h; DR.rec = JSON.parse(JSON.stringify(fp ? ((r => r && r.v !== 2 ? r : null)(fp.land.designs.get(fp.id)) || fp.land.def(fp)) : (DR.saved || dreamDefault()))); DR.sel = -1; DR.on = true; DR.yaw = 0; DR.pit = null; DR.zm = 1; DR.pan = [0, 0]; edTools(fp ? fp.land : null); ed.classList.toggle("sheet", !fp && MOB); edHour = fixedHour; if (night > 0.35) { fixedHour = 15.5; tick(); } EH = [JSON.stringify(DR.rec)]; EHi = 0; edUR(); toast(matchMedia('(pointer: coarse)').matches ? 'Drag outside the plot to turn · pinch to zoom · two fingers to move' : 'Drag outside the plot or right-drag to turn · scroll to zoom');
   edBack = { px, pz, yaw, pitch }; root.classList.add('editing'); ed.hidden = false; me.root.visible = false; edGrid(h); dreamPlace(h, DR.rec); edPanel(); first = true; }
 let edHour = null, EH = [], EHi = -1;
 // 28 Nov (Dev): undo / redo. A snapshot of the design after every finished change (build, remove, colour, roof, start again).
@@ -2106,10 +2106,10 @@ function ncAct() { if (!NCL.inside(px, pz) || driving) { ncShow(null); return nu
   const any = !DEV && !TESTER() && (mine || freePlot()); if (any) return ['nhave', p.addr, 'free · you have ' + (any.addr || any.id), p];
   return ['nclaim', 'Claim', p.where + ' · free', p]; }
 function ncDo(kind, p) {
-  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️' + (p.pair ? ' The plot next door is kept for you 30 days' : '')); if (!p.cut) setTimeout(() => openEditor(NCL.target(p)), 1200); };   // the new-cut plots get the new home builder (step 3)
+  if (kind === 'nclaim') { const go = () => { toast(p.where + ' is yours! 🏙️' + (p.pair ? ' The plot next door is kept for you 30 days' : '')); setTimeout(() => openEditor(NCL.target(p)), 1200); };   // 6 Dec (Dev): every New City plot, the new-cut ones too, uses the Dream Home builder (rooms you drag and stretch) again, not the yard designer
     if (LAND.st === 'on') landClaim(NCL, p, go); else if (LAND.st === 'off') { NCL.claim(p, meName || landMe()); go(); } else { toast(LAND.st === 'net' ? 'No internet right now, so claims are paused' : 'Checking who owns what… one second'); if (LAND.st === 'net') landLoad(); } return true; }   // 5 Dec: online = the server claims it (one free plot each, for everyone to see)
   if (kind === 'nhave') { toast('One free plot each. Yours is ' + (freePlot().where || freePlot().id)); return true; }
-  if (kind === 'nplot') { if (p.cut) yardOpen(p); else openEditor(NCL.target(p)); return true; }
+  if (kind === 'nplot') { openEditor(NCL.target(p)); return true; }
   if (kind === 'nheld') { const n = ncDays(p); toast(p.held === landMe() ? 'Kept for you for ' + n + ' more days, so your home can grow into it later' : 'Kept for @' + p.held + ', it is next to their plot. Free for everyone in ' + n + ' days'); return true; }
   if (kind === 'nlook') { toast(p.where + ' belongs to @' + p.user); return true; }
   return false; }
