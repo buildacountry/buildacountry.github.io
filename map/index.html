@@ -7421,6 +7421,32 @@ if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }
+// 6 Dec (Dev: "can i see the saved houses ... on 3d map too?"): TEST 3D map only (?hud&lt, not the game). Saved New City homes from the server are drawn on their plots,
+// with the same house builder the game uses (taken from cozy2-test.js, so both always look the same). Only homes near where you look are built, a few at a time, and far ones are let go: phones stay smooth.
+// The owner sees their own full save from this phone (garage, pool, style); everyone else sees the server's copy.
+if (NEWLAND && !COZYG && /[?&]lt\b/.test(location.search)) (function nc3d() {
+  if (!RUN.homes || !window.VIN_CITY || !VIN_CITY.plots) { setTimeout(nc3d, 600); return; }
+  const C = VIN_CITY, byId = new Map(C.plots.map(p => [p.id, p])), on = new Map(), designs = new Map(); let K = null, busy = false;
+  const MSN = { 0: new THREE.MeshLambertMaterial({ vertexColors: true }), 1: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 2: new THREE.MeshBasicMaterial({ color: '#2c3644' }), 4: new THREE.MeshBasicMaterial({ color: '#f6d27a' }) };
+  const me = (() => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.user ? String(v.user).toLowerCase() : ''; } catch (e) { return ''; } })();
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const drop = id => { const g = on.get(id); if (!g) return; scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !Object.values(MSN).includes(o.material)) o.material.dispose && o.material.dispose(); }); on.delete(id); };
+  const put = (p, rec) => { drop(p.id); let g; try { g = K.dreamMesh(rec); } catch (e) { console.warn('nc3d', p.id, e); return; } g.position.set(p.x, 0.16, p.z); g.rotation.y = p.ry; if (p.cut) g.add(K.ncBorder(p.w || 32, 28, p.ry > 0 ? -1 : 1, rec.fs)); scene.add(g); on.set(p.id, g); };
+  const tick = () => { if (!K || BOOT && BOOT.paused) return; const t = controls.target, cy = camera.position.y; let n = 0;
+    designs.forEach((rec, id) => { const p = byId.get(id); if (!p) return; const d = Math.hypot(p.x - t.x, p.z - t.z), near = d < 520 && cy < 900;
+      if (near && !on.has(id) && n < 2) { n++; put(p, rec); } else if (!near && on.has(id) && (d > 700 || cy > 1100)) drop(id); });
+    if (n) kick(400); };
+  const load = () => { if (busy) return; busy = true; const soc = body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()); Promise.all([soc({ action: 'land' }), soc({ action: 'land_designs', area: 'N' })]).then(([L, D]) => { busy = false; if (!L || !L.ok || !D || !D.ok || !D.designs) return;
+    const owner = new Map((L.plots || []).filter(r => String(r[0]).startsWith('NC')).map(r => [r[0], String(r[1] || '').toLowerCase()])), seen = new Set();
+    Object.entries(D.designs).forEach(([id, rec]) => { const p = byId.get(id), u = owner.get(id); if (!p || !u || !rec || !Array.isArray(rec.b) || rec.v === 2) return;
+      const loc = me && me === u ? lsGet('vin_ndream_' + u + '_' + id) || lsGet('vin_ndream_' + u) : null;
+      rec = loc && loc.plot === id && Array.isArray(loc.b) ? Object.assign({}, loc) : p.cut && rec.n !== 32 ? Object.assign({}, rec, { n: 32 }) : Object.assign({}, rec); delete rec.plot;
+      if (!rec.hs && rec.t0) { const h = K.HSCODE[rec.t0 % 1000]; if (h) rec.hs = h; }
+      seen.add(id); const old = designs.get(id); if (old && JSON.stringify(old) === JSON.stringify(rec)) return; designs.set(id, rec); if (on.has(id)) drop(id); });
+    [...designs.keys()].forEach(id => { if (!seen.has(id)) { designs.delete(id); drop(id); } }); tick(); }).catch(() => { busy = false; }); };
+  fetch('cozy2-test.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => { const a = t.indexOf('const DCOL = '), b = t.indexOf('// --- put a dream home on the map'), c = t.indexOf('const ncBorder = '), d = t.indexOf('NCL.redoMany', c);
+    if (a < 0 || b < a || c < 0 || d < c) return; K = new Function('T', 'MS', 'B_MAIN', 'B_MAIND', 'B_GLASS', 'B_LAMP', 'FARMA', 'const JR = ' + ((t.match(/JR = (n => [^;]+);/) || [])[1] || 'n => n === 32 ? [2, 30] : [0, n]') + ';\n' + t.slice(a, b) + '\n' + t.slice(c, d) + '\nreturn { dreamMesh, ncBorder, HSCODE };\n//# sourceURL=nc3d-homes.js')(THREE, MSN, 0, 1, 2, 4, null);
+    load(); setInterval(tick, 1000); setInterval(load, 120000); }).catch(e => console.warn('nc3d', e)); })();
 if (window.__vinHook) window.__vinHook(code => eval(code));   // only the build tools set this (tools/export_plan.py)
 
 // ----- load the sheet -----
