@@ -1066,6 +1066,7 @@ const HSP = { suburb: { wc: '#c9d8ec', rc: '#4a4e55', dc: '#2f3e4e', r: 'gable',
   spanish: { wc: '#f3e3c8', rc: '#c0603c', dc: '#5a3a28', r: 'hip', wall: ['#f3e3c8', '#f4ede1', '#efe0c4', '#f2d6b8', '#e8c9a8', '#f6f3ea', '#e6d3b3'], roof: ['#c0603c', '#b5543a', '#a8482e', '#cf7a4a', '#9a4a32'], door: ['#5a3a28', '#3d2a1e', '#47684a', '#2f3e4e', '#7a2e22'] },
   modern: { wc: '#f2f0ea', rc: '#3a3a3a', dc: '#a8754a', r: 'flat', wall: ['#f2f0ea', '#e6e4de', '#cfcac0', '#8d8a85', '#3a3a3a', '#c9d2d6'], roof: ['#3a3a3a', '#2b2b2b', '#8d8a85', '#f2f0ea', '#5b5f66'], door: ['#a8754a', '#8a5a3a', '#c49a6c', '#5a4636', '#2b2b2b'] } };
 const HSCODE = { 701: 'suburb', 702: 'spanish', 703: 'modern' };
+const NC_HSC = 1.3;   // 6 Dec (Dev chose): New City houses 1.3x on the map; in the builder they stay true to the grid
 const hsApply = (R, v) => { R.hs = v; ['wm', 'ws', 'ds', 'pc'].forEach(k => delete R[k]); const p = HSP[v] || { wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', r: 'gable' }; R.wc = p.wc; R.rc = p.rc; R.dc = p.dc; R.r = p.r; if (!v) delete R.hs; };
 DCOL.farm = ['#f3eee2', '#b5452f', '#e8d9a8', '#9fb7c9', '#cfe0d8', '#8a5a3a']; DCOL.froof = ['#5b5f66', '#7a2e22', '#3e4a3d', '#2f2b28', '#8a5a3a', '#3f6f8f'];   // ranch farmhouses
 DCOL.log = ['#a0703f', '#8a5a3a', '#6b4a32', '#c49a6c', '#5a4636', '#b98a5a']; DCOL.croof = ['#4a3b30', '#5b5f66', '#47684a', '#7a3b2a', '#2f2b28', '#3f6f8f'];   // forest cabins
@@ -1076,7 +1077,7 @@ function dreamDefault() { const f = []; for (let i = 0; i < 10; i++) { f.push([i
 function dreamLoad(u) { try { const r = LS.get(dreamKey(u)); return r && r.v === 1 && Array.isArray(r.b) ? r : null; } catch (e) { return null; } }
 // --- geometry: one main mesh (vertex colours) + glass + warm lamps, in plot space (x right, z to the front gate, metres) ---
 const ELLG = new T.SphereGeometry(1, 9, 6).toNonIndexed();
-function dreamMesh(rec) {
+function dreamMesh(rec, hsc = 1) {   // hsc (6 Dec, Dev: "houses look tiny next to the city centre"): New City houses are drawn bigger (1.3) round their middle; the garden, fence and plot stay where they were built
   const P = { m: [], mc: [], g: [], w: [], d: [], dc: [] }, cc = new T.Color();
   const tri = (L, C, a, b, c, col) => { L.push(...a, ...b, ...c); if (C) { cc.set(col); const r = Math.round(cc.r * 255), g = Math.round(cc.g * 255), bl = Math.round(cc.b * 255); for (let k = 0; k < 3; k++) C.push(r, g, bl); } };
   const quad = (L, C, a, b, c, d, col) => { tri(L, C, a, b, c, col); tri(L, C, a, c, d, col); };
@@ -1138,6 +1139,10 @@ function dreamMesh(rec) {
     if (WS === 'glass') { const yb = yf + (f ? 0.9 : 0.3), yt = yf + 2.55, hw = 1.05, FR = '#2b2b2b';   // Modern: big glass, thin black frames; floor-to-ceiling downstairs, a deep picture-frame box round the upstairs windows
       P2(-hw - 0.05, yb - 0.05, 0, hw + 0.05, yt + 0.05, 0.05, FR); P2(-hw, yb, 0.05, hw, yt, 0.08, '#3f5866', P.g, null); P2(-0.025, yb, 0.05, 0.025, yt, 0.1, FR);
       if (f) { P2(-hw - 0.13, yt + 0.05, 0, hw + 0.13, yt + 0.13, 0.32, FR); P2(-hw - 0.13, yb - 0.13, 0, hw + 0.13, yb - 0.05, 0.32, FR); [-1, 1].forEach(sg => P2(sg * (hw + 0.05), yb - 0.13, 0, sg * (hw + 0.13), yt + 0.13, 0.32, FR)); } } };
+  const HSR = [], hsMark = () => [P.m.length, P.g.length, P.w.length, P.d.length];   // vertex ranges that belong to the house (scaled by hsc at the end)
+  const HAX = (Math.min(...rec.b.map(b => tx(b[0]))) + Math.max(...rec.b.map(b => tx(b[2] + 1)))) / 2, HAZ = (Math.min(...rec.b.map(b => tz(b[1]))) + Math.max(...rec.b.map(b => tz(b[3] + 1)))) / 2;
+  const hsIn = (x, z) => { const S = hsc, sx = v => HAX + (v - HAX) * S, sz = v => HAZ + (v - HAZ) * S; return rec.b.some(b => x > sx(tx(b[0])) - 0.3 && x < sx(tx(b[2] + 1)) + 0.3 && z > sz(tz(b[1])) - 0.3 && z < sz(tz(b[3] + 1)) + 0.3) || (door && Math.abs(x - sx(door.x)) < 2.8 * S && z > sz(door.z) - 0.3 && z < sz(door.z) + 2.6 * S); };   // a garden piece the bigger house now covers is left out
+  let hs0 = hsMark();
   rec.b.forEach((b, k) => { const x0 = tx(b[0]), x1 = tx(b[2] + 1), z0 = tz(b[1]), z1 = tz(b[3] + 1), KIND = b[5] || 0, fl = KIND === 2 || KIND === 3 ? 1 : Math.max(1, Math.min(3, (b[4] || 1) + (KIND === 1 ? 1 : 0))), top = KIND === 2 ? Y0 + 0.9 : Y0 + fl * FH;   // KIND 0 room, 1 tower, 2 A-frame
     box(x0, Y0, z0, x1, top, z1, rec.wc);
     const WM = rec.wm || HD.wall || (CAB ? 'logs' : FARM ? 'boards' : 'plain'), ring = (y, h, t, col) => { box(x0 - t, y, z1, x1 + t, y + h, z1 + t, col); box(x0 - t, y, z0 - t, x1 + t, y + h, z0, col); box(x1, y, z0 - t, x1 + t, y + h, z1 + t, col); box(x0 - t, y, z0 - t, x0, y + h, z1 + t, col); };   // 5 Dec: tap a wall to change what it is made of
@@ -1267,9 +1272,10 @@ function dreamMesh(rec) {
       for (let q = 0; q < 7; q++) box(x + 1.05 + q * 0.12, Y0 + 0.15, z + 1.3, x + 1.1 + q * 0.12, Yd + 2.6, z + 1.38, rec.dc); door.pw = 2.1; door.pd = 2.0; }
     else if (PCH === 'step') { box(x - 0.8, Y0, z, x + 0.8, Y0 + Math.max(0.16, DB), z + 0.7, '#d9c49a'); box(x - 0.85, Y0 + 2.45, z, x + 0.85, Y0 + 2.6, z + 0.9, rec.rc); box(x + 0.8, Y0 + 2.0, z + 0.1, x + 0.98, Y0 + 2.3, z + 0.28, '#ffd98a', P.w, null); }
     else box(x + dw + 0.3, Y0 + 2.0, z + 0.1, x + dw + 0.48, Y0 + 2.3, z + 0.28, '#ffd98a', P.w, null); }
+  HSR.push([hs0, hsMark()]);
   // fence pieces: a post on each tile, rails to the fence tiles next to it (they join up by themselves)
   const fset = new Set(rec.f.map(([i, j]) => i + ',' + j)), FS = rec.fs || 'stone';
-  if (FS !== 'none') rec.f.forEach(([i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5, fh = (a, b) => fset.has((i + a) + ',' + (j + b));
+  if (FS !== 'none') rec.f.forEach(([i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5, fh = (a, b) => fset.has((i + a) + ',' + (j + b)); if (hsc > 1 && hsIn(cx, cz)) return;
     const nb = NB8.filter(([a, b]) => fh(a, b) && !(a && b && (fh(a, 0) || fh(0, b))));   // 28 Nov: fences bend: diagonal squares join too
     const rails = (w, ys, col) => nb.forEach(([a, b]) => ys.forEach(([y, h]) => bar(cx, cz, cx + a, cz + b, w, Y0 + y, Y0 + y + h, col)));
     if (FS === 'stone') { box(cx - 0.3, Y0, cz - 0.3, cx + 0.3, Y0 + 0.75, cz + 0.3, '#d9c49a'); box(cx - 0.34, Y0 + 0.75, cz - 0.34, cx + 0.34, Y0 + 0.85, cz + 0.34, '#e8d5b0'); rails(0.5, [[0, 0.7]], '#d9c49a'); }
@@ -1323,7 +1329,7 @@ function dreamMesh(rec) {
     if (t === 'scarecrow') { box(cx - 0.05, Y0, cz - 0.05, cx + 0.05, Y0 + 1.9, cz + 0.05, '#7a5638'); box(cx - 0.7, Y0 + 1.35, cz - 0.04, cx + 0.7, Y0 + 1.43, cz + 0.04, '#7a5638'); box(cx - 0.3, Y0 + 0.9, cz - 0.14, cx + 0.3, Y0 + 1.5, cz + 0.14, h2 > 0.5 ? '#c0453a' : '#3f6f8f'); box(cx - 0.65, Y0 + 1.3, cz - 0.1, cx - 0.3, Y0 + 1.48, cz + 0.1, h2 > 0.5 ? '#c0453a' : '#3f6f8f'); box(cx + 0.3, Y0 + 1.3, cz - 0.1, cx + 0.65, Y0 + 1.48, cz + 0.1, h2 > 0.5 ? '#c0453a' : '#3f6f8f'); sph2(cx, Y0 + 1.7, cz, 0.2, '#e8c890'); box(cx - 0.3, Y0 + 1.86, cz - 0.3, cx + 0.3, Y0 + 1.9, cz + 0.3, '#8a6a3a'); box(cx - 0.15, Y0 + 1.9, cz - 0.15, cx + 0.15, Y0 + 2.12, cz + 0.15, '#8a6a3a'); return; }
     if (t === 'apple') { box(cx - 0.14, Y0, cz - 0.14, cx + 0.14, Y0 + 1.4, cz + 0.14, '#6b4a32'); sph(cx, Y0 + 2.1, cz, 1.0, '#5a9a44'); for (let k = 0; k < 7; k++) { const a = k * 0.9 + h1 * 6, r = 0.85 + hsh(i, j, 80 + k) * 0.2, y = Y0 + 1.7 + hsh(i, j, 90 + k) * 0.9; box(cx + Math.cos(a) * r - 0.07, y, cz + Math.sin(a) * r - 0.07, cx + Math.cos(a) * r + 0.07, y + 0.14, cz + Math.sin(a) * r + 0.07, '#d0392b'); } return; } };
   const PONDS = new Set(rec.g.filter(g => g[0] === 'pond').map(g => g[1] + ',' + g[2])), pn = (i, j) => PONDS.has(i + ',' + j);   // 28 Nov: pond squares next to each other join into one pond
-  rec.g.forEach(([t, i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5;
+  rec.g.forEach(([t, i, j]) => { const cx = tx(i) + 0.5, cz = tz(j) + 0.5; if (hsc > 1 && t !== 'pool' && t !== 'pond' && t !== 'path' && hsIn(cx, cz)) return;
     if (t === 'tree') { box(cx - 0.12, Y0, cz - 0.12, cx + 0.12, Y0 + 1.6, cz + 0.12, '#7a4f34'); sph(cx, Y0 + 2.3, cz, 0.95, '#5e9a4e'); sph(cx + 0.35, Y0 + 2.8, cz - 0.2, 0.6, '#6aa957'); }
     else if (t === 'pine') { box(cx - 0.1, Y0, cz - 0.1, cx + 0.1, Y0 + 0.7, cz + 0.1, '#7a4f34'); cone(cx, Y0 + 0.6, cz, 0.85, 1.6, '#3d6b3a'); cone(cx, Y0 + 1.5, cz, 0.62, 1.4, '#467a42'); }
     else if (t === 'bush') sph(cx, Y0 + 0.45, cz, 0.55, '#4f8a42');
@@ -1359,12 +1365,16 @@ function dreamMesh(rec) {
     if (!lad && PO.size) { const [i, j] = [...PO][0].split(',').map(Number); lad = [tx(i) + 0.5, tz(j) + 0.32]; }
     if (lad && PO.size > 1) [-0.22, 0.22].forEach(o => { box(lad[0] + o - 0.025, Y0 + 0.07, lad[1] - 0.05, lad[0] + o + 0.025, Y0 + 0.95, lad[1] + 0.02, '#c9cdd2'); box(lad[0] + o - 0.025, Y0 + 0.9, lad[1] - 0.35, lad[0] + o + 0.025, Y0 + 0.95, lad[1], '#c9cdd2'); }); }   // 28 Nov: round pond with a sandy rim; squares melt together
   // 28 Nov: little life that grows in over the first days: ivy up the walls, flowers along the walls
+  hs0 = hsMark();
   rec.b.forEach((b, k) => { const x0 = tx(b[0]), x1 = tx(b[2] + 1), z0 = tz(b[1]), z1 = tz(b[3] + 1), top = Y0 + Math.max(1, Math.min(2, b[4] || 1)) * FH;
     [[x0, z0, -1, -1], [x1, z0, 1, -1], [x0, z1, -1, 1], [x1, z1, 1, 1]].forEach(([cx, cz, sx, sz], q) => { if (hsh(k, q, 60) > 0.55) return; const hh = (top - Y0) * GROW * (0.55 + 0.4 * hsh(k, q, 61));
       for (let y = Y0; y < Y0 + hh; y += 0.32) { const w = 0.18 + 0.14 * hsh(k, q + y, 62), o = (hsh(k, q, y) - 0.5) * 0.3; box(cx + sx * 0.24 - w + o * (sz ? 1 : 0), y, cz + sz * 0.02 - 0.02, cx + sx * 0.24 + w + o * (sz ? 1 : 0), y + 0.3, cz + sz * 0.3, '#4f7f3a');
         if (hsh(k, q + y, 63) > 0.5) box(cx + sx * 0.02 - 0.02, y + 0.05, cz + sz * 0.24 - w, cx + sx * 0.3, y + 0.28, cz + sz * 0.24 + w, '#5a8f40'); } });
     const fz = z1 + 0.25, n = b[5] === 3 || (door && door.k === k && door.pd) ? 0 : Math.floor((x1 - x0) / 0.9); for (let q = 0; q < n; q++) { const fx = x0 + 0.45 + q * 0.9; if (door && Math.abs(fx - door.x) < (CAB ? 2.1 : 1.0) && door.k === k) continue; if (hsh(k, q, 64) > GROW) continue; if (inBlock(fx, fz + 0.2, k)) continue;
       sph2(fx, Y0 + 0.2, fz + 0.12, 0.26, hsh(k, q, 65) > 0.5 ? '#5b9548' : '#4f8a42'); box(fx - 0.06, Y0 + 0.36, fz + 0.06, fx + 0.06, Y0 + 0.48, fz + 0.18, ['#f2c14e', '#d88fb0', '#f6f3ea', '#c8603f'][Math.floor(hsh(k, q, 66) * 4)]); } });
+  HSR.push([hs0, hsMark()]);
+  if (hsc !== 1) { const zA = tz(JR(N)[0]), zB = tz(JR(N)[1]); HSR.forEach(([a, b]) => [P.m, P.g, P.w, P.d].forEach((L, q) => { for (let k = a[q]; k < b[q]; k += 3) {
+    L[k] = Math.max(-H2, Math.min(H2, HAX + (L[k] - HAX) * hsc)); L[k + 1] = Math.max(0, Y0 + (L[k + 1] - Y0) * hsc); L[k + 2] = Math.max(zA, Math.min(zB, HAZ + (L[k + 2] - HAZ) * hsc)); } })); }   // the drive and anything else that would reach past the plot edge stops at it
   const grp = new T.Group(), mk = (L, C, mat) => { if (!L.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L, 3)); if (C) g.setAttribute('color', new T.BufferAttribute(new Uint8Array(C), 3, true)); g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
   mk(P.m, P.mc, MS[B_MAIN]); mk(P.d, P.dc, MS[B_MAIND]); mk(P.g, null, MS[B_GLASS]); mk(P.w, null, MS[B_LAMP]); grp.userData.door = door; grp.userData.dream = 1; return grp; }
 // --- put a dream home on the map: hide the old house (its copied pieces), rebuild that square, fix where you can walk ---
@@ -1585,7 +1595,7 @@ function closeEditor(save) { const h = DR.home;
   if (save && h && h.land && !DR.held) { DR.held = true; ed.hidden = true; showGhost(null); if (gridObj) gridObj.visible = false;   // 5 Dec: the build moment. Stay on the plot, the house rises, evening comes and the lights go on, then back to walking
     DR.build = { id: h.id, msg: 'Your house is ready' + (h.user ? ', @' + h.user : '') + ' 🏡' }; h.land.save(h, DR.rec); const onl = LAND.st === 'on'; if (onl) landBuild(h.land, h.id, DR.rec); dreamPlace(h, h.land.designs.get(h.id) || DR.rec);
     const y0 = DR.yaw, p0 = DR.pit == null ? dreamCam().pitch : DR.pit; tween(4600, u => { DR.yaw = y0 + u * 0.7; DR.pit = p0 + (0.62 - p0) * Math.min(1, u * 3); }); setTimeout(() => { DR.held = false; closeEditor(false); if (!onl) toast(h.land.savedMsg); }, 4800); return; }
-  if (DR.held) return; DR.on = false; if (fixedHour !== edHour) { fixedHour = edHour; tick(); } ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
+  if (DR.held) return; DR.on = false; if (h && h.land === NCL && NCL.refit) NCL.refit(h); if (fixedHour !== edHour) { fixedHour = edHour; tick(); } ed.hidden = true; root.classList.remove('editing'); me.root.visible = true; showGhost(null); if (gridObj) { S3.remove(gridObj); gridObj = null; }
   if (save && h.land) { h.land.save(h, DR.rec); if (LAND.st === 'on') landBuild(h.land, h.id, DR.rec); else toast(h.land.savedMsg); }
   else if (save) { if (!DR.rec.t0) DR.rec.t0 = Date.now(); DR.saved = DR.rec; LS.set(dreamKey(h.user), DR.rec); const se = csess();
     if (se && String(se.user).toLowerCase() === h.user.toLowerCase()) capi({ action: 'dream', token: se.token, rec: DR.rec }).then(r => toast(r && r.ok ? 'Saved! Everyone can see your dream home now 🏡' : 'Saved on this phone · could not reach the server, try again later')).catch(() => toast('Saved on this phone · no internet right now'));
@@ -2200,8 +2210,9 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
     if (posts.length) { const w = fs === 'log' ? 0.3 : fs === 'white' ? 0.08 : 0.14, im = new T.InstancedMesh(new T.BoxGeometry(w, 1, w).translate(0, 0.5, 0), M, posts.length), Mx = new T.Matrix4();
       posts.forEach(([x, z, h], k) => { Mx.makeScale(1, h, 1).setPosition(x, Y, z); im.setMatrixAt(k, Mx); }); im.castShadow = im.receiveShadow = true; im.geometry.boundingSphere = new T.Sphere(new T.Vector3(), Math.hypot(W, D) / 2 + 2); g.add(im); }
     return g; };
+  NCL.refit = t => { const g = dOn.get(t.id), r = NCL.designs.get(t.id); if (g && r && g.userData.hsc !== NC_HSC) NCL.place(t, r); };   // after the editor closes, the house goes back to its bigger map size
   NCL.redoMany = () => ncSigns(); NCL.tools = () => TOOLS; NCL.title = '🏙️ Your New City home'; NCL.savedMsg = 'Saved on this phone. It goes online when the server answers again';
-  NCL.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; if (rec.v === 2) { yardPlace(t, rec, dOn); return; } const g = dreamMesh(rec); g.position.set(t.x, t.lift || 0, t.z); g.rotation.y = t.ry; if (t.cut) g.add(ncBorder(t.cut[0], 28, t.cut[1], rec.fs)); S3.add(g); dOn.set(t.id, g); edPlaced(t, g); };
+  NCL.place = (t, rec) => { const old = dOn.get(t.id); if (old) { S3.remove(old); old.traverse(o => o.geometry && !o.userData.keep && o.geometry.dispose()); dOn.delete(t.id); } if (!rec) return; if (rec.v === 2) { yardPlace(t, rec, dOn); return; } const hsc = DR.on && !DR.held && DR.home && DR.home.id === t.id ? 1 : NC_HSC, g = dreamMesh(rec, hsc); g.userData.hsc = hsc; g.position.set(t.x, t.lift || 0, t.z); g.rotation.y = t.ry; if (t.cut) g.add(ncBorder(t.cut[0], 28, t.cut[1], rec.fs)); S3.add(g); dOn.set(t.id, g); edPlaced(t, g); };
   NCL.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); rec.t0 = Math.floor(rec.t0 / 1000) * 1000 + (rec.hs ? 700 + HSTYLES.findIndex(h => h[0] === rec.hs) : 0);   // 6 Dec eve: the server keeps t0 but drops hs, so the style is written into t0's last digits (701 American, 702 Spanish, 703 Modern) and everyone sees it
     NCL.designs.set(t.id, rec); const u = String(t.user || landMe() || meName || '').toLowerCase(); LS.set('vin_ndream_' + u, Object.assign({ plot: t.id }, rec)); LS.set('vin_ndream_' + u + '_' + t.id, Object.assign({ plot: t.id }, rec)); };   // 6 Dec eve: one copy per plot too
   NCL.claim = (p, user, next) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); { const n = next && NCL.byId(next); if (n && !n.user) { n.held = user; n.heldUntil = Date.now() + 30 * 864e5; } } setTimeout(() => ncSigns(), 0); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
@@ -2222,8 +2233,9 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
       save: (P, r) => { NCL.designs.set(P.id, r); NCL.place(NCL.target(P), r); LS.set('vin_ndream_' + String(P.user || landMe() || '').toLowerCase(), Object.assign({ plot: P.id }, r));
         CZ.sfx && CZ.sfx('build', 'house', 3); if (LAND.st === 'on') landBuild(NCL, P.id, r); else toast('Saved! Your home is on your plot 🏡'); } }, p, rec); });
   // houses you build here are solid (you walk round them, through the gate)
-  const solid = (x, z) => { for (const p of NCL.claimed) { const rec = NCL.designs.get(p.id); if (!rec || !inP(p, x, z, 0)) continue; if (rec.v === 2) { const [a, b] = loc(p, x, z), q = YARD.box.get(p.id); return !!q && a > q[0] && a < q[2] && b > q[1] && b < q[3]; } const [a, b] = loc(p, x, z), i = Math.floor(a + PS / 2), j = Math.floor(b + PS / 2); if (j < 0 || j > PS - 1) return false;
-    return rec.b.some(q => i >= q[0] && i <= q[2] && j >= q[1] && j <= q[3]) || (rec.fs !== 'none' && rec.f.some(q => q[0] === i && q[1] === j)) || rec.g.some(q => q[1] === i && q[2] === j && (q[0] === 'tree' || q[0] === 'pine' || q[0] === 'pond')); } return false; };
+  const solid = (x, z) => { for (const p of NCL.claimed) { const rec = NCL.designs.get(p.id); if (!rec || !inP(p, x, z, 0)) continue; if (rec.v === 2) { const [a, b] = loc(p, x, z), q = YARD.box.get(p.id); return !!q && a > q[0] && a < q[2] && b > q[1] && b < q[3]; } const [a, b] = loc(p, x, z), n = rec.n || PS, H = n / 2, i = Math.floor(a + H), j = Math.floor(b + H); if (j < 0 || j > n - 1) return false;   // 6 Dec: the plot's own grid (32 on the new-cut plots), and the house at its bigger map size (NC_HSC)
+    const hx = (Math.min(...rec.b.map(q => q[0])) + Math.max(...rec.b.map(q => q[2] + 1))) / 2 - H, hz = (Math.min(...rec.b.map(q => q[1])) + Math.max(...rec.b.map(q => q[3] + 1))) / 2 - H, iu = Math.floor(hx + (a - hx) / NC_HSC + H), ju = Math.floor(hz + (b - hz) / NC_HSC + H);
+    return rec.b.some(q => iu >= q[0] && iu <= q[2] && ju >= q[1] && ju <= q[3]) || (rec.fs !== 'none' && rec.f.some(q => q[0] === i && q[1] === j)) || rec.g.some(q => q[1] === i && q[2] === j && (q[0] === 'tree' || q[0] === 'pine' || q[0] === 'pond')); } return false; };
   const f0 = C.free; if (f0) C.free = (x, z) => f0(x, z) && !(NCL.claimed.length && solid(x, z));
   { const m = LS.get('vin_nplot'), p = m && m.v === 1 && NCL.byId(m.id); if (p) { p.user = m.user; NCL.claimed.push(p); const r = LS.get('vin_ndream_' + String(m.user).toLowerCase()); if (r && r.plot === p.id && (Array.isArray(r.b) || r.v === 2)) { NCL.designs.set(p.id, r); NCL.place(NCL.target(p), r); } } }
   console.log('cozy: New City homes', NCL.plots.length, 'plots to claim');
