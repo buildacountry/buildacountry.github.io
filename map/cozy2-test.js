@@ -1019,8 +1019,7 @@ function busTo(x, z, label, then) { closeMenu(); if (driving) leaveCar(); if (si
 const roadNear = (x, z) => { let best = [x, z], bd = 1e9; for (const r of MDX.roads) { const qx = Math.max(r[2] - r[0] / 2, Math.min(r[2] + r[0] / 2, x)), qz = Math.max(r[3] - r[1] / 2, Math.min(r[3] + r[1] / 2, z)), d = Math.hypot(qx - x, qz - z); if (d < bd) { bd = d; best = [qx, qz]; } } return best; };
 const STOPS = [["Citizens' Plaza", "Citizens' Plaza"], ['Market', 'Market'], ['New Market', 'New Market'], ['Beach shops', 'Beach shops'], ['Mall', 'Mall'], ['Hospital', 'Hospital'], ['School', 'School'], ['Parliament', 'Parliament'], ['Vinland National Stadium', 'Stadium'], ['Beach Resort', 'Beach Resort']]
   .map(([n, t]) => { const q = MDX.places.find(q => q[0] === n); if (q) return { t, x: q[1] + q[3] / 2, z: q[2] + q[4] / 2, place: n }; const m = MKT.find(m => m.t === n); return m ? { t, x: m.x, z: m.z } : null; }).filter(Boolean);
-function renderBus() { const box = $('czBus'); box.textContent = ''; let myP = null; try { myP = NCL.mine(); } catch (e) { }
-  const list = (meHome ? [{ t: 'My home', home: meHome }] : []).concat(myP ? [{ t: 'My plot', x: myP.sign[0], z: myP.sign[1], raw: true }] : []).concat(STOPS);   // 5 Dec: your New City plot gets its own stop
+function renderBus() { const box = $('czBus'); box.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome }] : []).concat(STOPS);
   list.forEach(s => { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = s.t;
     bt.onclick = () => { if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); };
     box.appendChild(bt); }); }
@@ -2041,7 +2040,6 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
   const C = VIN_CITY, PS = 24, PL = 32, TX = 2 * C.PD + C.ST, TZ = 5 * C.PW + C.ST;
   NCL.plots = C.plots.filter(p => !(Math.abs(p.block.x - C.cx) < C.RX + TX && Math.abs(p.block.z - C.cz) < C.RZ + TZ)).map((p, k) => { const fx = Math.sin(p.ry), fz = Math.cos(p.ry);
     return Object.assign(p, { sign: [p.x + fx * ((p.d || PL) / 2 + 1.5), p.z + fz * ((p.d || PL) / 2 + 1.5)], where: p.district + ' · plot ' + p.id.slice(2), addr: p.district + ' ' + p.id.slice(2) }); });
-  STOPS.push({ t: 'New City', x: C.cx, z: C.cz + C.RZ + 4 }); renderBus();   // 5 Dec (Dev): a bus stop for New City (the City Square), like the Stadium / School ones
   const NBY = new Map(NCL.plots.map(p => [p.id, p])), dOn = new Map();
   const loc = (p, x, z) => { const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), sn = Math.sin(p.ry); return [dx * c - dz * sn, dx * sn + dz * c]; };   // world -> plot (x across, z to the front)
   const inP = (p, x, z, m) => { const [a, b] = loc(p, x, z); return Math.abs(a) < (p.w || PS) / 2 + m && Math.abs(b) < (p.d || PL) / 2 + m; };
@@ -2056,12 +2054,11 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
   NCL.save = (t, rec) => { if (!rec.t0) rec.t0 = Date.now(); NCL.designs.set(t.id, rec); LS.set('vin_ndream_' + String(t.user || meName || '').toLowerCase(), Object.assign({ plot: t.id }, rec)); };
   NCL.claim = (p, user, next) => { if (NCL.claimed.includes(p)) return; p.user = user; NCL.claimed.push(p); { const n = next && NCL.byId(next); if (n && !n.user) { n.held = user; n.heldUntil = Date.now() + 30 * 864e5; } } setTimeout(() => ncSigns(), 0); if (LAND.st !== 'on') LS.set('vin_nplot', { id: p.id, user, t: Date.now(), v: 1 });
     [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(([a, b], q) => setTimeout(() => CZ.buildFx && CZ.buildFx(p.x + a * 8, p.z + b * 8, 'path'), q * 150)); CZ.sfx && CZ.sfx('build', 'path', 4); };
-  { const c0 = NCL.claim; NCL.claim = (...a) => { const r = c0(...a); try { renderBus(); } catch (e) { } return r; }; }   // the bus list gets 'My plot' after a claim
   NCL.reset = () => { const p = NCL.claimed.pop(); try { localStorage.removeItem('vin_nplot'); } catch (e) {} if (p) { NCL.place({ id: p.id }, null); NCL.designs.delete(p.id); delete p.user; } };
   NCL.mine = () => { const m = landMe(); return m ? NCL.claimed.find(p => p.user && p.user.toLowerCase() === m) || null : null; };
   // 5 Dec (Dev's step 3): the new-cut plots (NC41a…) get the kit home + yard designer (map/yard.js, loaded only when needed). Saved records are { v: 2, home, grid, paths, ponds, plants }.
   var yardJs = cb => { if (window.VYARD) return cb(); (window.__ydCbs = window.__ydCbs || []).push(cb); if (window.__ydLoading) return; window.__ydLoading = 1;
-    const go = () => { const hs = document.createElement('script'); hs.src = 'homes.js?v=5dec'; hs.onload = hs.onerror = go2; document.head.appendChild(hs); }, go2 = () => { const sc = document.createElement('script'); sc.src = 'yard.js?v=5dec2'; sc.onload = () => window.__ydCbs.splice(0).forEach(f => f()); sc.onerror = () => { window.__ydLoading = 0; toast('Could not load the home builder, try again'); }; document.head.appendChild(sc); };
+    const go = () => { const sc = document.createElement('script'); sc.src = 'yard.js?v=5dec'; sc.onload = () => window.__ydCbs.splice(0).forEach(f => f()); sc.onerror = () => { window.__ydLoading = 0; toast('Could not load the home builder, try again'); }; document.head.appendChild(sc); };
     if (window.VinlandKit) go(); else { const k = document.createElement('script'); k.src = 'kit.js?v=5dec'; k.onload = go; k.onerror = go; document.head.appendChild(k); } };
   var yardPlace = (t, rec, on) => yardJs(() => { const p = NCL.byId(t.id); if (!p || NCL.designs.get(t.id) !== rec) return; const old = on.get(t.id); if (old) { S3.remove(old); on.delete(t.id); }
     const g = VYARD.build(rec, p, p.user && !ncBad(p.user) ? p.user : ''), H = CZ.terrain ? CZ.terrain.hAt(p.x, p.z) : 0; g.position.set(p.x, H + 0.36, p.z); g.rotation.y = p.ry; g.traverse(o => { if (o.geometry) o.userData.keep = 1; }); S3.add(g); on.set(t.id, g); YARD.box.set(t.id, g.userData.parts.house.userData.box); });
@@ -2801,8 +2798,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
-  else if (!YARD.cam) { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
-  if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec fix: only the builder moves the camera while building (two cameras pulling at once made the screen shake)   // 5 Dec: the home + yard designer flies its own camera round your plot
+  else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
+  if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
