@@ -3119,14 +3119,14 @@ function startFlow() { const vh = VISIT && homeOf(VISIT);
   if (meHome) { if (!LS.get('vin_guide')) welcomeHome(meHome); else setTimeout(() => toast('Welcome back, @' + meHome.user), 600); return; }
   if (LG.poll) setTimeout(() => showWelcome('login'), 500); else if (SESS()) setTimeout(() => showWelcome('nohome'), 500); else if (!LS.get('vin_wel_skip')) setTimeout(() => showWelcome('start'), 500); }
 // 6 Dec (Dev: "make it international ... proper planning", his orange spot + "airport will face this side"): VINLAND INTERNATIONAL, between the
-// New City road and the river, south of the highway. Front (terminal, VINLAND gate, car parks) faces the town. Roads (Dev's 2nd drawing): the avenue (z 798) runs
-// from the New City road to the river corner, a ring road goes round the fence, and three roads go down to the town (x 538, 972, 1410). Runway, taxiway, 12 gates, cargo, hangars, fuel farm, tower, fire station behind.
+// New City road and the river, south of the highway. Front (terminal, VINLAND gate, car parks) faces the town. Roads (Dev, 6 Dec): every one joins a map road straight on,
+// 8 m like the town's streets: the river road (x 552.5) and the street at x 1404 carry on north, the gate road (x 972) meets the town's top road, the avenue (z 798) meets the New City road; ring road round the fence. Runway, taxiway, 12 gates, cargo, hangars, fuel farm, tower, fire station behind.
 // Made in Blender by script (studio repo airport/build_intl.py) -> models/vinland_international.glb (~0.9 MB, ~45k triangles, 3 parts: main / glass / glow).
 // Loads only when you come within ~1.1 km (never at start, so the first load is unchanged); hidden again when you are far away. Nature does not grow on it.
 const AP = CZ.airport = { x: 975, z: 968, ry: Math.PI, y: 0.34, mesh: null, busy: false };
-CZ.apMask = (x, z) => (x > 530 && x < 1420 && z > 780 && z < 1146) || (z > 580 && z < 800 && (Math.abs(x - 972) < 8 || Math.abs(x - 1410) < 8 || Math.abs(x - 538) < 8)) || ((Math.abs(z - 978) < 8 || Math.abs(z - 798) < 8) && x > 1400 && x < 1606);
+CZ.apMask = (x, z) => (x > 545 && x < 1411 && z > 790 && z < 1145) || (z > 586 && z < 800 && (Math.abs(x - 972) < 7 || Math.abs(x - 1404) < 7 || Math.abs(x - 552.5) < 7)) || (Math.abs(z - 798) < 7 && x > 1400 && x < 1604);
 async function apLoad() { AP.busy = true;
-  try { const buf = await (await fetch('models/vinland_international.glb?v=6dec3')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+  try { const buf = await (await fetch('models/vinland_international.glb?v=6dec4')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
       J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), Q = (J.nodes[0].scale || [0.01])[0];
     const g = new T.Group(), c = Math.cos(AP.ry), sn = Math.sin(AP.ry), y0 = AP.y + (CZ.terrain ? CZ.terrain.hAt(AP.x, AP.z) : 0);
     const MAT = { vin_main: new T.MeshLambertMaterial({ vertexColors: true }), vin_glass: new T.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new T.MeshBasicMaterial({ vertexColors: true }) };
