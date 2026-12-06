@@ -967,7 +967,7 @@ if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE.Color(), Y = 
 // the town. Made in Blender (studio airport/build_intl.py).
 // Same file and same spot as the test game (cozy2-test.js CZ.airport). Loaded a few seconds after the map is up, so the first load is unchanged.
 if (NEWLAND && !COZYG) setTimeout(async () => { try { const AP = { x: 975, z: 968, ry: Math.PI, y: 0.34 };
-  const buf = await (await fetch('../map/models/vinland_international.glb?v=6dec2')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+  const buf = await (await fetch('../map/models/vinland_international.glb?v=6dec4')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
     J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), c = Math.cos(AP.ry), sn = Math.sin(AP.ry), Q = (J.nodes[0].scale || [0.01])[0];
   const MAT = { vin_main: new THREE.MeshLambertMaterial({ vertexColors: true }), vin_glass: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
   J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
