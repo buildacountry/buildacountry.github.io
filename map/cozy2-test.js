@@ -1089,7 +1089,7 @@ function dreamMesh(rec) {
   const blob = (set, r, w, y0, y1, col, n) => set.forEach(sk => { const [i, j] = sk.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5; puck(cx, cz, r * (0.92 + 0.16 * hsh(i, j)), y0, y1, col, n);
     NB8.forEach(([a, b]) => { if (!set.has((i + a) + ',' + (j + b))) return; if (a && b && (set.has((i + a) + ',' + j) || set.has(i + ',' + (j + b)))) { if (set.has((i + a) + ',' + j) && set.has(i + ',' + (j + b))) puck(cx + a * 0.5, cz + b * 0.5, r * 0.9, y0, y1, col, n); return; } bar(cx, cz, cx + a, cz + b, w, y0, y1, col); }); });
   const AGE = rec.t0 ? Math.max(0, (Date.now() - rec.t0) / 864e5) : 0, GROW = Math.min(1, 0.4 + AGE / 5);   // little life grows in over ~3 days
-  box(-H2, 0, -H2, H2, Y0, H2, CAB ? '#86b850' : '#8fc25a');   // lawn
+  box(-H2, 0, -H2 + JR(N)[0], H2, Y0, -H2 + JR(N)[1], CAB ? '#86b850' : '#8fc25a');   // lawn (New City new-cut plots: only the 28 m deep plot)
   const inBlock = (x, z, skip) => rec.b.some((b, k) => k !== skip && x > tx(b[0]) + 0.02 && x < tx(b[2] + 1) - 0.02 && z > tz(b[1]) + 0.02 && z < tz(b[3] + 1) - 0.02);
   // door: on the front wall of the block whose front is nearest the gate, at the column nearest the middle
   let door = null; { let best = -1e9; rec.b.forEach((b, k) => { if (b[5] === 1 && rec.b.some(q => q[5] !== 1)) return; const fz = tz(b[3] + 1); for (let i = b[0]; i <= b[2]; i++) { const x = tx(i) + 0.5; if (inBlock(x, fz + 0.3, k)) continue; const sc = fz * 10 - Math.abs(x) * 3; if (sc > best) { best = sc; door = { x, z: fz, k }; } } }); }
@@ -1173,8 +1173,8 @@ function dreamMesh(rec) {
       if (h2 < 0.3 * GROW) { const fx = cx + 0.28, fz = cz + 0.22; box(fx - 0.02, Y0, fz - 0.02, fx + 0.02, Y0 + 0.36, fz + 0.02, '#4f8a42'); box(fx - 0.08, Y0 + 0.34, fz - 0.08, fx + 0.08, Y0 + 0.44, fz + 0.08, ['#f2c14e', '#d88fb0', '#f6f3ea', '#a084c8'][Math.floor(h1 * 4)]); } } });
   // garden: path tiles, then the auto path from the door to the gate (Tiny Glade: it grows by itself)
   const taken = new Set(rec.g.filter(x => x[0] !== 'path').map(x => x[1] + ',' + x[2])), pathT = new Set(rec.g.filter(x => x[0] === 'path').map(x => x[1] + ',' + x[2]));
-  if (door) { const di = Math.max(0, Math.min(N - 1, Math.floor(door.x + H2))); let j = Math.floor(door.z + H2); for (; j <= N - 1; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - H2 + 0.5, j - H2 + 0.5)) pathT.add(di + ',' + j);
-    const gi = [H2 - 1, H2].sort((a, b) => Math.abs(a - di) - Math.abs(b - di))[0], lj = N - 1; for (let i = Math.min(di, gi); i <= Math.max(di, gi); i++) if (!fset.has(i + ',' + lj) && !taken.has(i + ',' + lj)) pathT.add(i + ',' + lj); }
+  if (door) { const di = Math.max(0, Math.min(N - 1, Math.floor(door.x + H2))); let j = Math.floor(door.z + H2); for (; j <= JR(N)[1] - 1; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - H2 + 0.5, j - H2 + 0.5)) pathT.add(di + ',' + j);
+    const gi = [H2 - 1, H2].sort((a, b) => Math.abs(a - di) - Math.abs(b - di))[0], lj = JR(N)[1] - 1; for (let i = Math.min(di, gi); i <= Math.max(di, gi); i++) if (!fset.has(i + ',' + lj) && !taken.has(i + ',' + lj)) pathT.add(i + ',' + lj); }
   blob(pathT, 0.56, 0.95, Y0, Y0 + 0.045, CAB ? '#c9ad7f' : '#e3d3b0', 9);   // 28 Nov: one soft winding path, not square tiles
   pathT.forEach(sk => { const [i, j] = sk.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5, h1 = hsh(i, j, 3), h2 = hsh(i, j, 4);
     if (h1 < 0.6) puck(cx + (h2 - 0.5) * 0.35, cz + (h1 - 0.3) * 0.35, 0.17 + 0.08 * h2, Y0, Y0 + 0.065, CAB ? '#a99f92' : '#cdbf9f', 6);   // stepping stones
@@ -1312,14 +1312,14 @@ ed.innerHTML = `<div id="czEdPad"></div><div id="czEdTop"><b>🏡 Your dream hom
 root.appendChild(ed);
 const gridMat = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }), selMat = new T.MeshBasicMaterial({ color: 0xffc446, transparent: true, opacity: 0.35, depthTest: false, depthWrite: false });
 let gridObj = null, ghost = null;
-const GN = h => h.gn || 10, GS = h => h.gs || 0.92;   // grid size and scale: homes 10 at 0.92, forest plots 30 at 1
-function edGrid(h) { if (gridObj) { S3.remove(gridObj); gridObj.traverse(o => o.geometry && o.geometry.dispose()); } const L = [], n = GN(h), m = n / 2; for (let k = 0; k <= n; k++) { L.push(-m + k, 0.24, -m, -m + k, 0.24, m, -m, 0.24, -m + k, m, 0.24, -m + k); }
+const GN = h => h.gn || 10, GS = h => h.gs || 0.92, JR = n => n === 32 ? [2, 30] : [0, n];   // 6 Dec: JR = the rows you can build on (New City new-cut plots: 32 wide x 28 deep, so a 32 grid with rows 2-29)   // grid size and scale: homes 10 at 0.92, forest plots 30 at 1
+function edGrid(h) { if (gridObj) { S3.remove(gridObj); gridObj.traverse(o => o.geometry && o.geometry.dispose()); } const L = [], n = GN(h), m = n / 2, jr = JR(n); for (let k = 0; k <= n; k++) L.push(-m + k, 0.24, -m + jr[0], -m + k, 0.24, -m + jr[1]); for (let k = jr[0]; k <= jr[1]; k++) L.push(-m, 0.24, -m + k, m, 0.24, -m + k);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L, 3)); gridObj = new T.Group(); const ls = new T.LineSegments(g, gridMat); ls.renderOrder = 5; gridObj.add(ls);
   ghost = new T.Mesh(new T.BoxGeometry(1, 0.1, 1), selMat); ghost.renderOrder = 6; ghost.visible = false; gridObj.add(ghost);
   gridObj.position.set(h.x, h.lift || 0, h.z); gridObj.rotation.y = h.ry; gplane.constant = -0.25 - (h.lift || 0); gridObj.scale.setScalar(GS(h)); S3.add(gridObj); }
 const ray = new T.Raycaster(), ndc = new T.Vector2(), gplane = new T.Plane(new T.Vector3(0, 1, 0), -0.25), hit = new T.Vector3();
 function tileAt(e) { const r = R3.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, CAM); if (!ray.ray.intersectPlane(gplane, hit)) return null;
-  const h = DR.home, n = GN(h), c = Math.cos(h.ry), s = Math.sin(h.ry), dx = (hit.x - h.x) / GS(h), dz = (hit.z - h.z) / GS(h), lx = dx * c - dz * s, lz = dx * s + dz * c, i = Math.floor(lx + n / 2), j = Math.floor(lz + n / 2); return i < 0 || j < 0 || i > n - 1 || j > n - 1 ? null : [i, j]; }
+  const h = DR.home, n = GN(h), c = Math.cos(h.ry), s = Math.sin(h.ry), dx = (hit.x - h.x) / GS(h), dz = (hit.z - h.z) / GS(h), lx = dx * c - dz * s, lz = dx * s + dz * c, i = Math.floor(lx + n / 2), j = Math.floor(lz + n / 2), jr = JR(n); return i < 0 || j < jr[0] || i > n - 1 || j > jr[1] - 1 ? null : [i, j]; }
 const blockAt = (i, j) => { const R = DR.rec; for (let k = R.b.length - 1; k >= 0; k--) { const b = R.b[k]; if (i >= b[0] && i <= b[2] && j >= b[1] && j <= b[3]) return k; } return -1; };
 function showGhost(a, b) { if (!ghost) return; if (!a) { ghost.visible = false; return; } const i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.max(a[1], b[1]);
   const m = GN(DR.home) / 2; ghost.visible = true; ghost.scale.set(i1 - i0 + 1, 1, j1 - j0 + 1); ghost.position.set(-m + (i0 + i1 + 1) / 2, 0.3, -m + (j0 + j1 + 1) / 2); }
@@ -1350,7 +1350,7 @@ edTools(null);
 function edApply(a, b, done, paint) { const R = DR.rec, t = DR.tool; const was = done ? JSON.stringify([R.b, R.f, R.g]) : '';
   if (t === 'room') { if (!done) return showGhost(a, b); showGhost(null); const tap = a[0] === b[0] && a[1] === b[1], k = blockAt(a[0], a[1]);
     const n = R.n || 10, maxR = DEV ? 12 : n > 10 ? 6 : 3; if (tap && k >= 0) { DR.sel = k; edPanel(); return; } if (R.b.length >= maxR) { nope('Up to ' + maxR + ' rooms on this plot · remove one first'); return; }
-    let i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.min(n - 2, Math.max(a[1], b[1])); if (i1 - i0 < 1) i1 = Math.min(n - 1, i0 + 1), i0 = i1 - 1; if (j1 - j0 < 1) j1 = Math.min(n - 2, j0 + 1), j0 = j1 - 1;
+    let i0 = Math.min(a[0], b[0]), i1 = Math.max(a[0], b[0]), j0 = Math.min(a[1], b[1]), j1 = Math.min(JR(n)[1] - 2, Math.max(a[1], b[1])); if (i1 - i0 < 1) i1 = Math.min(n - 1, i0 + 1), i0 = i1 - 1; if (j1 - j0 < 1) j1 = Math.min(JR(n)[1] - 2, j0 + 1), j0 = j1 - 1;
     R.b.push([i0, j0, i1, j1, 1]); edFx('room', [[(i0 + i1) / 2, (j0 + j1) / 2]]); DR.sel = R.b.length - 1; R.f = R.f.filter(([i, j]) => !(i >= i0 && i <= i1 && j >= j0 && j <= j1)); R.g = R.g.filter(g => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (covers(g, i, j)) return false; return true; }); edPanel(); redraw(); return; }
   const cells = []; const AS = EAREA[t];
   if (AS) { // 28 Nov (Dev): drag a box to fill it in one go (pond, flowers, bushes, remove; trees get spaced out)
@@ -1381,8 +1381,8 @@ function roomGrab(e, t) { const R = DR.rec, k = blockAt(t[0], t[1]); if (k < 0) 
   const ed = { l: f[0] - b[0] < m, r: b[2] + 1 - f[0] < m, t: f[1] - b[1] < m, b: b[3] + 1 - f[1] < m }; const any = ed.l || ed.r || ed.t || ed.b;
   return { k, f0: f, orig: b.slice(), mode: any && b[5] !== 1 ? 'size' : 'move', ed }; }
 function roomDrag(g, e) { const f = tileAtF(e); if (!f) return; const R = DR.rec, N = R.n || 10, b = R.b[g.k], o = g.orig, di = Math.round(f[0] - g.f0[0]), dj = Math.round(f[1] - g.f0[1]);
-  if (g.mode === 'move') { const w = o[2] - o[0], d = o[3] - o[1], i0 = Math.max(0, Math.min(N - 1 - w, o[0] + di)), j0 = Math.max(0, Math.min(N - 2 - d, o[1] + dj)); b[0] = i0; b[2] = i0 + w; b[1] = j0; b[3] = j0 + d; }
-  else { const mn = 1; if (g.ed.l) b[0] = Math.max(0, Math.min(o[2] - mn, o[0] + di)); if (g.ed.r) b[2] = Math.min(N - 1, Math.max(o[0] + mn, o[2] + di)); if (g.ed.t) b[1] = Math.max(0, Math.min(o[3] - mn, o[1] + dj)); if (g.ed.b) b[3] = Math.min(N - 2, Math.max(o[1] + mn, o[3] + dj)); }
+  if (g.mode === 'move') { const w = o[2] - o[0], d = o[3] - o[1], i0 = Math.max(0, Math.min(N - 1 - w, o[0] + di)), j0 = Math.max(JR(N)[0], Math.min(JR(N)[1] - 2 - d, o[1] + dj)); b[0] = i0; b[2] = i0 + w; b[1] = j0; b[3] = j0 + d; }
+  else { const mn = 1; if (g.ed.l) b[0] = Math.max(0, Math.min(o[2] - mn, o[0] + di)); if (g.ed.r) b[2] = Math.min(N - 1, Math.max(o[0] + mn, o[2] + di)); if (g.ed.t) b[1] = Math.max(JR(N)[0], Math.min(o[3] - mn, o[1] + dj)); if (g.ed.b) b[3] = Math.min(JR(N)[1] - 2, Math.max(o[1] + mn, o[3] + dj)); }
   showGhost([b[0], b[1]], [b[2], b[3]]); redraw(); }
 const EBIG = { treehouse: [1, 1], hammock: [1, 0], barn: [3, 4], silo: [1, 1], windmill: [1, 1] };   // big pieces: half-size in squares (across, deep)
 const EAREA = { pond: 1, flowers: 1, bush: 1, erase: 1, tree: 2, pine: 2, oak: 3, wheat: 1, corn: 1, veg: 1, hay: 1, apple: 3, cow: 3, sheep: 2, chicken: 2, horse: 4, pig: 2 };   // box-fill tools and their spacing   // 3 x 3 and 3 x 1 pieces
@@ -2049,7 +2049,7 @@ if (window.VIN_CITY && Array.isArray(VIN_CITY.plots) && VIN_CITY.plots.length &&
   NCL.byId = id => NBY.get(id) || null; NCL.placed = id => dOn.has(id); NCL.PS = PS;
   NCL.inside = (x, z) => C.d(x, z) < 1; NCL.near = (x, z) => C.d(x, z) < 1.2;
   NCL.plotHere = (x, z) => { let best = null, bd = 1e9; for (const p of NCL.plots) { if (Math.abs(p.x - x) > 40 || Math.abs(p.z - z) > 40) continue; const d = inP(p, x, z, 0) ? 0 : Math.hypot(p.sign[0] - x, p.sign[1] - z); if (d < 4 && d < bd) { bd = d; best = p; } } return best; };
-  NCL.target = p => ({ city: true, land: NCL, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: p.cut ? 28 : PS, gs: 1, user: p.user, lift: 0.16, cut: p.cut ? [p.w || 32, p.ry > 0 ? -1 : 1] : null });   // 6 Dec: lift = the city lawn is 0.34 m up (water, paths and the grid were hidden under it); new-cut plots get a 28 m grid (the whole depth)
+  NCL.target = p => ({ city: true, land: NCL, id: p.id, x: p.x, z: p.z, ry: p.ry, gn: p.cut ? 32 : PS, gs: 1, user: p.user, lift: 0.16, cut: p.cut ? [p.w || 32, p.ry > 0 ? -1 : 1] : null });   // 6 Dec: lift = the city lawn is 0.34 m up (water, paths and the grid were hidden under it); new-cut plots get a 32 m grid, rows 2-29 (the whole 32 x 28 plot, see JR)
   NCL.def = t => { const N = (t && t.gn) || PS, o = (N - PS) / 2, f = []; if (!(t && t.cut)) for (let i = 0; i < N; i++) if (i !== 11 && i !== 12) f.push([i, N - 1]);   // a low white fence along the front, gate in the middle (new-cut plots: the fence runs round the plot border instead, see ncBorder)
     return { v: 1, n: N, b: [[7 + o, 8 + o, 16 + o, 15 + o, 2, 0]], r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', f, g: [['tree', 3, 19], ['tree', 20, 19], ['bush', 6, 17], ['bush', 17, 17], ['flowers', 9, 17], ['flowers', 14, 17], ['lamp', 10, 21]].map(([k, i, j]) => [k, i + o, j + o]) }; };
   // 6 Dec (Dev: "the fence should be on the border"): on the new-cut plots the Fence style (white / wood / log / stone / hedge / none) is the fence round the whole plot,
