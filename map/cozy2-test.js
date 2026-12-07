@@ -81,24 +81,24 @@ const css = document.createElement('style'); css.textContent = `
 #czLoad { position: absolute; inset: 0; z-index: 9; background: #135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat; color: #2B2420; text-align: center; transition: opacity .4s; font-family: Poppins, system-ui, sans-serif; }   /* 1 Dec: Dev's loading pictures (citizens on the hill) */
 @media (orientation: landscape) { #czLoad { background: #135ea2 url(load-wide.jpg) center/cover; } }
 #czLoad .lc { position: absolute; left: 0; right: 0; top: 9vh; } #czLoad .lh { display: none; }
-#czLoad b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.01em; color: #fff; text-shadow: 0 3px 12px rgba(20,40,80,.45); } #czLoad .ls { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; color: #fff; text-shadow: 0 2px 8px rgba(20,40,80,.5); }
+#czLoad b { display: block; font: 700 40px Fredoka, Poppins, system-ui, sans-serif; letter-spacing: .01em; color: #fff; text-shadow: 0 3px 12px rgba(20,40,80,.45); } #czLoad .ls { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; color: #fff; text-shadow: 0 2px 8px rgba(20,40,80,.5); }
 #czLoad .lbx { position: absolute; left: 50%; right: auto; top: auto; bottom: 7vh; transform: translateX(-50%); width: min(340px, 86vw); background: rgba(251,246,236,.93); border-radius: 20px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 #czLoad .lb { height: 10px; margin: 0 0 8px; border-radius: 99px; background: #efe6d2; box-shadow: inset 0 1px 2px rgba(43,36,32,.15); overflow: hidden; } #czLoad .lb i { display: block; height: 100%; width: 8%; border-radius: 99px; background: #FFC446; transition: width .6s ease; }
-#czLoad small { display: block; font-size: 12px; font-weight: 600; opacity: .6; } #czLoad .lt { margin-top: 10px; min-height: 2.8em; padding: 10px 12px; border-radius: 14px; background: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.4; transition: opacity .3s; }
+#czLoad small { display: block; font: 600 13px Fredoka, Poppins, sans-serif; opacity: .7; } #czLoad .lt { margin-top: 10px; min-height: 2.8em; padding: 10px 12px; border-radius: 14px; background: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.4; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { #czLoad { transition: none; } }`;
 document.head.appendChild(css);
 const root = document.createElement('div'); root.id = 'cozy';
 const SVG = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = { jump: SVG('M12 19V6M6.5 11.5L12 6l5.5 5.5M7 21h10'), menu: SVG('M5 7h14M5 12h14M5 17h14'), run: SVG('M14 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M6 20l3.5-5 3 2.5V22M9.5 15l1.5-6.5 4 3.5h3.5M11 8.5L7 10l-2 3'), car: SVG('M3 16v-4l2.2-5h13.6l2.2 5v4zM3 16v2.5h3V16M18 16v2.5h3V16M6.5 12.5h.01M17.5 12.5h.01'),
   walk: SVG('M11 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M9 21l2.5-6 2.5 2v4M11.5 15l1-6 3 3h3M12.5 9L9 10.5 7.5 14'), cam: SVG('M4 8h3l2-3h6l2 3h3v11H4zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0'), home: SVG('M4 11l8-6 8 6v9H4zM10 20v-5h4v5') };
-root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="true">🏡</div><b>Life in Vinland</b><span class="ls">A country built by its followers</span></div><div class="lc lbx"><div class="lb"><i id="czLb"></i></div><small id="czLt">copying our homes, plaza and streets</small><div class="lt" id="czLtip"></div></div></div>
+root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="true">🏡</div><b>Life in Vinland</b><span class="ls">A country built by its followers</span></div><div class="lc lbx"><div class="lb"><i id="czLb"></i></div><small id="czLt">Unpacking the country…</small><div class="lt" id="czLtip"></div></div></div>
 <button class="pill" id="czMe" type="button" aria-label="Menu"><span class="av">${IC.menu}</span><span id="czMeName">Find your home</span><kbd>M</kbd></button>
 <div class="pill" id="czClock"><span id="czIco">☀️</span><span id="czCt">…</span></div>
 <div id="czMap" aria-hidden="true"><canvas id="czMapC"></canvas><b id="czN">N</b><span id="czWhere"></span></div>
 <div id="czToday"><button type="button" id="czTodayH" aria-expanded="true"><span><b id="czTodayU">Visitor</b></span><small id="czTodayN"></small><i aria-hidden="true">▾</i></button><ol id="czTasks"></ol></div>
 <div class="chip" id="czFps">…</div><div id="czStick"><div id="czKnob"></div></div><div class="pill" id="czKeys">WASD walk · drag to look</div>
 <button class="rb" id="czJump" type="button" aria-label="Jump">${IC.jump}<kbd>␣</kbd></button><button class="rb" id="czRun" type="button" aria-pressed="false" aria-label="Run">${IC.run}<kbd>⇧</kbd></button>
-<button class="rb" id="czCarB" type="button" aria-pressed="false" aria-label="Drive a car">${IC.car}<kbd>C</kbd></button>
+<button class="rb" id="czCarB" type="button" aria-pressed="false" aria-label="Call my car">${IC.car}<kbd>C</kbd></button>
 <button class="rb" id="czPhoto" type="button" aria-label="Take a photo">${IC.cam}<kbd>P</kbd></button>
 <button id="czAct" type="button"><span id="czActJ" aria-hidden="true">${IC.jump}</span><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
@@ -116,8 +116,11 @@ document.body.appendChild(root); { const cv = document.getElementById('czCover')
 const $ = id => document.getElementById(id), lt0 = $('czLt');
 if (!/[?&](fps|debug)\b/.test(location.search)) $('czFps').style.display = 'none';   // 4 Dec: the fps line is for us (?fps), not for players
 const LTIPS = ['Every home here belongs to a real follower of @buildacountry.', 'On a phone, tap anywhere on the ground to walk there.', 'Walk up to a bench and the big button turns into Sit.', 'Wave to citizens. Some of them wave back.', 'Comment HOME on our latest reel to get your own home.', 'Free buses go everywhere: open the menu.'];
-let ltI = Math.floor(Math.random() * LTIPS.length); const ltTip = () => { const e = $('czLtip'); if (e) e.textContent = LTIPS[ltI++ % LTIPS.length]; }; ltTip(); const ltTimer = setInterval(ltTip, 3500);
-const LOADP = { 'copying our homes, plaza and streets': 30, 'cutting the country into squares': 45, 'waking you up': 62, 'building the streets around you': 80 };
+// 7 Dec (Dev): the card turns between a follower fact, a gameplay tip and the current vote
+const LFACT = [(() => { try { const t = localStorage.getItem('vin_citizens') || '', n = (t.match(/,active\b/gi) || []).length; return n > 100 ? n.toLocaleString('en-IN') + ' followers already live in Vinland. Every home is a real person.' : ''; } catch (e) { return ''; } })() || LTIPS[0]], LVOTE = [];
+let ltI = Math.floor(Math.random() * LTIPS.length), ltK = 0; const ltTip = () => { const e = $('czLtip'); if (!e) return; const k = ltK++ % 3, t = k === 0 ? LFACT[0] : k === 2 && LVOTE[0] ? LVOTE[0] : LTIPS[1 + ltI++ % (LTIPS.length - 1)]; e.style.opacity = 0; setTimeout(() => { e.textContent = t; e.style.opacity = 1; }, 250); };
+{ const e = $('czLtip'); if (e) e.textContent = LFACT[0]; ltK = 1; } const ltTimer = setInterval(ltTip, 3800);
+const LOADP = { 'Unpacking the country…': 30, 'Planting the trees…': 45, 'Waking up the citizens…': 62, 'Building your street…': 80 };
 let ltW = 30, ltCap = 44; const ltSet = w => { ltW = w; const b = $('czLb'); if (b) b.style.width = w.toFixed(1) + '%'; }; ltSet(30);
 setInterval(() => { if (ltW < ltCap) ltSet(ltW + (ltCap - ltW) * 0.06); }, 200);   // 7 Dec (Dev: "a nice loading screen with progress"): the bar creeps between steps, never stands still
 const lt = { set textContent(t) { lt0.textContent = t; if (LOADP[t]) { ltSet(Math.max(ltW, LOADP[t])); const nx = Object.values(LOADP).find(v => v > LOADP[t]); ltCap = (nx || 99) - 1; } } };   // 1 Dec: the loading steps move a real bar
@@ -145,7 +148,7 @@ try { if (G2) (homes || []).filter(h => h.villa && LOTS[h.villa] && !LOTS[h.vill
 const walkFree = (x, z) => !blocked2(x - RAD, z - RAD) && !blocked2(x + RAD, z - RAD) && !blocked2(x - RAD, z + RAD) && !blocked2(x + RAD, z + RAD) && !blocked2(x, z);   // you (the player) walk by grid2; trees, flowers and walkers keep the old grid   // the map's own "where can you walk" rule, built before we take its meshes away
 renderer.render = () => {};   // the map stops drawing: everything below is drawn by the cozy screen
 renderer.domElement.style.visibility = 'hidden';
-lt.textContent = 'cutting the country into squares';
+lt.textContent = 'Planting the trees…';
 await wait(30);
 
 // test link ?cozy&far (27 Nov): see far, a game camera that looks ahead (landscape) and the map-walk fixes. Normal players keep the old game until Dev says OK.
@@ -639,7 +642,7 @@ if (FIRSTV) { fixedHour = 17; document.querySelectorAll('#czTimes button').forEa
 tick(); setInterval(tick, 5000);
 
 // ---------- 6. you: a Kenney citizen, walking with the map's own rule ----------
-lt.textContent = 'waking you up';
+lt.textContent = 'Waking up the citizens…';
 if (!window.loadGLB) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'kenney/glb.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 const DONORS = ['female-a', 'female-b', 'female-d', 'male-a', 'male-b', 'male-e'];
 // 1 Dec: you are the citizen you picked in the lobby's My look (saved look.char, or this phone's vin_char); female-b until you pick
@@ -832,7 +835,12 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   if (!parked) { const sp = nearestRoadSpot(px, pz); if (!sp || Math.hypot(sp[0] - px, sp[1] - pz) > 28) { toast('Walk to a road first'); return; } CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; }
   CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
 function leaveCar() { driving = false; CAR.v = 0; const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
-driveBtn.onclick = () => driving ? leaveCar() : enterCar();
+// 7 Dec (Dev): C = "call my car". It pulls up on the nearest road; the main button then says Drive. Next to your car, C gets you in.
+function callCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeCar()) { toast('Driving is not ready here yet'); return; }
+  if (car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7) { enterCar(); return; }
+  if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } }; const sp = nearestRoadSpot(px, pz); if (!sp || Math.hypot(sp[0] - px, sp[1] - pz) > 28) { toast('Walk to a road first'); return; }
+  CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; CAR.v = 0; car.userData.placed = true; car.visible = true; actT = 0; try { SFX.play && SFX.play('pop'); } catch (e) {} toast('Your car is here. Tap Drive'); }
+driveBtn.onclick = () => driving ? leaveCar() : callCar();
 function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6;
   CAR.v += (thr > 0.1 ? thr * 9 : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
   CAR.v = Math.max(REV, Math.min(MAX, CAR.v));
@@ -913,11 +921,13 @@ function stepLife(dt, t) { buntU.uT.value = t;
 // ---------- 6g. the sideways game screen (Dev chose it, 28 Nov): minimap, today's tasks, one big action button, menu with a free bus ----------
 // Layout from the design canvas (GameHUD): joystick bottom left, big gold button bottom right with Run / Car / Photo round it, clock top middle,
 // minimap top right, today's tasks top left under the menu. Nothing here gives coins yet: tasks are only ticked, until the coin system exists.
-const TOUCH = matchMedia('(any-pointer: coarse)').matches; root.classList.toggle('touch', TOUCH);
+const TOUCH = matchMedia('(any-pointer: coarse)').matches || matchMedia('(hover: none)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches); root.classList.toggle('touch', TOUCH);
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') root.classList.add('touch'); else if (e.pointerType === 'mouse' && !TOUCH) root.classList.remove('touch'); }, { capture: true, passive: true });   // 7 Dec (Dev): no keyboard letters on phones, whatever the browser says about its pointer
 const MDX = window.VIN_MAPDATA || { roads: [], flat: [], places: [], slots: [] };
 // 29 Nov: the game's own line to the server (the map's socApi lives inside the 2D map's code, where the game can not reach it)
 const SOC_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
 const capi = body => fetch(SOC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+if ($('czLtip')) capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
 const csess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
 const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const findFree = (x, z) => { const ok = (a, b) => walkFree(a, b) && !wetAt(a, b); if (ok(x, z)) return [x, z];   // the nearest spot you can stand on (the player's own walking rule)
@@ -1023,7 +1033,7 @@ if (MOB) { const css = document.createElement('style'); css.textContent = '#czPe
   document.head.appendChild(css); const d = document.createElement('div'); d.id = 'czPed'; d.hidden = true; d.innerHTML = '<button data-k="l" aria-label="Steer left">◀</button><button data-k="r" aria-label="Steer right">▶</button><button data-k="b" aria-label="Brake">Brake</button><button data-k="g" aria-label="Gas">Gas</button>'; root.appendChild(d); PED.el = d;
   d.querySelectorAll('button').forEach(b => { const k = b.dataset.k, on = v => e => { e.preventDefault(); e.stopPropagation(); PED[k] = v; b.classList.toggle('on', !!v); if (v) try { b.setPointerCapture(e.pointerId); } catch (_) {} };
     b.addEventListener('pointerdown', on(1)); b.addEventListener('pointerup', on(0)); b.addEventListener('pointercancel', on(0)); b.addEventListener('lostpointercapture', on(0)); }); }
-function hudCar(on) { if (PED.el) { PED.el.hidden = !on; root.classList.toggle('driving', !!on); if (!on) PED.l = PED.r = PED.g = PED.b = 0; } driveBtn.innerHTML = (on ? IC.walk : IC.car) + '<kbd>C</kbd>'; driveBtn.setAttribute('aria-label', on ? 'Get out of the car' : 'Drive a car'); driveBtn.setAttribute('aria-pressed', on); if (on && sitting) standUp(); actT = 0; }
+function hudCar(on) { if (PED.el) { PED.el.hidden = !on; root.classList.toggle('driving', !!on); if (!on) PED.l = PED.r = PED.g = PED.b = 0; } driveBtn.innerHTML = (on ? IC.walk : IC.car) + '<kbd>C</kbd>'; driveBtn.setAttribute('aria-label', on ? 'Get out of the car' : 'Call my car'); driveBtn.setAttribute('aria-pressed', on); if (on && sitting) standUp(); actT = 0; }
 // --- photo: the 3D picture plus a small Vinland caption, then share (phones) or save (laptops)
 function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.width, h = src.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
     const fs = Math.round(Math.max(14, h * 0.032)), txt = 'Life in Vinland · @buildacountry'; g.font = `700 ${fs}px Poppins, system-ui, sans-serif`; const tw = g.measureText(txt).width, pad = fs * 0.7, bx = fs, by = h - fs * 2.6;
@@ -2917,7 +2927,7 @@ const SEA = (() => { const SH = COAST.shore, OUT = 104, SWIM = 200, HX = PHONE ?
 CZ.sea = SEA;
 
 // ---------- 7. first squares, then the loop ----------
-lt.textContent = 'building the streets around you';
+lt.textContent = 'Building your street…';
 landLoad(); setInterval(() => { try { landTick(); } catch (e) { console.warn('land', e); } }, 1500);
 await wait(20); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true);
 const clock = new T.Clock(), camPos = new T.Vector3(), camLook = new T.Vector3(); let frames = 0, fpsT = 0, first = true, hidden = false;
@@ -3227,7 +3237,7 @@ const whenFree = fn => { const go = () => (root.classList.contains('guiding') ||
 const coBtn = (id, t) => `<button type="button" class="wb" id="${id}">${t}</button>`, coLk = (id, t) => `<button type="button" class="lk" id="${id}">${t}</button>`;
 function coCard(o) { showWelcome(o); const sh = $('czCoShop'); if (sh) sh.onclick = () => { welEl.hidden = true; goMall(); }; const sx = $('czCoShopX'); if (sx) sx.onclick = () => { welEl.hidden = true; shopOpen(); }; const hm = $('czCoHome'); if (hm) hm.onclick = () => { welEl.hidden = true; if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); }; }
 const streakDots = n => { const w = n % 7 || (n ? 7 : 0); return `<div class="sk" aria-label="${n} days in a row">${[1, 2, 3, 4, 5, 6, 7].map(i => `<b class="${i <= w ? 'on' : ''}${i === 7 ? ' big' : ''}">${i === 7 ? '🎁' : i <= w ? '🔥' : ''}</b>`).join('')}</div>`; };
-coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' coins', p: 'Earn them by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Coins never buy votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Go to the Mall') + `<div class="wl">${coLk('czCoShopX', 'Open shop here')} · ${coLk('czWelX', 'Back to playing')}</div>` });
+coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' Vera', p: 'Earn it by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Vera never buys votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Go to the Mall') + `<div class="wl">${coLk('czCoShopX', 'Open shop here')} · ${coLk('czWelX', 'Back to playing')}</div>` });
 const NAMES = { car: { carSedan: 'Sedan', carSUV: 'SUV', carVan: 'Van', carSports: 'Sports car', carPickup: 'Pickup' }, garden: { flowers: 'flower garden', vegetables: 'vegetable garden', rock: 'rock garden', fountain: 'fountain', swing: 'swing' }, fence: 'fence', gate: 'gate', pet: { dog: 'dog', cat: 'cat' }, home: 'home colours' };
 const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return typeof n === 'string' ? (k === 'home' ? v + ' ' + n : v + ' ' + n) : (n && n[v]) || v; };
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
@@ -3241,7 +3251,7 @@ async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO
       coCard({ icon: '🎁', h: 'Your new ' + itemName(nu[0]) + (car ? ' is ready' : ' is here'), p: car ? 'Walk to a road and tap the car button to drive it.' : 'It’s at your home now. Want to go and see it?', body: (car ? '' : coBtn('czCoHome', '🏡 Go to my home')) + `<div class="wl">${coLk('czWelX', car ? 'Let’s drive' : 'Later')}</div>` }); }), 6500); }
   if (!CO.done && TD.done.length === TD.list.length) setTimeout(coinToday, 1500); }   // finished earlier without internet: pay now
 async function coinToday() { const se = SESS();
-  if (!se) { if (LS.get('vin_cvt') !== TD.d) { LS.set('vin_cvt', TD.d); coCard({ icon: '🎉', h: 'All done for today!', p: 'Citizens earn 30 coins for this every day, and spend them on their home. Want one? Follow @buildacountry and comment HOME on our latest reel.', body: coBtn('czWlIn', 'I have a home: log in') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); const b = $('czWlIn'); if (b) b.onclick = () => showWelcome('login'); } else toast('All done for today! New tasks tomorrow 🌙'); return; }
+  if (!se) { if (LS.get('vin_cvt') !== TD.d) { LS.set('vin_cvt', TD.d); coCard({ icon: '🎉', h: 'All done for today!', p: 'Citizens earn 30 Vera for this every day, and spend them on their home. Want one? Follow @buildacountry and comment HOME on our latest reel.', body: coBtn('czWlIn', 'I have a home: log in') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); const b = $('czWlIn'); if (b) b.onclick = () => showWelcome('login'); } else toast('All done for today! New tasks tomorrow 🌙'); return; }
   if (CO.busy || CO.done) { toast('All done for today! New tasks tomorrow 🌙'); return; } CO.busy = true; let r = null; try { r = await capi({ action: 'today', token: se.token }); } catch (e) {} CO.busy = false;
   if (!r || !r.ok) { toast('All done for today! New tasks tomorrow 🌙'); return; }
   CO.done = true; CO.streak = r.streak || 0; if (r.coins != null) coinShow(r.coins, true); if (!r.got) { toast('All done for today! New tasks tomorrow 🌙'); return; }
@@ -3300,14 +3310,14 @@ function shopBtn(id) { const own = id === 'car:carHatch' || SHOP.owned.has(id), 
   if (SHOP.coins < pr) return `<button class="need" data-need="${pr - SHOP.coins}">🪙 ${pr} · need ${pr - SHOP.coins}</button>`;
   return SHOP.ask === id ? `<button class="y" data-buy="${id}">Yes, get it</button>` : `<button data-ask="${id}">🪙 ${pr.toLocaleString('en-IN')}</button>`; }
 function shopDraw() { const box = shopEl.firstChild, hd = `<div class="hd"><span>🛍️ Mall shop</span>${SHOP.st === 'ok' ? `<b class="cb">🪙 ${SHOP.coins.toLocaleString('en-IN')}</b>` : ''}<button type="button" class="x" data-x="1" aria-label="Close shop">✕</button></div>`;
-  if (SHOP.st === 'out') { box.innerHTML = hd + '<div class="msg">The Mall shop is for citizens.<br>Log in with Instagram to spend your coins on cars, gardens, fences and pets.<br><button type="button" data-login="1">🔑 Log in</button></div>'; return; }
+  if (SHOP.st === 'out') { box.innerHTML = hd + '<div class="msg">The Mall shop is for citizens.<br>Log in with Instagram to spend your Vera on cars, gardens, fences and pets.<br><button type="button" data-login="1">🔑 Log in</button></div>'; return; }
   if (SHOP.st === 'load' || SHOP.st === 'idle') { box.innerHTML = hd + '<div class="msg">Opening the shop…</div>'; return; }
   if (SHOP.st === 'err') { box.innerHTML = hd + '<div class="msg">Could not open the shop. Check your internet.<br><button type="button" data-retry="1">Try again</button></div>'; return; }
   const c = SHOP.cat, list = (c === 'car' ? [['car:carHatch', 'Hatchback', 'Your free car']] : []).concat(SHOP.items[c]);
   box.innerHTML = hd + `<div class="tabs" role="tablist">${SHOP.cats.map(t => `<button type="button" role="tab" aria-selected="${t[0] === c}" class="${t[0] === c ? 'on' : ''}" data-cat="${t[0]}">${t[1]} ${t[2]}</button>`).join('')}</div>`
     + (c !== 'car' && !myHouse() ? '<p class="note">These show on houses. Your home is a flat or a villa, so they won’t show there yet.</p>' : c === 'car' ? '<p class="note">You drive the car you pick. Tap the car button near any road.</p>' : '<p class="note">It shows at your home right away.</p>')
     + `<div class="grid" style="--tint:${SHOP.tint[c]}">${list.map(([id, n, sub]) => `<div class="it">${SHOP.owned.has(id) || id === 'car:carHatch' ? '<span class="own">Yours</span>' : ''}<img src="${shopImg(id)}" alt="" loading="lazy" decoding="async"><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}${shopBtn(id)}</div>`).join('')}</div>`
-    + '<p class="ft">Earn coins free by playing: Today’s tasks +30, every day +10, 7 days in a row +100. Coins never buy votes, jobs or titles.</p>'; }
+    + '<p class="ft">Earn Vera free by playing: Today’s tasks +30, every day +10, 7 days in a row +100. Vera never buys votes, jobs or titles.</p>'; }
 shopEl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.x) shopClose(); else if (d.login) { shopClose(); showWelcome('login'); } else if (d.retry) shopLoad();
   else if (d.cat) { SHOP.cat = d.cat; SHOP.ask = ''; shopDraw(); } else if (d.ask) { SHOP.ask = d.ask; shopDraw(); } else if (d.buy) shopBuy(d.buy); else if (d.use) shopUse(d.use, false);
@@ -3553,7 +3563,7 @@ var BLD = null;
 #cozy #czAct { width: 104px; height: 78px; border-radius: 26px; right: calc(18px + var(--r)); bottom: calc(18px + var(--b)); background: var(--yl); color: var(--ink); box-shadow: 0 6px 0 var(--ylD); border: 0; text-shadow: none; }
 #cozy #czAct b { font: 700 19px/1.05 var(--FR); } #cozy #czAct small { font: 500 11.5px/1.2 var(--FR); opacity: .85; max-width: 92px; }
 #cozy #czAct:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ylD); } #cozy #czAct.none { display: none; }
-#cozy #czActJ { display: none; } #cozy #czAct.jump { width: 64px; height: 64px; border-radius: 50%; right: calc(30px + var(--r)); bottom: calc(22px + var(--b)); background: var(--cz); color: var(--br); box-shadow: 0 5px 0 var(--czE); }
+#cozy #czActJ { display: none; } #cozy #czAct.jump { width: 104px; height: 78px; border-radius: 26px; right: calc(18px + var(--r)); bottom: calc(18px + var(--b));   /* 7 Dec (Dev): the same spot and size as the action button; only the colour and icon change */ background: var(--cz); color: var(--br); box-shadow: 0 5px 0 var(--czE); }
 #cozy #czAct.jump #czActJ { display: grid; place-items: center; } #cozy #czAct.jump #czActJ svg { width: 28px; height: 28px; stroke-width: 2.3; } #cozy #czAct.jump b, #cozy #czAct.jump small { display: none; }
 #cozy #czAct.jump kbd::after { content: ''; } #cozy #czAct.jump:active { box-shadow: 0 1px 0 var(--czE); }
 #cozy #czAct.pop { animation: czSoft .4s ease-out; }
@@ -3588,7 +3598,7 @@ var BLD = null;
   const ic = k => `<span class="ic">${I[k]}</span>`;
   const el = (h, par) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; (par || root).appendChild(e); return e; };
   const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>`);
-  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true">🪙</i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more coins">${I.plus}</button></div>`);
+  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true">🪙</i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
   const mis = el(`<div id="czMis" hidden><b>${ic('brick')}<span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div></div>`);
   const tip = el('<div id="czTip" class="off" role="status" aria-live="polite" title="Tap to close"><img alt="Mira" src="kenney/chars/thumbs/female-c.png"><p></p></div>');
   const pins = el(`<div id="czPins" aria-hidden="true"><div class="pin po"><div class="bub"><div class="hd">${ic('post')}<span class="nm">Post Office</span><span class="pc"></span></div><div class="tb"><i></i></div></div></div><div class="pin tg"><div class="bub">${ic('brick')}</div></div></div>`);
@@ -3670,19 +3680,19 @@ var BLD = null;
 #czPan .wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 22px; border-radius: 18px; background: #fff8ec; box-shadow: 0 4px 0 #e6d5b8; color: #5a3e2b; font: 600 15px 'Fredoka', 'Poppins', system-ui, sans-serif; }
 #czPan.ready .wait { display: none; }
 #cozy.panel > :not(canvas):not(#czPan) { visibility: hidden !important; }
-#czBig { position: fixed; inset: 0; z-index: 55; display: none; background: rgba(43,36,32,.45); font-family: 'Fredoka', 'Poppins', system-ui, sans-serif; } #czBig.on { display: block; }
-#czBig .fr { position: absolute; inset: calc(12px + var(--t, 0px)) calc(12px + var(--r, 0px)) calc(12px + var(--b, 0px)) calc(12px + var(--l, 0px)); border-radius: 26px; overflow: hidden; background: #dde6c4; box-shadow: 0 6px 0 #e6d5b8, 0 0 0 4px #fff8ec; touch-action: none; }
-#czBig canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
-#czBig .hd { position: absolute; left: 14px; top: 12px; padding: 8px 14px; border-radius: 16px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 700 17px var(--FR, 'Fredoka'); } #czBig .hd small { display: block; font: 500 11.5px 'Fredoka', sans-serif; color: #9a7b5f; }
-#czBig .x, #czBig .zb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff8ec; color: #5a3e2b; box-shadow: 0 3px 0 #e6d5b8; display: grid; place-items: center; cursor: pointer; }
-#czBig .x { right: 12px; top: 12px; } #czBig .zb.in { right: 12px; bottom: 66px; } #czBig .zb.out { right: 12px; bottom: 14px; } #czBig svg { width: 22px; height: 22px; }
-#czBig .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 6px; border: 0; border-radius: 99px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 600 12px 'Fredoka', sans-serif; white-space: nowrap; cursor: pointer; }
-#czBig .pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff8ec; border-bottom: 0; }
-#czBig .pin i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2e9c8a; color: #fff; } #czBig .pin i svg { width: 13px; height: 13px; stroke-width: 2.4; }
-#czBig .pin.home i { background: #FFC446; color: #2B2420; } #czBig .pin.site i { background: #c9744f; }
-#czBig .pin:active { transform: translate(-50%, -100%) translateY(2px); box-shadow: 0 1px 0 #e6d5b8; }
-#czBig .you { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-#czBig .you svg { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; filter: drop-shadow(0 2px 0 rgba(90,62,43,.4)); }
+#czMapBig { position: fixed; inset: 0; z-index: 55; display: none; background: rgba(43,36,32,.45); font-family: 'Fredoka', 'Poppins', system-ui, sans-serif; } #czMapBig.on { display: block; }
+#czMapBig .fr { position: absolute; inset: calc(12px + var(--t, 0px)) calc(12px + var(--r, 0px)) calc(12px + var(--b, 0px)) calc(12px + var(--l, 0px)); border-radius: 26px; overflow: hidden; background: #dde6c4; box-shadow: 0 6px 0 #e6d5b8, 0 0 0 4px #fff8ec; touch-action: none; }
+#czMapBig canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+#czMapBig .hd { position: absolute; left: 14px; top: 12px; padding: 8px 14px; border-radius: 16px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 700 17px var(--FR, 'Fredoka'); } #czMapBig .hd small { display: block; font: 500 11.5px 'Fredoka', sans-serif; color: #9a7b5f; }
+#czMapBig .x, #czMapBig .zb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff8ec; color: #5a3e2b; box-shadow: 0 3px 0 #e6d5b8; display: grid; place-items: center; cursor: pointer; }
+#czMapBig .x { right: 12px; top: 12px; } #czMapBig .zb.in { right: 12px; bottom: 66px; } #czMapBig .zb.out { right: 12px; bottom: 14px; } #czMapBig svg { width: 22px; height: 22px; }
+#czMapBig .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 6px; border: 0; border-radius: 99px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 600 12px 'Fredoka', sans-serif; white-space: nowrap; cursor: pointer; }
+#czMapBig .pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff8ec; border-bottom: 0; }
+#czMapBig .pin i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2e9c8a; color: #fff; } #czMapBig .pin i svg { width: 13px; height: 13px; stroke-width: 2.4; }
+#czMapBig .pin.home i { background: #FFC446; color: #2B2420; } #czMapBig .pin.site i { background: #c9744f; }
+#czMapBig .pin:active { transform: translate(-50%, -100%) translateY(2px); box-shadow: 0 1px 0 #e6d5b8; }
+#czMapBig .you { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#czMapBig .you svg { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; filter: drop-shadow(0 2px 0 rgba(90,62,43,.4)); }
 #czMailB { position: absolute; z-index: 5; top: calc(4px + var(--t)); right: calc(114px + var(--r)); min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border: 0; border-radius: 10px; background: #e8645a; color: #fff; box-shadow: 0 0 0 2px #fff8ec; font: 600 11.5px/20px 'Fredoka', sans-serif; cursor: pointer; }
 #czMailB[hidden] { display: none; } #cozy #czMap { cursor: pointer; }`; document.head.appendChild(css);
   const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -3764,18 +3774,23 @@ var BLD = null;
   { let tries = 0; const iv = setInterval(() => { if (++tries > 30) clearInterval(iv); const u = meU(); if (u && window.VLOOKS && window.VLOOKS[u]) { clearInterval(iv); myDress(); refreshPeople(); } }, 2000); }
   // ---- the big map: the same drawing as the minimap, north up, drag to move, pinch or scroll to zoom, bus stops to tap ----
   const BIG = CZ.big = { on: false, x: 0, z: 0, R: 260 };
-  const big = document.createElement('div'); big.id = 'czBig'; big.innerHTML = `<div class="fr"><canvas></canvas><div class="pins"></div><div class="you">${'<svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#FFC446" stroke="#5a3e2b" stroke-width="1.6" stroke-linejoin="round"/></svg>'}</div>
+  const big = document.createElement('div'); big.id = 'czMapBig'; big.innerHTML = `<div class="fr"><canvas></canvas><div class="pins"></div><div class="you">${'<svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#FFC446" stroke="#5a3e2b" stroke-width="1.6" stroke-linejoin="round"/></svg>'}</div>
     <div class="hd">Map of Vinland<small>Tap a stop to take the free bus</small></div><button class="x" type="button" aria-label="Close map">${SV('M6 6l12 12M18 6L6 18')}</button><button class="zb in" type="button" aria-label="Zoom in">${SV('M12 5v14M5 12h14')}</button><button class="zb out" type="button" aria-label="Zoom out">${SV('M5 12h14')}</button></div>`;
   root.appendChild(big); const bc = big.querySelector('canvas'), bg = bc.getContext('2d'), pinsEl = big.querySelector('.pins'), youEl = big.querySelector('.you'), BYAW = Math.PI;
   const busI = SV('M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 20v-3M17 20v-3M8 15h.01M16 15h.01'), homeI = SV('M4 11l8-6 8 6v9H4zM10 20v-5h4v5'), siteI = SV('M3.5 6.5h17v11h-17zM3.5 12h17M9 6.5V12M15 12v5.5');
   function bigPins() { pinsEl.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome, x: meHome.x, z: meHome.z, cls: 'home', ic: homeI }] : []).concat(STOPS.map(s => Object.assign({ cls: '', ic: busI }, s)));
     if (BLD && !BLD.done) list.push({ t: 'Post Office site', x: BLD.P.x, z: BLD.P.z, cls: 'site', ic: siteI, go: () => BLD.go && BLD.go() });
-    list.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin ' + s.cls; b.innerHTML = `<i>${s.ic}</i>${s.t}`; b.dataset.x = s.x; b.dataset.z = s.z;
-      b.onclick = e => { e.stopPropagation(); BIG.close(); if (s.go) return s.go(); if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); }; pinsEl.appendChild(b); }); }
+    list.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin ' + s.cls; b.innerHTML = `<i>${s.ic}</i><span class="pl">${s.t}</span>`; b.dataset.x = s.x; b.dataset.z = s.z; b.dataset.t = s.t;
+      b.onclick = e => { e.stopPropagation(); if (b._grp) { BIG.x = b._grp[0]; BIG.z = b._grp[1]; BIG.R = Math.max(70, BIG.R * 0.45); bigDraw(); return; } BIG.close(); if (s.go) return s.go(); if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); }; pinsEl.appendChild(b); }); }
   function bigDraw() { const r = bc.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (!W || !H) return;
     if (bc.width !== W || bc.height !== H) { bc.width = W; bc.height = H; } const Rw = BIG.R * (r.width / Math.min(r.width, r.height));
     const M = paintMap(bg, W, BIG.x, BIG.z, Rw, BYAW, H), sx = (x, z) => (M.a * x + M.c * z + M.e) / dpr, sy = (x, z) => (M.b * x + M.d * z + M.f) / dpr;
-    pinsEl.querySelectorAll('.pin').forEach(b => { const x = +b.dataset.x, z = +b.dataset.z, X = sx(x, z), Y = sy(x, z); b.style.display = X < -60 || Y < 10 || X > r.width + 60 || Y > r.height + 40 ? 'none' : ''; b.style.left = X + 'px'; b.style.top = Y + 'px'; });
+    const kept = [];   // 7 Dec (Dev): labels never overlap; pins that would sit on each other join into one ("Beach Resort +1"); tap it to zoom in there
+    pinsEl.querySelectorAll('.pin').forEach(b => { const x = +b.dataset.x, z = +b.dataset.z, X = sx(x, z), Y = sy(x, z), off = X < -60 || Y < 10 || X > r.width + 60 || Y > r.height + 40; b._grp = null; b.querySelector('.pl').textContent = b.dataset.t;
+      b.style.display = off ? 'none' : ''; if (off) return; b.style.left = X + 'px'; b.style.top = Y + 'px'; const w = b.offsetWidth + 8, h = b.offsetHeight + 10, box = [X - w / 2, Y - h, X + w / 2, Y];
+      const hit = kept.find(k => box[0] < k.box[2] && box[2] > k.box[0] && box[1] < k.box[3] && box[3] > k.box[1]);
+      if (hit) { b.style.display = 'none'; hit.n++; hit.sx += x; hit.sz += z; hit.b._grp = [hit.sx / (hit.n + 1), hit.sz / (hit.n + 1)]; hit.b.querySelector('.pl').textContent = hit.b.dataset.t + ' +' + hit.n; return; }
+      kept.push({ b, box, n: 0, sx: x, sz: z }); });
     youEl.style.left = sx(px, pz) + 'px'; youEl.style.top = sy(px, pz) + 'px'; youEl.querySelector('svg').style.transform = `rotate(${((BYAW - yaw) * 180 / Math.PI).toFixed(1)}deg)`; }
   BIG.open = () => { BIG.on = true; BIG.x = px; BIG.z = pz; BIG.R = 260; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; big.classList.add('on'); bigPins(); requestAnimationFrame(bigDraw); };
   BIG.close = () => { BIG.on = false; big.classList.remove('on'); };
