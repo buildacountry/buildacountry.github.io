@@ -3443,15 +3443,15 @@ var BLD = null;
 // here, not over the building). Away from work, Today's tasks sit under the card. Top middle: one hint pill. The coin pill moves into the profile card.
 // Wave and the other emotes: the 😊 button opens a small emote menu (the big button is only for the job / what you can do right here). TEST link only.
 (() => { const css = document.createElement('style'); css.textContent = `
-#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(10px + var(--t)); left: calc(14px + var(--l)); width: 206px; display: flex; gap: 9px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 16px; background: var(--cr); color: var(--ink); box-shadow: 0 3px 0 rgba(43,36,32,.18), var(--sh); border: 2px solid #fff; cursor: pointer; font-family: Poppins, system-ui, sans-serif; }
+#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(10px + var(--t)); left: calc(14px + var(--l)); width: 222px; display: flex; gap: 9px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 16px; background: var(--cr); color: var(--ink); box-shadow: 0 3px 0 rgba(43,36,32,.18), var(--sh); border: 2px solid #fff; cursor: pointer; font-family: Poppins, system-ui, sans-serif; }
 #czCit:active { transform: translateY(2px); }
 #czCit .av { flex: none; width: 38px; height: 38px; border-radius: 12px; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 15px Poppins, system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
 #czCit .tx { min-width: 0; flex: 1; } #czCit b { display: block; font: 800 13.5px/1.2 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #czCit .ro { display: block; font: 600 10.5px/1.3 Poppins, system-ui, sans-serif; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #czCit .wl { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; margin-top: 1px; font: 800 12.5px/1.2 Poppins, system-ui, sans-serif; } #czCit .wl em { font-style: normal; font: 700 10.5px Poppins, system-ui, sans-serif; color: #2f8f6f; }
 #czCit .ar { flex: none; font: 800 13px Poppins, system-ui, sans-serif; opacity: .45; }
-#cozy #czToday { top: calc(78px + var(--t)) !important; left: calc(14px + var(--l)); width: 206px; } #cozy #czCoin { display: none !important; }
-#czMis { position: absolute; z-index: 3; top: calc(78px + var(--t)); left: calc(14px + var(--l)); width: 206px; box-sizing: border-box; padding: 7px 11px 8px; border-radius: 14px; background: var(--cr); color: var(--ink); box-shadow: var(--sh); font-family: Poppins, system-ui, sans-serif; }
+#cozy #czToday { top: calc(80px + var(--t)) !important; left: calc(14px + var(--l)); width: 222px; } #cozy #czCoin { display: none !important; }
+#czMis { position: absolute; z-index: 3; top: calc(80px + var(--t)); left: calc(14px + var(--l)); width: 222px; box-sizing: border-box; padding: 7px 11px 8px; border-radius: 14px; background: var(--cr); color: var(--ink); box-shadow: var(--sh); font-family: Poppins, system-ui, sans-serif; }
 #czMis[hidden] { display: none; }
 #czMis .h { display: flex; justify-content: space-between; gap: 6px; font: 700 10px/1.3 Poppins, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; opacity: .6; }
 #czMis b { display: block; margin: 1px 0 5px; font: 800 13px/1.25 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3508,56 +3508,23 @@ var BLD = null;
   setInterval(tick, 250); tick();
   CZ.hud2 = { tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
 })();
-// ---------- 6m. GAME UI SKIN (7 Dec, Dev: "chunky, playful, like a real game, not an app"): Lilita One, thick dark outlines, a thick bottom edge on
-// everything you can press, flat bright colours (each button its own), no soft shadows or glass. Same layout and information as before. Plus juice:
-// buttons bounce in, coins fly into the Vera pill and it counts up. TEST link only (this file).
-(() => { if (!document.getElementById('lilita-font')) { const l = document.createElement('link'); l.id = 'lilita-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Lilita+One&display=swap'; document.head.appendChild(l); }
-  const css = document.createElement('style'); css.textContent = `
-#cozy { --ol: #1a1c23; --crm: #fff7e6; --dk: #2b2f3a; --gr: #3cbf4a; --grD: #279434; --ye: #ffcf4a; --or: #ff9f1c; --bl: #2bb3e0; --pu: #7b5cff; --pk: #e5397a; --rd: #e53935; --LF: 'Lilita One', 'Poppins', system-ui, sans-serif; }
-#cozy #czCit, #cozy #czMis, #cozy #czToday, #cozy #czEmoM { background: var(--crm); border: 3px solid var(--ol); border-bottom-width: 6px; border-radius: 12px; box-shadow: none; color: var(--ol); }
-#cozy #czCit { padding: 5px 8px 4px 5px; width: 226px; } #cozy #czMis, #cozy #czToday { width: 226px !important; top: calc(98px + var(--t)) !important; } #cozy #czMis .h span:last-child { flex: none; } #cozy #czCit:active { transform: translateY(3px); border-bottom-width: 3px; margin-bottom: 3px; }
-#cozy #czCit .av { background: var(--ye) !important; color: var(--ol); border: 3px solid var(--ol); border-radius: 10px; box-shadow: none; width: 34px; height: 34px; font: 400 16px var(--LF); }
-#cozy #czCit b { font: 400 15px/1.15 var(--LF); letter-spacing: .01em; } #cozy #czCit .ro { font: 400 11px/1.25 var(--LF); letter-spacing: .02em; opacity: .55; }
-#cozy #czCit .ar { display: none; }
-#cozy #czCit .wl { margin-top: 3px; gap: 6px; align-items: center; } #cozy #czCit .wl > span:first-child { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 3px 0 6px; background: var(--dk); color: #fff; border: 2px solid var(--ol); border-radius: 9px; font: 400 14px var(--LF); }
-#czCoinI { width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--ye); border: 2px solid var(--ol); box-sizing: border-box; box-shadow: inset -2px -2px 0 #e0a92a; }
-#czPlus { all: unset; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 5px; background: var(--gr); border: 2px solid var(--ol); color: #fff; font: 400 14px/1 var(--LF); cursor: pointer; }
-#cozy #czCit .wl em { font: 400 11.5px var(--LF); color: var(--grD); letter-spacing: .02em; }
-#cozy #czMis .h { font: 400 10.5px/1.3 var(--LF); letter-spacing: .06em; opacity: .55; } #cozy #czMis b { font: 400 15px/1.2 var(--LF); letter-spacing: .01em; margin: 1px 0 5px; }
-#cozy #czMis .bar { height: 12px; background: #e9dcc0; border: 2px solid var(--ol); border-radius: 7px; box-sizing: border-box; } #cozy #czMis .bar i { background: var(--gr); border-radius: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
-#cozy #czMis .pj { font: 400 11px var(--LF); letter-spacing: .02em; border-top: 2px dashed rgba(26,28,35,.18); opacity: 1; } #cozy #czMis .pj .tb { height: 8px; border: 2px solid var(--ol); box-sizing: border-box; border-radius: 5px; } #cozy #czMis .pj .tb i { background: var(--bl); }
-#cozy #czTodayH { font: 400 14px var(--LF); letter-spacing: .02em; } #cozy #czTasks li { font: 400 13px/1.25 var(--LF); letter-spacing: .02em; } #cozy #czTasks li::before { border: 2.5px solid var(--ol); } #cozy #czTasks li.ok::before { background-color: var(--gr); border: 2.5px solid var(--ol); }
-#cozy #czHint { background: var(--ol); color: #fff; border: 3px solid var(--ol); border-radius: 12px; font: 400 14px/1.25 var(--LF); letter-spacing: .03em; box-shadow: none; padding: 6px 14px; }
-#cozy #czToast { background: var(--ye); color: var(--ol); border: 3px solid var(--ol); border-bottom-width: 5px; border-radius: 12px; font: 400 15px/1.25 var(--LF); letter-spacing: .02em; padding: 5px 14px; backdrop-filter: none; -webkit-backdrop-filter: none; }
-#cozy #czToast.on { animation: czPopIn .35s cubic-bezier(.3,1.6,.5,1); }
-/* the buttons: rounded squares, own colour, white icon, a thick bottom edge; pressing pushes them down */
-#cozy .rb, #cozy #czMe { width: 54px; height: 52px; border-radius: 14px !important; border: 3px solid var(--ol); border-bottom-width: 6px; box-shadow: none; color: #fff; box-sizing: border-box; animation: czPopIn .45s cubic-bezier(.3,1.6,.5,1) both; }
-#cozy .rb svg, #cozy #czMe svg { stroke-width: 2.6; width: 26px; height: 26px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
-#cozy #czJump { background: var(--bl); } #cozy #czRun { background: var(--or); } #cozy #czCarB { background: var(--pu); } #cozy #czPhoto { background: var(--pk); } #cozy #czEmo { background: var(--ye); font-size: 26px; }
-#cozy #czMe { background: var(--dk); padding: 0 !important; } #cozy #czMe .av { background: transparent; width: auto; height: auto; }
-#cozy .rb[aria-pressed=true] { background: var(--ye); color: var(--ol); box-shadow: none; } #cozy #czRun[aria-pressed=true] { background: var(--ye); }
-#cozy .rb:active, #cozy #czMe:active { transform: translateY(3px); border-bottom-width: 3px; }
-#cozy kbd { background: var(--ol); color: #fff; border: 2px solid #fff; border-radius: 7px; font: 400 10px/14px var(--LF); height: 18px; top: -7px; right: -7px; }
-#cozy #czAct { width: 116px; height: 88px; border-radius: 16px; background: var(--gr); color: #fff; border: 3px solid var(--ol); border-bottom-width: 7px; box-shadow: none; box-sizing: border-box; right: calc(20px + var(--r)); bottom: calc(20px + var(--b)); text-shadow: 0 2px 0 rgba(0,0,0,.28); }
-#cozy #czAct b { font: 400 22px/1 var(--LF); letter-spacing: .02em; } #cozy #czAct small { font: 400 12px/1.2 var(--LF); letter-spacing: .03em; opacity: .9; max-width: 104px; }
-#cozy #czAct:active { transform: translateY(3px); border-bottom-width: 4px; } #cozy #czAct.none { background: #9aa0a8; opacity: .55; filter: none; border-bottom-width: 7px; }
-#cozy #czAct.pop { animation: czPopIn .4s cubic-bezier(.3,1.6,.5,1); }
-#cozy #czRun { right: calc(146px + var(--r)); } #cozy #czJump { right: calc(208px + var(--r)); } #cozy #czEmo { right: calc(208px + var(--r)); bottom: calc(92px + var(--b)); } #cozy #czCarB { right: calc(146px + var(--r)); bottom: calc(92px + var(--b)); } #cozy #czPhoto { right: calc(42px + var(--r)); bottom: calc(126px + var(--b)); }
-#cozy #czEmoM { right: calc(196px + var(--r)); bottom: calc(158px + var(--b)); padding: 5px; } #cozy #czEmoM button { border: 3px solid var(--ol); border-bottom-width: 5px; border-radius: 12px; box-shadow: none; font: 400 12px/1.1 var(--LF); letter-spacing: .02em; background: #fff; }
-#cozy #czEmoM button:active { transform: translateY(2px); border-bottom-width: 3px; }
-#cozy .czBadge { position: absolute; top: -9px; left: -9px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 11px; background: var(--rd); color: #fff; border: 2.5px solid var(--ol); font: 400 12px/17px var(--LF); text-align: center; pointer-events: none; }
+// ---------- 6m. HUD POLISH + JUICE (7 Dec). Dev tried a chunky Clash-style skin and said no: "not our style". So this keeps OUR look (cream cards,
+// Poppins, the gold button, soft shadows, round buttons) and only adds: a Vera pill with a + in the profile card, a small red badge on the menu,
+// a soft bounce when the big button changes, coins flying into the Vera pill and the number counting up. TEST link only (this file).
+(() => { const css = document.createElement('style'); css.textContent = `
+#cozy #czCit .wl { margin-top: 3px; gap: 7px; align-items: center; }
+#cozy #czCit .wl > span:first-child { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 3px 0 4px; border-radius: 999px; background: #fff1c9; box-shadow: inset 0 0 0 1.5px rgba(217,150,28,.45); color: var(--ink); font: 800 12.5px Poppins, system-ui, sans-serif; }
+#czCoinI { width: 15px; height: 15px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe28a, #FFC446 55%, #D9961C); box-shadow: 0 1px 0 rgba(43,36,32,.25); }
+#czPlus { all: unset; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: #2e9c8a; color: #fff; font: 800 13px/1 Poppins, system-ui, sans-serif; cursor: pointer; }
+#czPlus:active { transform: scale(.9); }
+#cozy .czBadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #de5244; color: #fff; box-shadow: 0 0 0 2px #FBF6EC; font: 800 10.5px/18px Poppins, system-ui, sans-serif; text-align: center; pointer-events: none; }
 #cozy .czBadge[hidden] { display: none; }
-/* minimap, little pills, the stick */
-#cozy #czMapC { box-shadow: 0 0 0 3px var(--ol), 0 4px 0 3px var(--ol); } #cozy #czN { background: var(--rd); border: 2px solid var(--ol); font: 400 10px/15px var(--LF); }
-#cozy #czWhere, #cozy #czKeys { background: var(--dk); color: #fff; border: 3px solid var(--ol); border-radius: 12px; box-shadow: none; font: 400 12px/1.4 var(--LF) !important; letter-spacing: .03em; }
-#cozy #czKnob { background: var(--crm); border: 3px solid var(--ol); box-sizing: border-box; box-shadow: 0 3px 0 var(--ol); }
-#czFly { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; } #czFly i { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--ye); border: 3px solid var(--ol); box-sizing: border-box; box-shadow: inset -3px -3px 0 #e0a92a; }
-#cozy #czCit .wl > span.bump { animation: czPopIn .35s cubic-bezier(.3,1.6,.5,1); }
-@keyframes czPopIn { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
-#cozy #czHint { animation: czPopIn .35s cubic-bezier(.3,1.6,.5,1); }
-@media (prefers-reduced-motion: reduce) { #cozy .rb, #cozy #czMe, #cozy #czAct.pop, #cozy #czToast.on, #cozy #czHint { animation: none; } }`; document.head.appendChild(css);
+#czFly { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; } #czFly i { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe28a, #FFC446 55%, #D9961C); box-shadow: 0 2px 4px rgba(43,36,32,.3); }
+#cozy #czCit .wl > span.bump { animation: czSoft .45s ease-out; } #cozy #czAct.pop { animation: czSoft .4s ease-out; }
+@keyframes czSoft { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #cozy #czAct.pop, #cozy #czCit .wl > span.bump { animation: none; } }`; document.head.appendChild(css);
   // the wallet pill: a drawn coin, the number, a green + (more Vera: the coins card for now)
-  const wl = document.querySelector('#czCit .wl > span:first-child'); if (wl) { wl.innerHTML = '<i id="czCoinI" aria-hidden="true"></i><span class="n">0</span><button type="button" id="czPlus" aria-label="Get more Vera">+</button>'; $('czPlus').onclick = e => { e.stopPropagation(); coinEl.onclick && coinEl.onclick(); }; }
+  const wl = document.querySelector('#czCit .wl > span:first-child'); if (wl) { wl.innerHTML = '<i id="czCoinI" aria-hidden="true"></i><span class="n">0</span><button type="button" id="czPlus" aria-label="Get more coins">+</button>'; $('czPlus').onclick = e => { e.stopPropagation(); coinEl.onclick && coinEl.onclick(); }; }
   // a red badge on the menu: today's tasks still to do
   const bd = document.createElement('b'); bd.className = 'czBadge'; bd.hidden = true; $('czMe').appendChild(bd);
   // the big button bounces when it turns into a new action
