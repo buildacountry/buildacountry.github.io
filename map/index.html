@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script>if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<script src="/landscape.js?v=7dec"><\/script>');   /* 7 Dec (Dev): the game is landscape only on phones */</script>
+<script>if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search) && /[?&]lt\b/.test(location.search) && !window.__vinShell) document.write('<script src="front.js?v=7dec"><\/script>');   /* 7 Dec (Dev, "A, one page"): the title screen shows at once, the world builds behind it */</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vinland Maps</title>
@@ -427,7 +428,7 @@ async function citizensText() { const p = refresh(); if (okCSV(C.text) && hasWan
 
 // ---------- loading screen ----------
 const vload = $('#vload'), T0 = performance.now();
-function progress(p, text) { if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
+function progress(p, text) { if (window.VFRONT) VFRONT.prog(p); if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
   if (!vload || vload.hidden) return; vload.querySelector('i').style.width = Math.max(4, Math.min(100, p)) + '%'; if (text) vload.querySelector('small').textContent = text; }
 function showLoad() { vload.hidden = false; vload.style.opacity = 1; progress(4, 'Starting…'); }
 function hideLoad() { if (vload.hidden) return; vload.style.opacity = 0; setTimeout(() => { vload.hidden = true; }, 380); }

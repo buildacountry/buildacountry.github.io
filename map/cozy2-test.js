@@ -255,8 +255,10 @@ addEventListener('resize', () => { fitR3(); CAM.aspect = innerWidth / innerHeigh
 const lin = h => new T.Color(h).convertSRGBToLinear();
 // far view (Dev, 27 Nov: the old 165 m haze felt like a "gas chamber"). Squares out to VIEW are built in full;
 // from VIEW out to FAR they are built as cheap outlines (big shapes only, corners snapped, one mesh per square).
-const VIEW = PH ? 165 : 215;   // squares within this distance are built in full
-const FAR = FARV ? (PH ? 380 : 560) : VIEW;    // far squares out to here (test link only for now)
+// 7 Dec (Dev): Settings → Graphics also sets how far you see. Low = 65% distance and no far outlines, High = 115%. Read at start (a change in the panel cuts the view at once and builds less from the next start).
+const GFX0 = (() => { try { return JSON.parse(localStorage.getItem('vin_gfx')) || 'auto'; } catch (e) { return 'auto'; } })(), GDIST = GFX0 === 'low' ? 0.65 : GFX0 === 'high' ? 1.15 : 1;
+const VIEW = Math.round((PH ? 165 : 215) * GDIST);   // squares within this distance are built in full
+const FAR = FARV && GFX0 !== 'low' ? Math.round((PH ? 380 : 560) * GDIST) : VIEW;    // far squares out to here (test link only for now)
 S3.fog = FARV ? new T.Fog(0xb6d8ef, PH ? 140 : 190, FAR + 10) : new T.Fog(0xb6d8ef, PH ? 85 : 110, PH ? 165 : 205);
 // one material for everything solid; vertex colours are stored as small sRGB bytes and made linear in the shader
 const srgbColors = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); }; return m; };
@@ -386,7 +388,7 @@ const LOWGLASS = 1.75;
 const PA = new T.Vector3(), PB = new T.Vector3(), PC = new T.Vector3(), NA = new T.Vector3(), NB = new T.Vector3(), MM = new T.Matrix4();
 // far squares leave out small details (pots, fence bits, small props): you cannot see them from there, and it halves the work.
 // Windows and lamps always stay, so the night still glows.
-const NEAR = PHONE ? 75 : 135, SMALL = 0.95, TINY = 0.5;
+const NEAR = Math.round((PHONE ? 75 : 135) * Math.min(1, GDIST)), SMALL = 0.95, TINY = 0.5;
 const keepFar = b => b === B_GLASS || b === B_WARM || b === B_LAMP || b === B_WATER || b >= B_TEX;
 const LOCELL = 0.7;
 const BIG = 1.6, FARCELL = 1.4, TINY2 = 1.6;   // far squares: only shapes this big (m), corners on a 1.4 m grid, no triangles smaller than 1.6 m
@@ -796,12 +798,14 @@ function stepPeople(dt) {
 // names over people close to you
 const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'; document.head.appendChild(ppl);
 const npcPool = []; for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'npc'; d.hidden = true; tagsEl.appendChild(d); npcPool.push(d); }
+const HUDR = { t: 0, r: [] }; const onHud = (x, y) => { const n = performance.now(); if (n - HUDR.t > 500) { HUDR.t = n; HUDR.r = ['czMap', 'czToday', 'czGuide', 'czCit'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent).map(e => e.getBoundingClientRect()); }
+  return HUDR.r.some(r => x > r.left - 40 && x < r.right + 40 && y > r.top - 6 && y < r.bottom + 30); };   // 8 Dec (Dev: "@u1757" on the minimap): a name never sits on the HUD
 function drawPeopleTags() { const list = [];
   const tagOff = u => { const l = window.VLOOKS && window.VLOOKS[String(u).toLowerCase()]; return !!(l && l.tag === 'hide'); };   /* 7 Dec (Dev): Settings, hide my handle on the map */
   for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, sp.role]);
   for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, '']);
   list.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74) continue;
+  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight)) continue;
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = name; if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
@@ -927,7 +931,7 @@ const MDX = window.VIN_MAPDATA || { roads: [], flat: [], places: [], slots: [] }
 // 29 Nov: the game's own line to the server (the map's socApi lives inside the 2D map's code, where the game can not reach it)
 const SOC_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
 const capi = body => fetch(SOC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
-if ($('czLtip')) capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
+capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) CZ.vote = String(top.text).replace(/[.!]+$/, '').slice(0, 40); if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
 const csess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
 const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const findFree = (x, z) => { const ok = (a, b) => walkFree(a, b) && !wetAt(a, b); if (ok(x, z)) return [x, z];   // the nearest spot you can stand on (the player's own walking rule)
@@ -1067,7 +1071,7 @@ $('czFind').onsubmit = e => { e.preventDefault(); const raw = $('czFindI').value
   busTo(h.x, h.z + 9, mine ? 'Welcome home, @' + h.user : "This is @" + h.user + "'s home", () => { visitedHome = true; if (!mine && !SESS()) setTimeout(() => toast('Is this you? Log in from the menu to make it yours'), 2800); }); };
 showMe();
 // --- keys on laptops: E action, C car, P photo, M menu, Esc closes
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closeMenu(); return; } if (e.repeat) return; const k = e.key.toLowerCase();
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closeMenu(); return; } if (e.repeat || (window.VFRONT && VFRONT.on)) return; const k = e.key.toLowerCase();
   if (k === 'escape' && !menuEl.hidden) closeMenu(); else if (k === 'm') menuEl.hidden ? openMenu(!meName) : closeMenu(); else if (!menuEl.hidden) return; else if (k === ' ') { e.preventDefault(); jump(); } else if (k === 'e' || (k === 'enter' && (e.target === document.body || e.target === R3.domElement))) { e.preventDefault(); doAct(); } else if (k === 'c') driveBtn.click(); else if (k === 'p') photo(); });
 // --- phones held upright: a gentle hint to turn sideways (the game still works upright)
 const turnEl = $('czTurn'); let turnT = 0;
@@ -2961,9 +2965,13 @@ function unstick() { const r0 = CZ.reach(14); if (r0.far >= 12) return; const ox
   px = ox; pz = oz; }
 function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CZ.pan && CZ.pan.on) { CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
+    if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
+    if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
+    if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
+  const dt = Math.min(clock.getDelta(), FRN ? 0.12 : 0.05);
   let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
-  if (CINE.on || YARD.on) ix = iz = 0;   // 1 Dec: you stand still while the camera glides down to your home
+  if (CINE.on || YARD.on || FRN) ix = iz = 0;   // 1 Dec: you stand still while the camera glides down to your home
   if (PT.goal) { if (Math.hypot(ix, iz) > 0.1 || driving || DR.on || YARD.on || sitting) PT.goal = null; else { const gx = PT.goal.x - px, gz = PT.goal.z - pz, gd = Math.hypot(gx, gz); PT.goal.t += dt; if (gd < PT.goal.best - 0.3) { PT.goal.best = gd; PT.goal.t = 0; }
     if (gd < 0.9 || PT.goal.t > 1.2) PT.goal = null; else { const a = Math.atan2(gx, gz) - yaw - Math.PI, k = Math.min(1, gd / 2.5); ix = Math.sin(a) * k; iz = Math.cos(a) * k; } } }   // 30 Nov: tap to walk (gives up when blocked)
   goalRing.visible = !!PT.goal; if (PT.goal) goalRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160);
@@ -3003,6 +3011,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
+  if (FRN && FC.on) { const k = FC.snap ? 1 : Math.min(1, dt * 2.4); FC.snap = false; FC.cur.lerp(FC.pos, k); FC.lk.lerp(FC.look, k); CAM.position.copy(FC.cur); CAM.lookAt(FC.lk); FC.moving = FC.cur.distanceToSquared(FC.pos) > 0.02; }
+  if (!DC && !MC && !YARD.on && !FRN) { const nr = Math.max(0.3, Math.min(9, CAM.position.distanceTo(camLook) * 0.6)); if (Math.abs(CAM.near - nr) > 0.15) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec (Dev: roofs block the view): whatever is close to the camera is cut away
   if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
@@ -3014,6 +3024,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
 // ---------- 1 Dec (Dev's UI plan, step A): the first two minutes. Start card, welcome-home glide, a 3-step guide, friend's link. ----------
 // One card at a time, one big button, skip anytime. Saved on this phone: vin_guide (guide done), vin_wel_skip (chose to look around), vin_visit_cta (friend card seen).
+const FC = { on: false, snap: true, moving: false, t: 0, pos: new T.Vector3(), look: new T.Vector3(), cur: new T.Vector3(), lk: new T.Vector3() };   // 7 Dec: the front screens' camera (front.js)
 const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vector3(), lv: new T.Vector3(), done: null };
 { const c = document.createElement('style'); c.textContent = `
 #czWel { position: absolute; inset: 0; z-index: 6; display: grid; place-items: end center; padding: 0 16px calc(28px + var(--b)); background: linear-gradient(transparent 40%, rgba(43,36,32,.35)); }
@@ -3037,7 +3048,8 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 @media (orientation: portrait) { #czGuide { top: auto; bottom: calc(196px + var(--b)); } }
 @media (orientation: landscape) and (max-width: 1100px) { #czGuide { width: min(380px, calc(100vw - 300px)); } }
 #cozy.guiding #czClock { visibility: hidden; }
-#czGuide .gf { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 20px Poppins, system-ui, sans-serif; }
+#czGuide .gf { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #e3f3ef; overflow: hidden; display: grid; place-items: end center; } #czGuide .gf img { width: 86%; margin-bottom: -10%; }
+#czGuide { width: min(300px, calc(100vw - 32px)) !important; padding: 7px 10px !important; gap: 9px !important; border-radius: 16px !important; } #czGuide .gn { font-size: 11px !important; } #czGuide .gs { font-size: 13px !important; line-height: 1.25 !important; }
 #czGuide .gt { flex: 1; min-width: 0; } #czGuide .gn { display: block; font-size: 11px; font-weight: 700; opacity: .55; text-transform: uppercase; letter-spacing: .06em; } #czGuide .gs { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
 #czGuide .gx { all: unset; cursor: pointer; flex: none; padding: 8px 6px; font: 700 12px Poppins, system-ui, sans-serif; opacity: .55; } #czGuide .gok { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #2e9c8a; color: #fff; font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; } #czGuide .gok[hidden] { display: none; }
 #czBig { position: absolute; z-index: 5; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; color: #fff; font-family: Poppins, system-ui, sans-serif; text-shadow: 0 2px 12px rgba(43,36,32,.55); animation: czBig 3.6s ease-in-out forwards; }
@@ -3069,18 +3081,18 @@ const welEl = document.createElement('div'); welEl.id = 'czWel'; welEl.hidden = 
 welEl.innerHTML = '<div class="wc" role="dialog" aria-modal="true" aria-labelledby="czWelT" id="czWelC"></div>';
 root.appendChild(welEl);
 const guideEl = document.createElement('div'); guideEl.id = 'czGuide'; guideEl.hidden = true; guideEl.setAttribute('role', 'status');
-guideEl.innerHTML = `<div class="gf" aria-hidden="true">V</div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
+guideEl.innerHTML = `<div class="gf" aria-hidden="true"><img src="kenney/chars/thumbs/female-c.png" alt=""></div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
 root.appendChild(guideEl);
 function bigTitle(top, name) { const b = document.createElement('div'); b.id = 'czBig'; b.innerHTML = '<small></small><b></b>'; b.firstChild.textContent = top; b.lastChild.textContent = name; root.appendChild(b); setTimeout(() => b.remove(), 3700); }
 const gateRing = goalRing.clone(); gateRing.material = goalRing.material.clone(); gateRing.material.color.set(0x2e9c8a); gateRing.scale.setScalar(1.8); gateRing.visible = false; S3.add(gateRing);
 const GD = { step: null, home: null, sawEd: false, tm: 0, hi: null };
-function guideSay(n, text, ok) { $('czGn').textContent = n; $('czGs').textContent = text; $('czGok').hidden = !ok; guideEl.hidden = false; root.classList.add('guiding'); }
+function guideSay(n, text, ok) { $('czGn').textContent = n; $('czGs').textContent = text; $('czGok').hidden = !ok; guideEl.hidden = false; root.classList.add('guiding'); try { setFold(true); } catch (e) {} }   /* 8 Dec (Dev): one voice at a time, the tasks fold to a chip */
 function guideHi(el) { if (GD.hi) GD.hi.classList.remove('czHi'); GD.hi = el; if (el) el.classList.add('czHi'); }
 function guideEnd(done) { clearInterval(GD.tm); GD.step = null; guideEl.hidden = true; root.classList.remove('guiding'); gateRing.visible = false; guideHi(null); LS.set('vin_guide', 1); if (done) { bigTitle("You're a citizen of", 'Vinland'); toast('Your tasks for today are on the top left'); setFold(false); } }
 function guideGo(step) { const h = GD.home; GD.step = step;
-  if (step === 'gate') { const g = findFree(h.x, h.z + 6.5); gateRing.position.set(g[0], floorAt(g[0], g[1], GND) + 0.08 + TER.hAt(g[0], g[1]), g[1]); gateRing.visible = true; guideHi(null); guideSay('Step 1 of 3', 'This is your home! Walk up to the green circle at your gate.'); }
-  else if (step === 'style') { gateRing.visible = false; guideHi($('czAct')); GD.sawEd = false; guideSay('Step 2 of 3', 'Make it yours. Tap Style to pick colours and plant flowers.'); }
-  else if (step === 'photo') { gateRing.visible = false; guideHi($('czPhoto')); photoTaken = false; guideSay(canDream(h) ? 'Step 3 of 3' : 'Step 2 of 2', 'Lovely! Now take a photo of your home and show your friends.'); }
+  if (step === 'gate') { const g = GD.gate || findFree(h.x, h.z + 6.5); gateRing.position.set(g[0], floorAt(g[0], g[1], GND) + 0.08 + TER.hAt(g[0], g[1]), g[1]); gateRing.visible = true; guideHi(null); guideSay('Mira · 1/3', 'Walk to the green circle at your gate.'); }
+  else if (step === 'style') { gateRing.visible = false; guideHi($('czAct')); GD.sawEd = false; guideSay('Mira · 2/3', 'Tap Style to make it yours.'); }
+  else if (step === 'photo') { gateRing.visible = false; guideHi($('czPhoto')); photoTaken = false; guideSay(canDream(h) ? 'Mira · 3/3' : 'Mira · 2/2', 'Lovely! Take a photo of your home.'); }
   else if (step === 'done') { guideHi(null); guideEnd(true); } }
 function guideTick() { const h = GD.home; if (!GD.step || !h) return; if (gateRing.visible) gateRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200);
   if (GD.step === 'gate' && Math.hypot(gateRing.position.x - px, gateRing.position.z - pz) < 2.4) guideGo(canDream(h) ? 'style' : 'photo');
@@ -3195,7 +3207,7 @@ STOPS.push({ t: 'Airport', x: 1245, z: 818, raw: true }); renderBus();
 if (window.VIN_CITY && NCL.plots.length) { STOPS.push({ t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, raw: true }); renderBus(); }   // 6 Dec (Dev): a free bus straight to the New City: on the square beside City Hall, looking at it   // free bus: the welcome plaza in front of the terminal
 AP.go = () => busTo(940, 786, 'Free bus: Airport');   // test hook
 $('czLb').style.width = '100%'; clearInterval(ltTimer); $('czLoad').style.opacity = 0; setTimeout(() => $('czLoad').remove(), 450);
-CZ.phase = 'running'; turnHint(); drawMap(true); try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
+CZ.phase = 'running'; turnHint(); drawMap(true); if (window.VFRONT && VFRONT.on) { root.classList.add('front'); setTimeout(() => VFRONT.attach(CZ.front), 0); } else try { startFlow(); } catch (e) { console.warn('cozy: welcome', e); } if (DEV) setTimeout(() => toast('🧪 Test mode: no limits, claim any plot · saved on this phone only'), 1500);
 // 5 Dec: the 3D map's "Build your home" button opens the game with &build=PLOT. Go to that plot and open the builder there (only your own plot).
 { const bid = QS.get('build'); if (bid) { const A = /^NC/.test(bid) ? NCL : /^F/.test(bid) ? FOR : RAN; let tries = 0;
   const go = () => { const p = A && A.byId && A.byId(bid); if (!p) { toast('Could not find plot ' + bid); return; } if (!p.user && LAND.st === 'wait' && tries++ < 24) { setTimeout(go, 500); return; }
@@ -3681,6 +3693,7 @@ var BLD = null;
 #czPan .wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 22px; border-radius: 18px; background: #fff8ec; box-shadow: 0 4px 0 #e6d5b8; color: #5a3e2b; font: 600 15px 'Fredoka', 'Poppins', system-ui, sans-serif; }
 #czPan.ready .wait { display: none; }
 #cozy.panel > :not(canvas):not(#czPan) { visibility: hidden !important; }
+#cozy.front > :not(canvas):not(#czPan) { visibility: hidden !important; }
 #czMapBig { position: fixed; inset: 0; z-index: 55; display: none; background: rgba(43,36,32,.45); font-family: 'Fredoka', 'Poppins', system-ui, sans-serif; } #czMapBig.on { display: block; }
 #czMapBig .fr { position: absolute; inset: calc(12px + var(--t, 0px)) calc(12px + var(--r, 0px)) calc(12px + var(--b, 0px)) calc(12px + var(--l, 0px)); border-radius: 26px; overflow: hidden; background: #dde6c4; box-shadow: 0 6px 0 #e6d5b8, 0 0 0 4px #fff8ec; touch-action: none; }
 #czMapBig canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
@@ -3725,7 +3738,7 @@ var BLD = null;
     LSC.add(me.root); me.root.position.set(0, 0, 0); me.root.visible = true; me.root.rotation.y = PAN.rot; me.play('idle'); }
   function stageOut() { if (!keep.par) return; keep.par.add(me.root); me.root.position.copy(keep.pos); me.root.rotation.y = keep.rot; me.root.visible = keep.vis; keep.par = null; if (keep.cur) me.play(keep.cur); }
   const SZ = new T.Vector2(), CC0 = new T.Color(), STG = new T.Color('#efe4d0');   // clear colour is not encoded in r128: plain sRGB
-  function snap() { R3.getDrawingBufferSize(SZ); rt.setSize(SZ.x, SZ.y); const pr = R3.getRenderTarget(); R3.setRenderTarget(rt); R3.render(S3, CAM); R3.setRenderTarget(pr); }
+  function snap() { R3.getDrawingBufferSize(SZ); rt.setSize(SZ.x, SZ.y); const pr = R3.getRenderTarget(); R3.setRenderTarget(rt); if (CZ.lobby && CZ.lobby.on) CZ.lobby.draw(rt); else R3.render(S3, CAM); R3.setRenderTarget(pr); }
   PAN.frame = dt => { if (!PAN.dirty && !PAN.stage) return; PAN.dirty = false; R3.getSize(SZ); const ac = R3.autoClear;
     R3.setRenderTarget(null); R3.setScissorTest(false); R3.setViewport(0, 0, SZ.x, SZ.y); R3.autoClear = true; R3.render(QS, QC);
     const s = PAN.stage; if (s && keep.par) { me.step(dt); me.root.rotation.y = PAN.rot; const y = SZ.y - s.y - s.h; R3.setViewport(s.x, y, s.w, s.h); R3.setScissor(s.x, y, s.w, s.h); R3.setScissorTest(true);
@@ -3760,6 +3773,8 @@ var BLD = null;
   addEventListener('keydown', e => { if (PAN.on && e.key === 'Escape') close(); if (BIG.on && e.key === 'Escape') BIG.close(); }, true);
   // ---- settings (also used at start from what this phone saved) ----
   function gfx(v) { CZ.gfxLock = v !== 'auto'; if (v === 'auto') return; QCAP = v === 'low' ? 1 : v === 'med' ? 1.5 : 2; fitR3();
+    if (!gfx.fog) gfx.fog = [S3.fog.near, S3.fog.far, CAM.far]; const kd = v === 'low' ? 0.65 : 1, ff = Math.min(gfx.fog[1], VIEW * kd + 12);   // less to draw: fog and the camera's far edge come in
+    S3.fog.near = Math.min(gfx.fog[0], ff * 0.6); S3.fog.far = v === 'low' ? ff : gfx.fog[1]; CAM.far = v === 'low' ? ff + 15 : gfx.fog[2]; CAM.updateProjectionMatrix();
     const sh = v !== 'low'; sun.castShadow = sh; me.root.traverse(o => { if (o.userData.blob) o.visible = !sh; }); const ms = v === 'high' && !PH ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
   function setting(k, v, user) { if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
   if (LS.get('vin_amb') === 0) CZ.amb = false; if (LS.get('vin_gfx') && LS.get('vin_gfx') !== 'auto') gfx(LS.get('vin_gfx'));
@@ -3806,6 +3821,98 @@ var BLD = null;
   bc.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   addEventListener('resize', () => { if (BIG.on) bigDraw(); });
   $('czMap').addEventListener('click', e => { e.stopPropagation(); BIG.open(); }); $('czMap').style.pointerEvents = 'auto'; $('czMapC').style.pointerEvents = 'auto';
+
+  // 8 Dec (Dev: "a static lobby background, like PUBG and Fortnite"): THE LOBBY IS YOUR LIVING ROOM. A picture as the backdrop (cover, the rug kept in the middle),
+  // you in 3D on the rug (idle, drag to turn, soft shadow, warm light from the window on the left). The world is not drawn here; PLAY walks you out to your gate.
+  const LB = CZ.lobby = { wx: 0.1, arm: -0.3, on: false, src: '', tex: null, ok: false, rug: [0.5, 0.78], at: 'mid', rot: 0, out: 0, ox: 0, k: 1, ready: false };
+  const LBQ = new T.Scene(), LBO = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), LBM = new T.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthTest: false, depthWrite: false });
+  LBQ.add(new T.Mesh(new T.PlaneGeometry(2, 2), LBM));
+  const LBX = new T.Scene(), LBC = new T.PerspectiveCamera(24, 0.75, 0.1, 60);
+  LBX.add(new T.HemisphereLight(lin('#ffe9cf'), lin('#7a5236'), 0.7));   // soft warm fill
+  { const k = new T.DirectionalLight(lin('#ffc98e'), 1.0); k.position.set(-5, 4, 2.5); LBX.add(k);   // warm key from the window side (left)
+    const r = new T.DirectionalLight(lin('#ffd9a0'), 0.9); r.position.set(1.5, 4, -6); LBX.add(r); }   // the window behind you
+  // you wear a lobby copy of the citizen material: warm tint + a rim of window light on the edges (hair, shoulders, arms)
+  const LBMAT = (() => { const m = new T.MeshStandardMaterial({ map: cmat.map, skinning: true, roughness: 0.85, metalness: 0, color: new T.Color('#fff0dc') });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { vec3 nn = normalize(normal); float rim = 1.0 - clamp(abs(dot(nn, normalize(vViewPosition))), 0.0, 1.0); rim = pow(rim, 2.6) * (0.55 + 0.45 * clamp(nn.y + 0.35, 0.0, 1.0));
+        gl_FragColor.rgb += vec3(1.0, 0.78, 0.48) * rim * 0.55; }`); }; return m; })();
+  const lbDress = on => me.root.traverse(o => { if (o.isSkinnedMesh) { if (on && o.material !== LBMAT) { o.userData.m0 = o.material; o.material = LBMAT; } else if (!on && o.material === LBMAT) o.material = o.userData.m0 || cmat; } });
+  const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(55,25,12,.78)'); gr.addColorStop(0.45, 'rgba(55,25,12,.5)'); gr.addColorStop(0.8, 'rgba(55,25,12,.12)'); gr.addColorStop(1, 'rgba(55,25,12,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const m = new T.Mesh(new T.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.position.y = 0.01; m.scale.z = 0.7; m.renderOrder = -1; return m; })();
+  LBX.add(blob);
+  const LBK = { par: null, pos: new T.Vector3(), rot: 0, vis: true };
+  function lbIn() { if (me.root.parent === LBX || (PAN.stage && keep.par)) return; if (!LBK.par) { LBK.par = me.root.parent; LBK.pos.copy(me.root.position); LBK.rot = me.root.rotation.y; LBK.vis = me.root.visible; }
+    LBX.add(me.root); me.root.position.set(LB.ox, 0, 0); me.root.visible = true; me.root.rotation.set(0, LB.rot, 0); }
+  function lbOut() { if (!LBK.par) return; lbRest(); me.root.rotation.z = 0; if (keep.par === LBX) keep.par = LBK.par; lbDress(false); LBK.par.add(me.root); me.root.position.copy(LBK.pos); me.root.rotation.set(0, LBK.rot, 0); me.root.visible = LBK.vis; LBK.par = null; }
+  // the room behind you is a little out of focus (drawn small, then stretched: soft on every phone)
+  function lbLoad(src) { if (LB.src === src) return; LB.src = src; LB.ok = false; const im = new Image(); im.onload = () => { if (LB.src !== src) return;
+      const W = im.width, H = im.height, sm = document.createElement('canvas'); sm.width = Math.round(W / 2.6); sm.height = Math.round(H / 2.6); const g0 = sm.getContext('2d'); g0.imageSmoothingQuality = 'high'; g0.drawImage(im, 0, 0, sm.width, sm.height);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, W, H);
+      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LB.iw = W; LB.ih = H; LBM.map = t; LBM.needsUpdate = true; LB.ok = true; }; im.src = src; }
+  LB.draw = target => { R3.getSize(SZ); const w = SZ.x, h = SZ.y, k = R3.getPixelRatio(), ac = R3.autoClear; let rx = 1, ry = 1, l0 = 0, t0 = 0;
+    const vp = (x, y, a, b) => { if (target) { target.viewport.set(x * k, y * k, a * k, b * k); R3.setRenderTarget(target); } else R3.setViewport(x, y, a, b); };
+    if (LB.tex) { const ia = LB.iw / LB.ih, sa = w / h; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }   // like CSS cover + background-position at the rug
+      LB.tex.repeat.set(rx, ry); LB.tex.offset.set(l0, 1 - t0 - ry); }
+    R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false;
+    const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
+    LBC.aspect = VW / VH; LBC.position.set(0, 1.35, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
+    vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
+  // a living idle (8 Dec, Dev): arms relaxed, breathing, weight shift, a look around now and then, every 10-15 s a little something (wave, stretch, nod); tap = wave
+  const LBA = { t: 0, next: 6 + Math.random() * 4, act: '', at: 0, look: 0, lookT: 3, bones: null };
+  const lbBones = () => { if (LBA.bones && LBA.bones.root === me.root) return LBA.bones; const b = { root: me.root }; me.root.traverse(o => { if (o.isBone) b[o.name] = o; }); return LBA.bones = b; };
+  LB.dbg = () => { const B = lbBones(); return ['arm-left', 'arm-right', 'head', 'torso'].map(n => B[n] ? n + ':' + B[n].rotation.toArray().slice(0, 3).map(v => v.toFixed(2)).join('/') : n + ':none').join(' ') + ' act=' + LBA.act + ' cur=' + me.cur; };
+  LB.act = a => { if (LB.out) return; LBA.act = a; LBA.at = 0; if (a === 'nod') me.once('emote-yes'); };
+  const LBN = ['arm-left', 'arm-right', 'head', 'torso'];
+  const lbSave = () => { const B = lbBones(); LBA.base = LBN.map(n => B[n] ? [B[n], B[n].rotation.clone(), B[n].scale.clone()] : null).filter(Boolean); };
+  const lbRest = () => { if (LBA.base) LBA.base.forEach(([b, r, sc]) => { b.rotation.copy(r); b.scale.copy(sc); }); LBA.base = null; };   // undo last frame's touches before the clip plays on
+  function lbLife(dt) { const B = lbBones(), t = LBA.t += dt; lbSave(); LBA.next -= dt; if (!LBA.act && LBA.next <= 0) { LBA.next = 10 + Math.random() * 5; LB.act(['wave', 'stretch', 'nod'][Math.floor(Math.random() * 3)]); }
+    const ar = B['arm-right'], al = B['arm-left'], hd = B.head, to = B.torso;
+    if (al) al.rotation.z += LB.arm; if (ar) ar.rotation.z -= LB.arm;   // arms relaxed down by the sides
+    if (to) { to.scale.y *= 1 + 0.018 * Math.sin(t * 1.9); to.rotation.z += 0.025 * Math.sin(t * 0.55); }   // breathing, a slow weight shift
+    me.root.rotation.z = 0.012 * Math.sin(t * 0.55);
+    LBA.lookT -= dt; if (LBA.lookT <= 0) { LBA.lookT = 4 + Math.random() * 5; LBA.look = LBA.look ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.25); }
+    LBA.hy = (LBA.hy || 0) + (LBA.look - (LBA.hy || 0)) * Math.min(1, dt * 3); if (hd) hd.rotation.y += LBA.hy;   // sometimes looks around
+    if (LBA.act) { const a = LBA.at += dt, e = Math.min(1, a / 0.3) * Math.min(1, Math.max(0, (LBA.dur() - a) / 0.3));
+      if (LBA.act === 'wave' && ar) { ar.rotation.z -= e * 2.05; ar.rotation.x += e * LB.wx; ar.rotation.z += e * 0.35 * Math.sin(a * 12); }
+      else if (LBA.act === 'stretch') { if (ar) ar.rotation.z -= e * 2.5; if (al) al.rotation.z += e * 2.5; if (to) to.scale.y *= 1 + 0.05 * e; }
+      if (a >= LBA.dur()) LBA.act = ''; } }
+  LBA.dur = () => LBA.act === 'wave' ? 1.6 : LBA.act === 'stretch' ? 1.8 : 1.2;
+  LB.frame = dt => { if (!LB.ok) return; lbIn(); if (me.root.parent !== LBX) return; lbDress(true); lbRest(); me.step(dt);
+    if (LB.out) { LB.out += dt; me.root.rotation.y += (Math.PI / 2 - me.root.rotation.y) * Math.min(1, dt * 8); if (LB.out > 0.2) { me.play('walk'); LB.ox += dt * 3.2; me.root.position.x = LB.ox; } }   // PLAY: you walk off to the right, out of the room
+    else { me.root.rotation.y = LB.rot; if (me.cur !== 'idle' && !(me.busy > 0)) me.play('idle'); lbLife(dt); }
+    blob.position.x = me.root.position.x; LB.draw(null); };
+  LB.set = (src, rug, at) => { lbLoad(src); if (rug) LB.rug = rug; LB.at = at || 'mid'; if (!LB.on) { LB.on = true; LB.out = 0; LB.ox = 0; LB.rot = 0.6; FC.on = false; } };
+  LB.off = () => { if (!LB.on) return; LB.on = false; LB.out = 0; LB.ox = 0; lbOut(); me.play('idle'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); };
+  // 7 Dec (Dev, "A, one page"): what the front screens (front.js) ask of the game
+  const fhome = () => meHome ? { user: meHome.user, n: meHome.n, area: meHome.area || meHome.addr || '', x: meHome.x, z: meHome.z } : null;
+  CZ.front = {
+    hold: () => { root.classList.add('front'); for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; },
+    login: () => { const se = SESS(); if (!se) return null; meName = String(se.user).toLowerCase(); LS.set('vin_me', meName); showMe(); if (meHome) { const h = meHome; let fx = Math.sin(h.ry || 0), fz = Math.cos(h.ry || 0), gx = h.x + fx * 11, gz = h.z + fz * 11;
+        try { let br = 1e9; for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, cx = Math.sin(a), cz = Math.cos(a); for (let r = 6; r < Math.min(br, 34); r += 0.75) if (carOn(h.x + cx * r, h.z + cz * r)) { br = r; fx = cx; fz = cz; break; } }
+          if (br < 34) { gx = h.x + fx * (br + 0.8); gz = h.z + fz * (br + 0.8); } } catch (e) {}   /* stand on the pavement between your home and its street (the nearest road), looking out over the road */
+        const f = findFree(gx, gz); FC.fx = fx; FC.fz = fz;   /* out past your garden fence, onto the pavement */ if (driving) leaveCar(); if (sitting) standUp(); px = f[0]; pz = f[1]; footY = floorAt(px, pz, GND);
+        stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = ''; yaw = Math.atan2(fx, fz) + Math.PI; WK.a = yaw; WK.v = 0; me.root.rotation.y = Math.atan2(fx, fz); visitedHome = true; } return fhome(); },
+    cam: m => { const RZ = Math.max(0, footY - GND) + TER.hAt(px, pz), h = meHome, fx = FC.fx || 0, fz = FC.fz == null ? 1 : FC.fz, rx = fz, rz = -fx, face = Math.atan2(fx, fz); FC.on = true; const was = FC.mode; FC.mode = m;   // f: out of the front door, r: screen right
+      const near = () => { const L = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const kq = kOf(Math.floor(px / TILE) + a, Math.floor(pz / TILE) + b), g = tiles.get(kq), nt = natTiles.get(kq); if (g) L.push(g); if (nt) L.push(nt); } for (const o of camBlockers(px, pz)) L.push(o); for (const o of S3.children) if (o.isInstancedMesh || (o.isGroup && o !== me.root && o.children.length < 400 && Math.hypot(o.position.x - px, o.position.z - pz) < 40)) L.push(o); return L; };
+      const clear = (ux, uz, y, max) => { CCOL.o.set(px, 1.5 + RZ, pz); CCOL.d.set(ux * max, y - 1.5, uz * max); const Ln = CCOL.d.length(); CCOL.d.divideScalar(Ln); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = Ln; CCOL.rc.camera = CAM;
+        const hit = CCOL.rc.intersectObjects(near(), true).find(x => x.object.visible && x.object !== me.root && !(x.object.material && x.object.material.opacity < 0.5) && x.distance > 0.7); return hit ? (hit.distance - 0.5) / Ln * max : max; };
+      const view = (max, y) => { let best = null; for (const t of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) { const c = Math.cos(t), sn = Math.sin(t), ux = fx * c + rx * sn, uz = fz * c + rz * sn, d = clear(ux, uz, y, max); if (!best || d > best.d + 0.8) best = { d, ux, uz }; if (d >= max - 0.1) break; } return best; };   // the straightest clear view of you (a wall or a hedge in the way: turn a little)
+      if (m === 'house' && h) { FC.pos.set(h.x + fx * 36 + rx * 12, 13, h.z + fz * 36 + rz * 12); FC.look.set(h.x, 3.5, h.z); }
+      else if (m === 'pick' && h) { const v = view(4.8, 2.2), d = Math.max(2.8, v.d), qx = v.uz, qz = -v.ux; me.root.rotation.y = Math.atan2(v.ux, v.uz); FC.pos.set(px + v.ux * d, 2.25 + RZ, pz + v.uz * d); FC.look.set(px + qx * d * 0.52, 1.0 + RZ, pz + qz * d * 0.52); }   // Dev's mockup: you, big, on the left
+      else if (m === 'home' && h) { const v = view(6.6, 2.1), d = Math.max(3, v.d); me.root.rotation.y = Math.atan2(v.ux, v.uz); FC.pos.set(px + v.ux * d, 2.1 + RZ, pz + v.uz * d); FC.look.set(px - v.ux * 3, 2.2 + RZ, pz - v.uz * 3); }
+      else { FC.pos.set(px + 60, 70, pz + 150); FC.look.set(px, 0, pz); }
+      if (!was) FC.snap = true; FC.moving = true; },
+    screen: (x, y, z) => { const v = new T.Vector3(x, y + TER.hAt(x, z), z).project(CAM); return v.z > 1 ? null : [Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]; },
+    char: c => { if (!CHAR_OK(c)) return; PAN.want = c; swapMe(c); },
+    look: () => Object.assign({}, savedLook()),
+    saved: l => { const u = meU(); if (u) { window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, l); } },
+    fc: () => ({ fx: FC.fx, fz: FC.fz, mode: FC.mode, pos: FC.pos.toArray().map(Math.round), at: [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], cam: FC.cur.toArray().map(v => Math.round(v * 10) / 10), top: (hgt, k) => { FC.pos.set(px + 0.01, hgt, pz + 0.01); FC.look.set(px, 0, pz); FC.snap = true; if (k) me.root.scale.multiplyScalar(k); } }),   // test hook
+    coins: () => CO.n, vote: () => CZ.vote || '', mail: () => mailN || 0, url: u => CZ.share.url(u),
+    panel: t => open(t), panOn: () => PAN.on,
+    room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; LBA.act = ''; }, wave: () => LB.act('wave'), act: a => LB.act(a),
+    hitMe: (x, y) => { if (!LB.on) return false; R3.getSize(SZ); const w = SZ.x, h = SZ.y, ia = (LB.iw || 1536) / (LB.ih || 688), sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }
+      const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
+    release: newbie => { LB.off(); if (meHome) { const g = findFree(px + (meHome.x - px) * 0.55, pz + (meHome.z - pz) * 0.55); GD.gate = g; } qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
   CZ.pan.test = { open, close, big: BIG, swapMe: ch => { PAN.want = ch; return swapMe(ch); }, wear: wearOnMe };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });

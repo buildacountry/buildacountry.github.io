@@ -1,0 +1,285 @@
+/* 7 Dec (Dev, "A, one page"): the game's FRONT SCREENS. Shown at once, before the 3D world exists; the world builds behind them.
+   title → (logged in? home : Instagram → code → found you → pick citizen → ID card → home) → PLAY gives you the world.
+   While a front screen is up the game renders slowly (cozy2-test.js, VFRONT.on) and full speed once you walk.
+   Test links only (?cozy&hud&lt). &nofront skips it; ?visit= (a friend's share link) skips it too. */
+(function () {
+  if (window.__vinShell) return;
+  const Q = new URLSearchParams(location.search);
+  if (!(Q.has('cozy') && Q.has('hud') && Q.has('lt')) || Q.has('visit') || Q.has('nofront') || Q.has('panel')) return;
+
+  const LOGIN_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/vin-login', SOCIAL_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', IG_DM = 'https://ig.me/m/buildacountry';
+  const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+  const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { try { return localStorage.getItem(k); } catch (_) { return null; } } }, set(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} } };
+  const SESS = () => { const v = LS.get('vin_session'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const CH_OK = c => /^(fe)?male-[a-f]$/.test(c || '') && c !== 'male-c';
+  const CHARS = ['female-a', 'female-b', 'female-c', 'female-d', 'female-e', 'female-f', 'male-a', 'male-b', 'male-d', 'male-e', 'male-f'];
+  const thumb = c => 'kenney/chars/thumbs/' + (CH_OK(c) ? c : 'female-b') + '.png';
+  const myChar = () => { const c = LS.get('vin_char'); return CH_OK(c) ? c : 'female-b'; };
+  const lvl = e => Math.max(1, Math.floor((1 + Math.sqrt(1 + 4 * Math.max(0, +e || 0) / 50)) / 2));   // same as the panel: Lv n needs 50·n·(n−1) Vera earned by playing
+  const num = n => (+n || 0).toLocaleString('en-IN');
+
+  // 8 Dec (Dev): the lobby backdrop. Swap for events by adding a room here (same picture size, rug spot as fractions of the picture) and setting window.VIN_ROOM or &room=
+  const ROOMS = { home: { src: 'lobby/living-room.jpg', rug: [0.5, 0.78] } };
+  const ROOM = ROOMS[Q.get('room') || window.VIN_ROOM || 'home'] || ROOMS.home, RSTEPS = ['home', 'pick', 'id'];
+  const F = { on: true, step: 'title', G: null, p: 4, user: '', typed: '', home: null, ch: myChar(), code: '', poll: '', exp: 0, st: '', w: null, newbie: false, warned: '', busy: false, t: 0 };
+  const VF = window.VFRONT = { on: true, F };
+
+  const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    look: SV('<path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3a4 4 0 0 1-8 0z"/>'),
+    town: SV('<path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6z"/>'),
+    wallet: SV('<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7zM4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.3"/>'),
+    mail: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+    gear: SV('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    copy: SV('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>'),
+    ig: SV('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>'),
+    share: SV('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
+    back: SV('<path d="M15 18l-6-6 6-6"/>'),
+    plus: SV('<path d="M12 5v14M5 12h14"/>'),
+    pin: SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>')
+  };
+
+  const CSS = `
+#vfront { position: fixed; inset: 0; z-index: 2147480000; font-family: Fredoka, Poppins, system-ui, sans-serif; color: #2B2420; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+#vfront[hidden] { display: none; }
+#vfront .bg { position: absolute; inset: 0; background: url(load-wide.jpg) center/cover, linear-gradient(#1163a8, #7cb5d5 30%, #a9c7d6 46%, #93ac7d 60%, #557447); transition: opacity .6s; }
+@media (orientation: portrait) { #vfront .bg { background: #135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat; } }
+#vfront .dim { position: absolute; inset: 0; background: rgba(28,38,48,.42); opacity: 0; transition: opacity .35s; pointer-events: none; }
+#vfront.dimmed .dim { opacity: 1; } #vfront.live .bg { opacity: 0; pointer-events: none; transition: opacity .25s; }
+#vfront.room .bg { background: #c99a6c var(--room) var(--rx) var(--ry)/cover no-repeat; }
+#vfront.room .me, #vfront.room .vera, #vfront.room .ib, #vfront.room .rl button span, #vfront.room .today, #vfront.room .vote { box-shadow: 0 4px 0 #b48a5e, 0 0 0 1.5px rgba(90,58,36,.18); }
+#vfront.room .rl button { text-shadow: 0 1px 3px rgba(60,30,10,.85); }
+#vfront .fade { position: absolute; inset: 0; background: #fff3e0; opacity: 0; pointer-events: none; transition: opacity .35s; } #vfront .fade.on { opacity: 1; }
+#vfront.room .idc.side { left: auto; right: max(14px, env(safe-area-inset-right)); transform: translateY(-50%); width: min(400px, 56%); animation: vfIn2 .3s ease-out; }
+#vfront .idc.side .idb b { max-width: 210px; }
+#vfront .ui { position: absolute; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
+#vfront button, #vfront input { font-family: inherit; color: inherit; }
+#vfront button { border: 0; cursor: pointer; white-space: nowrap; }
+#vfront .big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 26px; border-radius: 16px; background: #FFC446; box-shadow: 0 5px 0 #d99a1e; font-size: 20px; font-weight: 700; color: #2B2420; letter-spacing: .02em; transition: transform .08s, box-shadow .08s; }
+#vfront .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #d99a1e; }
+#vfront .big[disabled] { filter: saturate(.5); opacity: .8; }
+#vfront .big.teal { background: #2e9c8a; box-shadow: 0 5px 0 #1f7466; color: #fff; } #vfront .big.teal:active { box-shadow: 0 2px 0 #1f7466; }
+#vfront .big.soft { background: #efe5d3; box-shadow: 0 5px 0 #d8c8ac; color: #5a3e2b; } #vfront .big.soft:active { box-shadow: 0 2px 0 #d8c8ac; }
+#vfront .big svg { width: 20px; height: 20px; }
+#vfront .sm { height: 42px; padding: 0 18px; font-size: 16.5px; border-radius: 14px; }
+#vfront .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 40px)); max-height: calc(100% - 20px); box-sizing: border-box; padding: 18px 20px 20px; border-radius: 24px; background: #faf5ea; box-shadow: 0 6px 0 #e3d5bb, 0 14px 40px rgba(0,0,0,.25); text-align: center; animation: vfIn .28s ease-out; }
+@keyframes vfIn { from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)); } }
+#vfront .card h2 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.2; }
+#vfront .card p { margin: 4px 0 0; font-size: 14.5px; color: #8a7360; }
+#vfront .card .row { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+#vfront .bk { position: absolute; left: 10px; top: 10px; width: 36px; height: 36px; border-radius: 50%; background: transparent; color: #9a7b5f; display: grid; place-items: center; } #vfront .bk svg { width: 22px; height: 22px; }
+#vfront .note { margin-top: 10px; font-size: 13.5px; color: #8a7360; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 18px; }
+#vfront .note.warn { color: #b0563c; }
+#vfront .spin { width: 13px; height: 13px; border-radius: 50%; border: 2.2px solid #c9b79c; border-top-color: transparent; animation: vfSp .9s linear infinite; flex: none; }
+@keyframes vfSp { to { transform: rotate(360deg); } }
+/* title */
+#vfront .ttl { position: absolute; left: 0; right: 0; top: 16%; text-align: center; color: #fff; }
+#vfront .ttl b { display: block; font-size: clamp(52px, 17vh, 96px); font-weight: 700; letter-spacing: .06em; line-height: 1; text-shadow: 0 4px 0 #2a6b5c, 0 8px 22px rgba(10,30,60,.35); }
+#vfront .ttl span { display: block; margin-top: 6px; font-size: clamp(15px, 5vh, 22px); font-weight: 600; text-shadow: 0 2px 8px rgba(10,30,60,.55); }
+#vfront .ttl .big { margin-top: 7vh; height: 58px; min-width: 190px; font-size: 26px; border-radius: 18px; }
+#vfront .cnt { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+/* instagram */
+#vfront form { display: flex; gap: 10px; margin-top: 14px; }
+#vfront .inp { flex: 1; min-width: 0; display: flex; align-items: center; height: 50px; padding: 0 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #eadcc3; font-size: 19px; font-weight: 600; color: #9a7b5f; }
+#vfront .inp:focus-within { box-shadow: inset 0 0 0 2px #2e9c8a; }
+#vfront .inp input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 19px; font-weight: 600; color: #2B2420; padding-left: 2px; -webkit-user-select: text; user-select: text; }
+/* code */
+#vfront .code { margin-top: 12px; padding: 10px; border-radius: 16px; background: #fff; font-size: 40px; font-weight: 700; letter-spacing: .16em; line-height: 1.1; }
+#vfront .code.wait { color: #c9b79c; }
+/* found you */
+#vfront .pill { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 6px; padding: 7px 14px 7px 9px; border-radius: 99px; background: #faf5ea; box-shadow: 0 4px 0 #e3d5bb; font-size: 17px; font-weight: 700; white-space: nowrap; transition: left .25s, top .25s; animation: vfPop .5s cubic-bezier(.3,1.6,.5,1); }
+#vfront .pill::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -7px; border: 7px solid transparent; border-top-color: #faf5ea; border-bottom: 0; }
+#vfront .pill svg { width: 18px; height: 18px; color: #2e9c8a; }
+@keyframes vfPop { from { transform: translate(-50%, -100%) scale(.4); opacity: 0; } }
+#vfront .bot { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 12px 12px 12px 20px; border-radius: 22px; background: #faf5ea; box-shadow: 0 5px 0 #e3d5bb, 0 10px 30px rgba(0,0,0,.2); white-space: nowrap; animation: vfUp .35s ease-out; }
+@keyframes vfUp { from { opacity: 0; transform: translate(-50%, 16px); } }
+#vfront .bot h2 { margin: 0; font-size: 21px; } #vfront .bot p { margin: 1px 0 0; font-size: 14px; color: #8a7360; }
+/* pick */
+#vfront .pick { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); width: min(380px, 52%); max-height: calc(100% - 20px); box-sizing: border-box; padding: 12px 16px 14px; border-radius: 24px; background: #faf5ea; box-shadow: 0 6px 0 #e3d5bb, 0 12px 30px rgba(0,0,0,.2); animation: vfIn2 .3s ease-out; display: flex; flex-direction: column; }
+@keyframes vfIn2 { from { opacity: 0; transform: translate(16px, -50%); } }
+#vfront .pick h2 { margin: 0 0 8px 2px; font-size: 22px; text-align: left; }
+#vfront .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
+#vfront .grid button { height: min(64px, 17vh); border-radius: 14px; background: #fff; padding: 4px 0 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; box-shadow: 0 2px 0 #eadcc3; box-sizing: border-box; }
+#vfront .grid button img { height: 128%; width: auto; margin-bottom: -12%; pointer-events: none; }
+#vfront .grid button.on { box-shadow: inset 0 0 0 3px #2e9c8a, 0 2px 0 #1f7466; }
+#vfront .pick .big { align-self: flex-end; height: 46px; padding: 0 24px; }
+#vfront .stand { position: absolute; height: 46%; transform: translate(-50%, -96%); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(60,30,10,.3)); }
+/* id card */
+#vfront .idc { width: min(470px, calc(100% - 40px)); padding: 14px 18px 18px; }
+#vfront .idc .k { font-size: 13px; letter-spacing: .14em; color: #8a7360; font-weight: 600; }
+#vfront .idb { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding: 12px; border-radius: 18px; background: #fff; border: 2.5px dashed #eadcc3; text-align: left; }
+#vfront .idb .av { flex: none; width: 86px; height: 86px; border-radius: 16px; background: #e3f3ef; overflow: hidden; display: grid; place-items: end center; } #vfront .idb .av img { width: 86%; }
+#vfront .idb b { display: block; font-size: 22px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; }
+#vfront .idb small { display: block; margin-top: 1px; font-size: 14.5px; color: #8a7360; }
+#vfront .badge { display: inline-block; margin-top: 7px; padding: 4px 11px; border-radius: 99px; background: #fff1c9; color: #9a6a00; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+/* progress (only when the world is not ready yet) */
+#vfront .mini { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 7px 14px; border-radius: 99px; background: rgba(250,245,234,.95); box-shadow: 0 3px 0 #e3d5bb; font-size: 13.5px; font-weight: 600; color: #5a3e2b; white-space: nowrap; }
+#vfront .mini i { display: block; width: 80px; height: 7px; border-radius: 99px; background: #efe5d3; overflow: hidden; } #vfront .mini i u { display: block; height: 100%; border-radius: 99px; background: #FFC446; transition: width .5s; }
+/* home (lobby) */
+#vfront .me { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 9px; height: 52px; padding: 0 16px 0 4px; border-radius: 99px; background: #faf5ea; box-shadow: 0 4px 0 #e3d5bb; font-size: 17px; font-weight: 700; max-width: 280px; }
+#vfront .me .av { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #e3f3ef; display: grid; place-items: end center; overflow: visible; } #vfront .me .av img { width: 80%; border-radius: 0 0 40% 40%; }
+#vfront .me .av em { position: absolute; right: -5px; bottom: -3px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #2e9c8a; color: #fff; font: 700 12px/20px Fredoka, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px #faf5ea; }
+#vfront .me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vfront .tr { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 10px; align-items: center; }
+#vfront .vera { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 5px 0 13px; border-radius: 99px; background: #faf5ea; box-shadow: 0 4px 0 #e3d5bb; font-size: 19px; font-weight: 700; }
+#vfront .vera i { font-style: normal; font-size: 20px; } #vfront .vera u { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2e9c8a; color: #fff; text-decoration: none; } #vfront .vera u svg { width: 18px; height: 18px; stroke-width: 3; }
+#vfront .ib { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: #faf5ea; box-shadow: 0 4px 0 #e3d5bb; color: #5a3e2b; } #vfront .ib svg { width: 23px; height: 23px; }
+#vfront .ib em { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #e8645a; color: #fff; font: 700 12px/20px Fredoka, sans-serif; font-style: normal; box-shadow: 0 0 0 2px #faf5ea; }
+#vfront .ib:active, #vfront .vera:active, #vfront .me:active, #vfront .rl button:active { transform: translateY(2px); }
+#vfront .rl { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 64px); display: flex; flex-direction: column; gap: 6px; }
+#vfront .rl button { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 58px; padding: 0; background: transparent; color: #fff; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+#vfront .rl button span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; background: #faf5ea; box-shadow: 0 4px 0 #e3d5bb; color: #5a3e2b; text-shadow: none; } #vfront .rl button span svg { width: 25px; height: 25px; }
+#vfront .vote { position: absolute; right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 60px); max-width: 196px; padding: 7px 14px; border-radius: 16px; background: rgba(250,245,234,.95); box-shadow: 0 3px 0 #e3d5bb; text-align: left; }
+#vfront .vote small { display: block; font-size: 11px; letter-spacing: .06em; color: #8a7360; font-weight: 600; } #vfront .vote b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vfront .today { position: absolute; left: max(84px, calc(env(safe-area-inset-left) + 84px)); bottom: max(12px, env(safe-area-inset-bottom)); width: 180px; padding: 8px 14px 10px; border-radius: 16px; background: rgba(250,245,234,.96); box-shadow: 0 3px 0 #e3d5bb; text-align: left; }
+#vfront .today div { display: flex; justify-content: space-between; font-size: 15.5px; font-weight: 700; } #vfront .today div span { color: #8a7360; font-weight: 600; }
+#vfront .today i { display: block; height: 8px; margin-top: 5px; border-radius: 99px; background: #efe5d3; overflow: hidden; } #vfront .today i u { display: block; height: 100%; border-radius: 99px; background: #2e9c8a; }
+#vfront .play { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); height: 64px; min-width: 170px; font-size: 28px; border-radius: 20px; }
+#vfront .play small { font-size: 15px; font-weight: 600; }
+@media (max-height: 300px) { #vfront .rl button span { width: 44px; height: 44px; } #vfront .rl { gap: 2px; } #vfront .code { font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { #vfront * { animation: none !important; transition: none !important; } }
+/* 8 Dec (Dev: "everything is a size too big"): ~20% smaller on the lobby screens, buttons stay ≥44 px, PLAY stays big */
+#vfront .me { height: 44px; gap: 7px; padding: 0 13px 0 4px; font-size: 15px; max-width: 230px; } #vfront .me .av { width: 36px; height: 36px; } #vfront .me .av em { min-width: 17px; height: 17px; font-size: 10.5px; line-height: 17px; right: -4px; bottom: -3px; }
+#vfront .tr { gap: 8px; } #vfront .vera { height: 44px; font-size: 16px; gap: 6px; padding: 0 5px 0 11px; } #vfront .vera i { font-size: 17px; } #vfront .vera u { width: 32px; height: 32px; } #vfront .ib { width: 44px; height: 44px; border-radius: 14px; } #vfront .ib svg { width: 20px; height: 20px; }
+#vfront .rl { top: calc(max(10px, env(safe-area-inset-top)) + 54px); gap: 3px; } #vfront .rl button { width: 50px; font-size: 11px; } #vfront .rl button span { width: 44px; height: 44px; border-radius: 14px; } #vfront .rl button span svg { width: 21px; height: 21px; }
+#vfront .vote { top: calc(max(10px, env(safe-area-inset-top)) + 54px); padding: 5px 11px; max-width: 170px; } #vfront .vote small { font-size: 9.5px; } #vfront .vote b { font-size: 13px; }
+#vfront .today { left: max(72px, calc(env(safe-area-inset-left) + 72px)); width: 140px; padding: 6px 11px 8px; } #vfront .today div { font-size: 13.5px; } #vfront .today i { height: 6px; margin-top: 4px; }
+#vfront .pick { width: min(296px, 44%); padding: 10px 12px 12px; border-radius: 20px; } #vfront .pick h2 { font-size: 17px; margin-bottom: 6px; } #vfront .grid { gap: 5px; margin-bottom: 8px; } #vfront .grid button { height: max(44px, min(50px, 14vh)); border-radius: 12px; }
+#vfront .pick .big { height: 44px; padding: 0 20px; font-size: 16.5px; border-radius: 14px; }
+#vfront.room .idc.side { width: min(340px, 50%); padding: 10px 14px 14px; border-radius: 20px; } #vfront .idc .k { font-size: 10.5px; } #vfront .idb { gap: 11px; padding: 9px; margin-top: 6px; border-radius: 14px; } #vfront .idb .av { width: 60px; height: 60px; border-radius: 12px; }
+#vfront .idb b { font-size: 17px; } #vfront .idc.side .idb b { max-width: 170px; } #vfront .idb small { font-size: 12.5px; } #vfront .badge { font-size: 11.5px; padding: 3px 9px; margin-top: 5px; } #vfront .idc .row { margin-top: 10px; gap: 9px; } #vfront .idc .sm { height: 44px; font-size: 15px; padding: 0 15px; }
+/* sunlight dust */
+#vfront .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } #vfront .dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6dc; opacity: 0; box-shadow: 0 0 4px #ffe9b8; animation: vfDust linear infinite; }
+@keyframes vfDust { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .55; } 80% { opacity: .45; } 100% { opacity: 0; transform: translate(var(--dx), -46px); } }`;
+  // in a shadow root: the map page's own styles (.card, .pill, .vote …) can not leak in
+  { const c = document.createElement('style'); c.textContent = 'html.vfr #czCover, html.vfr #czLoad { display: none !important; } #vfhost { position: fixed; inset: 0; z-index: 2147480000; } #vfhost[hidden] { display: none; }'; document.head.appendChild(c); }
+  document.documentElement.classList.add('vfr');
+  const host = document.createElement('div'); host.id = 'vfhost'; (document.body || document.documentElement).appendChild(host);
+  const SR = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host; SR.innerHTML = '<style>' + CSS + '</style><div id="vfront"><div class="bg"></div><div class="dim"></div><div class="ui"></div><div class="fade"></div></div>';
+  const el = SR.getElementById ? SR.getElementById('vfront') : SR.querySelector('#vfront');
+  const ui = el.querySelector('.ui'), $ = s => ui.querySelector(s);
+
+  // ---- the world behind: how far it is, and the game's hooks once it runs ----
+  const ready = () => !!F.G;
+  function prog() { if (F.G) return 100; const lb = document.getElementById('czLb'); if (lb) return Math.max(30, Math.min(97, parseFloat(lb.style.width) || 30)); return Math.max(4, Math.min(30, F.p)); }
+  VF.prog = p => { F.p = Math.max(F.p, 4 + p * 0.26); };
+  const mini = (t) => ready() ? '' : `<div class="mini"><span class="spin"></span>${t || 'Building your street'}<i><u style="width:${prog()}%"></u></i></div>`;
+  const citizens = () => { try { const t = localStorage.getItem('vin_citizens') || '', n = (t.match(/,active\b/gi) || []).length; return n > 50 ? n : 0; } catch (e) { return 0; } };
+  const inCSV = u => { try { const t = (localStorage.getItem('vin_citizens') || '').toLowerCase(); return !t ? null : t.includes(',' + u + ','); } catch (e) { return null; } };
+
+  // ---- screens ----
+  const S = {};
+  S.title = () => { const n = citizens(); return `<div class="ttl"><b>VINLAND</b><span>A country built by its followers</span><button class="big" id="vfPlay">PLAY</button></div>${n ? `<div class="cnt">${num(n)} citizens</div>` : ''}`; };
+  S.ig = () => `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>What's your Instagram?</h2><p>It's your passport to Vinland</p>
+    <form id="vfF" autocomplete="off"><label class="inp">@<input id="vfI" aria-label="Instagram name" placeholder="yourname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="30" value="${esc(F.typed)}"></label><button class="big sm" type="submit" style="height:50px">${F.warned && F.warned === F.typed ? 'Continue anyway' : 'Continue'}</button></form>
+    <div class="note${F.warned ? ' warn' : ''}" id="vfM">${F.warned ? `@${esc(F.warned)} is not a citizen yet. Follow @buildacountry and comment HOME on our latest reel.` : ''}</div></div>`;
+  S.code = () => { const why = F.st === 'nofollow' ? 'Got it! Follow @buildacountry first, then send it again.' : F.st === 'building' ? 'Got it! Building your home…' : F.st === 'expired' ? 'That code expired. Tap for a new one.' : F.st === 'error' ? 'No internet. Tap to try again.' : '';
+    return `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>DM this code to @buildacountry</h2>
+    <div class="code${F.code ? '' : ' wait'}">${F.code ? 'VIN-' + esc(F.code) : 'VIN-····'}</div>
+    <div class="row"><button class="big soft sm" id="vfCopy"${F.code ? '' : ' disabled'}>${IC.copy}Copy</button><button class="big teal sm" id="vfOpen"${F.code ? '' : ' disabled'}>${IC.ig}Open Instagram</button></div>
+    <div class="note${why && F.st !== 'building' ? ' warn' : ''}" id="vfM">${why ? (F.st === 'expired' || F.st === 'error' ? `<button id="vfNew" style="background:none;color:inherit;font:inherit;text-decoration:underline">${why}</button>` : why) : `<span class="spin"></span>We'll continue by ourselves once it arrives`}</div></div>`; };
+  S.found = () => { const h = F.home;
+    if (!ready()) return `${mini('Finding your home')}<div class="bot"><div><h2>Found you, @${esc(F.user)}!</h2><p>Getting your street ready…</p></div><button class="big" disabled>That's my home</button></div>`;
+    if (!h) return `<div class="card"><h2>Welcome, @${esc(F.user)}</h2><p>${F.st === 'building' ? 'Your home is being built right now. It shows up soon.' : "You don't have a home yet. Comment HOME on our latest reel and we'll build yours."}</p><div class="row"><button class="big" id="vfLook">Look around Vinland</button></div></div>`;
+    return `<div class="pill" id="vfPin" style="left:50%;top:38%">${IC.pin}@${esc(h.user)}</div><div class="bot"><div><h2>Found you!</h2><p>Citizen № ${esc(h.n)}${h.area ? ' · ' + esc(street(h.area)) : ''}</p></div><button class="big" id="vfMine">That's my home</button></div>`; };
+  S.pick = () => `<div class="pick"><h2>Pick your citizen</h2><div class="grid">${CHARS.map(c => `<button data-c="${c}" class="${c === F.ch ? 'on' : ''}" aria-label="${c}"><img src="${thumb(c)}" alt=""></button>`).join('')}</div><button class="big" id="vfMe">This is me</button></div>`;
+  S.id = () => { const h = F.home || {};
+    return `${mini()}<div class="card idc side"><div class="k">CITIZEN OF VINLAND</div><div class="idb"><div class="av"><img src="${thumb(F.ch)}" alt=""></div><div style="min-width:0"><b>@${esc(F.user)}</b><small>${h.n ? 'Citizen № ' + esc(h.n) : 'Citizen'}${h.area ? ' · ' + esc(street(h.area)) : ''}</small><span class="badge">★ Founding citizen</span></div></div>
+    <div class="row"><button class="big soft sm" id="vfShare">${IC.share}Share</button><button class="big sm" id="vfEnter">Enter Vinland</button></div></div>`; };
+  S.home = () => { const w = F.w || {}, coins = w.coins != null ? w.coins : F.G && F.G.coins() != null ? F.G.coins() : null, td = today(), vt = F.G && F.G.vote && F.G.vote(), ml = F.G && F.G.mail ? F.G.mail() : 0, r = ready();
+    return `<button class="me" id="vfMeB"><span class="av"><img src="${thumb(F.ch)}" alt=""><em>${lvl(w.earned)}</em></span><span>@${esc(F.user)}</span></button>
+    <div class="tr"><button class="vera" id="vfVera" aria-label="Vera wallet"><i>🪙</i>${coins == null ? '' : num(coins)}<u>${IC.plus}</u></button><button class="ib" id="vfMail" aria-label="Mail">${IC.mail}${ml ? `<em>${ml}</em>` : ''}</button><button class="ib" id="vfSet" aria-label="Settings">${IC.gear}</button></div>
+    <div class="rl"><button id="vfLk">${'<span>' + IC.look + '</span>'}Look</button><button id="vfTw"><span>${IC.town}</span>Town</button><button id="vfWl"><span>${IC.wallet}</span>Wallet</button></div>
+    ${vt ? `<div class="vote"><small>THIS WEEK'S VOTE · ${daysLeft()}d</small><b>${esc(vt)} leads</b></div>` : ''}
+    <div class="today"><div>Today<span>${td[0]}/${td[1]}</span></div><i><u style="width:${td[1] ? Math.round(td[0] / td[1] * 100) : 0}%"></u></i></div>
+    <button class="big play" id="vfGo"${r ? '' : ' disabled'}>${r ? 'PLAY' : `<small>Getting ready ${Math.round(prog())}%</small>`}</button>`; };
+  const street = a => String(a).replace(/^\s*\d+\s*,?\s*/, '').replace(/,\s*plot\s*\d+$/i, '').trim() || a;
+  const today = () => { const t = LS.get('vin_today'), d = new Date().toLocaleDateString('en-CA'); return t && t.d === d && Array.isArray(t.list) ? [(t.done || []).length, t.list.length || 6] : [0, 6]; };
+  const daysLeft = () => { const d = new Date().getDay(); return ((8 - d) % 7) || 7; };   // the weekly vote closes Sunday night
+
+  // ---- what each screen does ----
+  function go(step) { F.step = step; F.t = performance.now(); draw(); if (F.G) cam(); }
+  VF.go = go;
+  const isRoom = s => RSTEPS.includes(s);
+  function live() { const s = F.step; return ready() && (s === 'found' ? !!F.home : isRoom(s) && F.G.roomOk()); }
+  function rugAt() { const w = innerWidth, h = innerHeight, ia = 1536 / 688, sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * ROOM.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * ROOM.rug[0]; }
+    return [F.step === 'home' ? (ROOM.rug[0] - l0) / rx * w : w * 0.27, (ROOM.rug[1] - t0) / ry * h]; }
+  function draw() { const s = F.step, rm = isRoom(s);
+    el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
+    el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
+    const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0]}px;top:${r[1]}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
+  const dust = () => '<div class="dust" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 99.7 * n) + 1) / 2); return `<i style="left:${34 + r(1) * 32}%;top:${22 + r(2) * 50}%;--dx:${Math.round(r(3) * 30 - 15)}px;animation-duration:${7 + r(4) * 6}s;animation-delay:-${(r(5) * 9).toFixed(1)}s;transform:scale(${0.6 + r(6)})"></i>`; }).join('') + '</div>';   // a few specks floating in the window light
+  function wire() { const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+    on('vfPlay', () => { const se = SESS(); if (se) { F.user = String(se.user).toLowerCase(); afterLogin(false); } else go('ig'); });
+    on('vfBack', () => { if (F.step === 'code') { stopCode(); go('ig'); } else go('title'); });
+    const f = $('#vfF'); if (f) { const i = $('#vfI'); i.oninput = () => { F.typed = i.value.trim().replace(/^@/, '').toLowerCase(); };
+      f.onsubmit = e => { e.preventDefault(); const u = i.value.trim().replace(/^@/, '').toLowerCase(); F.typed = u; const m = $('#vfM');
+        if (!/^[a-z0-9._]{1,30}$/.test(u)) { m.className = 'note warn'; m.textContent = 'Type your Instagram name, like @yourname.'; return; }
+        if (inCSV(u) === false && F.warned !== u) { F.warned = u; draw(); return; }
+        i.blur(); newCode(); go('code'); };
+      if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => i.focus(), 200); }
+    on('vfCopy', () => { copy('VIN-' + F.code); const b = $('#vfCopy'); if (b) b.lastChild.textContent = 'Copied'; });
+    on('vfOpen', () => { copy('VIN-' + F.code); window.open(IG_DM, '_blank', 'noopener'); });
+    on('vfNew', newCode);
+    on('vfLook', () => play());
+    on('vfMine', () => { F.newbie = true; go('pick'); });
+    ui.querySelectorAll('.grid button').forEach(b => b.onclick = () => { F.ch = b.dataset.c; ui.querySelectorAll('.grid button').forEach(x => x.classList.toggle('on', x === b)); const st = $('.stand'); if (st) st.src = thumb(F.ch); if (F.G) F.G.char(F.ch); });
+    on('vfMe', () => { saveChar(); go('id'); });
+    on('vfShare', share);
+    on('vfEnter', () => go('home'));
+    on('vfGo', () => play());
+    const pan = t => () => { if (F.G) F.G.panel(t); };
+    on('vfMeB', pan('profile')); on('vfVera', pan('wallet')); on('vfMail', pan('mail')); on('vfSet', pan('settings')); on('vfLk', pan('look')); on('vfTw', pan('town')); on('vfWl', pan('wallet')); }
+  const copy = t => { try { navigator.clipboard.writeText(t); } catch (e) {} };
+  { let dr = null; ui.addEventListener('pointerdown', e => { if (!isRoom(F.step) || !F.G || e.target.closest('button,.card,.pick,.today,.vote,input')) return; dr = { id: e.pointerId, x: e.clientX, x0: e.clientX }; try { ui.setPointerCapture(e.pointerId); } catch (_) {} });
+    ui.addEventListener('pointermove', e => { if (!dr || e.pointerId !== dr.id) return; F.G.turn((e.clientX - dr.x) * 0.014); dr.x = e.clientX; });
+    const up = e => { if (dr && e.pointerId === dr.id) { if (Math.abs(e.clientX - dr.x0) < 8 && F.G.hitMe && F.G.hitMe(e.clientX, e.clientY)) F.G.wave(); dr = null; } };   /* tap your citizen: a wave */ ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up); }   // drag to turn your citizen
+  ui.style.touchAction = 'none';
+
+  // ---- login: the same code login as the website (DM a short code; we check every 3 s) ----
+  async function newCode() { stopCode(); F.code = ''; F.st = ''; if (F.step === 'code') draw();
+    try { const r = await post(LOGIN_URL, { action: 'code_new' }); if (!r || !r.ok) throw 0; F.code = r.code; F.poll = r.poll; F.exp = new Date(r.expires).getTime(); F.st = 'wait'; LS.set('vin_code', { code: F.code, poll: F.poll, exp: F.exp }); }
+    catch (e) { F.st = 'error'; }
+    if (F.step === 'code') draw(); loop(); }
+  function stopCode() { clearTimeout(F.tm); F.poll = ''; LS.set('vin_code', ''); }
+  function loop() { clearTimeout(F.tm); if (!F.poll) return; F.tm = setTimeout(async () => { await check(); loop(); }, 3000); }
+  async function check() { if (!F.poll || F.busy) return; F.busy = true;
+    try { if (Date.now() > F.exp) { stopCode(); F.st = 'expired'; if (F.step === 'code') draw(); return; }
+      let r; try { r = await post(LOGIN_URL, { action: 'code_check', poll: F.poll }); } catch (e) { return; }
+      if (r && r.ok && r.user && r.token) { F.user = String(r.user).toLowerCase(); LS.set('vin_session', { user: F.user, token: r.token, exp: r.expires }); if (r.home === false || r.building) F.st = 'building'; stopCode(); afterLogin(true); return; }
+      if (r && r.wait) { const st = r.nofollow ? 'nofollow' : r.building ? 'building' : 'wait'; if (st !== F.st) { F.st = st; if (F.step === 'code') draw(); } return; }
+      if (r && r.error) { stopCode(); F.st = r.error === 'expired' ? 'expired' : 'error'; if (F.step === 'code') draw(); } } finally { F.busy = false; } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && F.poll) check(); });   // back from Instagram: check at once
+  addEventListener('focus', () => { if (F.poll) check(); }); addEventListener('pageshow', () => { if (F.poll) { check(); loop(); } });
+  { const o = LS.get('vin_code'); if (o && o.poll && o.exp > Date.now() && !SESS()) { Object.assign(F, { code: o.code, poll: o.poll, exp: o.exp, st: 'wait' }); loop(); } }   // came back after the phone dropped the page
+  function afterLogin(fresh) { F.newbie = fresh; wallet(); if (F.G) F.home = F.G.login();
+    if (fresh) go('found'); else { F.ch = myChar(); go('home'); } }
+  async function wallet() { const se = SESS(); if (!se) return; try { const r = await post(SOCIAL_URL, { action: 'wallet', token: se.token }); if (r && r.ok) { F.w = { coins: r.coins, earned: r.earned != null ? r.earned : 0 }; if (r.look && F.G) F.G.saved(r.look); if (CH_OK(r.look && r.look.char) && !F.newbie) { F.ch = r.look.char; LS.set('vin_char', F.ch); if (F.G) F.G.char(F.ch); } if (F.step === 'home') draw(); } } catch (e) {} }
+  async function saveChar() { LS.set('vin_char', F.ch); const se = SESS(); if (!se) return; const look = Object.assign({}, F.G ? F.G.look() : {}, { char: F.ch });
+    try { await post(SOCIAL_URL, { action: 'look', token: se.token, look }); if (F.G) F.G.saved(look); } catch (e) {} }
+  async function share() { const h = F.home || {}, url = F.G ? F.G.url(F.user) : 'https://buildacountry.github.io/map/?cozy&hud&visit=' + encodeURIComponent(F.user), text = `I'm citizen № ${h.n || ''} of Vinland 🏡`;
+    if (navigator.share) { try { await navigator.share({ title: 'My Vinland citizen ID', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    copy(text + ' ' + url); const b = $('#vfShare'); if (b) b.lastChild.textContent = 'Copied'; }
+  function play() { if (!F.G || F.leaving) return; const G = F.G, fade = el.querySelector('.fade'), done = () => { F.on = VF.on = false; clearInterval(F.ti); G.release(F.newbie && !!F.home); };
+    if (!isRoom(F.step) || !G.roomOk()) { host.hidden = true; done(); return; }
+    F.leaving = true; ui.style.pointerEvents = 'none'; ui.style.transition = 'opacity .3s'; ui.style.opacity = 0; G.leave();   // you walk out of the room …
+    fade.style.transition = 'opacity .55s'; setTimeout(() => fade.classList.add('on'), 450);
+    setTimeout(() => { done(); el.classList.add('live'); el.classList.remove('room'); setTimeout(() => { fade.style.transition = ''; fade.classList.remove('on'); setTimeout(() => { host.hidden = true; F.leaving = false; ui.style.opacity = ''; ui.style.pointerEvents = ''; }, 400); }, 250); }, 1100); }   // … and out of your front door
+  VF.home = () => { if (!F.G || !SESS()) return; F.on = VF.on = true; host.hidden = false; F.G.hold(); F.newbie = false; F.home = F.G.login(); go('home'); F.ti = setInterval(tick, 400); };   // back to the home screen from the game
+
+  // ---- the game is running: show the world behind ----
+  function cam() { const s = F.step, G = F.G; if (!G) return;
+    if (isRoom(s) && F.home) G.room(ROOM.src, ROOM.rug, s === 'home' ? 'mid' : 'left'); else { G.room(null); if (s === 'found' && F.home) G.cam('house'); else G.cam('town'); } }
+  VF.attach = G => { F.G = G; G.hold(); if (SESS() && (F.step === 'found' || F.step === 'home' || F.step === 'pick' || F.step === 'id')) F.home = G.login();
+    if (F.step === 'pick' || F.step === 'id' || F.step === 'home') G.char(F.ch); draw(); cam(); };
+  function tick() { if (!F.on) return; const G = F.G;
+    if (G && G.panOn()) { host.style.visibility = 'hidden'; return; } host.style.visibility = '';
+    if (F.step === 'found' && F.home && G) { const p = $('#vfPin'), s = G.screen(F.home.x, 9, F.home.z); if (p && s) { p.style.left = s[0] + 'px'; p.style.top = Math.max(60, s[1]) + 'px'; } }
+    if (!ready()) { const u = ui.querySelector('.mini u'); if (u) u.style.width = prog() + '%'; const g = $('#vfGo small'); if (g) g.textContent = 'Getting ready ' + Math.round(prog()) + '%'; }
+    if (F.step === 'title') { const c = ui.querySelector('.cnt'); if (!c && citizens()) draw(); }
+    if (isRoom(F.step) && G && !el.classList.contains('live') && live()) draw();
+    if (F.step === 'home' && G && performance.now() - F.t > 1500) { const k = JSON.stringify([today(), G.coins(), G.vote && G.vote(), G.mail && G.mail()]); if (k !== F.hk) { F.hk = k; if (F.hk0) draw(); F.hk0 = 1; } } }
+  F.ti = setInterval(tick, 400);
+  draw();
+})();
