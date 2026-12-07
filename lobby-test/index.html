@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><base href="/">
+<script src="landscape.js?v=7dec"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vinland · a country built by its followers</title>
@@ -351,6 +352,8 @@ html:not(.cpm) #cp .cpstage{justify-content:center}#cp.port .cplk{overflow:visib
 .cpfr{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.cpfr span{display:flex;flex-direction:column;align-items:center;gap:2px;width:58px}.cpfr img,.cpfr i{width:50px;height:50px;border-radius:50%;background:#dff1ec;object-fit:cover;object-position:50% 10%;display:grid;place-items:center;font:700 20px 'Fredoka',sans-serif;font-style:normal;color:var(--cgd)}.cpfr small{font:500 11px 'Fredoka',sans-serif;color:var(--c2);max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cpact{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1e8d8;font:500 14.5px 'Fredoka',sans-serif}.cpact:last-child{border:0}.cpact svg{flex:none;width:20px;height:20px;color:var(--cyd)}.cpact>span:not(.cpp){flex:1;min-width:0}.cpact small{display:block;font:500 12px 'Fredoka',sans-serif;color:var(--c2)}
 #cp.port .cp2{grid-template-columns:1fr}
+html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land .cpbox{inset:0;border-radius:0;box-shadow:none}html.cpl #toast{bottom:16px}
+.cphome{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}.cphome.one{display:block;max-width:600px}.cphome .doc.lob{background:#fff;border-radius:20px;box-shadow:none;margin:0 0 12px}.cphome .playc{margin:0 0 12px}
 /* Town and Mail: the lobby's own pages inside the panel */
 .cpc .seg{background:#ece2cf}.cpc .doc.lob{background:#fff;box-shadow:none;border-radius:20px}.cpc .seg button.on{background:var(--cg);color:#fff}
 @media (max-height:430px){#cp.land .cphd{padding-top:12px}#cp.land .cphd h2{font-size:22px}.cprail{padding:10px 8px;gap:2px;width:104px}.cprail button{padding:6px 4px;font-size:12px}.cprail button svg{width:21px;height:21px}.cpav{width:64px;height:64px}.cpbal b{font-size:36px}}
@@ -998,28 +1001,30 @@ const P = {
 // ---------- 7 Dec (Dev): the citizen panel. ONE set of tabs: Profile, My Look, Town, Mail, Wallet, Settings. ----------
 // In the game it is this page in a frame (?panel=1): wide, with a side rail, over the frozen game. In the lobby it is the same code, tall.
 const CPM = /[?&]panel=1\b/.test(location.search); if (CPM) document.documentElement.classList.add('cpm');
+// 7 Dec (Dev): no portrait lobby on phones. A phone gets this panel as its whole lobby, wide (landscape.js turns the page when the phone is upright)
+const CPL = !CPM && !/[?&]flat\b/.test(location.search) && (() => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } })(); if (CPL) document.documentElement.classList.add('cpm', 'cpl');
 const CP = { on: false, tab: 'profile', ctx: null, cat: 'citizen', ask: '', sent: {} };
 const CPI = { profile: 'M3 5h18v14H3zM7 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5.5 16.5c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M14.5 9.5h4M14.5 13.5h4', look: 'M8 3L3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c-.6 1.6-2 2.5-4 2.5S8.6 4.6 8 3z',
   town: 'M3 21h18M5 21V10l7-5 7 5v11M9.5 21v-5h5v5M10 11.5h4', mail: 'M3 6h18v12H3zM3.5 7l8.5 6 8.5-6', wallet: 'M4 7.5h15.5a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7.5L15.5 4v3.5M16 13.75h.01',
   settings: 'M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1M15 4.5v4M9 10v4M17 15.5v4', x: 'M6 6l12 12M18 6L6 18', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
-  share: 'M4 13v6h16v-6M12 3.5V15M7.5 8L12 3.5 16.5 8', home: 'M4 11l8-6 8 6v9H4zM10 20v-5h4v5', none: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M5.7 5.7l12.6 12.6', revert: 'M4 4v6h6M4.5 10A8 8 0 1 1 6 16.5',
+  share: 'M4 13v6h16v-6M12 3.5V15M7.5 8L12 3.5 16.5 8', home: 'M4 11l8-6 8 6v9H4zM10 20v-5h4v5', none: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M5.7 5.7l12.6 12.6', revert: 'M4 4v6h6M4.5 10A8 8 0 1 1 6 16.5', home2: 'M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20',
   check: 'M5 12.5l4.5 4.5L19 7.5', flame: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5 1 1 1.5 2 1.5 3.5C11.5 8 11 5.5 12 3z', medal: 'M8 3h8l-2 6h-4zM12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 1 0 0 11M12 13v5M9.5 15.5h5',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4', car: 'M5 16.5V12l2-5h10l2 5v4.5zM5 12h14M7.5 16.5v2M16.5 16.5v2M8 14.25h.01M16 14.25h.01',
   work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', party: 'M4 20l4.5-12 7.5 7.5zM14 4v2M18.5 5.5l-1.5 1.5M20 10h-2M12.5 8.5c1-1 1.5-2.5 1-4', bus: 'M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 20v-3M17 20v-3', help: 'M12 21a9 9 0 1 0 0-18 9 9 0 1 0 0 18M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4' };
 const cpI = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CPI[n]}"/></svg>`;
-const CPT = [['profile', 'Profile'], ['look', 'My Look'], ['town', 'Town'], ['mail', 'Mail'], ['wallet', 'Wallet'], ['settings', 'Settings']];
+const CPT = (CPL ? [['home', 'Home']] : []).concat([['profile', 'Profile'], ['look', 'My Look'], ['town', 'Town'], ['mail', 'Mail'], ['wallet', 'Wallet'], ['settings', 'Settings']]);
 const CPHATS = () => window.VinAcc ? VinAcc.HATS : ['cap', 'beanie', 'sunhat', 'tophat', 'turban'], CPEXTRAS = () => window.VinAcc ? VinAcc.EXTRAS : ['glasses', 'sunglasses', 'backpack', 'scarf'];
 const cpPost = m => { if (CPM) try { parent.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} };
-const cpEl = document.createElement('div'); cpEl.id = 'cp'; cpEl.hidden = true; cpEl.setAttribute('role', 'dialog'); cpEl.setAttribute('aria-modal', 'true'); cpEl.setAttribute('aria-label', 'Citizen panel'); document.body.appendChild(cpEl);
+const cpEl = document.createElement('div'); cpEl.id = 'cp'; cpEl.hidden = true; if (!CPL) { cpEl.setAttribute('role', 'dialog'); cpEl.setAttribute('aria-modal', 'true'); } cpEl.setAttribute('aria-label', 'Citizen panel'); document.body.appendChild(cpEl);
 const cpLS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const cpSet = () => { if (CPM && CP.ctx && CP.ctx.set) return CP.ctx.set; if (!CP.lset) CP.lset = { snd: cpLS('vin_snd') !== 0, amb: cpLS('vin_amb') !== 0, gfx: cpLS('vin_gfx') || 'auto', tag: cpLS('vin_hidetag') === 1 || (SH.look || {}).tag === 'hide' }; return CP.lset; };
 const cpDraftBad = () => { const d = SH.draft || {}, bad = []; if (d.hat && d.hat !== 'none' && !SH.owned.has('hat:' + d.hat)) bad.push('hat:' + d.hat); if (d.acc && d.acc !== 'none' && !SH.owned.has('acc:' + d.acc)) bad.push('acc:' + d.acc); return bad; };
 const cpSells = id => SH.owned.has(id) || SH.prices[id] !== undefined;
 function cpOpen(tab) { tab = CPT.some(t => t[0] === tab) ? tab : 'profile';
-  if (!CPM && (tab === 'town' || tab === 'mail')) { cpClose(); setTab(tab === 'town' ? 'ideas' : 'mail'); return; }   // the lobby already has these as its own tabs
+  if (!CPM && !CPL && (tab === 'town' || tab === 'mail')) { cpClose(); setTab(tab === 'town' ? 'ideas' : 'mail'); return; }   // the lobby already has these as its own tabs
   const was = CP.on && CP.tab; CP.on = true; CP.tab = tab; CP.ask = ''; if (tab === 'look' && was !== 'look') { SH.draft = Object.assign({}, SH.look); if (!CHARS.includes(SH.draft.char)) SH.draft.char = myChar(SH.look); }
   if (!SH.ready && readSession()) shopLoad(); cpEl.hidden = false; if (!CPM) document.body.style.overflow = 'hidden'; cpRender(); cpPost({ t: 'tab', tab }); }
-function cpClose(fromGame) { if (!CP.on) return; if (CP.tab === 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); } CP.on = false; cpEl.hidden = true; document.body.style.overflow = ''; cpEl.innerHTML = ''; if (!fromGame) cpPost({ t: 'close' }); }
+function cpClose(fromGame) { if (!CP.on || CPL) return; if (CP.tab === 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); } CP.on = false; cpEl.hidden = true; document.body.style.overflow = ''; cpEl.innerHTML = ''; if (!fromGame) cpPost({ t: 'close' }); }
 function cpHead(t, s) { return `<div class="cphd"><div><h2 id="cpT">${t}</h2>${s ? `<small>${s}</small>` : ''}</div></div>`; }
 function cpLogin(what) { return `<div class="cpcard" style="text-align:center;padding:26px 16px"><p style="margin:0 0 12px;font:500 15px 'Fredoka',sans-serif">Log in to see ${what}.</p><button class="cpbtn g" style="margin:auto" data-a="code-me">Log in</button></div>`; }
 // 7 Dec (Dev's pick pending, recommended): level = Vera EARNED by playing (bought Vera never counts). Level 2 at 100, 3 at 300, 4 at 600, 5 at 1,000…
@@ -1027,6 +1032,9 @@ const cpLevel = e => { let n = 1; while (50 * n * (n + 1) <= e) n++; const lo = 
 function cpFriendLooks(fr) { SOC.looks = SOC.looks || {}; const want = fr.slice(0, 10).filter(u => !(u in SOC.looks)); if (!want.length) return; want.forEach(u => { SOC.looks[u] = null; });
   Promise.all(want.map(u => socApi({ action: 'stamps', user: u }).then(r => { if (r && r.ok) SOC.looks[u] = r.look || null; }).catch(() => {}))).then(() => { if (CP.on && CP.tab === 'profile') cpRender(); }); }
 const CP_TAB = {
+  home() { const su = session(), h = su ? byUser.get(su) : null, sub = dataOK ? `Day ${dayNumber()} · ${num(live)} citizens` : 'A country built by its followers';
+    if (su && h) return cpHead('Welcome home, @' + esc(h.user), sub) + `<div class="cphome"><div>${playCard(h)}${shareCard(h)}</div><div>${todayCard()}${buildsCard()}${newsCard()}${partiesCard()}</div></div>`;
+    return cpHead('Vinland', sub) + `<div class="cphome one">${P.home()}</div>`; },
   profile() { const su = session(), h = su ? byUser.get(su) : null; if (!su) return cpHead('Profile') + cpLogin('your citizen card'); if (!h) return cpHead('Profile') + `<div class="cpcard">Your home is on its way. It shows here in a few minutes.</div>`;
     const sts = stampsOf(h), days = typeof h.joined === 'number' && h.joined >= 0 ? Math.max(1, dayNumber() - h.joined + 1) : null, ch = myChar(SH.look), slots = Math.max(6, sts.length + 1), lv = cpLevel(SH.earned || 0), fr = [...SOC.friends];
     cpFriendLooks(fr);
@@ -1072,10 +1080,10 @@ const CP_TAB = {
         <div><span>Graphics<small>${s.gfx === 'auto' ? 'Auto now: picked for your phone' : 'Lower is smoother on old phones'}</small></span><div class="cpq" role="group" aria-label="Graphics">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}" aria-pressed="${s.gfx === g[0]}">${g[1]}</button>`).join('')}</div></div></div>
       <div class="cpset">${CPM ? `<div data-a="cp-find" role="button" style="cursor:pointer">${cpI('search')}<span>Find a citizen's home</span>›</div>` : ''}<div data-a="cp-help" role="button" style="cursor:pointer">${cpI('help')}<span>Help: message Vinland</span>›</div>
         ${session() ? `<div data-a="cp-out" role="button" style="cursor:pointer;color:#c0473a">${cpI('out')}<span>Log out</span></div>` : ''}</div>`; } };
-function cpRender() { if (!CP.on) return; const land = CPM && innerWidth > innerHeight, c0 = cpEl.querySelector('.cpc'), keep = c0 && c0.dataset.t === CP.tab ? c0.scrollTop : 0, n = RQ.unseen + newKnocks();
+function cpRender() { if (!CP.on) return; const land = (CPM || CPL) && innerWidth > innerHeight, c0 = cpEl.querySelector('.cpc'), keep = c0 && c0.dataset.t === CP.tab ? c0.scrollTop : 0, n = RQ.unseen + newKnocks();
   cpEl.className = (land ? 'land' : 'port') + (CPM && CP.tab === 'look' ? ' lookhole' : '');
-  cpEl.innerHTML = `<div class="cpbox"><nav class="cprail" aria-label="Panel">${CPT.map(t => `<button class="${CP.tab === t[0] ? 'on' : ''}" data-a="cp-tab" data-v="${t[0]}" aria-current="${CP.tab === t[0]}">${cpI(t[0])}${t[1]}${t[0] === 'mail' && n ? `<span class="bd">${n}</span>` : ''}</button>`).join('')}</nav>
-    <div class="cpmain"><button class="cpx" data-a="cp-x" aria-label="Close">${cpI('x')}</button><div class="cpc" data-t="${CP.tab}">${CP_TAB[CP.tab]()}</div></div></div>`;
+  cpEl.innerHTML = `<div class="cpbox"><nav class="cprail" aria-label="Panel">${CPT.map(t => `<button class="${CP.tab === t[0] ? 'on' : ''}" data-a="cp-tab" data-v="${t[0]}" aria-current="${CP.tab === t[0]}">${cpI(t[0] === 'home' ? 'home2' : t[0])}${t[1]}${t[0] === 'mail' && n ? `<span class="bd">${n}</span>` : ''}</button>`).join('')}</nav>
+    <div class="cpmain">${CPL ? '' : `<button class="cpx" data-a="cp-x" aria-label="Close">${cpI('x')}</button>`}<div class="cpc" data-t="${CP.tab}">${CP_TAB[CP.tab]()}</div></div></div>`;
   const c = cpEl.querySelector('.cpc'); c.scrollTop = keep; c.addEventListener('scroll', cpStage, { passive: true });
   if (CP.tab === 'look') { if (CPM) { requestAnimationFrame(cpStage); if (CP.sent.look !== CP.on + JSON.stringify(SH.draft)) { CP.sent.look = CP.on + JSON.stringify(SH.draft); cpPreview(); } } else look3dMount(); cpDrag(); }
   if (CPM) { if (CP.sent.coins !== SH.coins && SH.ready) { CP.sent.coins = SH.coins; cpPost({ t: 'coins', n: SH.coins }); } if (CP.sent.mail !== n) { CP.sent.mail = n; cpPost({ t: 'mail', n }); } } }
@@ -1102,8 +1110,8 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
   else if (a === 'cp-tg') cpToggle(el.dataset.k, !cpSet()[el.dataset.k]);
   else if (a === 'cp-gfx') cpToggle('gfx', v);
   else if (a === 'cp-find') cpPost({ t: 'menu' });
-  else if (a === 'cp-help') { RQ.mailView = 'chat'; if (CPM) cpOpen('mail'); else { cpClose(); setTab('mail'); } }
-  else if (a === 'cp-out') { cpPost({ t: 'logout' }); if (!CPM) { cpClose(); logout(); } }
+  else if (a === 'cp-help') { RQ.mailView = 'chat'; if (CPM || CPL) cpOpen('mail'); else { cpClose(); setTab('mail'); } }
+  else if (a === 'cp-out') { cpPost({ t: 'logout' }); if (!CPM) { cpClose(); logout(); if (CPL) cpOpen('home'); } }
   else if (CPM && (a === 'go-map' || a === 'play')) { e.preventDefault(); if (a === 'go-map' || a === 'play') cpPost({ t: 'close' }); }   // links that would leave the game: stay in the game
 }, true);
 addEventListener('resize', () => { if (CP.on) { cpRender(); } });
@@ -1116,7 +1124,7 @@ if (CPM) { addEventListener('message', e => { if (e.origin !== location.origin |
   const go = () => cpPost({ t: 'ready' }); if (document.readyState === 'complete') setTimeout(go, 0); else addEventListener('load', go, { once: true }); }
 
 const wait = () => `<p class="load">${loadErr ? 'We could not reach the citizens list.' : 'Opening Vinland…'}</p>${loadErr ? '<div class="row"><button class="push" data-a="retry">Try again</button></div>' : ''}`;
-function render(keepScroll) { if (CPM) { cpRender(); return; }
+function render(keepScroll) { if (CPM || CPL) { cpRender(); return; }
   const y = window.scrollY, su = session();
   $('#sub').textContent = su && byUser.get(su) ? 'Citizen № ' + num(byUser.get(su).cn) + ' · ' + (byUser.get(su).villa ? 'Villa Lane' : byUser.get(su).district) : dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
   const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su);
@@ -1127,7 +1135,7 @@ function render(keepScroll) { if (CPM) { cpRender(); return; }
   scr.innerHTML = P[tab]();
   window.scrollTo(0, keepScroll ? y : 0); if (CP.on) cpRender();
 }
-function setTab(t, push) { t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; if (t !== tab) track('site-' + t); tab = t; if (push !== false) try { history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {} render(); }
+function setTab(t, push) { if (CPL) { RQ.town = RQ.town || 'req'; cpOpen({ ideas: 'town', town: 'town', mail: 'mail', me: 'profile' }[t] || 'home'); return; } t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; if (t !== tab) track('site-' + t); tab = t; if (push !== false) try { history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {} render(); }
 function lookup(u) { u = cleanName(u).toLowerCase(); const h = byUser.get(u); return h && h.status === 'active' ? h : null; }
 // 20 Nov: someone who just commented HOME is in the sheet at once, but the published copy is ~5 min behind.
 // Ask the bot's log (vin-login 'home') straight away, then every 15 s for 10 minutes while "not found" is on screen.
@@ -1429,6 +1437,7 @@ async function load() {
 if (!ST) { scr.innerHTML = '<p class="load">Vinland could not load. Refresh to try again.</p>'; return; }
 useNotices(null); useDemands(store.get('vin_demands')); useCitizens(store.get('vin_citizens'));
 { const t = ({ town: 'home', times: 'news', parliament: 'news' })[location.hash.slice(1)] || location.hash.slice(1); if (P[t]) tab = t; else if (t === 'support') tab = 'home'; }
+if (CPL) cpOpen({ me: 'profile', ideas: 'town', town: 'town', mail: 'mail', wallet: 'wallet', shop: 'wallet' }[location.hash.slice(1)] || 'home');
 render(); if (location.hash === '#support') supOpen();
 if (location.hash === '#shop' || location.hash === '#wallet') { const v = location.hash.slice(1); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (readSession()) shOpen(v); else lcOpen(); }   // 5 Dec: the game's 'Spend in the Shop' lands here
 if (readSession()) setTimeout(() => { if (!RQ.loaded && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; render(true); }); } }, 2500);   // so the Ideas tab can show '1 new answer'

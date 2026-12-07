@@ -6,7 +6,7 @@
   "scope": "./",
   "id": "/map/",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#14233f",
   "theme_color": "#14233f",
   "icons": [
