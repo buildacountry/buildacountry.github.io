@@ -930,8 +930,12 @@ addEventListener('pointerdown', e => { if (e.pointerType === 'touch') root.class
 const MDX = window.VIN_MAPDATA || { roads: [], flat: [], places: [], slots: [] };
 // 29 Nov: the game's own line to the server (the map's socApi lives inside the 2D map's code, where the game can not reach it)
 const SOC_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
+// 8 Dec (Dev: the vote chip cut off): a short title for each vote, "A PvP boxing arena where…" → "Boxing arena" (a request's own title wins when it has one)
+const voteTitle = t => { let s = String(t || '').trim().split(/[,.!?;:(—–-]| (?:where|with|that|which|for|near|in|on|at|so|to|by|and|of|from|like|because|connecting|linking|between|across|around|under|over|inside|outside|behind|along|through)\b/i)[0].replace(/^(a|an|the|new|more|some|our|build|make|add|please)\s+/gi, '').replace(/^(a|an|the)\s+/i, '').trim();
+  const w = s.split(/\s+/).filter(Boolean); s = w.slice(-2).join(' ') || String(t || '').slice(0, 18); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+CZ.voteTitle = voteTitle;   // test hook
 const capi = body => fetch(SOC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
-capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) CZ.vote = String(top.text).replace(/[.!]+$/, '').slice(0, 40); if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
+capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) CZ.vote = voteTitle(top.title || top.text); if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
 const csess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
 const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const findFree = (x, z) => { const ok = (a, b) => walkFree(a, b) && !wetAt(a, b); if (ok(x, z)) return [x, z];   // the nearest spot you can stand on (the player's own walking rule)
@@ -2964,7 +2968,7 @@ function unstick() { const r0 = CZ.reach(14); if (r0.far >= 12) return; const ox
     px = x; pz = z; if (CZ.reach(14).far >= 12) { footY = floorAt(px, pz, GND); toast('You were stuck, so we moved you out ✨'); return; } }
   px = ox; pz = oz; }
 function frame() { if (hidden) return; requestAnimationFrame(frame);
-  if (CZ.pan && CZ.pan.on) { CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
+  if (CZ.pan && CZ.pan.on) { if (CZ.pan.solo && CZ.lobby && CZ.lobby.on) { const n = performance.now(); if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; } CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 8 Dec: the lobby's own screens keep your room behind */   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
   const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
     if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
     if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
@@ -3747,18 +3751,20 @@ var BLD = null;
     R3.autoClear = ac; };
   const post = m => { try { fr && fr.contentWindow && fr.contentWindow.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} };
   const ctx = () => ({ coins: CO.n, today: CZ.hud2 ? CZ.hud2.TE().n : 0, char: meChar, look: savedLook(), set: { snd: SFX.on(), amb: CZ.amb !== false, gfx: LS.get('vin_gfx') || 'auto', tag: (savedLook().tag === 'hide') || LS.get('vin_hidetag') === 1 }, home: !!meHome });
-  function open(tab) { if (PAN.on) { post({ t: 'tab', tab }); return; } tab = tab || PAN.last; PAN.tab = tab; if (tab !== 'look' && tab !== 'profile') PAN.last = tab;
+  function open(tab, solo) { if (PAN.on) { post({ t: 'tab', tab }); lbMode(tab); return; } PAN.solo = !!solo && LB.on; lbMode(tab); tab = tab || PAN.last; PAN.tab = tab; if (tab !== 'look' && tab !== 'profile') PAN.last = tab;
     for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (driving) { /* the car waits where it is */ }
-    try { snap(); } catch (e) {} PAN.on = true; PAN.dirty = true; root.classList.add('panel'); host.classList.add('on');
-    if (!fr) { fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#' + tab; host.appendChild(fr); } else post({ t: 'open', tab, ctx: ctx() }); }
-  function close() { if (!PAN.on) return; post({ t: 'closed' }); PAN.on = false; PAN.stage = null; stageOut(); const sv = savedLook(); if (PAN.look) { wearOnMe(Object.assign({}, sv, { char: sv.char || localCharOr() })); PAN.look = null; }
+    if (!PAN.solo) try { snap(); } catch (e) {} PAN.on = true; PAN.dirty = true; root.classList.add('panel'); host.classList.add('on');
+    if (!fr) { fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#' + tab; host.appendChild(fr); } else post({ t: 'open', tab, ctx: ctx(), solo: PAN.solo }); }
+  function close() { if (!PAN.on) return; post({ t: 'closed' }); PAN.on = false; if (PAN.solo) { PAN.solo = false; lbMode(null); } PAN.stage = null; stageOut(); const sv = savedLook(); if (PAN.look) { wearOnMe(Object.assign({}, sv, { char: sv.char || localCharOr() })); PAN.look = null; }
     host.classList.remove('on'); root.classList.remove('panel'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); clock.getDelta(); }
+  function lbMode(tab) { const L = CZ.lobby; if (!L || !L.on) return; if (!PAN.solo || !tab) { L.mode = ''; if (L.at0) { L.at = L.at0; L.at0 = ''; } return; }
+    if (!L.at0) L.at0 = L.at; L.mode = tab === 'look' ? '' : 'blur'; L.at = tab === 'look' ? 'left' : L.at0; }   // Look: you on the left, live; the other screens: the room, softly blurred
   const localCharOr = () => { try { const c = localStorage.getItem('vin_char'); return CHAR_OK(c) ? c : meChar; } catch (e) { return meChar; } };
   PAN.open = open; PAN.close = close;
   addEventListener('message', e => { if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow) return; const m = e.data || {}; if (!m.vin) return;
-    if (m.t === 'ready') { PAN.ready = true; host.classList.add('ready'); post({ t: 'open', tab: PAN.tab, ctx: ctx() }); }
+    if (m.t === 'ready') { PAN.ready = true; host.classList.add('ready'); post({ t: 'open', tab: PAN.tab, ctx: ctx(), solo: PAN.solo }); }
     else if (m.t === 'close') close();
-    else if (m.t === 'tab') { PAN.tab = m.tab; if (m.tab !== 'look' && m.tab !== 'profile') PAN.last = m.tab; }
+    else if (m.t === 'tab') { PAN.tab = m.tab; lbMode(m.tab); if (m.tab !== 'look' && m.tab !== 'profile') PAN.last = m.tab; }
     else if (m.t === 'stage') { PAN.stage = m.r ? { x: Math.round(m.r[0]), y: Math.round(m.r[1]), w: Math.max(1, Math.round(m.r[2])), h: Math.max(1, Math.round(m.r[3])) } : null; if (PAN.stage) stageIn(); else stageOut(); PAN.dirty = true; }
     else if (m.t === 'rot') { PAN.rot += +m.d || 0; }
     else if (m.t === 'preview') wearOnMe(m.look || {});
@@ -3848,12 +3854,15 @@ var BLD = null;
   function lbLoad(src) { if (LB.src === src) return; LB.src = src; LB.ok = false; const im = new Image(); im.onload = () => { if (LB.src !== src) return;
       const W = im.width, H = im.height, sm = document.createElement('canvas'); sm.width = Math.round(W / 2.6); sm.height = Math.round(H / 2.6); const g0 = sm.getContext('2d'); g0.imageSmoothingQuality = 'high'; g0.drawImage(im, 0, 0, sm.width, sm.height);
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, W, H);
-      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LB.iw = W; LB.ih = H; LBM.map = t; LBM.needsUpdate = true; LB.ok = true; }; im.src = src; }
+      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LB.iw = W; LB.ih = H; LBM.map = t; LBM.needsUpdate = true; LB.ok = true;
+      const s2 = document.createElement('canvas'); s2.width = Math.round(W / 14); s2.height = Math.round(H / 14); s2.getContext('2d').drawImage(im, 0, 0, s2.width, s2.height); const c2 = document.createElement('canvas'); c2.width = Math.round(W / 2); c2.height = Math.round(H / 2); const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(s2, 0, 0, c2.width, c2.height);
+      const t2 = new T.CanvasTexture(c2); t2.encoding = T.sRGBEncoding; t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; LB.tex2 = t2; }; im.src = src; }   // a much softer copy for the lobby's own screens
   LB.draw = target => { R3.getSize(SZ); const w = SZ.x, h = SZ.y, k = R3.getPixelRatio(), ac = R3.autoClear; let rx = 1, ry = 1, l0 = 0, t0 = 0;
     const vp = (x, y, a, b) => { if (target) { target.viewport.set(x * k, y * k, a * k, b * k); R3.setRenderTarget(target); } else R3.setViewport(x, y, a, b); };
     if (LB.tex) { const ia = LB.iw / LB.ih, sa = w / h; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }   // like CSS cover + background-position at the rug
       LB.tex.repeat.set(rx, ry); LB.tex.offset.set(l0, 1 - t0 - ry); }
-    R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false;
+    const blur = LB.mode === 'blur' && LB.tex2; if (blur) { LB.tex2.repeat.copy(LB.tex.repeat); LB.tex2.offset.copy(LB.tex.offset); } if (LBM.map !== (blur ? LB.tex2 : LB.tex)) { LBM.map = blur ? LB.tex2 : LB.tex; LBM.needsUpdate = true; }
+    R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false; if (blur) { R3.autoClear = ac; return; }
     const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
     LBC.aspect = VW / VH; LBC.position.set(0, 1.35, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
     vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
@@ -3908,7 +3917,7 @@ var BLD = null;
     saved: l => { const u = meU(); if (u) { window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, l); } },
     fc: () => ({ fx: FC.fx, fz: FC.fz, mode: FC.mode, pos: FC.pos.toArray().map(Math.round), at: [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], cam: FC.cur.toArray().map(v => Math.round(v * 10) / 10), top: (hgt, k) => { FC.pos.set(px + 0.01, hgt, pz + 0.01); FC.look.set(px, 0, pz); FC.snap = true; if (k) me.root.scale.multiplyScalar(k); } }),   // test hook
     coins: () => CO.n, vote: () => CZ.vote || '', mail: () => mailN || 0, url: u => CZ.share.url(u),
-    panel: t => open(t), panOn: () => PAN.on,
+    panel: (t, solo) => open(t, solo), panOn: () => PAN.on,
     room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; LBA.act = ''; }, wave: () => LB.act('wave'), act: a => LB.act(a),
     hitMe: (x, y) => { if (!LB.on) return false; R3.getSize(SZ); const w = SZ.x, h = SZ.y, ia = (LB.iw || 1536) / (LB.ih || 688), sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }
       const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },

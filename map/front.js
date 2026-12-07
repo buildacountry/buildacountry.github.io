@@ -149,6 +149,7 @@
 #vfront .pick .big { height: 44px; padding: 0 20px; font-size: 16.5px; border-radius: 14px; }
 #vfront.room .idc.side { width: min(340px, 50%); padding: 10px 14px 14px; border-radius: 20px; } #vfront .idc .k { font-size: 10.5px; } #vfront .idb { gap: 11px; padding: 9px; margin-top: 6px; border-radius: 14px; } #vfront .idb .av { width: 60px; height: 60px; border-radius: 12px; }
 #vfront .idb b { font-size: 17px; } #vfront .idc.side .idb b { max-width: 170px; } #vfront .idb small { font-size: 12.5px; } #vfront .badge { font-size: 11.5px; padding: 3px 9px; margin-top: 5px; } #vfront .idc .row { margin-top: 10px; gap: 9px; } #vfront .idc .sm { height: 44px; font-size: 15px; padding: 0 15px; }
+#vfront .i3 { width: 34px; height: 34px; object-fit: contain; pointer-events: none; } #vfront .ib .i3 { width: 32px; height: 32px; } #vfront .ib em { z-index: 1; }
 /* sunlight dust */
 #vfront .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } #vfront .dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6dc; opacity: 0; box-shadow: 0 0 4px #ffe9b8; animation: vfDust linear infinite; }
 @keyframes vfDust { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .55; } 80% { opacity: .45; } 100% { opacity: 0; transform: translate(var(--dx), -46px); } }`;
@@ -169,6 +170,8 @@
   const inCSV = u => { try { const t = (localStorage.getItem('vin_citizens') || '').toLowerCase(); return !t ? null : t.includes(',' + u + ','); } catch (e) { return null; } };
 
   // ---- screens ----
+  const I3 = n => `<img class="i3" src="lobby/icons/${n}-96.png" srcset="lobby/icons/${n}-96.png 2x, lobby/icons/${n}-144.png 3x" alt="" draggable="false">`;   // Dev's 3D icons (8 Dec)
+  const COIN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.05em;height:1.05em;vertical-align:-.15em"><circle cx="12" cy="12" r="10" fill="#FFC446" stroke="#d99a1c" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#d99a1c" stroke-width="1.6"/></svg>';
   const S = {};
   S.title = () => { const n = citizens(); return `<div class="ttl"><b>VINLAND</b><span>A country built by its followers</span><button class="big" id="vfPlay">PLAY</button></div>${n ? `<div class="cnt">${num(n)} citizens</div>` : ''}`; };
   S.ig = () => `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>What's your Instagram?</h2><p>It's your passport to Vinland</p>
@@ -185,12 +188,12 @@
     return `<div class="pill" id="vfPin" style="left:50%;top:38%">${IC.pin}@${esc(h.user)}</div><div class="bot"><div><h2>Found you!</h2><p>Citizen № ${esc(h.n)}${h.area ? ' · ' + esc(street(h.area)) : ''}</p></div><button class="big" id="vfMine">That's my home</button></div>`; };
   S.pick = () => `<div class="pick"><h2>Pick your citizen</h2><div class="grid">${CHARS.map(c => `<button data-c="${c}" class="${c === F.ch ? 'on' : ''}" aria-label="${c}"><img src="${thumb(c)}" alt=""></button>`).join('')}</div><button class="big" id="vfMe">This is me</button></div>`;
   S.id = () => { const h = F.home || {};
-    return `${mini()}<div class="card idc side"><div class="k">CITIZEN OF VINLAND</div><div class="idb"><div class="av"><img src="${thumb(F.ch)}" alt=""></div><div style="min-width:0"><b>@${esc(F.user)}</b><small>${h.n ? 'Citizen № ' + esc(h.n) : 'Citizen'}${h.area ? ' · ' + esc(street(h.area)) : ''}</small><span class="badge">★ Founding citizen</span></div></div>
+    return `${mini()}<div class="card idc side"><div class="k">CITIZEN OF VINLAND</div><div class="idb"><div class="av"><img src="${thumb(F.ch)}" alt=""></div><div style="min-width:0"><b>@${esc(F.user)}</b><small>${h.n ? 'Citizen № ' + esc(h.n) : 'Citizen'}${h.area ? ' · ' + esc(street(h.area)) : ''}</small><span class="badge">Founding citizen</span></div></div>
     <div class="row"><button class="big soft sm" id="vfShare">${IC.share}Share</button><button class="big sm" id="vfEnter">Enter Vinland</button></div></div>`; };
   S.home = () => { const w = F.w || {}, coins = w.coins != null ? w.coins : F.G && F.G.coins() != null ? F.G.coins() : null, td = today(), vt = F.G && F.G.vote && F.G.vote(), ml = F.G && F.G.mail ? F.G.mail() : 0, r = ready();
     return `<button class="me" id="vfMeB"><span class="av"><img src="${thumb(F.ch)}" alt=""><em>${lvl(w.earned)}</em></span><span>@${esc(F.user)}</span></button>
-    <div class="tr"><button class="vera" id="vfVera" aria-label="Vera wallet"><i>🪙</i>${coins == null ? '' : num(coins)}<u>${IC.plus}</u></button><button class="ib" id="vfMail" aria-label="Mail">${IC.mail}${ml ? `<em>${ml}</em>` : ''}</button><button class="ib" id="vfSet" aria-label="Settings">${IC.gear}</button></div>
-    <div class="rl"><button id="vfLk">${'<span>' + IC.look + '</span>'}Look</button><button id="vfTw"><span>${IC.town}</span>Town</button><button id="vfWl"><span>${IC.wallet}</span>Wallet</button></div>
+    <div class="tr"><button class="vera" id="vfVera" aria-label="Vera wallet"><i>${COIN}</i>${coins == null ? '' : num(coins)}<u>${IC.plus}</u></button><button class="ib" id="vfMail" aria-label="Mail">${I3('mail')}${ml ? `<em>${ml}</em>` : ''}</button><button class="ib" id="vfSet" aria-label="Settings">${I3('settings')}</button></div>
+    <div class="rl"><button id="vfLk"><span>${I3('look')}</span>Look</button><button id="vfTw"><span>${I3('town')}</span>Town</button><button id="vfWl"><span>${I3('wallet')}</span>Wallet</button></div>
     ${vt ? `<div class="vote"><small>THIS WEEK'S VOTE · ${daysLeft()}d</small><b>${esc(vt)} leads</b></div>` : ''}
     <div class="today"><div>Today<span>${td[0]}/${td[1]}</span></div><i><u style="width:${td[1] ? Math.round(td[0] / td[1] * 100) : 0}%"></u></i></div>
     <button class="big play" id="vfGo"${r ? '' : ' disabled'}>${r ? 'PLAY' : `<small>Getting ready ${Math.round(prog())}%</small>`}</button>`; };
@@ -229,7 +232,7 @@
     on('vfShare', share);
     on('vfEnter', () => go('home'));
     on('vfGo', () => play());
-    const pan = t => () => { if (F.G) F.G.panel(t); };
+    const pan = t => () => { if (F.G) F.G.panel(t, true); };   // 8 Dec (Dev): each opens its own screen (no rail)
     on('vfMeB', pan('profile')); on('vfVera', pan('wallet')); on('vfMail', pan('mail')); on('vfSet', pan('settings')); on('vfLk', pan('look')); on('vfTw', pan('town')); on('vfWl', pan('wallet')); }
   const copy = t => { try { navigator.clipboard.writeText(t); } catch (e) {} };
   { let dr = null; ui.addEventListener('pointerdown', e => { if (!isRoom(F.step) || !F.G || e.target.closest('button,.card,.pick,.today,.vote,input')) return; dr = { id: e.pointerId, x: e.clientX, x0: e.clientX }; try { ui.setPointerCapture(e.pointerId); } catch (_) {} });
