@@ -100,7 +100,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <button class="rb" id="czJump" type="button" aria-label="Jump">${IC.jump}<kbd>␣</kbd></button><button class="rb" id="czRun" type="button" aria-pressed="false" aria-label="Run">${IC.run}<kbd>⇧</kbd></button>
 <button class="rb" id="czCarB" type="button" aria-pressed="false" aria-label="Drive a car">${IC.car}<kbd>C</kbd></button>
 <button class="rb" id="czPhoto" type="button" aria-label="Take a photo">${IC.cam}<kbd>P</kbd></button>
-<button id="czAct" type="button"><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
+<button id="czAct" type="button"><span id="czActJ" aria-hidden="true">${IC.jump}</span><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
@@ -117,13 +117,15 @@ const $ = id => document.getElementById(id), lt0 = $('czLt');
 if (!/[?&](fps|debug)\b/.test(location.search)) $('czFps').style.display = 'none';   // 4 Dec: the fps line is for us (?fps), not for players
 const LTIPS = ['Every home here belongs to a real follower of @buildacountry.', 'On a phone, tap anywhere on the ground to walk there.', 'Walk up to a bench and the big button turns into Sit.', 'Wave to citizens. Some of them wave back.', 'Comment HOME on our latest reel to get your own home.', 'Free buses go everywhere: open the menu.'];
 let ltI = Math.floor(Math.random() * LTIPS.length); const ltTip = () => { const e = $('czLtip'); if (e) e.textContent = LTIPS[ltI++ % LTIPS.length]; }; ltTip(); const ltTimer = setInterval(ltTip, 3500);
-const LOADP = { 'cutting the country into squares': 35, 'waking you up': 62, 'building the streets around you': 85 };
-const lt = { set textContent(t) { lt0.textContent = t; const b = $('czLb'); if (b && LOADP[t]) b.style.width = LOADP[t] + '%'; } };   // 1 Dec: the loading steps move a real bar
+const LOADP = { 'copying our homes, plaza and streets': 30, 'cutting the country into squares': 45, 'waking you up': 62, 'building the streets around you': 80 };
+let ltW = 30, ltCap = 44; const ltSet = w => { ltW = w; const b = $('czLb'); if (b) b.style.width = w.toFixed(1) + '%'; }; ltSet(30);
+setInterval(() => { if (ltW < ltCap) ltSet(ltW + (ltCap - ltW) * 0.06); }, 200);   // 7 Dec (Dev: "a nice loading screen with progress"): the bar creeps between steps, never stands still
+const lt = { set textContent(t) { lt0.textContent = t; if (LOADP[t]) { ltSet(Math.max(ltW, LOADP[t])); const nx = Object.values(LOADP).find(v => v > LOADP[t]); ltCap = (nx || 99) - 1; } } };   // 1 Dec: the loading steps move a real bar
 
 // ---------- 1. wait until the map has built everything (homes, street life, downtown, looks) ----------
 const t0 = performance.now();
 while (!(LIFE.on || performance.now() - t0 > 9000)) await wait(250);
-await wait(1200);
+await wait(window.__czGame ? 150 : 1200);   // 7 Dec: the game test link doesn't wait for map frames (the map no longer draws there)
 try { if (window.VIN_CITY && VIN_CITY.buildKit) VIN_CITY.buildKit(0); } catch (e) { console.warn('cozy: new city kit', e); }
 try { if (window.VIN_CITY && VIN_CITY.buildHall) await VIN_CITY.buildHall(0); } catch (e) { console.warn('cozy: city hall', e); }   // 4 Dec: the cozy City Hall joins the map before we copy it   // 1 Dec: the New City's buildings (cozy kit, near version) join the map before we copy it
 const skip = new Set();   // things the game does not draw: walkers, moving and parked cars, scooters, buses, the train, the ferry
@@ -509,7 +511,7 @@ function streamNature(px, pz, all) { let n = 0; const now = performance.now(); i
     natRetryT = now + 400; const tl = tiles.get(k), ox = kX(k) * TILE, oz = kZ(k) * TILE; if (!(tiles.has(k) && (!tl || tl.userData.lod <= 1))) { natCheck.set(k, [now + 900, sc]); break; }
     const s2 = natScore(ox, oz, CZ.topMask(ox, oz)); if (Math.abs(s2 - sc) < 0.015) { natCheck.delete(k); natTry.delete(k); break; }   // same photo as before: done
     const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); break; } const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
-  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all || n++ < 1)) buildNature(k); }
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all ? d < 30 : n++ < 1)) buildNature(k); }   /* 7 Dec (load time): at the start only the squares right round you; the rest come one a frame */
   for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } }
 const texGround = new Map();
 function dropTile(k) { texGround.delete(k); ground.delete(k); floors.delete(k); const g = tiles.get(k); if (!g) return; S3.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tiles.delete(k); (tilesExtra.get(k) || []).forEach(m => { S3.remove(m); m.geometry.dispose(); }); tilesExtra.delete(k); }
@@ -522,7 +524,7 @@ let streamN = 0;
 function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a => a[0])); let n = 0; streamN++;
   for (const [k, d] of w) { const want = d < NEAR ? 0 : d < VIEW ? 1 : 2, have = tiles.get(k);
     if (have === null || (have && have.userData.lod === want)) continue; if (!have && !tilePlaces.has(k) && !chunks.has(k)) { if (want === 2) continue; tiles.set(k, null); if (!ground.has(k)) { const ox = kX(k) * TILE, oz = kZ(k) * TILE, Gr = new Uint8Array(TILE * TILE), Hy = new Float32Array(TILE * TILE).fill(-9); for (const p of huge) { if (p.b >= B_TEX) continue; const P = p.P, C = p.C; for (let t = 0; t < P.length / 3; t += 3) rasterGround(Gr, Hy, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], C[t * 3], C[t * 3 + 1], C[t * 3 + 2], p.b === B_WATER); } ground.set(k, Gr); } continue; }
-    if (all && want === 2) continue;   // far squares come in one per frame after the start, so loading is not slower
+    if (all && (want === 2 || (want === 1 && d > NEAR + TILE * 0.5))) continue;   // far squares come in one per frame after the start, so loading is not slower. 7 Dec (Dev: load time): the middle ring too, except the first one round you
     if (want === 2 && streamN % 3) break;   // and at most one every 3 frames, so walking doesn't stutter (everything nearer is already done: the list is nearest first)
     if (have) dropTile(k); buildTile(k, want); if (!all && ++n >= 1) break; }
   for (const k of [...tiles.keys()]) { const g = tiles.get(k); if (FARV && g) g.visible = need.has(k);   // squares past the haze stay ready but are not drawn
@@ -987,17 +989,20 @@ function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (s
   const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
   if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
-  const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; return ['none', '', '']; }   /* 7 Dec (Dev): the big button is only for what you can do here; Wave lives in the emote menu (6l) */
-function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
+  const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b];
+  /* 7 Dec eve (Dev): the smart button. After job/place actions: my parked car, then someone to wave at, else Jump (small cream, no label) */
+  if (car && car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7) return ['drive', 'Drive', 'my car'];
+  const o = nearPerson(); if (o) return ['wave', 'Wave', '@' + o.name, o]; return ['jump', '', '']; }
+function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
-function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none') return;
+function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none') return; if (kind === 'jump') { jump(); return; } if (kind === 'drive') { enterCar(); actT = 0; return; }
   if (kind === 'edit') { openEditor(); actT = 0; return; }
   if (kind === 'shop') { shopOpen(); actT = 0; return; }
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
-      wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back 👋'); } } }
+      wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } } }
   actT = 0; }
 $('czAct').onclick = doAct;
 // --- car button (section 6e does the driving)
@@ -3536,6 +3541,9 @@ var BLD = null;
 #cozy #czAct { width: 104px; height: 78px; border-radius: 26px; right: calc(18px + var(--r)); bottom: calc(18px + var(--b)); background: var(--yl); color: var(--ink); box-shadow: 0 6px 0 var(--ylD); border: 0; text-shadow: none; }
 #cozy #czAct b { font: 700 19px/1.05 var(--FR); } #cozy #czAct small { font: 500 11.5px/1.2 var(--FR); opacity: .85; max-width: 92px; }
 #cozy #czAct:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ylD); } #cozy #czAct.none { display: none; }
+#cozy #czActJ { display: none; } #cozy #czAct.jump { width: 64px; height: 64px; border-radius: 50%; right: calc(30px + var(--r)); bottom: calc(22px + var(--b)); background: var(--cz); color: var(--br); box-shadow: 0 5px 0 var(--czE); }
+#cozy #czAct.jump #czActJ { display: grid; place-items: center; } #cozy #czAct.jump #czActJ svg { width: 28px; height: 28px; stroke-width: 2.3; } #cozy #czAct.jump b, #cozy #czAct.jump small { display: none; }
+#cozy #czAct.jump kbd::after { content: ''; } #cozy #czAct.jump:active { box-shadow: 0 1px 0 var(--czE); }
 #cozy #czAct.pop { animation: czSoft .4s ease-out; }
 #cozy .rb, #cozy #czMe { width: 46px; height: 46px; border-radius: 50% !important; background: var(--cz); color: var(--br); box-shadow: 0 4px 0 var(--czE); border: 0; padding: 0 !important; }
 #cozy .rb svg, #cozy #czMe svg { width: 22px; height: 22px; stroke-width: 2.2; } #cozy #czMe .av { background: transparent; color: var(--br); width: auto; height: auto; }
@@ -3623,7 +3631,7 @@ var BLD = null;
     if (CO.n == null) set(nEl, '…'); else { if (lastN == null) { lastN = CO.n; countTo(CO.n); } else if (CO.n !== lastN) { const d = CO.n - lastN; lastN = CO.n; if (d > 0) { flyCoins(d); setTimeout(() => { countTo(CO.n); purse.classList.remove('bump'); void purse.offsetWidth; purse.classList.add('bump'); }, 650); } else countTo(CO.n); } }
     todayEl.style.display = atWork ? 'none' : ''; mis.hidden = !atWork;
     const left = TD.list.filter(id => !TD.done.includes(id)).length; bd.hidden = !left || !atWork; bd.textContent = left;
-    const ak = act[0] + act[1]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
+    const ak = act[0] + act[1]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && act[0] !== 'jump' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
     if (B) { const f = Math.min(1, B.laid / B.goal); wd(q(pPo, '.tb i'), f); set(q(pPo, '.pc'), Math.round(f * 100) + '%'); }
     let h = '';
     if (atWork) { const per = B.per, inWall = B.n % per, Tt = q(mis, '.t'), K = q(mis, '.k'), Bar = q(mis, '.bar i'); let k = 'brick';
@@ -3635,6 +3643,6 @@ var BLD = null;
       if (k !== misK) { misK = k; q(mis, 'b .ic').innerHTML = I[k]; } }
     if (h) say(h); }
   setInterval(tick, 200); tick();
-  CZ.hud2 = { proj: v => v.clone().project(CAM).toArray().map(n => +n.toFixed(2)), tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, say, tipOff, fly: flyCoins, sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
+  CZ.hud2 = { proj: v => v.clone().project(CAM).toArray().map(n => +n.toFixed(2)), tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, say, tipOff, fly: flyCoins, people: () => [...[...placed].map(([sp, c]) => [sp.user, c]), ...walkersK.filter(w => w.c).map(w => [w.user, w.c])].map(([u, c]) => [u, +c.root.position.x.toFixed(1), +c.root.position.z.toFixed(1), Math.round(Math.hypot(c.root.position.x - px, c.root.position.z - pz))]).sort((a, b) => a[3] - b[3]).slice(0, 5), act: () => act.slice(0, 3), car: () => driveBtn.click(), sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
