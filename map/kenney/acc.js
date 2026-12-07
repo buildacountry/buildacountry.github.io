@@ -5,7 +5,8 @@
 // the crown always covers the whole hair top, so hair never pokes through (tall buns just get a taller crown).
 // VinAcc.HATS / VinAcc.EXTRAS = what can be drawn today (only these are offered in the shop tabs). Colours: look.hatColor (0-5), same list as the lobby.
 (function () {
-  const HATS = ['cap', 'beanie', 'sunhat', 'tophat', 'turban'], EXTRAS = ['glasses', 'sunglasses', 'backpack', 'scarf'];
+  // 7 Dec (Dev): only real Kenney items. These home-made shapes are switched off (empty lists = nothing drawn, no Hats/Extras tabs) until Kenney hats arrive.
+  const HATS = [], EXTRAS = [], OLD = ['cap', 'beanie', 'sunhat', 'tophat', 'turban', 'glasses', 'sunglasses', 'backpack', 'scarf'];
   const HATC = ['#c8603f', '#3f5866', '#f6f0e2', '#2f2b28', '#c9922e', '#47684a'];   // = the lobby's KITC.hats (look.hatColor 0-5)
   const boxCache = new WeakMap();
   // the part of the body that a bone carries, as a box in that bone's space (bind pose), plus which way is forward and up there
