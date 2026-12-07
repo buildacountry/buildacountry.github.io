@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<script src="/landscape.js?v=7dec"><\/script>');   /* 7 Dec (Dev): the game is landscape only on phones */</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vinland Maps</title>
@@ -188,7 +189,7 @@ body.walking #cchip, body.panel-open #cchip, body.searching2d #cchip, body.walki
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lora:wght@600;700&family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lora:wght@600;700&family=Poppins:wght@400;500;600&family=Fredoka:wght@500;600;700&display=swap">
 <style>
 /* Layout: full-bleed 3D capital built from Dev's sketch; floating top bar, info card right (bottom sheet on phone), view buttons bottom-left. Single warm 4 pm look by choice. */
 :root { color-scheme: light; --sky: #f1dfbf; --card: rgba(251,246,236,.96); --line: rgba(80,60,40,.16); --ink: #2f2b28; --ink-dim: #6f6458; --terracotta: #c8603f; --copper: #4f9a86; --copper-ink: #12392f;
@@ -359,7 +360,9 @@ body.walking .topbar { pointer-events: none; }
 </style>
 <div class="loading" id="loading">Loading the land…</div>
 <script>/* 28 Nov: ?cozy&hud (test link): show the game's own loading screen from the very first moment, so you never see the map first. cozy2.js removes it. */
-if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<style>#czCover{background:#135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat}@media (orientation:landscape){#czCover{background:#135ea2 url(load-wide.jpg) center/cover}}</style><div id="czCover" style="position:fixed;inset:0;z-index:100000;color:#fff;font:600 12px/1.3 Poppins,system-ui,sans-serif;text-align:center"><div style="position:absolute;left:0;right:0;top:9vh"><b style="display:block;font-size:34px;font-weight:800;text-shadow:0 3px 12px rgba(20,40,80,.45)">Life in Vinland</b><span style="display:block;margin-top:4px;font-size:14px;text-shadow:0 2px 8px rgba(20,40,80,.5)">A country built by its followers</span></div><div style="position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(330px,84vw);background:rgba(251,246,236,.92);border-radius:20px;padding:14px 16px;color:#2B2420;box-shadow:0 8px 24px rgba(0,0,0,.18)"><div style="height:10px;margin:0 0 8px;border-radius:99px;background:#efe6d2;overflow:hidden"><i style="display:block;height:100%;width:8%;border-radius:99px;background:#FFC446"></i></div><span style="opacity:.6">loading the country</span></div></div>'), setTimeout(() => { const c = document.getElementById('czCover'); if (c) c.remove(); }, 90000);</script>
+/* 7 Dec (Dev: "the game takes 30 s to load"): TEST link (?cozy&hud&lt) only. The game's code starts downloading at once, next to the map's, instead of after the map has built everything. */
+if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search) && /[?&]lt\b/.test(location.search)) { window.__czGame = true; window.__czCode = fetch('cozy2-test.js?v=1', { cache: 'no-cache' }).then(r => r.text()); }
+if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<style>#czCover{background:#135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat}@media (orientation:landscape){#czCover{background:#135ea2 url(load-wide.jpg) center/cover}}</style><div id="czCover" style="position:fixed;inset:0;z-index:100000;color:#fff;font:600 12px/1.3 Poppins,system-ui,sans-serif;text-align:center"><div style="position:absolute;left:0;right:0;top:9vh"><b style="display:block;font:700 40px Fredoka,Poppins,system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 3px 12px rgba(20,40,80,.45)">Life in Vinland</b><span style="display:block;margin-top:4px;font-size:14px;text-shadow:0 2px 8px rgba(20,40,80,.5)">A country built by its followers</span></div><div style="position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(330px,84vw);background:rgba(251,246,236,.92);border-radius:20px;padding:14px 16px;color:#2B2420;box-shadow:0 8px 24px rgba(0,0,0,.18)"><div style="height:10px;margin:0 0 8px;border-radius:99px;background:#efe6d2;overflow:hidden"><i id="czCovB" style="display:block;height:100%;width:6%;border-radius:99px;background:#FFC446;transition:width .4s"></i></div><span id="czCovT" style="opacity:.7;font:600 13px Fredoka,Poppins,sans-serif">Opening the gates…</span></div></div>'), setTimeout(() => { const c = document.getElementById('czCover'); if (c) c.remove(); }, 90000);</script>
 <div id="scene" aria-label="3D map of the land on Day 0. Drag to rotate, scroll or pinch to zoom, right-drag or two fingers to move around, tap the flag or the land to learn about it."></div>
 <div id="labels"></div>
 <header class="topbar"><a class="mbtn" id="backBtn" href="../" aria-label="Back to Vinland">←<span>Vinland</span></a><div class="brand"><h1 id="countryName">Build a Country</h1><p>Day <span id="dayNum">0</span> · <b id="citizenCount">0</b> citizens<span id="goalTxt"></span></p><div class="pbar" id="pbar" hidden><div></div></div></div>
@@ -424,7 +427,8 @@ async function citizensText() { const p = refresh(); if (okCSV(C.text) && hasWan
 
 // ---------- loading screen ----------
 const vload = $('#vload'), T0 = performance.now();
-function progress(p, text) { if (!vload || vload.hidden) return; vload.querySelector('i').style.width = Math.max(4, Math.min(100, p)) + '%'; if (text) vload.querySelector('small').textContent = text; }
+function progress(p, text) { if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
+  if (!vload || vload.hidden) return; vload.querySelector('i').style.width = Math.max(4, Math.min(100, p)) + '%'; if (text) vload.querySelector('small').textContent = text; }
 function showLoad() { vload.hidden = false; vload.style.opacity = 1; progress(4, 'Starting…'); }
 function hideLoad() { if (vload.hidden) return; vload.style.opacity = 0; setTimeout(() => { vload.hidden = true; }, 380); }
 const toast = (msg, ms = 5200) => { const t = $('#vtoast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms); };
@@ -704,6 +708,7 @@ const PHONE = (matchMedia('(hover: none) and (pointer: coarse)').matches && !mat
 const ROADS_ON_PHONES = true;   // set by measurement (tools/map_smooth.py + draw calls): see HANDOFF step 4C
 const FAST = PHONE && !OLDP;   // phones (12 Nov): no antialias, pixel ratio max 1.25, no real shadows (a soft fake shadow under each home instead), name tags 10x a second
 const renderer = new THREE.WebGLRenderer({ antialias: !FAST, powerPreference: 'high-performance' });
+if (window.__czGame) { renderer.render = () => {}; renderer.shadowMap.autoUpdate = false; }   // 7 Dec: game test link: the map is only data for the game, it never draws (saved seconds behind the loading screen)
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, FAST ? 1.25 : 2));   // laptops: up to 2 (sharp), like before 12 Nov
 renderer.shadowMap.enabled = !FAST; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 wrap.appendChild(renderer.domElement);
@@ -1107,7 +1112,8 @@ if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
     const SHOPS = { '-1,-1': ['dept', 'books', 'bakery', 'fashion'], '1,-1': ['super', 'furniture', 'toys', 'pharmacy'], '-1,1': ['restaurant', 'sports', 'music', 'flowers'], '1,1': ['cinema', 'electronics', 'hotel', 'food'] };   // placeholders until Dev's shop pictures
     [-1, 1].forEach(sx => [-1, 1].forEach(sz => { const q = sx + ',' + sz, nm = SV[q][0];
       { const th = sx > 0 ? (sz > 0 ? 0 : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : Math.PI), side = Math.abs(Math.sin(th)) > 0.5;   // corner building on its corner lot; parking rows link the lot to the alley
-        put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1], SQS ? 0.85 : 1);
+        if (SQS && nm === 'postOffice') C.poSite = { x: X + sx * 115, z: Z + sz * 103.5, r: th, k: 0.85, lotW: side ? 59 : 76, lotD: side ? 76 : 59, foot: SV[q][1] };   // 7 Dec (Dev: Builder job): TEST links only, the Post Office is a building site; the game (cozy2-test.js, 6k) builds it brick by brick
+        else put(Y[nm](o({ lotW: side ? 59 : 76, lotD: side ? 76 : 59 })), sx * 115, sz * 103.5, th, SV[q][1], SQS ? 0.85 : 1);
         if (Y.parkRow) { put(Y.parkRow(o({ len: 84, seed: 470 + (sx + 1) * 2 + (sz + 1) })), sx * 112, sz * 68.6, sz > 0 ? Math.PI : 0); put(Y.parkRow(o({ len: 62, seed: 480 + (sx + 1) * 2 + (sz + 1) })), sx * 72.6, sz * 104, sx > 0 ? -Math.PI / 2 : Math.PI / 2); }
         { const K = SHOPS[q], sh = (kind, x, z, r, lw, ld) => KS.push([KEY[kind], x, z, r, ld / 2 - 18]);   // 5 Dec (Dev OK): the 16 shops Dev drew, from the Asset Kit (kit.js), 2 on the cross road, 2 on the hall road
           sh(K[0], sx * 84.5, sz * 36, sz < 0 ? 0 : Math.PI, 47, 42); sh(K[1], sx * 131.5, sz * 36, sz < 0 ? 0 : Math.PI, 47, 42); sh(K[2], sx * 38, sz * 76.5, -sx * Math.PI / 2, 39, 46); sh(K[3], sx * 38, sz * 115.5, -sx * Math.PI / 2, 39, 46); }
@@ -7418,7 +7424,7 @@ if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('B
 if (/[?&](reel|film)\b/.test(location.search)) { const runR = code => eval(code); (function wR() { if (RUN.homes && homes.length) fetch('reel.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => runR(t + '\n//# sourceURL=reel.js')).catch(e => console.error(e)); else setTimeout(wR, 300); })(); }
 // LIFE IN VINLAND (24 Nov): /map/?life (the /play page sends you here) opens the map straight into walking, with the game's screen on top. life.js is downloaded only then.
 if (/[?&]cozy\b/.test(location.search)) { const runC = code => eval(code);   /* 28 Nov: ?cozy&hud = TEST LINK for the new sideways game screen (cozy2.js); plain ?cozy unchanged */ // ?cozy (27 Nov): the whole country redrawn in the cozy low-poly style, on its own screen (cozy.js). The normal map is unchanged.
-  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=4dec'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => fetch((/[?&]hud\b/.test(location.search) ? (/[?&]lt\b/.test(location.search) ? 'cozy2-test' : 'cozy2') : 'cozy') + '.js?v=1', { cache: 'no-cache' })).then(r => r.text()).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
+  (function wC() { if (RUN.homes && homes.length) (/[?&]hud\b/.test(location.search) && !window.VCK ? new Promise(ok => { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=4dec'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }) : Promise.resolve()).then(() => (window.__czCode || fetch((/[?&]hud\b/.test(location.search) ? (/[?&]lt\b/.test(location.search) ? 'cozy2-test' : 'cozy2') : 'cozy') + '.js?v=1', { cache: 'no-cache' }).then(r => r.text()))).then(t => runC(t + '\n//# sourceURL=cozy.js')).catch(e => console.error(e)); else setTimeout(wC, 300); })(); }
 if (/[?&]life\b/.test(location.search)) { const runL = code => eval(code); window.VGAME = /[?&]game\b/.test(location.search);   // ?life&game (26 Nov) = the game layer on top: Kenney citizens (kenney/kenney.js) + game.js. Plain ?life is unchanged.
   const getRun = f => fetch(f, { cache: 'no-cache' }).then(r => r.text()).then(t => runL(t + '\n//# sourceURL=' + f.split('?')[0]));
   (function wL() { if (RUN.homes && homes.length && (!window.VGAME || walkers.batches)) getRun('life.js?v=1').then(() => { if (window.VGAME && !window.VLIFE.phone) return getRun('kenney/kenney.js?v=3').then(() => getRun('game.js?v=1')); }).catch(e => console.error(e)); else setTimeout(wL, 300); })(); }
@@ -7445,7 +7451,7 @@ if (NEWLAND && !COZYG && /[?&]lt\b/.test(location.search)) (function nc3d() {
       if (!rec.hs && rec.t0) { const h = K.HSCODE[rec.t0 % 1000]; if (h) rec.hs = h; }
       seen.add(id); const old = designs.get(id); if (old && JSON.stringify(old) === JSON.stringify(rec)) return; designs.set(id, rec); if (on.has(id)) drop(id); });
     [...designs.keys()].forEach(id => { if (!seen.has(id)) { designs.delete(id); drop(id); } }); tick(); }).catch(() => { busy = false; }); };
-  fetch('cozy2-test.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => { const a = t.indexOf('const DCOL = '), b = t.indexOf('// --- put a dream home on the map'), c = t.indexOf('const ncBorder = '), d = t.indexOf('\n  NCL.', c);
+  if (!window.__czGame) fetch('cozy2-test.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => { const a = t.indexOf('const DCOL = '), b = t.indexOf('// --- put a dream home on the map'), c = t.indexOf('const ncBorder = '), d = t.indexOf('\n  NCL.', c);
     if (a < 0 || b < a || c < 0 || d < c) return; K = new Function('T', 'MS', 'B_MAIN', 'B_MAIND', 'B_GLASS', 'B_LAMP', 'FARMA', 'const JR = ' + ((t.match(/JR = (n => [^;]+);/) || [])[1] || 'n => n === 32 ? [2, 30] : [0, n]') + ';\n' + t.slice(a, b) + '\n' + t.slice(c, d) + '\nreturn { dreamMesh, ncBorder, HSCODE, NC_HSC: typeof NC_HSC === "number" ? NC_HSC : 1 };\n//# sourceURL=nc3d-homes.js')(THREE, MSN, 0, 1, 2, 4, null);
     load(); setInterval(tick, 1000); setInterval(load, 120000); }).catch(e => console.warn('nc3d', e)); })();
 if (window.__vinHook) window.__vinHook(code => eval(code));   // only the build tools set this (tools/export_plan.py)
