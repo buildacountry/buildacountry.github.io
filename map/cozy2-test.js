@@ -3370,13 +3370,20 @@ var BLD = null;
   { const g = new T.Group(); g.position.set(-14, 0, -11); g.rotation.y = -0.7; site.add(g); const tr = bx(0.9, 0.35, 1.2, 0x3f8fd0, 0, 0.45, 0, 0, g); tr.rotation.x = 0.12; const w = cy(0.24, 0.24, 0.12, 0x2b2b2e, 0, 0.0, 0.85, g, 10); w.rotation.z = Math.PI / 2; w.position.y = 0.24;
     [-0.3, 0.3].forEach(x => { bx(0.06, 0.06, 1.3, WOOD, x, 0.55, -0.75, 0, g); bx(0.06, 0.45, 0.06, STEEL, x, 0, -0.3, 0, g); }); }
   { const sh = bx(0.06, 1.3, 0.06, WOOD, -24.2, 1.0, 9.6, 0, site, 0.35); bx(0.32, 0.4, 0.04, STEEL, -24.45, 0.65, 9.6, 0, site, 0.35); }
-  // traffic cones and striped barriers along the road side, a gap where you walk in
-  { const cone = (x, z) => { cy(0.05, 0.28, 0.75, ORG, x, 0.08, z, site, 8); cy(0.2, 0.22, 0.12, 0xffffff, x, 0.42, z, site, 8); bx(0.6, 0.06, 0.6, 0x2b2b2e, x, 0.05, z); };
-    [[-27.5, -3], [-27.5, 5.5], [-25, -16], [-12.5, -15]].forEach(([x, z]) => cone(x, z));
-    const bar = (x, z, ry) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; site.add(g); [-1.1, 1.1].forEach(o => bx(0.12, 1.0, 0.5, 0x6b6e73, 0, 0, o, 0, g)); for (let k = 0; k < 4; k++) bx(0.1, 0.3, 0.55, k % 2 ? 0xffffff : 0xd8392b, 0.08, 0.65, -0.85 + k * 0.57, 0, g); };
-    for (let z = -P.lotD / 2 + 3; z < P.lotD / 2 - 2; z += 2.6) if (Math.abs(z - 1) > 4) bar(-P.lotW / 2 + 1.2, z, 0); }
-  // the site cabin (a site office) and a little portable loo
-  { bx(3, 2.6, 6.4, 0x3d7ab8, -23.5, 0.1, 25); bx(3.2, 0.2, 6.6, 0x2c5d8f, -23.5, 2.7, 25); bx(0.1, 0.9, 1.6, 0xcfe3f3, -22, 1.3, 23.6); bx(0.1, 2.0, 0.9, 0x2c5d8f, -22, 0.2, 26.6); bx(1.3, 2.3, 1.3, 0x55a85a, -23.8, 0.1, 30.5); }
+  // 7 Dec (Dev sent the Kenney kits): cones, barriers, the site office container, a water tank, a bulldozer and a flatbed truck with bricks
+  // are real Kenney models (map/kenney/site, CC0). They load only when you first come near the site, so the game's first load stays light.
+  const KN = (file, len, x, z, ry, axis) => loadGLB('kenney/site/' + file).then(g => { const o = g.scene, bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3());
+      o.scale.multiplyScalar(len / (axis === 'y' ? sz.y : Math.max(sz.x, sz.z))); o.updateMatrixWorld(true); bb.setFromObject(o); o.position.set(x, 0.08 - bb.min.y, z); o.rotation.y = ry || 0;
+      o.traverse(m => { if (!m.isMesh) return; const om = m.material, nm = new T.MeshLambertMaterial({ map: om.map || null, color: om.map ? 0xffffff : om.color }); if (nm.map) nm.map.encoding = T.sRGBEncoding; m.material = nm; m.castShadow = m.receiveShadow = true; });
+      const w = new T.Group(); w.add(o); site.add(w); return w; }).catch(e => console.warn('cozy: kenney', file, e));
+  B.kenney = () => { if (B.kn) return; B.kn = 1;
+    [[-27.4, -3], [-27.4, 5], [-25, -16.5], [-12.6, -15], [-19, -1]].forEach(([x, z]) => KN('car/cone.glb', 0.8, x, z, 0, 'y'));
+    [-13.6, -11, -8.4, 10.4, 13, 15.6].forEach((z, i) => KN(i % 2 ? 'race/barrierWhite.glb' : 'race/barrierRed.glb', 1.6, -P.lotW / 2 + 1.6, z, Math.PI / 2));   // two short rows of barriers either side of the way in
+    KN('ind/shipping-container-a.glb', 6.4, -23.5, 25, 0); KN('ind/detail-tank.glb', 2.2, -24.5, 32, 0, 'y');
+    KN('car/tractor-shovel.glb', 4.6, 2, -22.5, Math.PI / 2);
+    KN('car/truck-flat.glb', 6.5, -18.5, 19, Math.PI).then(w => { if (!w) return; const bb = new T.Box3().setFromObject(w), top = bb.max.y - 0.85;   // bricks on its bed: the truck job (next) brings these
+      const im = new T.InstancedMesh(new T.BoxGeometry(0.55, 0.5, 1.1), mat(BRK), 12); let k = 0; for (let l = 0; l < 2; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { mt.makeTranslation(-0.3 + b * 0.6, 0.25 + l * 0.5, -1.2 + a * 1.15); im.setMatrixAt(k++, mt); }
+      im.position.set(-18.5, top, 19 - 1.3); im.castShadow = true; site.add(im); }); };
   // the board: NEW CITY POST OFFICE, being built by citizens (no progress on it: that is the HUD's job)
   { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d'); c.fillStyle = '#fff8ea'; c.fillRect(0, 0, 512, 256); c.fillStyle = '#de5244'; c.fillRect(0, 0, 512, 92);
     c.fillStyle = '#fff'; c.font = '800 40px Poppins, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('NEW CITY', 256, 42); c.fillText('POST OFFICE', 256, 84);
@@ -3402,7 +3409,7 @@ var BLD = null;
   B.hold = 0;
   lot.updateMatrixWorld(true); B.pileW = L(PL.x, 0, PL.z); B.slotW = i => L(...slot(i % 18));
   STOPS.push({ t: 'Post Office site 🧱', x: L(-24, 0, 1).x, z: L(-24, 0, 1).z, raw: true }); renderBus();
-  B.step = dt => { const d = Math.hypot(px - P.x, pz - P.z); B.near = d < 90; WV.on = d < 48 && !B.done;   /* 7 Dec (Dev): the work view at the site */ carryG.visible = B.carry > 0 && !driving; B.slow = B.carry ? 0.72 : 1;
+  B.step = dt => { const d = Math.hypot(px - P.x, pz - P.z); B.near = d < 90; if (B.near) B.kenney(); WV.on = d < 48 && !B.done;   /* 7 Dec (Dev): the work view at the site */ carryG.visible = B.carry > 0 && !driving; B.slow = B.carry ? 0.72 : 1;
     if (B.near && performance.now() - B.loadT > 45000) B.load();
     if (!B.near) { mk.visible = false; ghost.visible = false; return; }
     B.hold += ((B.carry && !driving ? 1 : 0) - B.hold) * Math.min(1, dt * 10);
@@ -3487,7 +3494,7 @@ var BLD = null;
     const av = q(cit, '.av'); set(av, nm ? nm.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '🙂' : '👋'); av.style.background = nm ? AVC[hashS(nm) % AVC.length] : '#b9ad97';
     set(q(cit, 'b'), nm ? '@' + nm : 'Visitor');
     set(q(cit, '.ro'), (atWork ? 'Builder · New City' : (se ? 'Citizen' : 'Visitor') + ' · ' + (where || 'Vinland')) + (se ? '' : ' · tap to log in'));
-    q(cit, '.wl').style.display = se ? '' : 'none'; set(q(cit, '.n'), CO.n == null ? '…' : Number(CO.n).toLocaleString('en-IN')); set(q(cit, 'em'), 'Today +' + TE.n.toLocaleString('en-IN'));
+    q(cit, '.wl').style.display = se ? '' : 'none'; if (CO.n == null) set(q(cit, '.n'), '…');   /* 6m counts it up */ set(q(cit, 'em'), 'Today +' + TE.n.toLocaleString('en-IN'));
     todayEl.style.display = atWork ? 'none' : ''; mis.hidden = !atWork;
     let h = '';
     if (atWork) { const per = B.per, inWall = B.n % per, f = Math.min(1, B.laid / B.goal), T_ = q(mis, '.t'), K = q(mis, '.k'), Bt = q(mis, 'b'), I = q(mis, '.bar i');
@@ -3500,5 +3507,76 @@ var BLD = null;
     hint.hidden = !h; set(hint, h); }
   setInterval(tick, 250); tick();
   CZ.hud2 = { tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
+})();
+// ---------- 6m. GAME UI SKIN (7 Dec, Dev: "chunky, playful, like a real game, not an app"): Lilita One, thick dark outlines, a thick bottom edge on
+// everything you can press, flat bright colours (each button its own), no soft shadows or glass. Same layout and information as before. Plus juice:
+// buttons bounce in, coins fly into the Vera pill and it counts up. TEST link only (this file).
+(() => { if (!document.getElementById('lilita-font')) { const l = document.createElement('link'); l.id = 'lilita-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Lilita+One&display=swap'; document.head.appendChild(l); }
+  const css = document.createElement('style'); css.textContent = `
+#cozy { --ol: #1a1c23; --crm: #fff7e6; --dk: #2b2f3a; --gr: #3cbf4a; --grD: #279434; --ye: #ffcf4a; --or: #ff9f1c; --bl: #2bb3e0; --pu: #7b5cff; --pk: #e5397a; --rd: #e53935; --LF: 'Lilita One', 'Poppins', system-ui, sans-serif; }
+#cozy #czCit, #cozy #czMis, #cozy #czToday, #cozy #czEmoM { background: var(--crm); border: 3px solid var(--ol); border-bottom-width: 6px; border-radius: 12px; box-shadow: none; color: var(--ol); }
+#cozy #czCit { padding: 5px 8px 4px 5px; width: 226px; } #cozy #czMis, #cozy #czToday { width: 226px !important; top: calc(98px + var(--t)) !important; } #cozy #czMis .h span:last-child { flex: none; } #cozy #czCit:active { transform: translateY(3px); border-bottom-width: 3px; margin-bottom: 3px; }
+#cozy #czCit .av { background: var(--ye) !important; color: var(--ol); border: 3px solid var(--ol); border-radius: 10px; box-shadow: none; width: 34px; height: 34px; font: 400 16px var(--LF); }
+#cozy #czCit b { font: 400 15px/1.15 var(--LF); letter-spacing: .01em; } #cozy #czCit .ro { font: 400 11px/1.25 var(--LF); letter-spacing: .02em; opacity: .55; }
+#cozy #czCit .ar { display: none; }
+#cozy #czCit .wl { margin-top: 3px; gap: 6px; align-items: center; } #cozy #czCit .wl > span:first-child { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 3px 0 6px; background: var(--dk); color: #fff; border: 2px solid var(--ol); border-radius: 9px; font: 400 14px var(--LF); }
+#czCoinI { width: 16px; height: 16px; flex: none; border-radius: 50%; background: var(--ye); border: 2px solid var(--ol); box-sizing: border-box; box-shadow: inset -2px -2px 0 #e0a92a; }
+#czPlus { all: unset; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 5px; background: var(--gr); border: 2px solid var(--ol); color: #fff; font: 400 14px/1 var(--LF); cursor: pointer; }
+#cozy #czCit .wl em { font: 400 11.5px var(--LF); color: var(--grD); letter-spacing: .02em; }
+#cozy #czMis .h { font: 400 10.5px/1.3 var(--LF); letter-spacing: .06em; opacity: .55; } #cozy #czMis b { font: 400 15px/1.2 var(--LF); letter-spacing: .01em; margin: 1px 0 5px; }
+#cozy #czMis .bar { height: 12px; background: #e9dcc0; border: 2px solid var(--ol); border-radius: 7px; box-sizing: border-box; } #cozy #czMis .bar i { background: var(--gr); border-radius: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+#cozy #czMis .pj { font: 400 11px var(--LF); letter-spacing: .02em; border-top: 2px dashed rgba(26,28,35,.18); opacity: 1; } #cozy #czMis .pj .tb { height: 8px; border: 2px solid var(--ol); box-sizing: border-box; border-radius: 5px; } #cozy #czMis .pj .tb i { background: var(--bl); }
+#cozy #czTodayH { font: 400 14px var(--LF); letter-spacing: .02em; } #cozy #czTasks li { font: 400 13px/1.25 var(--LF); letter-spacing: .02em; } #cozy #czTasks li::before { border: 2.5px solid var(--ol); } #cozy #czTasks li.ok::before { background-color: var(--gr); border: 2.5px solid var(--ol); }
+#cozy #czHint { background: var(--ol); color: #fff; border: 3px solid var(--ol); border-radius: 12px; font: 400 14px/1.25 var(--LF); letter-spacing: .03em; box-shadow: none; padding: 6px 14px; }
+#cozy #czToast { background: var(--ye); color: var(--ol); border: 3px solid var(--ol); border-bottom-width: 5px; border-radius: 12px; font: 400 15px/1.25 var(--LF); letter-spacing: .02em; padding: 5px 14px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#cozy #czToast.on { animation: czPopIn .35s cubic-bezier(.3,1.6,.5,1); }
+/* the buttons: rounded squares, own colour, white icon, a thick bottom edge; pressing pushes them down */
+#cozy .rb, #cozy #czMe { width: 54px; height: 52px; border-radius: 14px !important; border: 3px solid var(--ol); border-bottom-width: 6px; box-shadow: none; color: #fff; box-sizing: border-box; animation: czPopIn .45s cubic-bezier(.3,1.6,.5,1) both; }
+#cozy .rb svg, #cozy #czMe svg { stroke-width: 2.6; width: 26px; height: 26px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+#cozy #czJump { background: var(--bl); } #cozy #czRun { background: var(--or); } #cozy #czCarB { background: var(--pu); } #cozy #czPhoto { background: var(--pk); } #cozy #czEmo { background: var(--ye); font-size: 26px; }
+#cozy #czMe { background: var(--dk); padding: 0 !important; } #cozy #czMe .av { background: transparent; width: auto; height: auto; }
+#cozy .rb[aria-pressed=true] { background: var(--ye); color: var(--ol); box-shadow: none; } #cozy #czRun[aria-pressed=true] { background: var(--ye); }
+#cozy .rb:active, #cozy #czMe:active { transform: translateY(3px); border-bottom-width: 3px; }
+#cozy kbd { background: var(--ol); color: #fff; border: 2px solid #fff; border-radius: 7px; font: 400 10px/14px var(--LF); height: 18px; top: -7px; right: -7px; }
+#cozy #czAct { width: 116px; height: 88px; border-radius: 16px; background: var(--gr); color: #fff; border: 3px solid var(--ol); border-bottom-width: 7px; box-shadow: none; box-sizing: border-box; right: calc(20px + var(--r)); bottom: calc(20px + var(--b)); text-shadow: 0 2px 0 rgba(0,0,0,.28); }
+#cozy #czAct b { font: 400 22px/1 var(--LF); letter-spacing: .02em; } #cozy #czAct small { font: 400 12px/1.2 var(--LF); letter-spacing: .03em; opacity: .9; max-width: 104px; }
+#cozy #czAct:active { transform: translateY(3px); border-bottom-width: 4px; } #cozy #czAct.none { background: #9aa0a8; opacity: .55; filter: none; border-bottom-width: 7px; }
+#cozy #czAct.pop { animation: czPopIn .4s cubic-bezier(.3,1.6,.5,1); }
+#cozy #czRun { right: calc(146px + var(--r)); } #cozy #czJump { right: calc(208px + var(--r)); } #cozy #czEmo { right: calc(208px + var(--r)); bottom: calc(92px + var(--b)); } #cozy #czCarB { right: calc(146px + var(--r)); bottom: calc(92px + var(--b)); } #cozy #czPhoto { right: calc(42px + var(--r)); bottom: calc(126px + var(--b)); }
+#cozy #czEmoM { right: calc(196px + var(--r)); bottom: calc(158px + var(--b)); padding: 5px; } #cozy #czEmoM button { border: 3px solid var(--ol); border-bottom-width: 5px; border-radius: 12px; box-shadow: none; font: 400 12px/1.1 var(--LF); letter-spacing: .02em; background: #fff; }
+#cozy #czEmoM button:active { transform: translateY(2px); border-bottom-width: 3px; }
+#cozy .czBadge { position: absolute; top: -9px; left: -9px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 11px; background: var(--rd); color: #fff; border: 2.5px solid var(--ol); font: 400 12px/17px var(--LF); text-align: center; pointer-events: none; }
+#cozy .czBadge[hidden] { display: none; }
+/* minimap, little pills, the stick */
+#cozy #czMapC { box-shadow: 0 0 0 3px var(--ol), 0 4px 0 3px var(--ol); } #cozy #czN { background: var(--rd); border: 2px solid var(--ol); font: 400 10px/15px var(--LF); }
+#cozy #czWhere, #cozy #czKeys { background: var(--dk); color: #fff; border: 3px solid var(--ol); border-radius: 12px; box-shadow: none; font: 400 12px/1.4 var(--LF) !important; letter-spacing: .03em; }
+#cozy #czKnob { background: var(--crm); border: 3px solid var(--ol); box-sizing: border-box; box-shadow: 0 3px 0 var(--ol); }
+#czFly { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; } #czFly i { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--ye); border: 3px solid var(--ol); box-sizing: border-box; box-shadow: inset -3px -3px 0 #e0a92a; }
+#cozy #czCit .wl > span.bump { animation: czPopIn .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes czPopIn { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+#cozy #czHint { animation: czPopIn .35s cubic-bezier(.3,1.6,.5,1); }
+@media (prefers-reduced-motion: reduce) { #cozy .rb, #cozy #czMe, #cozy #czAct.pop, #cozy #czToast.on, #cozy #czHint { animation: none; } }`; document.head.appendChild(css);
+  // the wallet pill: a drawn coin, the number, a green + (more Vera: the coins card for now)
+  const wl = document.querySelector('#czCit .wl > span:first-child'); if (wl) { wl.innerHTML = '<i id="czCoinI" aria-hidden="true"></i><span class="n">0</span><button type="button" id="czPlus" aria-label="Get more Vera">+</button>'; $('czPlus').onclick = e => { e.stopPropagation(); coinEl.onclick && coinEl.onclick(); }; }
+  // a red badge on the menu: today's tasks still to do
+  const bd = document.createElement('b'); bd.className = 'czBadge'; bd.hidden = true; $('czMe').appendChild(bd);
+  // the big button bounces when it turns into a new action
+  let lastAct = ''; const actEl = $('czAct');
+  // juice: coins fly from the big button into the Vera pill, then the pill counts up
+  const fly = document.createElement('div'); fly.id = 'czFly'; root.appendChild(fly);
+  let shown = null; const nEl = () => document.querySelector('#czCit .n');
+  function countTo(to) { const from = shown == null ? to : shown; shown = to; const el = nEl(); if (!el) return; if (from === to || RM) { el.textContent = Number(to).toLocaleString('en-IN'); return; }
+    const t0 = performance.now(), D = 700, run = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e).toLocaleString('en-IN'); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run); }
+  function flyCoins(n) { if (RM) return; const a = actEl.getBoundingClientRect(), w = document.getElementById('czCoinI'); if (!w) return; const t = w.getBoundingClientRect(), R = root.getBoundingClientRect();
+    const x0 = a.left + a.width / 2 - R.left, y0 = a.top + a.height / 2 - R.top, x1 = t.left + t.width / 2 - R.left, y1 = t.top + t.height / 2 - R.top;
+    for (let i = 0; i < Math.min(8, Math.max(3, n)); i++) { const c = document.createElement('i'); fly.appendChild(c); const dx = (Math.random() - 0.5) * 90, dy = -40 - Math.random() * 60;
+      c.animate([{ transform: `translate(${x0}px,${y0}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x0 + dx}px,${y0 + dy}px) scale(1.15)`, opacity: 1, offset: 0.3 }, { transform: `translate(${x1}px,${y1}px) scale(.7)`, opacity: 1 }],
+        { duration: 650 + i * 70, easing: 'cubic-bezier(.5,0,.6,1)', delay: i * 40 }).onfinish = () => c.remove(); setTimeout(() => c.remove(), 3000); } }
+  let lastN = null;
+  setInterval(() => { const a = act[0] + act[1]; if (a !== lastAct) { lastAct = a; if (act[0] !== 'none' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
+    const left = TD.list.filter(id => !TD.done.includes(id)).length; bd.hidden = !left || todayEl.style.display !== 'none'; bd.textContent = left;   // the tasks card is hidden at work: the badge says some are waiting
+    if (CO.n == null) return; if (lastN == null) { lastN = CO.n; shown = CO.n; } if (CO.n !== lastN) { const d = CO.n - lastN; lastN = CO.n; if (d > 0) { flyCoins(d); setTimeout(() => { countTo(CO.n); const p = document.querySelector('#czCit .wl > span:first-child'); if (p) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } }, 650); } else countTo(CO.n); }
+    const el = nEl(); if (el && shown != null && el.textContent === '…') el.textContent = Number(shown).toLocaleString('en-IN'); }, 120);
+  CZ.skin = { fly: flyCoins, count: countTo };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
