@@ -255,8 +255,10 @@ addEventListener('resize', () => { fitR3(); CAM.aspect = innerWidth / innerHeigh
 const lin = h => new T.Color(h).convertSRGBToLinear();
 // far view (Dev, 27 Nov: the old 165 m haze felt like a "gas chamber"). Squares out to VIEW are built in full;
 // from VIEW out to FAR they are built as cheap outlines (big shapes only, corners snapped, one mesh per square).
-const VIEW = PH ? 165 : 215;   // squares within this distance are built in full
-const FAR = FARV ? (PH ? 380 : 560) : VIEW;    // far squares out to here (test link only for now)
+// 7 Dec (Dev): Settings → Graphics also sets how far you see. Low = 65% distance and no far outlines, High = 115%. Read at start (a change in the panel cuts the view at once and builds less from the next start).
+const GFX0 = (() => { try { return JSON.parse(localStorage.getItem('vin_gfx')) || 'auto'; } catch (e) { return 'auto'; } })(), GDIST = GFX0 === 'low' ? 0.65 : GFX0 === 'high' ? 1.15 : 1;
+const VIEW = Math.round((PH ? 165 : 215) * GDIST);   // squares within this distance are built in full
+const FAR = FARV && GFX0 !== 'low' ? Math.round((PH ? 380 : 560) * GDIST) : VIEW;    // far squares out to here (test link only for now)
 S3.fog = FARV ? new T.Fog(0xb6d8ef, PH ? 140 : 190, FAR + 10) : new T.Fog(0xb6d8ef, PH ? 85 : 110, PH ? 165 : 205);
 // one material for everything solid; vertex colours are stored as small sRGB bytes and made linear in the shader
 const srgbColors = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); }; return m; };
@@ -386,7 +388,7 @@ const LOWGLASS = 1.75;
 const PA = new T.Vector3(), PB = new T.Vector3(), PC = new T.Vector3(), NA = new T.Vector3(), NB = new T.Vector3(), MM = new T.Matrix4();
 // far squares leave out small details (pots, fence bits, small props): you cannot see them from there, and it halves the work.
 // Windows and lamps always stay, so the night still glows.
-const NEAR = PHONE ? 75 : 135, SMALL = 0.95, TINY = 0.5;
+const NEAR = Math.round((PHONE ? 75 : 135) * Math.min(1, GDIST)), SMALL = 0.95, TINY = 0.5;
 const keepFar = b => b === B_GLASS || b === B_WARM || b === B_LAMP || b === B_WATER || b >= B_TEX;
 const LOCELL = 0.7;
 const BIG = 1.6, FARCELL = 1.4, TINY2 = 1.6;   // far squares: only shapes this big (m), corners on a 1.4 m grid, no triangles smaller than 1.6 m
@@ -3760,6 +3762,8 @@ var BLD = null;
   addEventListener('keydown', e => { if (PAN.on && e.key === 'Escape') close(); if (BIG.on && e.key === 'Escape') BIG.close(); }, true);
   // ---- settings (also used at start from what this phone saved) ----
   function gfx(v) { CZ.gfxLock = v !== 'auto'; if (v === 'auto') return; QCAP = v === 'low' ? 1 : v === 'med' ? 1.5 : 2; fitR3();
+    if (!gfx.fog) gfx.fog = [S3.fog.near, S3.fog.far, CAM.far]; const kd = v === 'low' ? 0.65 : 1, ff = Math.min(gfx.fog[1], VIEW * kd + 12);   // less to draw: fog and the camera's far edge come in
+    S3.fog.near = Math.min(gfx.fog[0], ff * 0.6); S3.fog.far = v === 'low' ? ff : gfx.fog[1]; CAM.far = v === 'low' ? ff + 15 : gfx.fog[2]; CAM.updateProjectionMatrix();
     const sh = v !== 'low'; sun.castShadow = sh; me.root.traverse(o => { if (o.userData.blob) o.visible = !sh; }); const ms = v === 'high' && !PH ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
   function setting(k, v, user) { if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
   if (LS.get('vin_amb') === 0) CZ.amb = false; if (LS.get('vin_gfx') && LS.get('vin_gfx') !== 'auto') gfx(LS.get('vin_gfx'));
