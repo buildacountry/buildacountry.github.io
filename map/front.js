@@ -55,7 +55,12 @@
 #vfront .idc.side .idb b { max-width: 210px; }
 #vfront .ui { position: absolute; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
 #vfront button, #vfront input { font-family: inherit; color: inherit; }
-#vfront button { border: 0; cursor: pointer; white-space: nowrap; }
+#vfront button { border: 0; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+#vfront .vc { width: 1.2em; height: 1.2em; vertical-align: -.22em; pointer-events: none; }
+/* 8 Dec (Dev: taps felt slow): pressed at the touch, not at the lift */
+#vfront button.prs { transform: translateY(3px) scale(.97) !important; filter: brightness(.95); transition: none; }
+#vfront .big.prs { box-shadow: 0 2px 0 #d99a1e !important; } #vfront .rl button.prs span, #vfront .ib.prs, #vfront .vera.prs, #vfront .me.prs { box-shadow: 0 1px 0 #b48a5e !important; }
+#vfront .big.busy { pointer-events: none; } #vfront .big .spin { border-color: rgba(43,36,32,.25); border-top-color: #2B2420; }
 #vfront .big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 26px; border-radius: 16px; background: #FFC446; box-shadow: 0 5px 0 #d99a1e; font-size: 20px; font-weight: 700; color: #2B2420; letter-spacing: .02em; transition: transform .08s, box-shadow .08s; }
 #vfront .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #d99a1e; }
 #vfront .big[disabled] { filter: saturate(.5); opacity: .8; }
@@ -137,6 +142,14 @@
 #vfront .today i { display: block; height: 8px; margin-top: 5px; border-radius: 99px; background: #efe5d3; overflow: hidden; } #vfront .today i u { display: block; height: 100%; border-radius: 99px; background: #2e9c8a; }
 #vfront .play { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); height: 64px; min-width: 170px; font-size: 28px; border-radius: 20px; }
 #vfront .play small { font-size: 15px; font-weight: 600; }
+#vfront .play.pulse { animation: vfPulse 1.4s ease-in-out infinite; } @keyframes vfPulse { 50% { transform: scale(1.06); box-shadow: 0 5px 0 #d99a1e, 0 0 0 9px rgba(255,196,70,.35); } }
+#vfront .mira { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px); display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 7px 14px 7px 7px; border-radius: 18px; background: #faf5ea; box-shadow: 0 4px 0 #b48a5e; font-size: 14px; font-weight: 600; color: #5a3e2b; animation: vfUp2 .4s .5s both; }
+#vfront .mira img { width: 40px; height: 40px; border-radius: 50%; background: #e3f3ef; object-fit: cover; object-position: top; } #vfront .mira b { display: block; font-size: 11.5px; color: #2e9c8a; } @keyframes vfUp2 { from { opacity: 0; transform: translateY(10px); } }
+#vfront .mira::after { content: ''; position: absolute; right: 64px; bottom: -8px; border: 8px solid transparent; border-top-color: #faf5ea; border-bottom: 0; }
+#vfront .wel { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; padding: 9px 22px; border-radius: 18px; background: #2e9c8a; color: #fff; box-shadow: 0 4px 0 #1f7466, 0 10px 24px rgba(0,0,0,.2); font-size: 19px; font-weight: 700; text-align: center; white-space: nowrap; animation: vfWel 4.6s ease both; pointer-events: none; }
+#vfront .wel small { display: block; font-size: 13.5px; font-weight: 600; opacity: .92; } @keyframes vfWel { 0% { opacity: 0; transform: translate(-50%, -16px); } 8% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+#vfront .conf { position: absolute; width: 0; height: 0; z-index: 2; pointer-events: none; } #vfront .conf i { position: absolute; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: vfConf 1.7s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes vfConf { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); } } #vfront .gr { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); min-width: 170px; text-align: center; font-size: 12.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(60,30,10,.85); }
 @media (max-height: 300px) { #vfront .rl button span { width: 44px; height: 44px; } #vfront .rl { gap: 2px; } #vfront .code { font-size: 32px; } }
 @media (prefers-reduced-motion: reduce) { #vfront * { animation: none !important; transition: none !important; } }
 /* 8 Dec (Dev: "everything is a size too big"): ~20% smaller on the lobby screens, buttons stay ≥44 px, PLAY stays big */
@@ -171,17 +184,17 @@
 
   // ---- screens ----
   const I3 = n => `<img class="i3" src="lobby/icons/${n}-96.png" srcset="lobby/icons/${n}-96.png 2x, lobby/icons/${n}-144.png 3x" alt="" draggable="false">`;   // Dev's 3D icons (8 Dec)
-  const COIN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:1.05em;height:1.05em;vertical-align:-.15em"><circle cx="12" cy="12" r="10" fill="#FFC446" stroke="#d99a1c" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#d99a1c" stroke-width="1.6"/></svg>';
+  const COIN = '<img class="vc" src="lobby/icons/vera.svg" alt="" draggable="false">';   // 8 Dec (Dev): the gold Vera coin, the same one as in the game
   const S = {};
-  S.title = () => { const n = citizens(); return `<div class="ttl"><b>VINLAND</b><span>A country built by its followers</span><button class="big" id="vfPlay">PLAY</button></div>${n ? `<div class="cnt">${num(n)} citizens</div>` : ''}`; };
+  S.title = () => { const n = citizens(); return `<div class="ttl"><b>VINLAND</b><span>A country built by its followers</span><button class="big${F.starting ? ' busy' : ''}" id="vfPlay">${F.starting ? '<span class="spin"></span>Starting…' : 'PLAY'}</button></div>${n ? `<div class="cnt">${num(n)} citizens</div>` : ''}`; };
   S.ig = () => `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>What's your Instagram?</h2><p>It's your passport to Vinland</p>
     <form id="vfF" autocomplete="off"><label class="inp">@<input id="vfI" aria-label="Instagram name" placeholder="yourname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="30" value="${esc(F.typed)}"></label><button class="big sm" type="submit" style="height:50px">${F.warned && F.warned === F.typed ? 'Continue anyway' : 'Continue'}</button></form>
     <div class="note${F.warned ? ' warn' : ''}" id="vfM">${F.warned ? `@${esc(F.warned)} is not a citizen yet. Follow @buildacountry and comment HOME on our latest reel.` : ''}</div></div>`;
   S.code = () => { const why = F.st === 'nofollow' ? 'Got it! Follow @buildacountry first, then send it again.' : F.st === 'building' ? 'Got it! Building your home…' : F.st === 'expired' ? 'That code expired. Tap for a new one.' : F.st === 'error' ? 'No internet. Tap to try again.' : '';
-    return `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>DM this code to @buildacountry</h2>
+    return `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>DM this code to @buildacountry</h2><p>Tap Open Instagram, paste it and send</p>
     <div class="code${F.code ? '' : ' wait'}">${F.code ? 'VIN-' + esc(F.code) : 'VIN-····'}</div>
     <div class="row"><button class="big soft sm" id="vfCopy"${F.code ? '' : ' disabled'}>${IC.copy}Copy</button><button class="big teal sm" id="vfOpen"${F.code ? '' : ' disabled'}>${IC.ig}Open Instagram</button></div>
-    <div class="note${why && F.st !== 'building' ? ' warn' : ''}" id="vfM">${why ? (F.st === 'expired' || F.st === 'error' ? `<button id="vfNew" style="background:none;color:inherit;font:inherit;text-decoration:underline">${why}</button>` : why) : `<span class="spin"></span>We'll continue by ourselves once it arrives`}</div></div>`; };
+    <div class="note${why && F.st !== 'building' ? ' warn' : ''}" id="vfM">${why ? (F.st === 'expired' || F.st === 'error' ? `<button id="vfNew" style="background:none;color:inherit;font:inherit;text-decoration:underline">${why}</button>` : why) : `<span class="spin"></span>${F.back ? 'Waiting for your DM…' : "We'll continue by ourselves once it arrives"}`}</div></div>`; };
   S.found = () => { const h = F.home;
     if (!ready()) return `${mini('Finding your home')}<div class="bot"><div><h2>Found you, @${esc(F.user)}!</h2><p>Getting your street ready…</p></div><button class="big" disabled>That's my home</button></div>`;
     if (!h) return `<div class="card"><h2>Welcome, @${esc(F.user)}</h2><p>${F.st === 'building' ? 'Your home is being built right now. It shows up soon.' : "You don't have a home yet. Comment HOME on our latest reel and we'll build yours."}</p><div class="row"><button class="big" id="vfLook">Look around Vinland</button></div></div>`;
@@ -196,7 +209,15 @@
     <div class="rl"><button id="vfLk"><span>${I3('look')}</span>Look</button><button id="vfTw"><span>${I3('town')}</span>Town</button><button id="vfWl"><span>${I3('wallet')}</span>Wallet</button></div>
     ${vt ? `<div class="vote"><small>THIS WEEK'S VOTE · ${daysLeft()}d</small><b>${esc(vt)} leads</b></div>` : ''}
     <div class="today"><div>Today<span>${td[0]}/${td[1]}</span></div><i><u style="width:${td[1] ? Math.round(td[0] / td[1] * 100) : 0}%"></u></i></div>
-    <button class="big play" id="vfGo"${r ? '' : ' disabled'}>${r ? 'PLAY' : `<small>Getting ready ${Math.round(prog())}%</small>`}</button>`; };
+    ${F.welcome && !F.want ? `<div class="mira"><img src="kenney/chars/thumbs/female-c.png" alt=""><span><b>Mira</b>Tap PLAY to visit your street!</span></div>` : ''}
+    <button class="big play${F.want ? ' busy' : ''}${F.welcome && !F.want ? ' pulse' : ''}" id="vfGo">${F.want ? '<span class="spin"></span>Starting…' : r ? 'PLAY' : `PLAY`}</button>${r || F.want || F.welcome ? '' : `<div class="gr">Getting ready ${Math.round(prog())}%</div>`}`; };
+  // 8 Dec (Dev): the first time in the lobby: confetti, a wave, a welcome banner, and Mira points at PLAY
+  function welcome() { LS.set('vin_welcomed', 1); const h = F.home || {};
+    const b = document.createElement('div'); b.className = 'wel'; b.innerHTML = `Welcome, @${esc(F.user)}!${h.n ? `<small>Citizen Nº ${esc(h.n)}${h.area ? ' · ' + esc(street(h.area)) : ''}</small>` : ''}`; el.appendChild(b);
+    const c = document.createElement('div'); c.className = 'conf'; const COL = ['#FFC446', '#2e9c8a', '#e8645a', '#7cb5d5', '#f3c9c3', '#fff6dc'];
+    c.innerHTML = Array.from({ length: 46 }, (_, i) => { const a = (i / 46) * Math.PI * 2 + Math.random() * 0.3, d = 90 + Math.random() * 170; return `<i style="background:${COL[i % COL.length]};--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * 0.7 - 60)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;animation-delay:${Math.round(Math.random() * 120)}ms"></i>`; }).join(''); el.appendChild(c);
+    const r = rugAt(); c.style.left = r[0] + 'px'; c.style.top = (r[1] - innerHeight * 0.2) + 'px';
+    setTimeout(() => { if (F.G) F.G.wave(); }, 250); setTimeout(() => c.remove(), 2200); setTimeout(() => b.remove(), 4600); }
   const street = a => String(a).replace(/^\s*\d+\s*,?\s*/, '').replace(/,\s*plot\s*\d+$/i, '').trim() || a;
   const today = () => { const t = LS.get('vin_today'), d = new Date().toLocaleDateString('en-CA'); return t && t.d === d && Array.isArray(t.list) ? [(t.done || []).length, t.list.length || 6] : [0, 6]; };
   const daysLeft = () => { const d = new Date().getDay(); return ((8 - d) % 7) || 7; };   // the weekly vote closes Sunday night
@@ -207,15 +228,16 @@
   const isRoom = s => RSTEPS.includes(s);
   function live() { const s = F.step; return ready() && (s === 'found' ? !!F.home : isRoom(s) && F.G.roomOk()); }
   function rugAt() { const w = innerWidth, h = innerHeight, ia = 1536 / 688, sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * ROOM.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * ROOM.rug[0]; }
-    return [F.step === 'home' ? (ROOM.rug[0] - l0) / rx * w : w * 0.27, (ROOM.rug[1] - t0) / ry * h]; }
+    return [(ROOM.rug[0] - l0) / rx * w - (F.step === 'home' ? 0 : w * 0.14), (ROOM.rug[1] - t0) / ry * h]; }   // 8 Dec: beside a card you stand on the left part of the rug
   function draw() { const s = F.step, rm = isRoom(s);
     el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
     el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
     const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0]}px;top:${r[1]}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
   const dust = () => '<div class="dust" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 99.7 * n) + 1) / 2); return `<i style="left:${34 + r(1) * 32}%;top:${22 + r(2) * 50}%;--dx:${Math.round(r(3) * 30 - 15)}px;animation-duration:${7 + r(4) * 6}s;animation-delay:-${(r(5) * 9).toFixed(1)}s;transform:scale(${0.6 + r(6)})"></i>`; }).join('') + '</div>';   // a few specks floating in the window light
   function wire() { const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
-    on('vfPlay', () => { const se = SESS(); if (se) { F.user = String(se.user).toLowerCase(); afterLogin(false); } else go('ig'); });
-    on('vfBack', () => { if (F.step === 'code') { stopCode(); go('ig'); } else go('title'); });
+    on('vfPlay', () => { if (F.starting) return; F.starting = true; const b = $('#vfPlay'); if (b) { b.classList.add('busy'); b.innerHTML = '<span class="spin"></span>Starting…'; }
+      setTimeout(() => { F.starting = false; const se = SESS(); if (se) { F.user = String(se.user).toLowerCase(); afterLogin(false); } else { if (!F.poll) newCode(); go('code'); } }, 30); });   // 8 Dec (Dev): no typing in the game (the keyboard opened sideways): straight to the code
+    on('vfBack', () => { stopCode(); go('title'); });
     const f = $('#vfF'); if (f) { const i = $('#vfI'); i.oninput = () => { F.typed = i.value.trim().replace(/^@/, '').toLowerCase(); };
       f.onsubmit = e => { e.preventDefault(); const u = i.value.trim().replace(/^@/, '').toLowerCase(); F.typed = u; const m = $('#vfM');
         if (!/^[a-z0-9._]{1,30}$/.test(u)) { m.className = 'note warn'; m.textContent = 'Type your Instagram name, like @yourname.'; return; }
@@ -230,15 +252,24 @@
     ui.querySelectorAll('.grid button').forEach(b => b.onclick = () => { F.ch = b.dataset.c; ui.querySelectorAll('.grid button').forEach(x => x.classList.toggle('on', x === b)); const st = $('.stand'); if (st) st.src = thumb(F.ch); if (F.G) F.G.char(F.ch); });
     on('vfMe', () => { saveChar(); go('id'); });
     on('vfShare', share);
-    on('vfEnter', () => go('home'));
-    on('vfGo', () => play());
+    on('vfEnter', () => { go('home'); if (F.welcome) welcome(); });
+    on('vfGo', () => { if (F.want) return; F.want = true; const b = $('#vfGo'); if (b) { b.classList.add('busy'); b.innerHTML = '<span class="spin"></span>Starting…'; } const g = $('.gr'); if (g) g.remove(); if (ready()) setTimeout(play, 30); });   // 8 Dec: one tap is enough; it starts by itself once the street is ready
     const pan = t => () => { if (F.G) F.G.panel(t, true); };   // 8 Dec (Dev): each opens its own screen (no rail)
     on('vfMeB', pan('profile')); on('vfVera', pan('wallet')); on('vfMail', pan('mail')); on('vfSet', pan('settings')); on('vfLk', pan('look')); on('vfTw', pan('town')); on('vfWl', pan('wallet')); }
-  const copy = t => { try { navigator.clipboard.writeText(t); } catch (e) {} };
+  const copy = t => { try { navigator.clipboard.writeText(t).catch(() => {}); } catch (e) {} };
   { let dr = null; ui.addEventListener('pointerdown', e => { if (!isRoom(F.step) || !F.G || e.target.closest('button,.card,.pick,.today,.vote,input')) return; dr = { id: e.pointerId, x: e.clientX, x0: e.clientX }; try { ui.setPointerCapture(e.pointerId); } catch (_) {} });
     ui.addEventListener('pointermove', e => { if (!dr || e.pointerId !== dr.id) return; F.G.turn((e.clientX - dr.x) * 0.014); dr.x = e.clientX; });
     const up = e => { if (dr && e.pointerId === dr.id) { if (Math.abs(e.clientX - dr.x0) < 8 && F.G.hitMe && F.G.hitMe(e.clientX, e.clientY)) F.G.wave(); dr = null; } };   /* tap your citizen: a wave */ ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up); }   // drag to turn your citizen
   ui.style.touchAction = 'none';
+  // 8 Dec (Dev: "every button gives instant feedback on touch"): pressed at once, a soft tick and a short buzz on Android
+  { let ac = null; const tickSnd = () => { try { if (localStorage.getItem('vin_snd') === '0') return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = ac || new AC(); if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.05); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.08); } catch (e) {} };
+    let pb = null; const clr = () => { if (pb) pb.classList.remove('prs'); pb = null; };
+    ui.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; clr(); pb = b; b.classList.add('prs'); tickSnd(); try { if (navigator.vibrate) navigator.vibrate(8); } catch (er) {} }, true);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => ui.addEventListener(t, () => setTimeout(clr, 60), true)); }
+  // and the world being built behind waits while a finger is on the screen (see VYLD in index.html, CZ.Y in the game)
+  addEventListener('pointerdown', () => { window.__vfDown = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { window.__vfDown = false; window.__vfUp = performance.now(); }, true));
 
   // ---- login: the same code login as the website (DM a short code; we check every 3 s) ----
   async function newCode() { stopCode(); F.code = ''; F.st = ''; if (F.step === 'code') draw();
@@ -255,16 +286,16 @@
       if (r && r.error) { stopCode(); F.st = r.error === 'expired' ? 'expired' : 'error'; if (F.step === 'code') draw(); } } finally { F.busy = false; } }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && F.poll) check(); });   // back from Instagram: check at once
   addEventListener('focus', () => { if (F.poll) check(); }); addEventListener('pageshow', () => { if (F.poll) { check(); loop(); } });
-  { const o = LS.get('vin_code'); if (o && o.poll && o.exp > Date.now() && !SESS()) { Object.assign(F, { code: o.code, poll: o.poll, exp: o.exp, st: 'wait' }); loop(); } }   // came back after the phone dropped the page
+  { const o = LS.get('vin_code'); if (o && o.poll && !SESS()) { Object.assign(F, { code: o.code, poll: o.poll, exp: o.exp, st: 'wait', back: true }); F.step = 'code'; check(); loop(); } }   // 8 Dec (Dev): came back through the bio link: the code screen, still waiting (or straight on if the DM arrived)   // came back after the phone dropped the page
   function afterLogin(fresh) { F.newbie = fresh; wallet(); if (F.G) F.home = F.G.login();
-    if (fresh) go('found'); else { F.ch = myChar(); go('home'); } }
+    if (fresh) { F.welcome = !LS.get('vin_welcomed'); go('pick'); } else { F.ch = myChar(); go('home'); } }   // 8 Dec (Dev): Found you is gone: code → Pick → ID → lobby
   async function wallet() { const se = SESS(); if (!se) return; try { const r = await post(SOCIAL_URL, { action: 'wallet', token: se.token }); if (r && r.ok) { F.w = { coins: r.coins, earned: r.earned != null ? r.earned : 0 }; if (r.look && F.G) F.G.saved(r.look); if (CH_OK(r.look && r.look.char) && !F.newbie) { F.ch = r.look.char; LS.set('vin_char', F.ch); if (F.G) F.G.char(F.ch); } if (F.step === 'home') draw(); } } catch (e) {} }
   async function saveChar() { LS.set('vin_char', F.ch); const se = SESS(); if (!se) return; const look = Object.assign({}, F.G ? F.G.look() : {}, { char: F.ch });
     try { await post(SOCIAL_URL, { action: 'look', token: se.token, look }); if (F.G) F.G.saved(look); } catch (e) {} }
   async function share() { const h = F.home || {}, url = F.G ? F.G.url(F.user) : 'https://buildacountry.github.io/map/?cozy&hud&visit=' + encodeURIComponent(F.user), text = `I'm citizen № ${h.n || ''} of Vinland 🏡`;
     if (navigator.share) { try { await navigator.share({ title: 'My Vinland citizen ID', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copy(text + ' ' + url); const b = $('#vfShare'); if (b) b.lastChild.textContent = 'Copied'; }
-  function play() { if (!F.G || F.leaving) return; const G = F.G, fade = el.querySelector('.fade'), done = () => { F.on = VF.on = false; clearInterval(F.ti); G.release(F.newbie && !!F.home); };
+  function play() { if (!F.G || F.leaving) return; const G = F.G, fade = el.querySelector('.fade'), done = () => { F.want = false; F.welcome = false; F.on = VF.on = false; clearInterval(F.ti); G.release(F.newbie && !!F.home); };
     if (!isRoom(F.step) || !G.roomOk()) { host.hidden = true; done(); return; }
     F.leaving = true; ui.style.pointerEvents = 'none'; ui.style.transition = 'opacity .3s'; ui.style.opacity = 0; G.leave();   // you walk out of the room …
     fade.style.transition = 'opacity .55s'; setTimeout(() => fade.classList.add('on'), 450);
@@ -273,15 +304,17 @@
 
   // ---- the game is running: show the world behind ----
   function cam() { const s = F.step, G = F.G; if (!G) return;
-    if (isRoom(s) && F.home) G.room(ROOM.src, ROOM.rug, s === 'home' ? 'mid' : 'left'); else { G.room(null); if (s === 'found' && F.home) G.cam('house'); else G.cam('town'); } }
+    if (isRoom(s)) G.room(ROOM.src, ROOM.rug, s === 'home' ? 'mid' : 'left'); else { G.room(null); if (s === 'found' && F.home) G.cam('house'); else G.cam('town'); } }
   VF.attach = G => { F.G = G; G.hold(); if (SESS() && (F.step === 'found' || F.step === 'home' || F.step === 'pick' || F.step === 'id')) F.home = G.login();
     if (F.step === 'pick' || F.step === 'id' || F.step === 'home') G.char(F.ch); draw(); cam(); };
   function tick() { if (!F.on) return; const G = F.G;
     if (G && G.panOn()) { host.style.visibility = 'hidden'; return; } host.style.visibility = '';
     if (F.step === 'found' && F.home && G) { const p = $('#vfPin'), s = G.screen(F.home.x, 9, F.home.z); if (p && s) { p.style.left = s[0] + 'px'; p.style.top = Math.max(60, s[1]) + 'px'; } }
-    if (!ready()) { const u = ui.querySelector('.mini u'); if (u) u.style.width = prog() + '%'; const g = $('#vfGo small'); if (g) g.textContent = 'Getting ready ' + Math.round(prog()) + '%'; }
+    if (!ready()) { const u = ui.querySelector('.mini u'); if (u) u.style.width = prog() + '%'; const g = $('.gr'); if (g) g.textContent = 'Getting ready ' + Math.round(prog()) + '%'; }
     if (F.step === 'title') { const c = ui.querySelector('.cnt'); if (!c && citizens()) draw(); }
     if (isRoom(F.step) && G && !el.classList.contains('live') && live()) draw();
+    if (F.want && F.step === 'home' && ready() && !F.leaving) play();   // PLAY was tapped while the street was still getting ready
+    if (F.step === 'home' && ready() && !F.pre && G && G.pre && performance.now() - F.t > 1200) { F.pre = true; G.pre(); }   // the lobby screens' page loads quietly, so they open at once
     if (F.step === 'home' && G && performance.now() - F.t > 1500) { const k = JSON.stringify([today(), G.coins(), G.vote && G.vote(), G.mail && G.mail()]); if (k !== F.hk) { F.hk = k; if (F.hk0) draw(); F.hk0 = 1; } } }
   F.ti = setInterval(tick, 400);
   draw();

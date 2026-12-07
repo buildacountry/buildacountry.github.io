@@ -9,6 +9,9 @@ if (window.VCOZY) return;
 const CZ = window.VCOZY = { phase: 'start' };
 const afterStart = ms => new Promise(ok => { const w = () => CZ.phase === 'running' ? setTimeout(ok, ms) : setTimeout(w, 400); w(); });   // 4 Dec: nice-to-have things (farm animals) load after you can already walk
 const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
+// 8 Dec (Dev: taps felt slow while the world loads): building gives the phone back between pieces, and waits while a finger is on the screen
+const touching = () => window.__vfDown || performance.now() - (window.__vfUp || -1e9) < 250;
+CZ.Y = async () => { await (window.scheduler && scheduler.yield ? scheduler.yield() : new Promise(r => setTimeout(r, 0))); let n = 0; while (touching() && n++ < 40) await wait(50); };
 const QS = new URLSearchParams(location.search);
 // 1 Dec (Dev's UI plan, step A): first visit, welcome home, the 3-step guide. LS0 reads this phone's saved things before LS exists.
 const LS0 = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -137,7 +140,7 @@ try { LIFE.cars.forEach(c => (c.meshes || []).forEach(m => { skip.add(m); if (m.
 try { TRANSIT.list.forEach(l => l.cars.forEach(c => skip.add(c.m))); } catch (e) {}
 try { peopleObjs.forEach(x => skip.add(x.im || x)); } catch (e) {}   // shop owners, staff, police: Kenney citizens take their places (section 6d)
 const hidW = []; skip.forEach(o => { if (o && o.isObject3D && o.visible) { o.visible = false; hidW.push(o); } });   // 27 Nov: the game does not draw these, so they are not walls either (a bus waiting at the Market stop when the game loaded left an invisible wall on the pavement)
-try { const t0 = performance.now(); buildWalkGrid({ step: 0.85, slopes: true }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
+try { const t0 = performance.now(); await buildWalkGrid({ step: 0.85, slopes: true, yld: CZ.Y }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
 hidW.forEach(o => { o.visible = true; });
 let forestFree = null, ranchFree = null, FARMA = null;   // FARMA: the real animated farm animals once they load (29 Nov)   // 28 Nov: Vinland Forest (6i) has its own walking rule, outside the built land
 const G2 = WALK.grid2, blocked2 = (x, z) => { if (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z)) return false; if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !((forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) || (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z))); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
@@ -198,7 +201,7 @@ const keep = [];
 scene.traverseVisible(o => { if (skip.has(o)) return; let p = o.parent; while (p) { if (skip.has(p)) return; p = p.parent; } keep.push(o); });
 const instTag = new Map(), homePl = new Map();   /* 28 Nov: which copied places are which home (Dream Home hides the old house) */
 try { FX.reg.forEach((e, key) => { if (key[0] === 'h') e.inst.forEach(([im, j]) => (instTag.get(im) || instTag.set(im, new Map()).get(im)).set(j, key)); }); } catch (e) {}
-for (const o of keep) {
+let yT = performance.now(); for (const o of keep) { if (performance.now() - yT > 30) { await CZ.Y(); yT = performance.now(); }   // 8 Dec: small pieces, taps answer
   if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) continue;
   const g = o.geometry, mats = Array.isArray(o.material) ? o.material : [o.material], total = g.index ? g.index.count : g.attributes.position.count;
   const groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: total, materialIndex: 0 }];
@@ -516,8 +519,8 @@ function streamNature(px, pz, all) { let n = 0; const now = performance.now(); i
     natRetryT = now + 400; const tl = tiles.get(k), ox = kX(k) * TILE, oz = kZ(k) * TILE; if (!(tiles.has(k) && (!tl || tl.userData.lod <= 1))) { natCheck.set(k, [now + 900, sc]); break; }
     const s2 = natScore(ox, oz, CZ.topMask(ox, oz)); if (Math.abs(s2 - sc) < 0.015) { natCheck.delete(k); natTry.delete(k); break; }   // same photo as before: done
     const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); break; } const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
-  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all ? d < 30 : n++ < 1)) buildNature(k); }   /* 7 Dec (load time): at the start only the squares right round you; the rest come one a frame */
-  for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } }
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all === 1 ? d < 30 && n++ < 1 : all ? d < 30 : n++ < 1)) buildNature(k); }   /* 7 Dec (load time): at the start only the squares right round you; the rest come one a frame */
+  for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } return n; }
 const texGround = new Map();
 function dropTile(k) { texGround.delete(k); ground.delete(k); floors.delete(k); const g = tiles.get(k); if (!g) return; S3.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tiles.delete(k); (tilesExtra.get(k) || []).forEach(m => { S3.remove(m); m.geometry.dispose(); }); tilesExtra.delete(k); }
 // giant triangles (the ground under everything, the sea): one mesh each, always drawn
@@ -531,9 +534,9 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
     if (have === null || (have && have.userData.lod === want)) continue; if (!have && !tilePlaces.has(k) && !chunks.has(k)) { if (want === 2) continue; tiles.set(k, null); if (!ground.has(k)) { const ox = kX(k) * TILE, oz = kZ(k) * TILE, Gr = new Uint8Array(TILE * TILE), Hy = new Float32Array(TILE * TILE).fill(-9); for (const p of huge) { if (p.b >= B_TEX) continue; const P = p.P, C = p.C; for (let t = 0; t < P.length / 3; t += 3) rasterGround(Gr, Hy, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], C[t * 3], C[t * 3 + 1], C[t * 3 + 2], p.b === B_WATER); } ground.set(k, Gr); } continue; }
     if (all && (want === 2 || (want === 1 && d > NEAR + TILE * 0.5))) continue;   // far squares come in one per frame after the start, so loading is not slower. 7 Dec (Dev: load time): the middle ring too, except the first one round you
     if (want === 2 && streamN % 3) break;   // and at most one every 3 frames, so walking doesn't stutter (everything nearer is already done: the list is nearest first)
-    if (have) dropTile(k); buildTile(k, want); if (!all && ++n >= 1) break; }
+    if (have) dropTile(k); buildTile(k, want); if ((!all || all === 1) && ++n >= 1) break; }
   for (const k of [...tiles.keys()]) { const g = tiles.get(k); if (FARV && g) g.visible = need.has(k);   // squares past the haze stay ready but are not drawn
-    if (need.has(k)) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } }
+    if (need.has(k)) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } return n; }
 
 // ---------- 4b. nature on free land (Dev, 27 Nov) ----------
 // Small things (flowers, grass tufts, bushes, rocks, lighter grass patches) on free grass, never on a road, a plaza, a garden
@@ -641,6 +644,9 @@ function tick() { const h = fixedHour == null ? hourNow() : fixedHour; applyTime
   $('czCt').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + ((hh % 12) || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); }
 document.querySelectorAll('#czTimes button').forEach(b => b.onclick = () => { document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', x === b)); fixedHour = b.dataset.h === 'live' ? null : +b.dataset.h; tick(); });
 if (FIRSTV) { fixedHour = 17; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', false)); }   // 1 Dec: nobody's first look at Vinland is a dark night (live time after that)
+// 8 Dec (Dev): the game always starts by day; Settings has Day / Night (saved on this phone)
+CZ.dn = v => { v = v === 'night' ? 'night' : 'day'; LS.set('vin_dn', v); fixedHour = v === 'night' ? 21.5 : 13; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.h === fixedHour)); tick(); };
+if (window.__czGame) { fixedHour = LS0('vin_dn') === 'night' ? 21.5 : 13; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', false)); }
 tick(); setInterval(tick, 5000);
 
 // ---------- 6. you: a Kenney citizen, walking with the map's own rule ----------
@@ -2937,7 +2943,7 @@ CZ.sea = SEA;
 // ---------- 7. first squares, then the loop ----------
 lt.textContent = 'Building your street…';
 landLoad(); setInterval(() => { try { landTick(); } catch (e) { console.warn('land', e); } }, 1500);
-await wait(20); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true);
+await wait(20); for (let g = 0; g < 300 && stream(px, pz, 1); g++) await CZ.Y(); stream(px, pz, true); await CZ.Y(); for (let g = 0; g < 60 && streamNature(px, pz, 1); g++) await CZ.Y(); FOR.stream(px, pz, true); await CZ.Y(); RAN.stream(px, pz, true); await CZ.Y();   // 8 Dec: one square at a time, the phone answers taps in between
 const clock = new T.Clock(), camPos = new T.Vector3(), camLook = new T.Vector3(); let frames = 0, fpsT = 0, first = true, hidden = false;
 // 28 Nov (Dev: "slow on laptop"): auto quality. 3 slow seconds in a row (under 40 fps) -> draw fewer pixels, step by step down to 1x; still slow at 1x -> smaller shadows.
 let qSlow = 0, qAge = 0, qF = 0, qT0 = 0, qFps = 0; const NOAQ = /[?&]noaq\b/.test(location.search);   // screenshots on a slow test machine: keep full quality
@@ -3246,7 +3252,7 @@ CZ.api.r3 = R3;   // test hook: draw calls (renderer.info) for speed checks
 #czWel .sk { display: flex; justify-content: center; gap: 7px; margin: 4px 0 14px; } #czWel .sk b { width: 26px; height: 26px; border-radius: 50%; background: rgba(43,36,32,.08); display: grid; place-items: center; font-size: 13px; }
 #czWel .sk b.on { background: #ffb52e; box-shadow: 0 2px 0 #c98a1a; } #czWel .sk b.big { width: 32px; height: 32px; font-size: 16px; }`; document.head.appendChild(css); }
 const CO = { n: null, streak: 0, done: false, busy: false, loading: false }, coinEl = document.createElement('button');
-coinEl.type = 'button'; coinEl.id = 'czCoin'; coinEl.hidden = true; coinEl.setAttribute('aria-label', 'Your coins'); coinEl.innerHTML = '<i>🪙</i><b>0</b><small></small>'; root.appendChild(coinEl);
+coinEl.type = 'button'; coinEl.id = 'czCoin'; coinEl.hidden = true; coinEl.setAttribute('aria-label', 'Your coins'); coinEl.innerHTML = '<i style="width:22px;height:22px"><img src="lobby/icons/vera.svg" alt="" style="width:100%;height:100%;display:block"></i><b>0</b><small></small>'; root.appendChild(coinEl);
 const LOBBY = /[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../';
 const coinShow = (n, pop) => { CO.n = n; coinEl.hidden = false; coinEl.querySelector('b').textContent = Number(n).toLocaleString('en-IN'); coinEl.querySelector('small').textContent = CO.streak > 1 ? '🔥' + CO.streak : ''; if (pop && !RM) { coinEl.classList.remove('pop'); void coinEl.offsetWidth; coinEl.classList.add('pop'); } };
 function coinRain(k) { if (RM) return; const box = document.createElement('div'); box.id = 'czRain'; for (let i = 0; i < k; i++) { const c = document.createElement('i'); c.textContent = '🪙'; c.style.left = (4 + Math.random() * 92) + '%'; c.style.fontSize = (20 + Math.random() * 18) + 'px'; c.style.animationDelay = (Math.random() * 0.7) + 's'; box.appendChild(c); } root.appendChild(box); setTimeout(() => box.remove(), 2600); }
@@ -3543,7 +3549,7 @@ var BLD = null;
 /* coins: the app wallet's coin tucked into the left end, a teal + inside the right end */
 #czPurse { position: absolute; z-index: 4; top: calc(16px + var(--t)); right: calc(180px + var(--r)); display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 4px 0 4px; border-radius: 18px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--ink); font: 700 16px/1 var(--FR); }
 #czPurse[hidden] { display: none; }
-#czCoinI { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: -1px; border-radius: 50%; background: #fff3cf; font: 22px/1 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-style: normal; }
+#czCoinI { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: -1px; border-radius: 50%; background: #fff3cf; font-style: normal; padding: 3px; box-sizing: border-box; }
 #czPurse .n { min-width: 30px; text-align: right; } #czPurse small { font: 600 11px var(--FR); color: var(--tlD); } #czPurse small:empty { display: none; }
 #czPlus { all: unset; flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--tl); box-shadow: inset 0 -3px 0 var(--tlD); color: #fff; cursor: pointer; }
 #czPlus svg { width: 16px; height: 16px; stroke-width: 3; } #czPlus:active { background: var(--tlD); box-shadow: none; }
@@ -3615,7 +3621,7 @@ var BLD = null;
   const ic = k => `<span class="ic">${I[k]}</span>`;
   const el = (h, par) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; (par || root).appendChild(e); return e; };
   const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>`);
-  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true">🪙</i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
+  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true"><img src="lobby/icons/vera.svg" alt="" style="width:100%;height:100%;display:block"></i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
   const mis = el(`<div id="czMis" hidden><b>${ic('brick')}<span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div></div>`);
   const tip = el('<div id="czTip" class="off" role="status" aria-live="polite" title="Tap to close"><img alt="Mira" src="kenney/chars/thumbs/female-c.png"><p></p></div>');
   const pins = el(`<div id="czPins" aria-hidden="true"><div class="pin po"><div class="bub"><div class="hd">${ic('post')}<span class="nm">Post Office</span><span class="pc"></span></div><div class="tb"><i></i></div></div></div><div class="pin tg"><div class="bub">${ic('brick')}</div></div></div>`);
@@ -3750,19 +3756,20 @@ var BLD = null;
       R3.getClearColor(CC0); const ca = R3.getClearAlpha(); R3.setClearColor(STG, 1); R3.clear(true, true, false); R3.setClearColor(CC0, ca); R3.autoClear = false; R3.render(LSC, LCAM); R3.setScissorTest(false); R3.setViewport(0, 0, SZ.x, SZ.y); }
     R3.autoClear = ac; };
   const post = m => { try { fr && fr.contentWindow && fr.contentWindow.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} };
-  const ctx = () => ({ coins: CO.n, today: CZ.hud2 ? CZ.hud2.TE().n : 0, char: meChar, look: savedLook(), set: { snd: SFX.on(), amb: CZ.amb !== false, gfx: LS.get('vin_gfx') || 'auto', tag: (savedLook().tag === 'hide') || LS.get('vin_hidetag') === 1 }, home: !!meHome });
+  const ctx = () => ({ coins: CO.n, today: CZ.hud2 ? CZ.hud2.TE().n : 0, char: meChar, look: savedLook(), set: { snd: SFX.on(), amb: CZ.amb !== false, gfx: LS.get('vin_gfx') || 'auto', dn: LS.get('vin_dn') === 'night' ? 'night' : 'day', tag: (savedLook().tag === 'hide') || LS.get('vin_hidetag') === 1 }, home: !!meHome });
   function open(tab, solo) { if (PAN.on) { post({ t: 'tab', tab }); lbMode(tab); return; } PAN.solo = !!solo && LB.on; lbMode(tab); tab = tab || PAN.last; PAN.tab = tab; if (tab !== 'look' && tab !== 'profile') PAN.last = tab;
     for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (driving) { /* the car waits where it is */ }
     if (!PAN.solo) try { snap(); } catch (e) {} PAN.on = true; PAN.dirty = true; root.classList.add('panel'); host.classList.add('on');
-    if (!fr) { fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#' + tab; host.appendChild(fr); } else post({ t: 'open', tab, ctx: ctx(), solo: PAN.solo }); }
+    if (!fr) { fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#' + tab; host.appendChild(fr); } else if (PAN.ready) post({ t: 'open', tab, ctx: ctx(), solo: PAN.solo }); }
   function close() { if (!PAN.on) return; post({ t: 'closed' }); PAN.on = false; if (PAN.solo) { PAN.solo = false; lbMode(null); } PAN.stage = null; stageOut(); const sv = savedLook(); if (PAN.look) { wearOnMe(Object.assign({}, sv, { char: sv.char || localCharOr() })); PAN.look = null; }
     host.classList.remove('on'); root.classList.remove('panel'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); clock.getDelta(); }
   function lbMode(tab) { const L = CZ.lobby; if (!L || !L.on) return; if (!PAN.solo || !tab) { L.mode = ''; if (L.at0) { L.at = L.at0; L.at0 = ''; } return; }
-    if (!L.at0) L.at0 = L.at; L.mode = tab === 'look' ? '' : 'blur'; L.at = tab === 'look' ? 'left' : L.at0; }   // Look: you on the left, live; the other screens: the room, softly blurred
+    if (!L.at0) L.at0 = L.at; L.mode = ''; L.at = 'left'; }   // 8 Dec (Dev): every lobby screen is a card on the right, you stay on the rug on the left   // Look: you on the left, live; the other screens: the room, softly blurred
   const localCharOr = () => { try { const c = localStorage.getItem('vin_char'); return CHAR_OK(c) ? c : meChar; } catch (e) { return meChar; } };
   PAN.open = open; PAN.close = close;
+  PAN.preload = () => { if (fr) return; fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#town'; host.appendChild(fr); };   // 8 Dec: made quietly in the lobby, so the screens open at once
   addEventListener('message', e => { if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow) return; const m = e.data || {}; if (!m.vin) return;
-    if (m.t === 'ready') { PAN.ready = true; host.classList.add('ready'); post({ t: 'open', tab: PAN.tab, ctx: ctx(), solo: PAN.solo }); }
+    if (m.t === 'ready') { PAN.ready = true; host.classList.add('ready'); if (PAN.on) post({ t: 'open', tab: PAN.tab, ctx: ctx(), solo: PAN.solo }); }
     else if (m.t === 'close') close();
     else if (m.t === 'tab') { PAN.tab = m.tab; lbMode(m.tab); if (m.tab !== 'look' && m.tab !== 'profile') PAN.last = m.tab; }
     else if (m.t === 'stage') { PAN.stage = m.r ? { x: Math.round(m.r[0]), y: Math.round(m.r[1]), w: Math.max(1, Math.round(m.r[2])), h: Math.max(1, Math.round(m.r[3])) } : null; if (PAN.stage) stageIn(); else stageOut(); PAN.dirty = true; }
@@ -3782,7 +3789,7 @@ var BLD = null;
     if (!gfx.fog) gfx.fog = [S3.fog.near, S3.fog.far, CAM.far]; const kd = v === 'low' ? 0.65 : 1, ff = Math.min(gfx.fog[1], VIEW * kd + 12);   // less to draw: fog and the camera's far edge come in
     S3.fog.near = Math.min(gfx.fog[0], ff * 0.6); S3.fog.far = v === 'low' ? ff : gfx.fog[1]; CAM.far = v === 'low' ? ff + 15 : gfx.fog[2]; CAM.updateProjectionMatrix();
     const sh = v !== 'low'; sun.castShadow = sh; me.root.traverse(o => { if (o.userData.blob) o.visible = !sh; }); const ms = v === 'high' && !PH ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
-  function setting(k, v, user) { if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
+  function setting(k, v, user) { if (k === 'dn') CZ.dn(v); else if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
   if (LS.get('vin_amb') === 0) CZ.amb = false; if (LS.get('vin_gfx') && LS.get('vin_gfx') !== 'auto') gfx(LS.get('vin_gfx'));
   // ---- the ways in: profile card → Profile, coins → Wallet, menu → Town (or the last tab), mail badge → Mail, minimap → the big map ----
   $('czCit').onclick = () => open('profile'); $('czPlus').onclick = e => { e.stopPropagation(); open('wallet'); }; $('czPurse').onclick = () => open('wallet'); $('czPurse').style.cursor = 'pointer';
@@ -3863,7 +3870,7 @@ var BLD = null;
       LB.tex.repeat.set(rx, ry); LB.tex.offset.set(l0, 1 - t0 - ry); }
     const blur = LB.mode === 'blur' && LB.tex2; if (blur) { LB.tex2.repeat.copy(LB.tex.repeat); LB.tex2.offset.copy(LB.tex.offset); } if (LBM.map !== (blur ? LB.tex2 : LB.tex)) { LBM.map = blur ? LB.tex2 : LB.tex; LBM.needsUpdate = true; }
     R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false; if (blur) { R3.autoClear = ac; return; }
-    const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
+    const cx = (LB.rug[0] - l0) / rx * w - (LB.at === 'left' ? w * 0.14 : 0), cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
     LBC.aspect = VW / VH; LBC.position.set(0, 1.35, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
     vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
   // a living idle (8 Dec, Dev): arms relaxed, breathing, weight shift, a look around now and then, every 10-15 s a little something (wave, stretch, nod); tap = wave
@@ -3917,10 +3924,10 @@ var BLD = null;
     saved: l => { const u = meU(); if (u) { window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, l); } },
     fc: () => ({ fx: FC.fx, fz: FC.fz, mode: FC.mode, pos: FC.pos.toArray().map(Math.round), at: [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], cam: FC.cur.toArray().map(v => Math.round(v * 10) / 10), top: (hgt, k) => { FC.pos.set(px + 0.01, hgt, pz + 0.01); FC.look.set(px, 0, pz); FC.snap = true; if (k) me.root.scale.multiplyScalar(k); } }),   // test hook
     coins: () => CO.n, vote: () => CZ.vote || '', mail: () => mailN || 0, url: u => CZ.share.url(u),
-    panel: (t, solo) => open(t, solo), panOn: () => PAN.on,
+    panel: (t, solo) => open(t, solo), pre: () => PAN.preload(), panOn: () => PAN.on,
     room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; LBA.act = ''; }, wave: () => LB.act('wave'), act: a => LB.act(a),
     hitMe: (x, y) => { if (!LB.on) return false; R3.getSize(SZ); const w = SZ.x, h = SZ.y, ia = (LB.iw || 1536) / (LB.ih || 688), sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }
-      const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
+      const cx = (LB.rug[0] - l0) / rx * w - (LB.at === 'left' ? w * 0.14 : 0), cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
     release: newbie => { LB.off(); if (meHome) { const g = findFree(px + (meHome.x - px) * 0.55, pz + (meHome.z - pz) * 0.55); GD.gate = g; } qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
   CZ.pan.test = { open, close, big: BIG, swapMe: ch => { PAN.want = ch; return swapMe(ch); }, wear: wearOnMe };   // test hook
 })();

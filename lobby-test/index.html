@@ -381,7 +381,7 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
 #cp.solo .cphd{display:flex!important;align-items:center;gap:8px;padding:8px 0 6px!important}#cp.solo .cphd h2{font-size:19px!important;margin:0;flex:none}#cp.solo .cphd small{display:none}
 #cp.solo .cpbk{flex:none;width:44px;height:44px;margin-left:-6px;border:0;border-radius:14px;background:#efe5d2;box-shadow:0 3px 0 #d8c8ac;display:grid;place-items:center;color:#5a3e2b;cursor:pointer}#cp.solo .cpbk svg{width:22px;height:22px;stroke-width:2.6}
 #cp.solo .cpti{width:34px;height:34px;object-fit:contain;flex:none}
-#cp.solo .cpcoin{width:1em;height:1em;vertical-align:-.12em}
+#cp .cpcoin{width:1.15em;height:1.15em;vertical-align:-.2em}
 #cp.solo .cpslook{position:absolute;inset:0}#cp.solo .cpbk.fl{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));z-index:2;background:#faf5ea;box-shadow:0 4px 0 #b48a5e,0 0 0 1.5px rgba(90,58,36,.18)}
 #cp.solo .cpdraw{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));right:calc(12px + env(safe-area-inset-right,0px));width:min(330px,48%);border-radius:22px;background:#faf5ea;box-shadow:0 5px 0 #c9a87f,0 12px 30px rgba(60,30,10,.25);overflow:hidden;animation:cpsR .32s cubic-bezier(.2,.9,.3,1)}
 @keyframes cpsR{from{transform:translateX(110%)}}
@@ -396,6 +396,10 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
 #cp.solo .cphd>div{display:flex;align-items:center;gap:8px}#cp.solo .cpdraw .cphd{padding:6px 0 4px!important}#cp.solo .cpdraw .cphd h2{font-size:17px!important}#cp.solo .cpdraw .cpti{width:30px;height:30px}
 #cp.solo .cpdraw .cpit{aspect-ratio:auto!important;height:max(46px,min(58px,15vh))!important;min-height:0!important;padding:0!important;overflow:hidden}#cp.solo .cpdraw .cpit img{height:118%;width:auto;margin-bottom:-14%;align-self:flex-end}
 #cp.solo .cpsolo .cprow .cpbtn{flex:none!important;width:auto!important;padding:0 18px}
+#cp.solo{background:transparent}#cp.solo .cpdraw.fit{bottom:auto;top:50%;translate:0 -50%;max-height:min(85%,calc(100% - 20px));width:min(380px,50%);display:flex;flex-direction:column}
+#cp.solo .cpdraw.fit .cpc{height:auto;max-height:100%;overflow:auto;padding:4px 14px 12px!important}#cp.solo .cpdraw.fit .cphd{flex-wrap:wrap;padding:8px 0 6px!important}#cp.solo .cpdraw.fit .cphd .cpseg{flex:1 1 100%;margin:4px 0 0}
+#cp.solo .cpdraw.fit .cprow .cpbtn{flex:none!important;width:auto!important;padding:0 16px}#cp.solo .cpdraw.fit .cpearn4{grid-template-columns:repeat(4,1fr);gap:5px}#cp.solo .cpdraw.fit .cpearn4>div{padding:6px 2px}
+#cp.solo .cpdraw.fit .cpbal{padding:8px 12px}#cp.solo .cpdraw.fit .cpset2{grid-template-columns:1fr;gap:0;padding:2px 12px}#cp.solo .cpdraw.fit .cpset2>div{padding:0;min-height:36px;font-size:14px}#cp.solo .cpdraw.fit .cpset2>div+div{border-top:1px solid #f1e8d8}#cp.solo .cpdraw.fit .cpq button{padding:5px 10px}#cp.solo .cpdraw.fit[data-t] .cprow{flex-wrap:wrap}#cp.solo .cpdraw.fit .cprow .cpbtn.c{min-height:38px!important;padding:0 12px!important;font-size:13.5px}#cp.solo .cpdraw.fit .cpact{padding:7px 2px}
 #cp.ph .cplook{gap:12px}#cp.ph .cpstage{flex:0 0 34%;min-height:0}#cp.ph .cpgrid{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px;padding:2px}#cp.ph .cpit{aspect-ratio:1;border-radius:12px}#cp.ph .cplk{gap:6px;overflow:hidden}#cp.ph .cplk>.cprow:last-child{margin-top:auto;padding:4px 0 0}
 #cp.ph .cpc[data-t=look] .cphd{display:none}#cp.ph .cpc[data-t=look] .cpgrid{margin-right:42px}#cp.ph .cpc[data-t=mail] .mast,#cp.ph .cpc[data-t=town] .mast{display:none}
 /* Town and Mail: the lobby's own pages inside the panel */
@@ -1114,7 +1118,7 @@ const CP_TAB = {
   wallet() { const su = session(); if (!su) return cpHead('Wallet') + cpLogin('your Vera'); if (!SH.ready) return cpHead('Wallet') + '<p class="sub">Opening your wallet…</p>';
     const td = new Date().toDateString(), today = SH.lines.filter(l => l.n > 0 && new Date(l.at).toDateString() === td).reduce((a, l) => a + l.n, 0);
     const earn = [['check', 'Today’s tasks in the game', 30], ['flame', 'Every 7 days in a row', 100], ['medal', 'Every new stamp', 50], ['sun', 'Visit Vinland each day', 10], ['car', 'Finish a trip', 15], ['work', 'A shift at work', 15], ['party', 'Go to a party', 20], ['home', 'Host a party with guests', 40]];
-    return cpHead('Wallet', 'Earn Vera by living in Vinland') + `<div class="cpbal"><b>🪙 ${num(SH.coins)}</b><span>Vera</span><small>Today +${num(today)}</small></div>
+    return cpHead('Wallet', 'Earn Vera by living in Vinland') + `<div class="cpbal"><b>${cpCoin} ${num(SH.coins)}</b><span>Vera</span><small>Today +${num(today)}</small></div>
       <div class="cpk2">HOW TO EARN</div><div class="cpearn">${earn.map(e => `<div>${cpI(e[0])}<span style="flex:1">${e[1]}</span><span class="cpp">+${e[2]}</span></div>`).join('')}</div>
       <div class="cpk2">LATEST</div><div class="cpearn" style="grid-template-columns:1fr">${SH.lines.slice(0, 8).map(l => `<div><span style="flex:1">${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)} <small style="color:var(--c2)">· ${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><span class="cpp${l.n > 0 ? '' : ' neg'}">${l.n > 0 ? '+' : ''}${l.n}</span></div>`).join('') || '<div>Nothing yet. Play today and your first Vera shows here.</div>'}</div>
       <p class="sub" style="text-align:center;font-size:12.5px">Vera never buys votes, jobs, titles or wins. No cash-out.</p>`; },
@@ -1134,7 +1138,7 @@ const CP_PH = {
     if (RQ.mailView === 'chat') return cpH('Mail') + P.mail().replace(/<button class="lk"[^>]*>‹ Mail<\/button>/, `<button class="cpbtn c sm2" data-a="mail-chat" data-v="list">${cpI('back')}Mail</button>`);
     if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; cpRender(); }); }
     if (RQ.unseen) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
-    const last = RQ.asks[0], prev = last ? (last.reply || 'You: ' + last.text) : 'Ask us anything. We answer here.', ks = SOC.knocks.slice(0, 3);
+    const last = RQ.asks[0], prev = last ? (last.reply ? "Replied: " + last.text : "Waiting for a reply: " + last.text) : "Ask us anything. We reply here.", ks = SOC.knocks.slice(0, 3);
     return cpH('Mail') + `<div class="cpmail"><button class="cpact cpm1" data-a="mail-chat">${cpI('mail')}<span>Vinland<small>${esc(prev)}</small></span>›</button>
       ${ks.map(k => `<div class="cpact">${cpI('home')}<span>@${esc(k.from)} knocked<small>${esc(new Date(k.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span>${SOC.ask === 'block:' + k.from ? `<button class="cpbtn c sm2" data-a="block" data-u="${esc(k.from)}">Block</button>` : `<button class="cpbtn g sm2" data-a="knock" data-u="${esc(k.from)}">Knock back</button>`}</div>`).join('') || `<p class="cpq0">No knocks yet. Knock on a neighbour's door in the game.</p>`}
       <div class="cprow"><button class="cpbtn y" data-a="mail-chat">${cpI('mail')}Message Vinland</button></div></div>`; },
@@ -1168,27 +1172,27 @@ const CP_PH = {
   wallet() { const su = session(); if (!su) return cpH('Wallet') + `<button class="cpbtn g" data-a="code-me">Log in</button>`; if (!SH.ready) return cpH('Wallet') + cpSk(1, 60) + cpSk(2, 50);
     const td = new Date().toDateString(), today = SH.lines.filter(l => l.n > 0 && new Date(l.at).toDateString() === td).reduce((a, l) => a + l.n, 0);
     const earn = [['check', 'Tasks', 30], ['flame', '7 days', 100], ['medal', 'Stamp', 50], ['sun', 'Visit', 10], ['car', 'Trip', 15], ['work', 'Shift', 15], ['party', 'Party', 20], ['home', 'Host', 40]];
-    return cpH('Wallet') + `<div class="cpbal"><b>🪙 ${num(SH.coins)}</b><span>Vera</span><small>Today +${num(today)}</small></div><div class="cpk2">HOW TO EARN</div><div class="cpearn4">${earn.map(e => `<div>${cpI(e[0])}<b>+${e[2]}</b><small>${e[1]}</small></div>`).join('')}</div>`; },
+    return cpH('Wallet') + `<div class="cpbal"><b>${cpCoin} ${num(SH.coins)}</b><span>Vera</span><small>Today +${num(today)}</small></div><div class="cpk2">HOW TO EARN</div><div class="cpearn4">${earn.map(e => `<div>${cpI(e[0])}<b>+${e[2]}</b><small>${e[1]}</small></div>`).join('')}</div>`; },
   settings() { const s = cpSet(), tg = (k, on, l) => `<div><span>${l}</span><button class="cptg${on ? ' on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${l}" data-a="cp-tg" data-k="${k}"></button></div>`;
-    return cpH('Settings') + `<div class="cpset2">${tg('snd', s.snd, 'Sound')}${tg('amb', s.amb, 'Music')}${tg('tag', s.tag, 'Hide my @name')}<div><span>Graphics</span><div class="cpq">${[['low', 'Low'], ['med', 'Med'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div></div>
+    return cpH('Settings') + `<div class="cpset2">${tg('snd', s.snd, 'Sound')}${tg('amb', s.amb, 'Music')}${tg('tag', s.tag, 'Hide my @name')}<div><span>Graphics</span><div class="cpq">${[['low', 'Low'], ['med', 'Med'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>${CPM ? `<div><span>Time</span><div class="cpq">${[['day', 'Day'], ['night', 'Night']].map(g => `<button class="${(s.dn || 'day') === g[0] ? 'on' : ''}" data-a="cp-dn" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>` : ''}</div>
       <div class="cprow">${CPM ? `<button class="cpbtn c" data-a="cp-find">${cpI('search')}Find home</button>` : ''}<button class="cpbtn c" data-a="cp-help">${cpI('help')}Help</button>${session() ? `<button class="cpbtn c" data-a="cp-out" style="color:#c0473a">${cpI('out')}Log out</button>` : ''}</div>`; } };
 function cpRender() { if (!CP.on) return; const land = (CPM || CPL) && innerWidth > innerHeight, c0 = cpEl.querySelector('.cpc'), keep = c0 && c0.dataset.t === CP.tab ? c0.scrollTop : 0, n = RQ.unseen + newKnocks();
   CP.ph = land && innerHeight <= 430; cpEl.className = (land ? 'land' : 'port') + (CP.ph ? ' ph' : '') + (CPM && CP.tab === 'look' && !CP.solo ? ' lookhole' : '') + (CP.solo ? ' solo' : '');
   if (CP.solo) { cpSolo(n); return; }
   cpEl.innerHTML = `<div class="cpbox"><nav class="cprail" aria-label="Panel">${CPT.map(t => `<button class="${CP.tab === t[0] ? 'on' : ''}" data-a="cp-tab" data-v="${t[0]}" aria-current="${CP.tab === t[0]}">${cpI(t[0] === 'home' ? 'home2' : t[0])}${t[1]}${t[0] === 'mail' && n ? `<span class="bd">${n}</span>` : ''}</button>`).join('')}</nav>
-    <div class="cpmain">${CPL ? '' : `<button class="cpx" data-a="cp-x" aria-label="Close">${cpI('x')}</button>`}<div class="cpc" data-t="${CP.tab}">${(CP.ph && CP_PH[CP.tab] || CP_TAB[CP.tab])()}</div></div></div>`;
+    <div class="cpmain">${CPL ? '' : `<button class="cpx" data-a="cp-x" aria-label="Close">${cpI('x')}</button>`}<div class="cpc" data-t="${CP.tab}">${(CP.ph && CP_PH[CP.tab] || CP_TAB[CP.tab])().replace(/🪙/g, cpCoin)}</div></div></div>`;
   const c = cpEl.querySelector('.cpc'); c.scrollTop = keep; c.addEventListener('scroll', cpStage, { passive: true });
   if (CP.tab === 'look') { if (CPM) { requestAnimationFrame(cpStage); if (CP.sent.look !== CP.on + JSON.stringify(SH.draft)) { CP.sent.look = CP.on + JSON.stringify(SH.draft); cpPreview(); } } else look3dMount(); cpDrag(); }
   if (CPM) { if (CP.sent.coins !== SH.coins && SH.ready) { CP.sent.coins = SH.coins; cpPost({ t: 'coins', n: SH.coins }); } if (CP.sent.mail !== n) { CP.sent.mail = n; cpPost({ t: 'mail', n }); } } }
 // 8 Dec (Dev): from the lobby each button opens its OWN screen: no rail, a back arrow, the custom 3D icon by the title, the room behind.
 // Look: your room stays, you stand on the left, the wardrobe slides in from the right. The game's panel (with the rail) is unchanged.
 const CP_ICON = { look: 'look', town: 'town', wallet: 'wallet', mail: 'mail', settings: 'settings', profile: 'look' };
-const cpCoin = '<svg class="cpcoin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#FFC446" stroke="#d99a1c" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#d99a1c" stroke-width="1.6"/></svg>';
+const cpCoin = '<img class="cpcoin" src="map/lobby/icons/vera.svg" alt="">';   // 8 Dec (Dev): the gold Vera coin, same as the game
 const cpNoEmoji = h => h.replace(/🪙/g, cpCoin).replace(/<span class="em">[^<]*<\/span>/g, `<span class="em">${cpI('town')}</span>`).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{23F0}-\u{23FF}]\uFE0F?\s?/gu, '');
 function cpSolo(n) { const t = CP.tab, ic = CP_ICON[t], body = (CP_PH[t] || CP_TAB[t])();
   const head = h => h.replace(/<h2 id="cpT">/, `<button class="cpbk" data-a="cp-x" aria-label="Back">${cpI('back')}</button>${ic ? `<img class="cpti" src="map/lobby/icons/${ic}-144.png" alt="">` : ''}<h2 id="cpT">`);
-  cpEl.innerHTML = t === 'look' ? `<div class="cpslook"><button class="cpbk fl" data-a="cp-x" aria-label="Back">${cpI('back')}</button><div class="cpdraw"><div class="cpc" data-t="look">${cpNoEmoji(head(body))}</div></div></div>`
-    : `<div class="cpsolo"><div class="cpc" data-t="${t}">${cpNoEmoji(head(body.includes('id="cpT"') ? body : cpH(t[0].toUpperCase() + t.slice(1)) + body))}</div></div>`;
+  const b2 = body.includes('id="cpT"') ? body : cpH(t[0].toUpperCase() + t.slice(1)) + body;   // 8 Dec (Dev): every screen like My Look: you on the rug, a card on the right, as tall as it needs
+  cpEl.innerHTML = `<div class="cpslook"><button class="cpbk fl" data-a="cp-x" aria-label="Back">${cpI('back')}</button><div class="cpdraw${t === 'look' ? '' : ' fit'}"><div class="cpc" data-t="${t}">${cpNoEmoji(head(b2))}</div></div></div>`;
   if (CPM) { if (t === 'look' && CP.sent.look !== CP.on + JSON.stringify(SH.draft)) { CP.sent.look = CP.on + JSON.stringify(SH.draft); cpPreview(); } if (CP.sent.coins !== SH.coins && SH.ready) { CP.sent.coins = SH.coins; cpPost({ t: 'coins', n: SH.coins }); } if (CP.sent.mail !== n) { CP.sent.mail = n; cpPost({ t: 'mail', n }); } } }
 function cpStage() { if (!CPM || !CP.on || CP.tab !== 'look' || CP.solo) return; const s = $('#cpStage'); if (!s) return; const r = s.getBoundingClientRect(); cpPost({ t: 'stage', r: [r.left, r.top, r.width, r.height - 26] }); }
 function cpDrag() { const s = $('#cpStage'); if (!s || s.dataset.dr) return; s.dataset.dr = 1; let x = null;
@@ -1214,6 +1218,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
   else if (a === 'cp-home') { if (CPM) cpPost({ t: 'home' }); else location.href = PLAY_URL; }
   else if (a === 'cp-tg') cpToggle(el.dataset.k, !cpSet()[el.dataset.k]);
   else if (a === 'cp-gfx') cpToggle('gfx', v);
+  else if (a === 'cp-dn') cpToggle('dn', v);
   else if (a === 'cp-find') cpPost({ t: 'menu' });
   else if (a === 'cp-help') { RQ.mailView = 'chat'; if (CPM || CPL) cpOpen('mail'); else { cpClose(); setTab('mail'); } }
   else if (a === 'cp-out') { cpPost({ t: 'logout' }); if (!CPM) { cpClose(); logout(); if (CPL) cpOpen('home'); } }
