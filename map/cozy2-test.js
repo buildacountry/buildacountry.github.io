@@ -264,7 +264,14 @@ const VIEW = Math.round((PH ? 165 : 215) * GDIST);   // squares within this dist
 const FAR = FARV && GFX0 !== 'low' ? Math.round((PH ? 380 : 560) * GDIST) : VIEW;    // far squares out to here (test link only for now)
 S3.fog = FARV ? new T.Fog(0xb6d8ef, PH ? 140 : 190, FAR + 10) : new T.Fog(0xb6d8ef, PH ? 85 : 110, PH ? 165 : 205);
 // one material for everything solid; vertex colours are stored as small sRGB bytes and made linear in the shader
-const srgbColors = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); }; return m; };
+// 8 Dec (Dev: "the cutaway looks broken"): a house or tree between the camera and you fades as a WHOLE to see-through (a fine screen-door pattern,
+// so nothing needs sorting), and fades back after. Up to 4 boxes at a time: uOb = x0 z0 x1 z1, uOt = y0 y1 alpha. Every solid material gets this.
+const OCC = { b: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4(0, 0, 0, 0)) }, t: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4(0, 0, 1, 0)) } }; let OCCREC = null;
+const OCCV = '#include <project_vertex>\n{ vec4 ow = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\now = instanceMatrix * ow;\n#endif\nvOcW = (modelMatrix * ow).xyz; }';
+const OCCF = '#include <clipping_planes_fragment>\n{ float oa = 1.0; for (int i = 0; i < 6; i++) { vec4 b = uOb[i]; vec4 t = uOt[i]; if (t.z < 0.999 && vOcW.x > b.x && vOcW.x < b.z && vOcW.z > b.y && vOcW.z < b.w && vOcW.y > t.x && vOcW.y < t.y) oa = min(oa, t.z); }\n'
+  + '  if (oa < 0.999) { vec2 q = floor(gl_FragCoord.xy); vec2 h = floor(q * 0.5); float d = fract(h.x * 0.5 + h.y * h.y * 0.75) * 0.25 + fract(q.x * 0.5 + q.y * q.y * 0.75); if (d >= oa) discard; } }';
+const occify = s => { s.uniforms.uOb = OCC.b; s.uniforms.uOt = OCC.t; s.vertexShader = 'varying vec3 vOcW;\n' + s.vertexShader.replace('#include <project_vertex>', OCCV); s.fragmentShader = 'uniform vec4 uOb[6];\nuniform vec4 uOt[6];\nvarying vec3 vOcW;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', OCCF); };
+const srgbColors = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); occify(s); }; return m; };
 // moving water (Dev, 27 Nov: "soothing water movement"): small ripples drift with the flow (the river and the canal run to the sea, the sea rolls in, lakes and pools just breathe).
 // Only the shine and shade move, in the water's own shader: a few sums per pixel, nothing extra to draw, so phones stay fast. Ripples fade out by 140 m.
 const WT = { value: 0 }, WNIGHT = new T.Color(0.3, 0.19, 0.34);   // water clock; night tint (the same deep blue as before)
@@ -499,11 +506,11 @@ function buildTile(k, lod) {
 }
 const tilesExtra = new Map();
 // nature is small, so it is only built close to you (the haze hides it further away)
-const NVIEW = PHONE ? 95 : 140, natTiles = new Map();
+const NVIEW = PHONE ? 95 : 140, natTiles = new Map(), natOcc = new Map();
 function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE; let tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1); let M = ready && CZ.topMask ? CZ.topMask(ox, oz) : null;   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
   const sc = M ? natScore(ox, oz, M) : 0; if (M && sc < 0.35) M = null;   // almost no green where the map says green: the ground's picture had not loaded yet
   const tr = (natTry.get(k) || 0) + 1; natTry.set(k, tr); if (tr <= 4) natCheck.set(k, [performance.now() + (M ? 2500 : 900), sc]); else natCheck.delete(k);   // look again soon: big painted pieces of the next squares may still be coming in
-  CZ.natMask = M; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; if (!tris.length) { natTiles.set(k, null); return; }
+  CZ.natMask = M; OCCREC = []; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; natOcc.set(k, OCCREC); OCCREC = null; if (!tris.length) { natTiles.set(k, null); return; }
   if (CZ.apMask) { tris = tris.filter(a => !CZ.apMask((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3)); if (!tris.length) { natTiles.set(k, null); return; } }   // 6 Dec: nothing grows on the airport
   const TH = CZ.terrain && CZ.terrain.sq.size ? CZ.terrain : null; if (TH) tris = tris.filter(a => TH.wDepth((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3) < 0.05);   // 30 Nov: nothing grows in a lake
   if (TH) for (const a of tris) for (let j = 0; j < 3; j++) a[2 + j * 3] += TH.hAt(a[1 + j * 3], a[3 + j * 3]);   // and trees and flowers sit on hills
@@ -578,7 +585,8 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
   const emit = (put, list, x, z, rot, s) => { const c = Math.cos(rot), sn = Math.sin(rot);
     for (const t of list) { const r = t[9] >> 16 & 255, g = t[9] >> 8 & 255, b = t[9] & 255, P = [];
       for (let j = 0; j < 9; j += 3) { const lx = t[j] * s, ly = t[j + 1] * s, lz = t[j + 2] * s; P.push(x + lx * c + lz * sn, ly, z - lx * sn + lz * c); }
-      put(B_MAIN, P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[8], r, g, b, r, g, b, r, g, b, null); } };
+      put(B_MAIN, P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[8], r, g, b, r, g, b, r, g, b, null); }
+    if (OCCREC) { let y1 = 0, rr = 0; for (const t of list) for (let j = 0; j < 9; j += 3) { y1 = Math.max(y1, t[j + 1] * s); rr = Math.max(rr, Math.hypot(t[j], t[j + 2]) * s); } if (y1 > 2.2) OCCREC.push([x - rr, z - rr, x + rr, z + rr, 0, y1]); } };   // 8 Dec: tall ones (trees) can fade when they block the view
   // Where nature belongs (Dev, 27 Nov: random scatter on lawns looked post-apocalyptic):
   //  - parks and open countryside (no plot within 22 m): groves = a few trees together, bushes at their feet, wildflowers beside them
   //  - lawns in town: kept clean, with now and then one neat round flower bed
@@ -740,7 +748,7 @@ const PV = new T.Vector3();
 function drawTags() { const near = [], gx = Math.floor(px / 40), gz = Math.floor(pz / 40);
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) (lgrid.get((gx + i) * 100003 + gz + j) || []).forEach(l => { const d = Math.hypot(l.x - px, l.z - pz); if (d < (l.shop ? 70 : 42)) near.push([d * (l.shop ? 0.5 : 1), l]); });
   near.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [, l] of near) { if (k >= tagPool.length) break; PV.set(l.x, l.y, l.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74) continue; /* 28 Nov: not under the top bar */
+  for (const [, l] of near) { if (k >= tagPool.length) break; PV.set(l.x, l.y, l.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, tagW(l.el.textContent) * (l.shop ? 1.1 : 1), l.shop ? 26 : 22)) continue; /* 28 Nov: not under the top bar; 8 Dec: never on the HUD */
     const el = tagPool[k++]; if (el.dataset.src !== l.el.textContent) { el.dataset.src = l.el.textContent; el.textContent = ''; const kids = l.el.querySelectorAll('b, span');
       if (l.shop && kids.length) kids.forEach(c => { const n = document.createElement(c.tagName.toLowerCase()); n.textContent = c.textContent; el.appendChild(n); }); else el.textContent = l.el.textContent; }
     el.className = l.shop ? 'shop' : ''; el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
@@ -804,14 +812,17 @@ function stepPeople(dt) {
 // names over people close to you
 const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'; document.head.appendChild(ppl);
 const npcPool = []; for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'npc'; d.hidden = true; tagsEl.appendChild(d); npcPool.push(d); }
-const HUDR = { t: 0, r: [] }; const onHud = (x, y) => { const n = performance.now(); if (n - HUDR.t > 500) { HUDR.t = n; HUDR.r = ['czMap', 'czToday', 'czGuide', 'czCit'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent).map(e => e.getBoundingClientRect()); }
-  return HUDR.r.some(r => x > r.left - 40 && x < r.right + 40 && y > r.top - 6 && y < r.bottom + 30); };   // 8 Dec (Dev: "@u1757" on the minimap): a name never sits on the HUD
+// 8 Dec (Dev): a world name tag never sits on any HUD piece (Mira's face, the tasks, the buttons, the map...). Tag box: centre x, bottom y, width, height.
+const HUDR = { t: 0, r: [] }; const HUDIDS = ['czMap', 'czToday', 'czMis', 'czGuide', 'czCit', 'czPurse', 'czMe', 'czMailB', 'czAct', 'czRun', 'czCarB', 'czEmo', 'czPhoto', 'czEmoM', 'czMiraR', 'czHint', 'czStick', 'czTip', 'czPins'];
+const onHud = (x, y, w = 90, h = 22) => { const n = performance.now(); if (n - HUDR.t > 300) { HUDR.t = n; HUDR.r = HUDIDS.map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent && !e.classList.contains('off')).filter(e => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.05; }).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
+  const l = x - w / 2, t = y - h; return HUDR.r.some(r => l < r.right + 6 && l + w > r.left - 6 && t < r.bottom + 6 && y > r.top - 6); };
+const tagW = t => String(t).length * 6.8 + 22;
 function drawPeopleTags() { const list = [];
   const tagOff = u => { const l = window.VLOOKS && window.VLOOKS[String(u).toLowerCase()]; return !!(l && l.tag === 'hide'); };   /* 7 Dec (Dev): Settings, hide my handle on the map */
   for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, sp.role]);
   for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, '']);
   list.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight)) continue;
+  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, tagW(name + (role ? ' ' + role : '')))) continue;
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = name; if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
@@ -999,9 +1010,11 @@ function renderTasks(fresh) { tasksEl.textContent = ''; [...TD.list.filter(id =>
   li.title = t[2] || ''; li.onclick = () => toast(t[2] || t[0]); if (TD.done.includes(id)) li.className = 'ok' + (id === fresh ? ' new' : ''); tasksEl.appendChild(li); });   /* not done first; tap a task for how to do it */
   $('czTodayN').textContent = TD.done.length + '/' + TD.list.length; }
 renderTasks();
-const setFold = f => { todayEl.classList.toggle('fold', f); $('czTodayH').setAttribute('aria-expanded', !f); };
-setFold(LS.get('vin_fold') ?? (TOUCH && innerHeight > innerWidth));
-$('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); LS.set('vin_fold', f); };
+const setFold = f => { todayEl.classList.toggle('fold', f); root.classList.toggle('tasksopen', !f); $('czTodayH').setAttribute('aria-expanded', !f); };
+// 8 Dec (Dev): closed by default (just the chip). A tap opens it; it closes again after 5 s or as soon as you start moving.
+let foldT = 0, foldAt = null; setFold(true);
+$('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); clearTimeout(foldT); foldAt = null; if (!f) { foldAt = [px, pz]; foldT = setTimeout(() => { setFold(true); foldAt = null; }, 5000); } };
+setInterval(() => { if (foldAt && Math.hypot(px - foldAt[0], pz - foldAt[1]) > 0.4) { clearTimeout(foldT); foldAt = null; setFold(true); } }, 150);
 function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id);
   if (TD.done.length === TD.list.length) { if (window.__czToday) window.__czToday(); else toast('All done for today! New tasks tomorrow 🌙'); } else toast('✓ ' + TASKS[id][0]); break; } }
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
@@ -2978,6 +2991,45 @@ function unstick() { const r0 = CZ.reach(14); if (r0.far >= 12) return; const ox
   for (let r = 3; r <= 60; r += 1.5) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r; if (!walkFree(x, z) || wetAt(x, z)) continue;
     px = x; pz = z; if (CZ.reach(14).far >= 12) { footY = floorAt(px, pz, GND); toast('You were stuck, so we moved you out ✨'); return; } }
   px = ox; pz = oz; }
+// ---------- 8 Dec: fade what stands between the camera and you (see OCC near the top) ----------
+// Each square's tall things are grouped once into whole objects (touching parts = one house; a tree = one tree), as boxes. A few times a second
+// the line from the camera to your head is tested against the boxes near you; up to 4 hits fade to 50% (a fine screen-door pattern, even on phones) and back.
+const OBX = { tiles: new Map(), fade: new Map(), n: 0, hit: [] };
+const shapeBB = S => { if (S.bb) return S.bb; const P = S.P; let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < S.n * 3; i += 3) for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], P[i + j]); b[j] = Math.max(b[j], P[i + j]); } return (S.bb = [a, b]); };
+function occTile(k) { if (OBX.tiles.has(k)) return OBX.tiles.get(k); const raw = [], m = PL.m;
+  for (const i of (tilePlaces.get(k) || [])) { if (HIDE.has(i)) continue; const S = shapes[PL.s[i]]; if (!S || !S.n) continue; const [lo, hi] = shapeBB(S), q = i * 12; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let c = 0; c < 8; c++) { const lx = c & 1 ? hi[0] : lo[0], ly = c & 2 ? hi[1] : lo[1], lz = c & 4 ? hi[2] : lo[2], X = m[q] * lx + m[q + 3] * ly + m[q + 6] * lz + m[q + 9], Y = m[q + 1] * lx + m[q + 4] * ly + m[q + 7] * lz + m[q + 10], Z = m[q + 2] * lx + m[q + 5] * ly + m[q + 8] * lz + m[q + 11];
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z); }
+    if (y1 > 1.8 && x1 - x0 < 40 && z1 - z0 < 40) raw.push([x0, z0, x1, z1, y0, y1]); }
+  for (const pc of (chunks.get(k) || [])) { const P = pc.P; if (!P || P.length < 9) continue; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); z0 = Math.min(z0, P[i + 2]); z1 = Math.max(z1, P[i + 2]); }
+    if (y1 > 1.8 && x1 - x0 < 40 && z1 - z0 < 40) raw.push([x0, z0, x1, z1, y0, y1]); }
+  // touching parts become one object (union by a 4 m grid, then exact overlap with a 0.3 m margin)
+  const par = raw.map((_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, G = new Map(), M = 0.3;
+  raw.forEach((r, i) => { for (let gx = Math.floor((r[0] - M) / 4); gx <= Math.floor((r[2] + M) / 4); gx++) for (let gz = Math.floor((r[1] - M) / 4); gz <= Math.floor((r[3] + M) / 4); gz++) { const key = gx * 100003 + gz, L = G.get(key);
+    if (L) { for (const j of L) { const o = raw[j]; if (r[0] - M < o[2] && r[2] + M > o[0] && r[1] - M < o[3] && r[3] + M > o[1] && r[4] < o[5] + M && r[5] + M > o[4]) par[f(i)] = f(j); } L.push(i); } else G.set(key, [i]); } });
+  const grp = new Map(); raw.forEach((r, i) => { const g = f(i), b = grp.get(g); if (!b) grp.set(g, r.slice()); else { b[0] = Math.min(b[0], r[0]); b[1] = Math.min(b[1], r[1]); b[2] = Math.max(b[2], r[2]); b[3] = Math.max(b[3], r[3]); b[4] = Math.min(b[4], r[4]); b[5] = Math.max(b[5], r[5]); } });
+  const out = [...grp.values()].filter(b => b[2] - b[0] < 48 && b[3] - b[1] < 48).map((b, i) => ({ id: k + ':' + i, b }));
+  (natOcc.get(k) || []).forEach((b, i) => out.push({ id: k + ':t' + i, b }));
+  OBX.tiles.set(k, out); return out; }
+const segBox = (o, d, b) => { let t0 = 0, t1 = 1; const lo = [b[0], b[4], b[1]], hi = [b[2], b[5], b[3]];   // does the line o -> o+d go through box b?
+  for (let j = 0; j < 3; j++) { if (Math.abs(d[j]) < 1e-6) { if (o[j] < lo[j] || o[j] > hi[j]) return -1; continue; } let a = (lo[j] - o[j]) / d[j], c = (hi[j] - o[j]) / d[j]; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return -1; } return t0; };
+CZ.occInside = p => OBX.hit.some(b => p.x > b[0] - 0.2 && p.x < b[2] + 0.2 && p.z > b[1] - 0.2 && p.z < b[3] + 0.2 && p.y > b[4] - 0.2 && p.y < b[5] + 0.2);
+function occUpdate(cam, hx, hy, hz, dt, off) {
+  if (!off && ++OBX.n % 5 === 0) { const o = [cam.x, cam.y, cam.z], d = [hx - cam.x, hy - cam.y, hz - cam.z], hits = [];
+    const near = new Set(); for (const [x, z] of [[hx, hz], [cam.x, cam.z]]) for (const a of [-10, 0, 10]) for (const c of [-10, 0, 10]) near.add(tkey(x + a, z + c));   // the squares round you and round the camera (houses across a square's edge too)
+    for (const k of near) for (const ob of occTile(k)) { const b = ob.b; if (Math.min(cam.x, hx) > b[2] + 1 || Math.max(cam.x, hx) < b[0] - 1 || Math.min(cam.z, hz) > b[3] + 1 || Math.max(cam.z, hz) < b[1] - 1) continue;
+      const t = segBox(o, d, [b[0] - 0.15, b[1] - 0.15, b[2] + 0.15, b[3] + 0.15, b[4], b[5]]); if (t >= 0 && t < 0.97) { hits.push([t, ob]); continue; }
+      const qx = Math.max(b[0] - cam.x, 0, cam.x - b[2]), qy = Math.max(b[4] - cam.y, 0, cam.y - b[5]), qz = Math.max(b[1] - cam.z, 0, cam.z - b[3]), dd = Math.hypot(qx, qy, qz);   // right next to the camera (a roof by your shoulder): fade it too
+      if (dd < 7 && ((b[0] + b[2]) / 2 - cam.x) * d[0] + ((b[1] + b[3]) / 2 - cam.z) * d[2] > -12) hits.push([dd / 50, ob]); }
+    hits.sort((a, b) => a[0] - b[0]); OBX.want = new Set(hits.slice(0, 6).map(h => h[1].id)); hits.slice(0, 6).forEach(h => { if (!OBX.fade.has(h[1].id)) OBX.fade.set(h[1].id, { b: h[1].b, a: 1 }); }); }
+  if (off) OBX.want = new Set();
+  const want = OBX.want || new Set(), k = Math.min(1, dt * 5); OBX.hit = [];
+  for (const [id, f] of OBX.fade) { f.a += ((want.has(id) ? 0.5 : 1) - f.a) * k; if (want.has(id)) OBX.hit.push(f.b); if (f.a > 0.995 && !want.has(id)) OBX.fade.delete(id); }
+  const list = [...OBX.fade.values()].sort((a, b) => a.a - b.a).slice(0, 6);
+  for (let i = 0; i < 6; i++) { const f = list[i]; if (f) { OCC.b.value[i].set(f.b[0], f.b[1], f.b[2], f.b[3]); OCC.t.value[i].set(Math.max(0.35, f.b[4]), f.b[5] + 0.5, f.a, 0); } else OCC.t.value[i].z = 1; } }
+CZ.occDbg = () => { const c = CAM.position, L = []; for (const k of new Set([tkey(c.x, c.z), tkey(px, pz)])) occTile(k).forEach(o => { const b = o.b, dd = Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[4] - c.y, 0, c.y - b[5]), Math.max(b[1] - c.z, 0, c.z - b[3])); L.push([+dd.toFixed(1), o.id, b.map(v => +v.toFixed(1))]); }); L.sort((a, b) => a[0] - b[0]); return { cam: [c.x, c.y, c.z].map(v => +v.toFixed(1)), me: [px, pz].map(v => +v.toFixed(1)), n: L.length, near: L.slice(0, 6), pl: (tilePlaces.get(tkey(c.x, c.z)) || []).length, ch: (chunks.get(tkey(c.x, c.z)) || []).length }; };
+CZ.occ = () => ({ fading: [...OBX.fade.entries()].map(([id, f]) => [id, +f.a.toFixed(2), f.b.map(v => +v.toFixed(1))]) });
 function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CZ.pan && CZ.pan.on) { if (CZ.pan.solo && CZ.lobby && CZ.lobby.on) { const n = performance.now(); if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; } CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 8 Dec: the lobby's own screens keep your room behind */   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
   const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
@@ -3018,16 +3070,17 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   WV.w += ((WV.on && !driving ? 1 : 0) - WV.w) * Math.min(1, dt * 2.2); if (!DC && !MC && WV.w > 0.001) cpit += WV.w * Math.max(0, 0.7 - cpit);   // the work view: higher, looking down on the job
   const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 15 : 16) : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * PT.zoom * (driving ? 1.25 : 1) * (1 + 0.05 * WV.w), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
+  occUpdate(camPos, cx, 1.5 + rise, cz, dt, DC || MC || YARD.on || FRN || DR.on);
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
       const near = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kq = kOf(Math.floor(cx / TILE) + i, Math.floor(cz / TILE) + j), g = tiles.get(kq), nt = natTiles.get(kq); if (g && g.userData.lod === 0) near.push(g); if (nt) near.push(nt); } for (const o of camBlockers(cx, cz)) near.push(o);
-      const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5)); CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
+      const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5) && !CZ.occInside(x.point)); /* 8 Dec: what fades does not push the camera in */ CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   if (FRN && FC.on) { const k = FC.snap ? 1 : Math.min(1, dt * 2.4); FC.snap = false; FC.cur.lerp(FC.pos, k); FC.lk.lerp(FC.look, k); CAM.position.copy(FC.cur); CAM.lookAt(FC.lk); FC.moving = FC.cur.distanceToSquared(FC.pos) > 0.02; }
-  if (!DC && !MC && !YARD.on && !FRN) { const nr = Math.max(0.3, Math.min(9, CAM.position.distanceTo(camLook) * 0.6)); if (Math.abs(CAM.near - nr) > 0.15) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec (Dev: roofs block the view): whatever is close to the camera is cut away
+  if (!DC && !MC && !YARD.on && !FRN) { const nr = 0.3; if (CAM.near !== nr) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec: no more slicing near the camera; whole houses and trees fade instead (occUpdate)
   if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
@@ -3708,7 +3761,7 @@ var BLD = null;
 #czMiraR img { width: 100%; height: 100%; border-radius: 50%; display: block; pointer-events: none; } #czMiraR:active { transform: translateY(3px); box-shadow: 0 1px 0 #9fcfc4, 0 0 0 3px var(--cz); }
 #czMiraR .bd { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: #e8645a; color: #fff; font: 800 13px/20px var(--FR); text-align: center; box-shadow: 0 0 0 2px var(--cz); animation: czBdg 1.2s ease-in-out infinite; } #czMiraR .bd[hidden] { display: none; }
 @keyframes czBdg { 50% { transform: scale(1.18); } }
-#cozy.talking #czMiraR, #cozy.hinting #czMiraR, #cozy.editing #czMiraR, #cozy.cine #czMiraR { visibility: hidden; }
+#cozy.talking #czMiraR, #cozy.hinting #czMiraR, #cozy.tasksopen #czMiraR, #cozy.editing #czMiraR, #cozy.cine #czMiraR { visibility: hidden; }
 #czHint { position: absolute; z-index: 5; left: 50%; bottom: calc(22px + var(--b)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc((100vw - 420px) / var(--uiz, 1)); min-width: 0; pointer-events: none; zoom: var(--uiz, 1); transition: opacity .45s, transform .45s; font-family: var(--FR); }
 #czHint.off { opacity: 0; transform: translate(-50%, 10px); } #czHint img { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #cfe9e2; box-shadow: 0 3px 0 #9fcfc4, 0 0 0 3px var(--cz); }
 #czHint p { position: relative; margin: 0; padding: 9px 14px; border-radius: 16px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--br); font: 600 16px/1.25 var(--FR); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3779,15 +3832,16 @@ var BLD = null;
   const M = CZ.mira = { cur: '', fresh: false, on: false };
   let hT = 0;
   // where she rests: just under the tasks chip, whatever its height
-  const place = () => { const a = [$('czToday'), $('czMis')].filter(e => e && !e.hidden && e.offsetParent && getComputedStyle(e).display !== 'none'); const R = root.getBoundingClientRect(); let y = 0;
-    a.forEach(e => { const r = e.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom - R.top); }); const z = (window.VUI && VUI.z) || 1, g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gv')) || 8; let top = (y || 120) + g, left = null; const st = $('czStick'), fs = 44 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1);
-    if (st && a.length) { const sr = st.getBoundingClientRect(); if (sr.height && top + fs + g > sr.top - R.top) { const r = a[0].getBoundingClientRect(); top = r.top - R.top; left = r.right - R.left + g; } }   // 8 Dec: never on the joystick: if there is no room under the tasks, she rests beside them
-    rest.style.top = top / z + 'px'; if (left == null) rest.style.removeProperty('left'); else rest.style.setProperty('left', left / z + 'px', 'important'); };
+  // 8 Dec (Dev): she always rests under the closed tasks chip, same left edge, one 8 px gap (scaled with the UI, never moved elsewhere). While the list is open she steps out.
+  const place = () => { const a = [$('czMis'), $('czToday')].find(e => e && !e.hidden && e.offsetParent && getComputedStyle(e).display !== 'none'); if (!a) return;
+    if (a.id === 'czToday' && !a.classList.contains('fold')) return; const R = root.getBoundingClientRect(), r = a.getBoundingClientRect(); if (!r.height) return;
+    const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1, g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gv')) || 8;
+    rest.style.top = (r.bottom - R.top + g) / z + 'px'; };
   setInterval(place, 500); place();
   const badge = on => { M.fresh = on; rest.querySelector('.bd').hidden = !on; };
   let wasFold = null; const tEl = () => $('czToday');
   const hintOn = () => { if (!root.classList.contains('hinting')) { const t = tEl(); wasFold = t ? t.classList.contains('fold') : null; } root.classList.add('hinting'); try { setFold(true); } catch (e) {} };   // 8 Dec (Dev): one voice at a time, the tasks fold to the chip and her face hides
-  const hintOff = () => { hint.classList.add('off'); if (!root.classList.contains('hinting')) return; root.classList.remove('hinting'); if (!root.classList.contains('guiding') && wasFold === false) try { setFold(false); } catch (e) {} wasFold = null; };
+  const hintOff = () => { hint.classList.add('off'); root.classList.remove('hinting'); wasFold = null; };   // the tasks stay closed (their default)
   M.hint = (t, keep) => { if (!t) return; M.cur = t; hint.querySelector('p').textContent = t; hint.classList.remove('off'); hintOn(); clearTimeout(hT); badge(false); hT = setTimeout(hintOff, keep ? 7000 : 5000); };
   M.later = t => { M.cur = t; badge(true); };   // a new hint waiting on her face
   M.clear = () => { M.cur = ''; badge(false); clearTimeout(hT); hintOff(); };

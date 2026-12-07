@@ -195,7 +195,7 @@
 #vfront .rl button { width: var(--row); min-width: 0; gap: 2px; }
 #vfront .rl button span { width: var(--row); height: var(--row); min-width: 0; min-height: 0; }
 #vfront .rl.tight { gap: var(--g1); } #vfront .rl.tight button span { width: calc(var(--row) * 0.84); height: calc(var(--row) * 0.84); } #vfront .rl.tight button { width: var(--row); }
-#vfront .rl button span .i3 { width: calc(var(--row) * 0.74); height: calc(var(--row) * 0.74); }
+#vfront .rl button span .i3, #vfront .ib .i3 { width: calc(var(--row) * 0.62) !important; height: calc(var(--row) * 0.62) !important; }   /* 8 Dec (Dev): icons at ~62% of their box, centred, equal padding */
 #vfront .tr { right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st)); gap: var(--g); }
 #vfront .vera { height: var(--row); min-height: 0; box-sizing: border-box; padding: 0 var(--g1) 0 var(--g3); gap: var(--g); } #vfront .vera u { width: calc(var(--row) - var(--g)); height: calc(var(--row) - var(--g)); }
 #vfront .ib { width: var(--row); height: var(--row); min-width: 0; min-height: 0; } #vfront .ib .i3 { width: calc(var(--row) * 0.7); height: calc(var(--row) * 0.7); }
