@@ -229,7 +229,7 @@ CZ.phase = 'copied';
 
 // ---------- 3. our renderer, light, sky ----------
 const PH = PHONE;
-let LFOV = 50, LDIST = 22;   // landscape camera on the test link: wider view, a bit closer
+let LFOV = 50, LDIST = 24;   /* 7 Dec: a bit further */   // landscape camera on the test link: wider view, a bit closer
 const MOB0 = (matchMedia('(pointer: coarse)').matches || PHONE);
 const camFov = () => innerWidth > innerHeight ? (MOB0 ? 52 : FARV ? LFOV : 40) : MOB0 ? 62 : 46;   // 30 Nov: phones upright see wider (the camera is closer now)
 // haze by real distance, not by depth on screen: with a wide, low camera the edge of the built world would show at the sides
@@ -238,12 +238,12 @@ if (FARV) { const SC = T.ShaderChunk, V = 'varying float fogDepth;', ch = {
     fog_pars_vertex: SC.fog_pars_vertex.replace(V, V + ' varying vec3 vFogPos;'), fog_vertex: SC.fog_vertex.replace('fogDepth = - mvPosition.z;', 'fogDepth = - mvPosition.z; vFogPos = mvPosition.xyz;'),
     fog_pars_fragment: SC.fog_pars_fragment.replace(V, V + ' varying vec3 vFogPos;'), fog_fragment: SC.fog_fragment.replace(/fogDepth/g, 'length( vFogPos )') };
   if (Object.keys(ch).every(k => ch[k] !== SC[k])) Object.assign(SC, ch); }
-const R3 = new T.WebGLRenderer({ antialias: !PH, powerPreference: 'high-performance' });
+const R3 = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });   // 7 Dec (Dev): smooth edges on phones too
 let QCAP = 9;   // 28 Nov: auto quality lowers this when the game runs slow
-const fitR3 = () => { const pr = Math.min(devicePixelRatio || 1, PH ? (FARV ? 1.25 : 1.5) : 2, QCAP); if (R3.getPixelRatio() !== pr) R3.setPixelRatio(pr); R3.setSize(innerWidth, innerHeight); };   // test link: phones draw a little less sharp (fewer pixels to fill). 27 Nov: real screen size again after every resize or browser zoom (a hidden setSize made laptops blurry)
+const fitR3 = () => { const pr = Math.min(devicePixelRatio || 1, 2, QCAP);   /* 7 Dec (Dev): sharp like the UI; auto quality (section 7) still steps down on a slow phone */ if (R3.getPixelRatio() !== pr) R3.setPixelRatio(pr); R3.setSize(innerWidth, innerHeight); };   // test link: phones draw a little less sharp (fewer pixels to fill). 27 Nov: real screen size again after every resize or browser zoom (a hidden setSize made laptops blurry)
 fitR3();
 R3.outputEncoding = T.sRGBEncoding; R3.toneMapping = T.NoToneMapping;
-R3.shadowMap.enabled = !PH; R3.shadowMap.type = T.PCFSoftShadowMap;
+R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
 root.prepend(R3.domElement);
 const S3 = new T.Scene(), CAM = new T.PerspectiveCamera(camFov(), innerWidth / innerHeight, 0.5, 900);
 addEventListener('resize', () => { fitR3(); CAM.aspect = innerWidth / innerHeight; CAM.fov = camFov(); CAM.updateProjectionMatrix(); });
@@ -373,7 +373,7 @@ const stars = new T.Points(stG, new T.PointsMaterial({ color: 0xffffff, size: 2.
 const glowMat = new T.PointsMaterial({ map: GT, color: lin('#ffcc73'), size: 2.6, sizeAttenuation: true, transparent: true, opacity: 0.1, depthWrite: false, blending: T.AdditiveBlending, fog: false });
 const hemi = new T.HemisphereLight(0xdcecff, 0x6f7a55, 0.64); S3.add(hemi);
 const sun = new T.DirectionalLight(0xffffff, 1.4); S3.add(sun); S3.add(sun.target);
-if (!PH) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; const s = sun.shadow.camera; s.left = -80; s.right = 80; s.top = 80; s.bottom = -80; s.near = 1; s.far = 420; }
+{ sun.castShadow = true; const k = PH ? 34 : 80; sun.shadow.mapSize.set(PH ? 1024 : 2048, PH ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; const s = sun.shadow.camera; s.left = -k; s.right = k; s.top = k; s.bottom = -k; s.near = 1; s.far = 420; }   // 7 Dec (Dev): shadows on phones too, only close round you
 
 // ---------- 4. building a square: everything in it merged, a few meshes per square ----------
 const tiles = new Map(); let built = 0; const HIDE = new Set();   /* places not drawn (a home replaced by its Dream Home) */
@@ -621,6 +621,8 @@ function applyTime(h) { let i = 0; while (i < TOD.length - 2 && TOD[i + 1][0] <=
   mixHex(A[1], B[1], t, skyU.bot.value); mixHex(A[2], B[2], t, skyU.mid.value); mixHex(A[3], B[3], t, skyU.top.value);
   mixHex(A[4], B[4], t, sun.color); sun.intensity = (A[5] + (B[5] - A[5]) * t) * LIGHT; mixHex(A[6], B[6], t, hemi.color); mixHex(A[7], B[7], t, hemi.groundColor); hemi.intensity = (A[8] + (B[8] - A[8]) * t) * LIGHT;
   night = A[9] + (B[9] - A[9]) * t; SHU.uLit.value = 1 - night * 0.65; S3.fog.color.copy(skyU.bot.value).lerp(skyU.mid.value, 0.35);
+  { const k = 0.6 * Math.max(0, 1 - night * 1.6);   // 7 Dec (Dev): keep the sunset sky, but light the world more neutrally (ground, walls and people stay apart)
+    if (k > 0) { sun.color.lerp(lin('#fff3e2'), k); hemi.color.lerp(lin('#dcecff'), k); hemi.groundColor.lerp(lin('#6f7a55'), k); sun.intensity = Math.max(sun.intensity, 1.2 * LIGHT * k / 0.6); hemi.intensity = Math.max(hemi.intensity, 0.62 * LIGHT * k / 0.6); S3.fog.color.lerp(lin('#d6dde3'), k * 0.6); } }
   MS[B_GLASS].color.copy(lin('#2c3644')).lerp(lin('#ffcc73'), night); MS[B_WARM].color.copy(lin('#e8b45e')).lerp(lin('#ffd890'), night); MS[B_LAMP].color.copy(lin('#f6d27a')).lerp(lin('#fff0c0'), night); MS[B_WATER].color.setRGB(1, 1, 1).lerp(WNIGHT, night);
   glowMat.opacity = 0.12 + 0.88 * night; stars.material.opacity = Math.max(0, night - 0.3) / 0.7;
   if (FARV) { glowMat.visible = night > 0.04; stars.visible = stars.material.opacity > 0; }   // test link: by day the window glow and stars are not drawn at all (one less draw per square)
@@ -645,11 +647,11 @@ const libMore = Promise.all(DONORS.filter(n => !lib[n]).map(n => loadGLB(`kenney
 let ctex; lib.anim.scene.traverse(o => { if (o.isSkinnedMesh && !ctex) ctex = o.material.map; }); if (ctex) ctex.encoding = T.sRGBEncoding;
 const cmat = PH ? new T.MeshLambertMaterial({ map: ctex, skinning: true }) : new T.MeshStandardMaterial({ map: ctex, skinning: true, roughness: 0.86, metalness: 0 });
 const LOOK = { arm: 0.8, head: 0.78 };   // Dev chose option 3 (27 Nov): person-sized next to our homes, small arms, smaller head
-const CLIPS = ['idle', 'walk', 'sprint', 'sit', 'emote-yes', 'interact-right', 'pick-up'], sizeOfDonor = {};
+const CLIPS = ['idle', 'walk', 'sprint', 'sit', 'emote-yes', 'emote-no', 'interact-right', 'pick-up'], sizeOfDonor = {};
 const blobG = new T.CircleGeometry(0.3, 14), blobM = new T.MeshBasicMaterial({ color: 0x1a2030, transparent: true, opacity: 0.22, depthWrite: false });
 function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clone(true), bones = {}, old = []; r.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) old.push(o); }); old.forEach(o => o.parent.remove(o)); r.updateMatrixWorld(true);
-  lib[donor].scene.traverse(o => { if (!o.isSkinnedMesh) return; const m = new T.SkinnedMesh(o.geometry, cmat); m.frustumCulled = false; m.castShadow = shadow && !PH; r.add(m); const sk = new T.Skeleton(o.skeleton.bones.map(b => bones[b.name])); sk.calculateInverses(); m.bind(sk, m.matrixWorld); });
-  if (PH || !shadow) { const b = new T.Mesh(blobG, blobM); b.rotation.x = -Math.PI / 2; b.position.y = 0.02; r.add(b); }
+  lib[donor].scene.traverse(o => { if (!o.isSkinnedMesh) return; const m = new T.SkinnedMesh(o.geometry, cmat); m.frustumCulled = false; m.castShadow = !!shadow; r.add(m); const sk = new T.Skeleton(o.skeleton.bones.map(b => bones[b.name])); sk.calculateInverses(); m.bind(sk, m.matrixWorld); });
+  if (PH || !shadow) { const b = new T.Mesh(blobG, blobM); b.rotation.x = -Math.PI / 2; b.position.y = 0.02; b.userData.blob = 1; b.visible = !shadow; r.add(b); }
   if (!sizeOfDonor[donor]) { r.updateMatrixWorld(true); let y0 = 1e9, y1 = -1e9; const vv = new T.Vector3(); r.traverse(o => { if (!o.isSkinnedMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { vv.fromBufferAttribute(p, i); o.boneTransform(i, vv); vv.applyMatrix4(o.matrixWorld); y0 = Math.min(y0, vv.y); y1 = Math.max(y1, vv.y); } }); sizeOfDonor[donor] = Math.max(0.1, y1 - y0); }
   r.scale.setScalar(2.15 / sizeOfDonor[donor] * (1 + (1 - LOOK.head) * 0.35)); S3.add(r);
   const mixer = new T.AnimationMixer(r), acts = {}; for (const cl of base.animations) if (CLIPS.includes(cl.name)) acts[cl.name] = mixer.clipAction(cl);
@@ -660,7 +662,7 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
     once(n) { const a = acts[n]; if (!a) return; if (c.cur && acts[c.cur]) acts[c.cur].fadeOut(0.15); a.reset().setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.fadeIn(0.15).play(); c.cur = n; c.busy = a.getClip().duration; } };
   c.play('idle'); return c; }
 const me = makeCitizen(MYCHAR, true);
-let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.42 : 0.72; me.root.rotation.y = Math.PI;
+let px = 0, pz = 30, yaw = Math.PI, pitch = FARV && innerWidth > innerHeight ? 0.52 : 0.72;   /* 7 Dec (Dev): ~30 degrees down */ me.root.rotation.y = Math.PI;
 { const want = (QS.get('visit') || '').replace(/^@/, '').toLowerCase(), h = want && homes.find(x => (x.user || '').toLowerCase() === want); const mh = !h && !FIRSTV && String((SESS() || {}).user || '').toLowerCase(), hm = mh && homes.find(x => x.status === 'active' && (x.user || '').toLowerCase() === mh);   /* 1 Dec: coming back, you start at your own gate */
   if (h) { px = h.x; pz = h.z + 9; } else if (hm) { px = hm.x; pz = hm.z + 9; } else if ((matchMedia('(pointer: coarse)').matches || PHONE)) { pz = 6; px = 4.5; }   /* 4 Dec: a step to the side, so the first view is the plaza and the city, not the flagpole */   /* 30 Nov: phones start inside the plaza, so the close camera is not behind the welcome arch */ const f = nearestFree(px, pz); px = f[0]; pz = f[1]; }
 const keys = {}; addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // 27 Nov: a key held while you switch windows (or take a screenshot) no longer stays pressed
@@ -687,8 +689,10 @@ stick.addEventListener('pointermove', e => { if (e.pointerId === joy.id) mj(e); 
 const ej = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; stick.classList.remove('on'); stickHome();
   if (joy.moved < 12 && performance.now() - joy.t < 260) tapWalk(e.clientX, e.clientY); }; stick.addEventListener('pointerup', ej); stick.addEventListener('pointercancel', ej);
 function mj(e) { const r = stick.getBoundingClientRect(); let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; joy.moved = Math.max(joy.moved, Math.hypot(e.clientX - joy.sx, e.clientY - joy.sy)); const d = Math.hypot(dx, dy), m = r.width / 2 - 12; if (d > m) { dx *= m / d; dy *= m / d; } joy.x = dx / m; joy.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
-let dragged = false; if (FARV || MOB0) addEventListener('resize', () => { if (!dragged) pitch = MOB0 ? (innerWidth > innerHeight ? 0.36 : 0.5) : innerWidth > innerHeight ? 0.42 : 0.72; });   // test link: turning the phone sideways gives the look-ahead camera
-if (MOB) pitch = innerWidth > innerHeight ? 0.36 : 0.5;
+let dragged = false; if (FARV || MOB0) addEventListener('resize', () => { if (!dragged) pitch = MOB0 ? (innerWidth > innerHeight ? 0.52 : 0.56) : innerWidth > innerHeight ? 0.52 : 0.72; });   // test link: turning the phone sideways gives the look-ahead camera
+if (MOB) pitch = innerWidth > innerHeight ? 0.52 : 0.56;
+const WV = { on: false, w: 0 };   // 7 Dec (Dev): at a job the camera rises to a work view, and glides back when you walk away
+R3.domElement.addEventListener('wheel', e => { if (DR.on || MOB) return; e.preventDefault(); PT.zoom = Math.max(0.55, Math.min(2.2, PT.zoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });   // laptops: scroll to zoom
 let look = null; R3.domElement.addEventListener('pointerdown', e => {
   if (MOB && e.pointerType !== 'mouse' && !DR.on) { if (e.clientX < innerWidth * 0.45 && joy.id == null && !PT.pts.size) { joyStart(e, true); return; }
     PT.pts.set(e.pointerId, [e.clientX, e.clientY]); if (PT.pts.size === 2) { const [a, b] = [...PT.pts.values()]; PT.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); look = null; PT.tap = null; return; }
@@ -939,7 +943,7 @@ let where = '';
 let sitting = null, wavedNear = false, photoTaken = false, visitedHome = false;
 const TASKS = { plaza: ["Walk to Citizens' Plaza", () => where === "Citizens' Plaza", 'Menu, then Free bus to Citizens\' Plaza'], drive: ['Take a drive', () => driving, 'Walk to a road and tap the car button'],
   beach: ['Walk down to the beach', () => !driving && pz < COAST.beach0 + 2, 'Menu, then Free bus to Beach shops, and walk to the sand'], bridge: ['Cross the river on a bridge', () => px > 395 && px < 545 && decked(px, pz), 'The river is east of town: drive there and over a bridge'],
-  bench: ['Sit on a bench', () => !!sitting, 'Walk right up to a bench: the big button turns into Sit'], wave: ['Wave to a citizen', () => wavedNear, 'Walk up to someone: the big button says Wave to @name'],
+  bench: ['Sit on a bench', () => !!sitting, 'Walk right up to a bench: the big button turns into Sit'], wave: ['Wave to a citizen', () => wavedNear, 'Walk up to someone, tap the 😊 button and Wave'],
   market: ['Visit the Market', () => where === 'Market', 'Menu, then Free bus to Market'], photo: ['Take a photo', () => photoTaken, 'Tap the camera button'], home: ['Find a home and visit it', () => visitedHome, 'Menu, then type an Instagram name'],
   jump: ['Jump 3 times', () => jumps >= 3, 'Tap the jump button (space bar on a laptop)'] };
 const NTASK = 6;
@@ -978,11 +982,11 @@ function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (s
   const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
   if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
-  const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; const p = nearPerson(); return p ? ['wave', 'Wave', 'to @' + p.name, p] : ['wave', 'Wave', '']; }
-function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
+  const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b]; return ['none', '', '']; }   /* 7 Dec (Dev): the big button is only for what you can do here; Wave lives in the emote menu (6l) */
+function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
-function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act;
+function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none') return;
   if (kind === 'edit') { openEditor(); actT = 0; return; }
   if (kind === 'shop') { shopOpen(); actT = 0; return; }
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
@@ -2897,9 +2901,11 @@ landLoad(); setInterval(() => { try { landTick(); } catch (e) { console.warn('la
 await wait(20); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true);
 const clock = new T.Clock(), camPos = new T.Vector3(), camLook = new T.Vector3(); let frames = 0, fpsT = 0, first = true, hidden = false;
 // 28 Nov (Dev: "slow on laptop"): auto quality. 3 slow seconds in a row (under 40 fps) -> draw fewer pixels, step by step down to 1x; still slow at 1x -> smaller shadows.
-let qSlow = 0, qAge = 0, qF = 0, qT0 = 0, qFps = 0; const autoQ = fps => { if (hidden || (qAge += 1) < 8) return; qSlow = fps < 40 ? qSlow + 1 : 0; if (qSlow < 3) return; qSlow = 0;
+let qSlow = 0, qAge = 0, qF = 0, qT0 = 0, qFps = 0; const NOAQ = /[?&]noaq\b/.test(location.search);   // screenshots on a slow test machine: keep full quality
+const autoQ = fps => { if (hidden || NOAQ || (qAge += 1) < 8) return; qSlow = fps < 40 ? qSlow + 1 : 0; if (qSlow < 3) return; qSlow = 0;
   const pr = R3.getPixelRatio(); if (pr > 1.01) { QCAP = Math.max(1, pr - 0.25); fitR3(); return; }
-  if (sun.castShadow && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } };
+  if (sun.castShadow && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } return; }
+  if (PH && sun.castShadow) { sun.castShadow = false; me.root.traverse(o => { if (o.userData.blob) o.visible = true; }); } };   // 7 Dec: a slow phone at 1x drops the shadows (the blob comes back)
 let stuckT = 0, boxK = '', boxV = false, boxT = 0, footY = GND, carY = GND;   // footY / carY: the floor you (or the car) stand on, smoothed
 function boxedIn(x, z) {   // 27 Nov: true when there is no way out within 2.5 m (0.25 m steps, same rules as walking)
   const key = Math.round(x * 4) + ',' + Math.round(z * 4), now = performance.now(); if (key === boxK && now - boxT < 300) return boxV; boxK = key; boxT = now;
@@ -2953,8 +2959,9 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
   stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt); if (BLD) BLD.step(dt);
-  const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
-  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
+  const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw; let cpit = DC ? DC.pitch : MC ? MC.pit : pitch; const cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
+  WV.w += ((WV.on && !driving ? 1 : 0) - WV.w) * Math.min(1, dt * 2.2); if (!DC && !MC && WV.w > 0.001) cpit += WV.w * Math.max(0, 0.7 - cpit);   // the work view: higher, looking down on the job
+  const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 15 : 16) : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * PT.zoom * (driving ? 1.25 : 1) * (1 + 0.05 * WV.w), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
@@ -3322,20 +3329,63 @@ var BLD = null;
   const lot = new T.Group(); lot.position.set(P.x, 0.42, P.z); lot.rotation.y = P.r; lot.scale.setScalar(P.k); S3.add(lot); B.lot = lot;
   try { const po = VCK.toy.postOffice({ lotW: P.lotW, lotD: P.lotD, lod: PH ? 1 : 0 }); po.visible = false; lot.add(po); B.po = po; } catch (e) { console.warn('cozy: post office site', e); }
   const L = (x, y, z) => lot.localToWorld(new T.Vector3(x, y, z));
-  const brickG = new T.BoxGeometry(0.55, 0.5, 1.1), brickM = new T.MeshLambertMaterial({ color: 0xc8603f });
+  const brickG = new T.BoxGeometry(0.55, 0.5, 1.1), brickM = new T.MeshLambertMaterial({ color: lin(0xc95f3f) });
   // the wall you build: 3 rows of 6, half a brick offset on the middle row; a concrete footing
   const W0 = { x: -16, z: -4 }, slot = i => { const row = Math.floor(i / 6), col = i % 6; return [W0.x, 0.55 + row * 0.52, W0.z + (col - 2.5) * 1.15 + (row % 2 ? 0.4 : 0)]; };
-  { const f = new T.Mesh(new T.BoxGeometry(1.1, 0.3, 8), new T.MeshLambertMaterial({ color: 0xb9b4aa })); f.position.set(W0.x, 0.15, W0.z + 0.2); lot.add(f); }
-  const wall = B.wallM = new T.InstancedMesh(brickG, brickM, 18), mt = new T.Matrix4(); for (let i = 0; i < 18; i++) { mt.makeTranslation(...slot(i)); wall.setMatrixAt(i, mt); } wall.count = 0; wall.castShadow = !PH; wall.frustumCulled = false; lot.add(wall);
-  const ghost = B.ghost = new T.Mesh(brickG, new T.MeshBasicMaterial({ color: 0xffd447, transparent: true, opacity: 0.5, depthWrite: false })); lot.add(ghost);
+  { const f = new T.Mesh(new T.BoxGeometry(1.1, 0.3, 8), new T.MeshLambertMaterial({ color: lin(0xb4b2ac) })); f.position.set(W0.x, 0.15, W0.z + 0.2); f.receiveShadow = true; lot.add(f); }
+  const wall = B.wallM = new T.InstancedMesh(brickG, brickM, 18), mt = new T.Matrix4(); for (let i = 0; i < 18; i++) { mt.makeTranslation(...slot(i)); wall.setMatrixAt(i, mt); } wall.count = 0; wall.castShadow = wall.receiveShadow = true; wall.frustumCulled = false; lot.add(wall);
+  const ghost = B.ghost = new T.Mesh(brickG, new T.MeshBasicMaterial({ color: lin(0xffd447), transparent: true, opacity: 0.5, depthWrite: false })); lot.add(ghost);
   // the brick pile on a pallet
-  const PL = { x: -22, z: -12 }; { const pal = new T.Mesh(new T.BoxGeometry(2.6, 0.3, 3.4), new T.MeshLambertMaterial({ color: 0xa8723f })); pal.position.set(PL.x, 0.15, PL.z); lot.add(pal);
-    const pile = new T.InstancedMesh(brickG, brickM, 24); let k = 0; for (let l = 0; l < 4; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { mt.makeTranslation(PL.x - 0.62 + b * 1.24 - (l % 2) * 0.05, 0.55 + l * 0.5, PL.z - 1.15 + a * 1.15); pile.setMatrixAt(k++, mt); } pile.castShadow = !PH; pile.frustumCulled = false; lot.add(pile); }
-  // the site: a concrete slab where the Post Office will stand, a few corner posts (no building rising: Dev, 7 Dec)
-  const SC = { x0: -9.8, x1: 22.4, z0: -17.2, z1: 31.2 }, poleM = new T.MeshLambertMaterial({ color: 0xd9a441 });
-  { const g = B.site = new T.Group(), sl = new T.Mesh(new T.BoxGeometry(SC.x1 - SC.x0, 0.3, SC.z1 - SC.z0), new T.MeshLambertMaterial({ color: 0xc9c4ba })); sl.position.set((SC.x0 + SC.x1) / 2, 0.15, (SC.z0 + SC.z1) / 2); sl.receiveShadow = !PH; g.add(sl);
-    const pts = [[SC.x0, SC.z0], [SC.x1, SC.z0], [SC.x0, SC.z1], [SC.x1, SC.z1], [SC.x0, (SC.z0 + SC.z1) / 2], [SC.x1, (SC.z0 + SC.z1) / 2]], poles = new T.InstancedMesh(new T.BoxGeometry(0.3, 2.4, 0.3), poleM, pts.length);
-    pts.forEach(([x, z], i) => { mt.makeTranslation(x, 1.5, z); poles.setMatrixAt(i, mt); }); poles.frustumCulled = false; g.add(poles); lot.add(g); }
+  const PL = { x: -22, z: -12 }; { const pal = new T.Mesh(new T.BoxGeometry(2.6, 0.3, 3.4), new T.MeshLambertMaterial({ color: lin(0xa8723f) })); pal.position.set(PL.x, 0.15, PL.z); lot.add(pal);
+    const pile = new T.InstancedMesh(brickG, brickM, 24); let k = 0; for (let l = 0; l < 4; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { mt.makeTranslation(PL.x - 0.62 + b * 1.24 - (l % 2) * 0.05, 0.55 + l * 0.5, PL.z - 1.15 + a * 1.15); pile.setMatrixAt(k++, mt); } pile.castShadow = pile.receiveShadow = true; pile.frustumCulled = false; lot.add(pile); }
+  // the site (7 Dec, Dev: "a job site should feel alive"): dirt ground, the concrete foundation with half-built walls on it, scaffolding, a cement mixer,
+  // sand, a wheelbarrow, tools, cones and barriers, a site cabin and the New City Post Office board. All made here in code (Kenney's construction kit
+  // can not be downloaded from here), chunky and flat-coloured like the rest. None of it shows progress: that is only the HUD card (6l).
+  const SC = { x0: -9.8, x1: 22.4, z0: -17.2, z1: 31.2 }, MC = {}, mat = c => MC[c] || (MC[c] = new T.MeshLambertMaterial({ color: lin(c) }));
+  const site = B.site = new T.Group(); lot.add(site);
+  const bx = (w, h, d, c, x, y, z, ry, par, rz) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y + h / 2, z); if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz; m.castShadow = m.receiveShadow = true; (par || site).add(m); return m; };
+  const cy = (r0, r1, h, c, x, y, z, par, n) => { const m = new T.Mesh(new T.CylinderGeometry(r0, r1, h, n || 10), mat(c)); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; (par || site).add(m); return m; };
+  const DIRT = 0xa88a64, CONC = 0xcdcbc5, BRK = 0xc95f3f, BRK2 = 0xb55236, STEEL = 0x8d939a, WOOD = 0xb07a44, YEL = 0xf2b632, ORG = 0xf07a2a;
+  { const g = new T.Mesh(new T.BoxGeometry(P.lotW - 1, 0.08, P.lotD - 1), mat(DIRT)); g.position.y = 0.04; g.receiveShadow = true; site.add(g); }   // dirt
+  bx(SC.x1 - SC.x0, 0.45, SC.z1 - SC.z0, CONC, (SC.x0 + SC.x1) / 2, 0, (SC.z0 + SC.z1) / 2);   // the foundation
+  // half-built brick walls on the foundation: stepped ends, gaps for doors
+  [[SC.x0 + 0.4, SC.z0 + 0.4, SC.x0 + 0.4, SC.z0 + 20, 2.6], [SC.x0 + 0.4, SC.z0 + 24, SC.x0 + 0.4, SC.z1 - 6, 1.4], [SC.x0 + 0.4, SC.z0 + 0.4, SC.x0 + 14, SC.z0 + 0.4, 2.0],
+   [SC.x0 + 18, SC.z0 + 0.4, SC.x1 - 0.4, SC.z0 + 0.4, 1.0], [SC.x1 - 0.4, SC.z0 + 0.4, SC.x1 - 0.4, SC.z0 + 15, 1.6]].forEach(([x0, z0, x1, z1, h], n) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const w = bx(0.6, h, len, n % 2 ? BRK2 : BRK, cx, 0.45, cz, ry); bx(0.6, h * 0.6, 2.2, n % 2 ? BRK : BRK2, x1 - Math.sin(ry) * 1.1, 0.45 + h, z1 - Math.cos(ry) * 1.1, ry); });   // a stepped end on top
+  // steel columns waiting for walls
+  for (let x = SC.x0 + 8; x < SC.x1; x += 8) for (let z = SC.z0 + 8; z < SC.z1 - 2; z += 10) bx(0.35, 4.2, 0.35, STEEL, x, 0.45, z);
+  // scaffolding along the far wall (not between you and your wall): poles, 2 levels of planks, a ladder
+  { const sx = SC.x1 + 1.4; for (let z = SC.z0 + 1; z <= SC.z0 + 21; z += 4) { bx(0.16, 5.4, 0.16, STEEL, sx - 0.9, 0, z); bx(0.16, 5.4, 0.16, STEEL, sx + 0.9, 0, z); }
+    [1.9, 3.8].forEach(y => { bx(2.1, 0.14, 20.4, WOOD, sx, y, SC.z0 + 11); bx(0.08, 0.08, 20.4, STEEL, sx - 0.95, y + 1, SC.z0 + 11); });
+    for (let z = SC.z0 + 3; z <= SC.z0 + 19; z += 8) { const d = bx(0.08, 0.08, 4.6, STEEL, sx - 0.95, 2.5, z); d.rotation.x = 0.75; }
+    bx(0.08, 4.0, 0.08, WOOD, sx + 1.3, 0, SC.z0 + 22.2); bx(0.08, 4.0, 0.08, WOOD, sx + 1.3, 0, SC.z0 + 21.4); for (let y = 0.4; y < 4; y += 0.5) bx(0.08, 0.06, 0.9, WOOD, sx + 1.3, y, SC.z0 + 21.8); }
+  // the cement mixer: orange drum, tilted, on a frame with two wheels
+  { const g = new T.Group(); g.position.set(-21, 0, 5); g.rotation.y = 0.6; site.add(g); bx(1.6, 0.25, 0.9, STEEL, 0, 0.5, 0, 0, g); [-0.55, 0.55].forEach(z => { const w = cy(0.38, 0.38, 0.2, 0x2b2b2e, 0.3, 0.2, z, g, 12); w.rotation.x = Math.PI / 2; w.position.y = 0.38; });
+    bx(0.12, 1.1, 0.12, STEEL, -0.6, 0.6, 0, 0, g); const d = cy(0.55, 0.32, 1.3, ORG, 0.1, 0.9, 0, g, 12); d.rotation.z = -0.9; d.position.set(0.15, 1.45, 0); const rim = cy(0.33, 0.33, 0.12, 0x5d2a12, 0.65, 1.75, 0, g, 12); rim.rotation.z = -0.9; rim.position.set(0.72, 1.85, 0); }
+  // sand and gravel heaps, cement bags on a pallet
+  { const sand = cy(0.1, 2.0, 1.3, 0xd8b97a, -24.5, 0, 10, site, 9); const grv = cy(0.1, 1.5, 1.0, 0x9a958c, -20.5, 0, 11.5, site, 8);
+    bx(1.4, 0.18, 1.2, WOOD, -17, 0, 9); for (let i = 0; i < 6; i++) bx(0.6, 0.22, 0.42, 0xe9e1cf, -17.32 + (i % 2) * 0.64, 0.18 + Math.floor(i / 2) * 0.22, 8.7 + (i % 3 ? 0 : 0.5)); }
+  // a wheelbarrow, a shovel stuck in the sand, a pickaxe on the ground
+  { const g = new T.Group(); g.position.set(-14, 0, -11); g.rotation.y = -0.7; site.add(g); const tr = bx(0.9, 0.35, 1.2, 0x3f8fd0, 0, 0.45, 0, 0, g); tr.rotation.x = 0.12; const w = cy(0.24, 0.24, 0.12, 0x2b2b2e, 0, 0.0, 0.85, g, 10); w.rotation.z = Math.PI / 2; w.position.y = 0.24;
+    [-0.3, 0.3].forEach(x => { bx(0.06, 0.06, 1.3, WOOD, x, 0.55, -0.75, 0, g); bx(0.06, 0.45, 0.06, STEEL, x, 0, -0.3, 0, g); }); }
+  { const sh = bx(0.06, 1.3, 0.06, WOOD, -24.2, 1.0, 9.6, 0, site, 0.35); bx(0.32, 0.4, 0.04, STEEL, -24.45, 0.65, 9.6, 0, site, 0.35); }
+  // traffic cones and striped barriers along the road side, a gap where you walk in
+  { const cone = (x, z) => { cy(0.05, 0.28, 0.75, ORG, x, 0.08, z, site, 8); cy(0.2, 0.22, 0.12, 0xffffff, x, 0.42, z, site, 8); bx(0.6, 0.06, 0.6, 0x2b2b2e, x, 0.05, z); };
+    [[-27.5, -3], [-27.5, 5.5], [-25, -16], [-12.5, -15]].forEach(([x, z]) => cone(x, z));
+    const bar = (x, z, ry) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; site.add(g); [-1.1, 1.1].forEach(o => bx(0.12, 1.0, 0.5, 0x6b6e73, 0, 0, o, 0, g)); for (let k = 0; k < 4; k++) bx(0.1, 0.3, 0.55, k % 2 ? 0xffffff : 0xd8392b, 0.08, 0.65, -0.85 + k * 0.57, 0, g); };
+    for (let z = -P.lotD / 2 + 3; z < P.lotD / 2 - 2; z += 2.6) if (Math.abs(z - 1) > 4) bar(-P.lotW / 2 + 1.2, z, 0); }
+  // the site cabin (a site office) and a little portable loo
+  { bx(3, 2.6, 6.4, 0x3d7ab8, -23.5, 0.1, 25); bx(3.2, 0.2, 6.6, 0x2c5d8f, -23.5, 2.7, 25); bx(0.1, 0.9, 1.6, 0xcfe3f3, -22, 1.3, 23.6); bx(0.1, 2.0, 0.9, 0x2c5d8f, -22, 0.2, 26.6); bx(1.3, 2.3, 1.3, 0x55a85a, -23.8, 0.1, 30.5); }
+  // the board: NEW CITY POST OFFICE, being built by citizens (no progress on it: that is the HUD's job)
+  { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d'); c.fillStyle = '#fff8ea'; c.fillRect(0, 0, 512, 256); c.fillStyle = '#de5244'; c.fillRect(0, 0, 512, 92);
+    c.fillStyle = '#fff'; c.font = '800 40px Poppins, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('NEW CITY', 256, 42); c.fillText('POST OFFICE', 256, 84);
+    c.fillStyle = '#2B2420'; c.font = '700 30px Poppins, system-ui, sans-serif'; c.fillText('Being built by', 256, 150); c.fillText('the citizens of Vinland', 256, 192); c.fillStyle = '#f2b632'; c.fillRect(0, 226, 512, 30);
+    const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; const sm = new T.MeshBasicMaterial({ map: tex }), g = new T.Group(); [0, Math.PI].forEach(ry => { const bd = new T.Mesh(new T.PlaneGeometry(6, 3), sm); bd.position.y = 3.3; bd.rotation.y = ry; g.add(bd); });
+    [-2.8, 2.8].forEach(x => bx(0.2, 4.8, 0.2, WOOD, x, 0, -0.08, 0, g)); g.position.set(-27, 0, 11); g.rotation.y = -Math.PI / 2; site.add(g); }
+  // more bricks: two more full pallets next to the one you take from
+  { const pg = new T.BoxGeometry(0.55, 0.5, 1.1); [[-22, -16.2], [-25.4, -12]].forEach(([x, z]) => { bx(2.6, 0.3, 3.4, WOOD, x, 0, z); const im = new T.InstancedMesh(pg, mat(BRK), 30); let k = 0; for (let l = 0; l < 5; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { mt.makeTranslation(x - 0.62 + b * 1.24 - (l % 2) * 0.05, 0.55 + l * 0.5, z - 1.15 + a * 1.15); im.setMatrixAt(k++, mt); } im.castShadow = im.receiveShadow = true; site.add(im); }); }
+  site.traverse(o => { o.matrixAutoUpdate = true; }); B.mats = MC;
   function grow() { if (B.po) B.po.visible = B.done; B.site.visible = !B.done; B.ver = (B.ver || 0) + 1; }   // the HUD card (6l) redraws when ver changes
   B.apply = r => { if (!r || !r.ok) return; B.laid = r.laid || 0; B.goal = r.goal || B.goal; B.done = B.laid >= B.goal; if (Array.isArray(r.names)) B.names = r.names; if (r.today !== undefined) { B.n = r.today; B.left = r.left; B.cap = r.left <= 0; }
     if (r.pay) B.pay = r.pay; if (r.bonus) B.bonus = r.bonus; if (r.wall) B.per = r.wall; wall.count = B.n % B.per; wall.instanceMatrix.needsUpdate = true; grow(); };
@@ -3344,21 +3394,29 @@ var BLD = null;
   // carried bricks: in your arms, in front of you
   const carryG = B.carryG = new T.Group(); for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.BoxGeometry(0.5, 0.22, 0.26), brickM); m.position.set(0, 1.0 + i * 0.23, 0.42); m.visible = false; carryG.add(m); } S3.add(carryG);
   // the yellow marker over where to go next
-  const mk = B.mk = new T.Mesh(new T.ConeGeometry(0.55, 1.1, 4).rotateX(Math.PI), new T.MeshBasicMaterial({ color: 0xffd447 })); mk.visible = false; S3.add(mk);
+  const mk = B.mk = new T.Mesh(new T.ConeGeometry(0.5, 0.95, 4).rotateX(Math.PI), new T.MeshBasicMaterial({ color: lin(0xffd447) })); mk.visible = false; S3.add(mk);
+  const ring = B.ring = new T.Mesh(new T.RingGeometry(0.75, 1.0, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: lin(0xffd447), transparent: true, opacity: 0.85, depthWrite: false })); ring.visible = false; S3.add(ring);   // 7 Dec: a ring on the ground under the target too
+  // 7 Dec (Dev): carrying = arms forward. The arm pose comes from Kenney's own 'holding-both' animation, put on top of walking
+  const HB = {}; try { const cl = lib.anim.animations.find(a => a.name === 'holding-both'); me.root.traverse(o => { if (o.isBone && (o.name === 'arm-left' || o.name === 'arm-right')) HB[o.name] = { b: o }; });
+    cl.tracks.forEach(t => { const [bn, pr] = t.name.split('.'); if (HB[bn] && pr === 'quaternion') HB[bn].q = new T.Quaternion().fromArray(t.values, 0); }); } catch (e) { console.warn('cozy: holding pose', e); }
+  B.hold = 0;
   lot.updateMatrixWorld(true); B.pileW = L(PL.x, 0, PL.z); B.slotW = i => L(...slot(i % 18));
   STOPS.push({ t: 'Post Office site 🧱', x: L(-24, 0, 1).x, z: L(-24, 0, 1).z, raw: true }); renderBus();
-  B.step = dt => { const d = Math.hypot(px - P.x, pz - P.z); B.near = d < 90; carryG.visible = B.carry > 0 && !driving; B.slow = B.carry ? 0.72 : 1;
+  B.step = dt => { const d = Math.hypot(px - P.x, pz - P.z); B.near = d < 90; WV.on = d < 48 && !B.done;   /* 7 Dec (Dev): the work view at the site */ carryG.visible = B.carry > 0 && !driving; B.slow = B.carry ? 0.72 : 1;
     if (B.near && performance.now() - B.loadT > 45000) B.load();
     if (!B.near) { mk.visible = false; ghost.visible = false; return; }
-    if (B.carry) { carryG.position.set(px, me.root.position.y, pz); carryG.rotation.y = me.root.rotation.y; carryG.children.forEach((m, i) => { m.visible = i < B.carry; }); }
+    B.hold += ((B.carry && !driving ? 1 : 0) - B.hold) * Math.min(1, dt * 10);
+    if (B.hold > 0.01) for (const k in HB) if (HB[k].q) HB[k].b.quaternion.slerp(HB[k].q, B.hold);   // after the walk animation: arms come forward
+    if (B.carry) { const a = me.root.rotation.y, bob = Math.abs(Math.sin(performance.now() / 160)) * 0.04 * Math.min(1, WK.v / 3); carryG.position.set(px + Math.sin(a) * 0.12, me.root.position.y + bob, pz + Math.cos(a) * 0.12); carryG.rotation.y = a; carryG.children.forEach((m, i) => { m.visible = i < B.carry; }); }
     const t = performance.now() / 1000, s = slot(B.n % B.per); ghost.position.set(...s); ghost.visible = !B.cap && !B.done; ghost.material.opacity = 0.35 + 0.25 * Math.sin(t * 4);
-    const se = SESS(), aim = B.carry ? B.slotW(B.n) : B.pileW; mk.visible = !!se && !B.cap && !B.done && !driving; if (mk.visible) mk.position.set(aim.x, aim.y + 3.1 + Math.sin(t * 3.2) * 0.3, aim.z);
+    const se = SESS(), aim = B.carry ? B.slotW(B.n) : B.pileW; mk.visible = ring.visible = !!se && !B.cap && !B.done && !driving && Math.hypot(px - aim.x, pz - aim.z) > (B.carry ? 3.4 : 3.6);   /* there already: the big button takes over */
+    if (mk.visible) { const top = B.carry ? aim.y + 0.35 : aim.y + 2.6 * P.k + 0.42; mk.position.set(aim.x, top + 1.1 + Math.sin(t * 3.2) * 0.18, aim.z); mk.rotation.y = t * 1.5; ring.position.set(aim.x, 0.5, aim.z); ring.scale.setScalar(B.carry ? 1 : 2.1); }   /* 7 Dec (Dev): right above the target (the pile, or the glowing slot) */
     if (d < 45 && LS.get('vin_bld_hi') !== new Date().toDateString()) { LS.set('vin_bld_hi', new Date().toDateString()); toast(se ? 'Builder job: carry bricks to the wall. ' + B.pay + ' 🪙 a brick, +' + B.bonus + ' for every wall of ' + B.per : 'Builder job: log in with Instagram to work here and get paid'); } };
   B.act = () => { if (driving) return null; const dp = Math.hypot(px - B.pileW.x, pz - B.pileW.z); if (dp < 3.6) return B.carry < 3 ? ['bpick', 'Pick up', 'brick ' + B.carry + '/3'] : ['bfull', 'Hands full', 'go to the wall'];
     if (B.carry) { const w = B.slotW(B.n); if (Math.hypot(px - w.x, pz - w.z) < 3.4) return ['blay', 'Lay brick', 'wall ' + (B.n % B.per) + '/' + B.per]; } return null; };
   B.do = kind => { if (kind === 'bfull') { toast('You can carry 3 bricks. Lay them in the wall first'); return true; }
     if (kind === 'bpick') { if (!SESS()) { toast('Log in with Instagram to work as a builder (Menu, then Your home)'); return true; } if (B.done) { toast('The Post Office is finished. Thank you, builders!'); return true; }
-      if (B.cap) { toast('That’s a full day of building. Come back tomorrow! 🌙'); return true; } B.carry++; me.once('interact-right'); return true; }
+      if (B.cap) { toast('That’s a full day of building. Come back tomorrow! 🌙'); return true; } B.carry++; me.once('pick-up'); return true; }
     if (kind === 'blay') { const now = performance.now(); if (B.busy || now < B.lockT) return true; const se = SESS(); if (!se) return true;
       B.busy = true; B.lockT = now + 1600; B.carry--; B.n++; wall.count = ((B.n - 1) % B.per) + 1; wall.instanceMatrix.needsUpdate = true; me.once('interact-right');
       const w = B.slotW(B.n - 1); me.root.rotation.y = Math.atan2(w.x - px, w.z - pz);
@@ -3373,36 +3431,52 @@ var BLD = null;
     return false; };
   CZ.bld = Object.assign(B, { go: () => busTo(L(-24, 0, 1).x, L(-24, 0, 1).z, 'Free bus: Post Office site'), to: (x, z) => busTo(x, z, 'Builder') });   // test hook
 })();
-// ---------- 6l. GAME HUD (7 Dec, Dev's farm screen): top left = your citizen card (name, job, wallet, today's earnings; tap = the lobby, for now the menu);
-// under it, when you are at work: the step card (Step 1 of 2 · Pick up bricks) and the project card (New City Post Office, 412 / 1,500 bricks: how far
-// the whole country has got; Dev: progress lives here, not over the building). Away from work, Today's tasks sit under the card as before.
-// Top middle: one hint pill that says what to do next. The coin pill top right moves into the citizen card. TEST link only (this file).
+// ---------- 6l. GAME HUD (7 Dec, Dev's farm screen + Dev's polish list): top left = your profile card (name, job · where, wallet, today's earnings;
+// tap = the lobby, for now the menu). Under it, at work: ONE compact mission card (the step, and a thin bar for the country project: Dev, progress lives
+// here, not over the building). Away from work, Today's tasks sit under the card. Top middle: one hint pill. The coin pill moves into the profile card.
+// Wave and the other emotes: the 😊 button opens a small emote menu (the big button is only for the job / what you can do right here). TEST link only.
 (() => { const css = document.createElement('style'); css.textContent = `
-#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(12px + var(--t)); left: calc(16px + var(--l)); width: 232px; display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 18px; background: var(--cr); color: var(--ink); box-shadow: 0 3px 0 rgba(43,36,32,.18), var(--sh); border: 2px solid #fff; cursor: pointer; font-family: Poppins, system-ui, sans-serif; }
+#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(10px + var(--t)); left: calc(14px + var(--l)); width: 206px; display: flex; gap: 9px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 16px; background: var(--cr); color: var(--ink); box-shadow: 0 3px 0 rgba(43,36,32,.18), var(--sh); border: 2px solid #fff; cursor: pointer; font-family: Poppins, system-ui, sans-serif; }
 #czCit:active { transform: translateY(2px); }
-#czCit .av { flex: none; width: 44px; height: 44px; border-radius: 14px; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 17px Poppins, system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
-#czCit .tx { min-width: 0; flex: 1; } #czCit b { display: block; font: 800 15px/1.2 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#czCit .ro { display: block; font: 600 11.5px/1.3 Poppins, system-ui, sans-serif; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#czCit .wl { display: flex; gap: 10px; white-space: nowrap; align-items: baseline; margin-top: 2px; font: 800 13.5px/1.2 Poppins, system-ui, sans-serif; } #czCit .wl em { font-style: normal; font: 700 11.5px Poppins, system-ui, sans-serif; color: #2f8f6f; }
-#czCit .ar { flex: none; font: 800 14px Poppins, system-ui, sans-serif; opacity: .45; }
-#cozy #czToday { top: calc(90px + var(--t)) !important; width: 232px; } #cozy #czCoin { display: none !important; }
-.czJob { position: absolute; z-index: 3; left: calc(16px + var(--l)); width: 232px; box-sizing: border-box; padding: 8px 12px 9px; border-radius: 16px; background: var(--cr); color: var(--ink); box-shadow: var(--sh); font-family: Poppins, system-ui, sans-serif; }
-.czJob[hidden] { display: none; } #czStep { top: calc(90px + var(--t)); } #czProj { top: calc(162px + var(--t)); }
-.czJob .h { display: flex; justify-content: space-between; gap: 6px; font: 700 11px/1.3 Poppins, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; opacity: .6; }
-.czJob b { display: block; margin: 1px 0 5px; font: 800 14px/1.25 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.czJob .bar { height: 9px; border-radius: 99px; background: #e8dcc4; overflow: hidden; } .czJob .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: #FFC446; transition: width .4s; } #czProj .bar i { background: #2f8f6f; }
-.czJob small { display: block; margin-top: 4px; font: 600 11.5px/1.3 Poppins, system-ui, sans-serif; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#czHint { position: absolute; z-index: 3; left: 50%; top: calc(14px + var(--t)); transform: translateX(-50%); max-width: min(420px, calc(100vw - 520px)); box-sizing: border-box; padding: 8px 16px; border-radius: 999px; background: rgba(43,36,32,.82); color: #fff; font: 700 13.5px/1.3 Poppins, system-ui, sans-serif; text-align: center; box-shadow: var(--sh); pointer-events: none; }
-#czHint[hidden] { display: none; } #cozy.guiding #czHint, #cozy.guiding .czJob { visibility: hidden; }
-@media (orientation: landscape) and (max-height: 420px) { #czCit, .czJob, #cozy #czToday { width: 214px !important; } #czCit .av { width: 38px; height: 38px; } #czStep { top: calc(84px + var(--t)); } #czProj { top: calc(152px + var(--t)); } #cozy #czToday { top: calc(84px + var(--t)) !important; } #czHint { max-width: calc(100vw - 500px); font-size: 12.5px; } }
+#czCit .av { flex: none; width: 38px; height: 38px; border-radius: 12px; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 15px Poppins, system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+#czCit .tx { min-width: 0; flex: 1; } #czCit b { display: block; font: 800 13.5px/1.2 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#czCit .ro { display: block; font: 600 10.5px/1.3 Poppins, system-ui, sans-serif; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#czCit .wl { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; margin-top: 1px; font: 800 12.5px/1.2 Poppins, system-ui, sans-serif; } #czCit .wl em { font-style: normal; font: 700 10.5px Poppins, system-ui, sans-serif; color: #2f8f6f; }
+#czCit .ar { flex: none; font: 800 13px Poppins, system-ui, sans-serif; opacity: .45; }
+#cozy #czToday { top: calc(78px + var(--t)) !important; left: calc(14px + var(--l)); width: 206px; } #cozy #czCoin { display: none !important; }
+#czMis { position: absolute; z-index: 3; top: calc(78px + var(--t)); left: calc(14px + var(--l)); width: 206px; box-sizing: border-box; padding: 7px 11px 8px; border-radius: 14px; background: var(--cr); color: var(--ink); box-shadow: var(--sh); font-family: Poppins, system-ui, sans-serif; }
+#czMis[hidden] { display: none; }
+#czMis .h { display: flex; justify-content: space-between; gap: 6px; font: 700 10px/1.3 Poppins, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; opacity: .6; }
+#czMis b { display: block; margin: 1px 0 5px; font: 800 13px/1.25 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#czMis .bar { height: 7px; border-radius: 99px; background: #e8dcc4; overflow: hidden; } #czMis .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: #FFC446; transition: width .4s; }
+#czMis .pj { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(43,36,32,.1); font: 700 10px/1.2 Poppins, system-ui, sans-serif; opacity: .8; white-space: nowrap; }
+#czMis .pj span:first-child { overflow: hidden; text-overflow: ellipsis; } #czMis .pj .tb { flex: 1; min-width: 34px; height: 4px; border-radius: 99px; background: #e8dcc4; overflow: hidden; } #czMis .pj .tb i { display: block; height: 100%; background: #2f8f6f; }
+#czHint { position: absolute; z-index: 3; left: 50%; top: calc(14px + var(--t)); transform: translateX(-50%); max-width: min(420px, calc(100vw - 500px)); box-sizing: border-box; padding: 7px 15px; border-radius: 999px; background: rgba(43,36,32,.82); color: #fff; font: 700 13px/1.3 Poppins, system-ui, sans-serif; text-align: center; box-shadow: var(--sh); pointer-events: none; }
+#czHint[hidden] { display: none; } #cozy.guiding #czHint, #cozy.guiding #czMis { visibility: hidden; }
+#cozy #czAct.none { opacity: .38; filter: saturate(.3); box-shadow: 0 3px 0 rgba(0,0,0,.18); pointer-events: none; }
+#czEmo { right: calc(196px + var(--r)); bottom: calc(96px + var(--b)); font-size: 24px; }
+#czEmoM { position: absolute; z-index: 5; right: calc(186px + var(--r)); bottom: calc(154px + var(--b)); display: flex; gap: 6px; padding: 6px; border-radius: 18px; background: var(--cr); box-shadow: var(--sh); }
+#czEmoM[hidden] { display: none; } #czEmoM button { all: unset; cursor: pointer; display: grid; place-items: center; width: 56px; height: 50px; border-radius: 13px; background: #fff; color: var(--ink); font: 700 10.5px/1.1 Poppins, system-ui, sans-serif; text-align: center; box-shadow: 0 1px 3px rgba(43,36,32,.15); }
+#czEmoM button i { display: block; font-style: normal; font-size: 20px; } #czEmoM button:active { transform: translateY(2px); }
+#cozy.driving #czEmo, #cozy.driving #czEmoM, #cozy.editing #czEmo { display: none; }
+@media (orientation: landscape) and (max-height: 420px) { #czHint { max-width: calc(100vw - 470px); font-size: 12px; } }
 @media (orientation: portrait) { #czHint { top: auto; bottom: calc(150px + var(--b)); max-width: calc(100vw - 32px); } }`; document.head.appendChild(css);
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; root.appendChild(e); return e; };
   const cit = el('<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av">?</span><span class="tx"><b>Visitor</b><span class="ro"></span><span class="wl"><span>🪙 <span class="n">0</span></span><em></em></span></span><span class="ar" aria-hidden="true">›</span></button>');
-  const step = el('<div class="czJob" id="czStep" hidden><div class="h"><span class="t"></span><span class="k"></span></div><b></b><div class="bar"><i></i></div></div>');
-  const proj = el('<div class="czJob" id="czProj" hidden><div class="h"><span>Country project</span><span class="k"></span></div><b></b><div class="bar"><i></i></div><small></small></div>');
+  const mis = el('<div id="czMis" hidden><div class="h"><span class="t"></span><span class="k"></span></div><b></b><div class="bar"><i></i></div><div class="pj"><span class="pn"></span><span class="tb"><i></i></span><span class="pp"></span></div></div>');
   const hint = el('<div id="czHint" hidden></div>');
   cit.onclick = () => openMenu(false);   // the landscape lobby comes here next (Dev, 7 Dec)
-  const q = (e, s) => e.querySelector(s), set = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+  // the emote menu
+  const emoB = el('<button class="rb" id="czEmo" type="button" aria-label="Emotes" aria-expanded="false">😊</button>');
+  const emoM = el('<div id="czEmoM" hidden role="menu"><button type="button" data-e="wave"><span><i>👋</i>Wave</span></button><button type="button" data-e="yes"><span><i>👍</i>Yes</span></button><button type="button" data-e="no"><span><i>🙅</i>No</span></button></div>');
+  const emoShow = on => { emoM.hidden = !on; emoB.setAttribute('aria-expanded', on); emoB.setAttribute('aria-pressed', on); };
+  emoB.onclick = e => { e.stopPropagation(); emoShow(emoM.hidden); };
+  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving || sitting) return; const k = b.dataset.e;
+    if (k === 'no') { me.once('emote-no'); return; } me.once('emote-yes'); if (k !== 'wave') return;
+    const o = nearPerson(); if (!o) return; const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
+    wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back 👋'); } });
+  R3.domElement.addEventListener('pointerdown', () => emoShow(false));
+  const q = (e, s) => e.querySelector(s), set = (e, v) => { if (e.textContent !== v) e.textContent = v; }, wd = (e, f) => { const v = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (e.style.width !== v) e.style.width = v; };
   // today's earnings: every rise of your coins today, kept on this phone (spending does not take it down)
   const day = () => new Date().toLocaleDateString('en-CA'); let TE = LS.get('vin_tearn'); if (!TE || TE.d !== day()) TE = { d: day(), n: 0, last: null };
   const AVC = ['#2e9c8a', '#de5244', '#3b7dd8', '#9b5de5', '#e08a1e', '#2f8f6f'];
@@ -3412,21 +3486,19 @@ var BLD = null;
     const atWork = !!(B && B.near && Math.hypot(px - B.P.x, pz - B.P.z) < 60 && !driving);
     const av = q(cit, '.av'); set(av, nm ? nm.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '🙂' : '👋'); av.style.background = nm ? AVC[hashS(nm) % AVC.length] : '#b9ad97';
     set(q(cit, 'b'), nm ? '@' + nm : 'Visitor');
-    set(q(cit, '.ro'), atWork ? 'Builder · New City' : meHome ? 'Citizen of Vinland' + (meHome.cn ? ' · № ' + meHome.cn : '') : se ? 'Citizen of Vinland' : 'Tap to log in');
+    set(q(cit, '.ro'), (atWork ? 'Builder · New City' : (se ? 'Citizen' : 'Visitor') + ' · ' + (where || 'Vinland')) + (se ? '' : ' · tap to log in'));
     q(cit, '.wl').style.display = se ? '' : 'none'; set(q(cit, '.n'), CO.n == null ? '…' : Number(CO.n).toLocaleString('en-IN')); set(q(cit, 'em'), 'Today +' + TE.n.toLocaleString('en-IN'));
-    todayEl.style.display = atWork ? 'none' : ''; step.hidden = proj.hidden = !atWork;
+    todayEl.style.display = atWork ? 'none' : ''; mis.hidden = !atWork;
     let h = '';
-    if (atWork) { const per = B.per, inWall = B.n % per, f = Math.min(1, B.laid / B.goal);
-      if (B.done) { set(q(step, '.t'), 'Builder'); set(q(step, '.k'), 'Done'); set(q(step, 'b'), 'Post Office finished!'); q(step, 'i').style.width = '100%'; h = 'The Post Office is finished. Thank you, builders!'; }
-      else if (B.cap) { set(q(step, '.t'), 'Builder · today'); set(q(step, '.k'), B.n + ' bricks'); set(q(step, 'b'), 'Full day done 🌙'); q(step, 'i').style.width = '100%'; h = 'That’s a full day of building. Come back tomorrow!'; }
-      else if (!B.carry) { set(q(step, '.t'), 'Step 1 of 2'); set(q(step, '.k'), '0/3'); set(q(step, 'b'), 'Pick up bricks'); q(step, 'i').style.width = '0%'; h = se ? 'Walk to the brick pile and pick up 3 bricks' : 'Log in with Instagram to work as a builder'; }
-      else { const full = B.carry >= 3, ds = Math.hypot(px - B.pileW.x, pz - B.pileW.z) < 3.6;
-        if (ds && !full) { set(q(step, '.t'), 'Step 1 of 2'); set(q(step, '.k'), B.carry + '/3'); set(q(step, 'b'), 'Pick up bricks'); q(step, 'i').style.width = (B.carry / 3 * 100) + '%'; h = 'Pick up ' + (3 - B.carry) + ' more, or take them to the wall'; }
-        else { set(q(step, '.t'), 'Step 2 of 2'); set(q(step, '.k'), 'wall ' + inWall + '/' + per); set(q(step, 'b'), 'Lay bricks in the wall'); q(step, 'i').style.width = (inWall / per * 100) + '%'; h = 'Lay the brick in the glowing spot · +' + B.pay + ' 🪙 each'; } }
-      set(q(proj, 'b'), 'New City Post Office'); set(q(proj, '.k'), Math.round(f * 100) + '%'); q(proj, 'i').style.width = (f * 100).toFixed(1) + '%';
-      const nmz = B.names.slice(0, 2).map(u => '@' + u).join(' '); set(q(proj, 'small'), B.laid.toLocaleString('en-IN') + ' / ' + B.goal.toLocaleString('en-IN') + ' bricks' + (nmz ? ' · ' + nmz : '')); }
+    if (atWork) { const per = B.per, inWall = B.n % per, f = Math.min(1, B.laid / B.goal), T_ = q(mis, '.t'), K = q(mis, '.k'), Bt = q(mis, 'b'), I = q(mis, '.bar i');
+      if (B.done) { set(T_, 'Builder'); set(K, 'done'); set(Bt, 'Post Office finished!'); wd(I, 1); h = 'The Post Office is finished. Thank you, builders!'; }
+      else if (B.cap) { set(T_, 'Builder · today'); set(K, B.n + ' bricks'); set(Bt, 'Full day done 🌙'); wd(I, 1); h = 'That’s a full day of building. Come back tomorrow!'; }
+      else if (!B.carry || (B.carry < 3 && Math.hypot(px - B.pileW.x, pz - B.pileW.z) < 3.6)) { set(T_, 'Builder · step 1 of 2'); set(K, B.carry + '/3 bricks'); set(Bt, 'Pick up bricks'); wd(I, B.carry / 3);
+        h = !se ? 'Log in with Instagram to work as a builder' : !B.carry ? 'Go to the brick pile and pick up 3 bricks' : 'Pick up ' + (3 - B.carry) + ' more, or take them to the wall'; }
+      else { set(T_, 'Builder · step 2 of 2'); set(K, 'wall ' + inWall + '/' + per); set(Bt, 'Lay bricks in the wall'); wd(I, inWall / per); h = 'Lay the brick in the glowing spot · +' + B.pay + ' 🪙 each'; }
+      set(q(mis, '.pn'), 'Post Office'); wd(q(mis, '.tb i'), f); set(q(mis, '.pp'), B.laid.toLocaleString('en-IN') + '/' + B.goal.toLocaleString('en-IN')); }
     hint.hidden = !h; set(hint, h); }
   setInterval(tick, 250); tick();
-  CZ.hud2 = { tick, TE: () => TE };   // test hook
+  CZ.hud2 = { tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
