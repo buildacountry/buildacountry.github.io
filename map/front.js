@@ -138,7 +138,20 @@
 #vfront .play { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); height: 64px; min-width: 170px; font-size: 28px; border-radius: 20px; }
 #vfront .play small { font-size: 15px; font-weight: 600; }
 @media (max-height: 300px) { #vfront .rl button span { width: 44px; height: 44px; } #vfront .rl { gap: 2px; } #vfront .code { font-size: 32px; } }
-@media (prefers-reduced-motion: reduce) { #vfront * { animation: none !important; transition: none !important; } }`;
+@media (prefers-reduced-motion: reduce) { #vfront * { animation: none !important; transition: none !important; } }
+/* 8 Dec (Dev: "everything is a size too big"): ~20% smaller on the lobby screens, buttons stay ≥44 px, PLAY stays big */
+#vfront .me { height: 44px; gap: 7px; padding: 0 13px 0 4px; font-size: 15px; max-width: 230px; } #vfront .me .av { width: 36px; height: 36px; } #vfront .me .av em { min-width: 17px; height: 17px; font-size: 10.5px; line-height: 17px; right: -4px; bottom: -3px; }
+#vfront .tr { gap: 8px; } #vfront .vera { height: 44px; font-size: 16px; gap: 6px; padding: 0 5px 0 11px; } #vfront .vera i { font-size: 17px; } #vfront .vera u { width: 32px; height: 32px; } #vfront .ib { width: 44px; height: 44px; border-radius: 14px; } #vfront .ib svg { width: 20px; height: 20px; }
+#vfront .rl { top: calc(max(10px, env(safe-area-inset-top)) + 54px); gap: 3px; } #vfront .rl button { width: 50px; font-size: 11px; } #vfront .rl button span { width: 44px; height: 44px; border-radius: 14px; } #vfront .rl button span svg { width: 21px; height: 21px; }
+#vfront .vote { top: calc(max(10px, env(safe-area-inset-top)) + 54px); padding: 5px 11px; max-width: 170px; } #vfront .vote small { font-size: 9.5px; } #vfront .vote b { font-size: 13px; }
+#vfront .today { left: max(72px, calc(env(safe-area-inset-left) + 72px)); width: 140px; padding: 6px 11px 8px; } #vfront .today div { font-size: 13.5px; } #vfront .today i { height: 6px; margin-top: 4px; }
+#vfront .pick { width: min(296px, 44%); padding: 10px 12px 12px; border-radius: 20px; } #vfront .pick h2 { font-size: 17px; margin-bottom: 6px; } #vfront .grid { gap: 5px; margin-bottom: 8px; } #vfront .grid button { height: max(44px, min(50px, 14vh)); border-radius: 12px; }
+#vfront .pick .big { height: 44px; padding: 0 20px; font-size: 16.5px; border-radius: 14px; }
+#vfront.room .idc.side { width: min(340px, 50%); padding: 10px 14px 14px; border-radius: 20px; } #vfront .idc .k { font-size: 10.5px; } #vfront .idb { gap: 11px; padding: 9px; margin-top: 6px; border-radius: 14px; } #vfront .idb .av { width: 60px; height: 60px; border-radius: 12px; }
+#vfront .idb b { font-size: 17px; } #vfront .idc.side .idb b { max-width: 170px; } #vfront .idb small { font-size: 12.5px; } #vfront .badge { font-size: 11.5px; padding: 3px 9px; margin-top: 5px; } #vfront .idc .row { margin-top: 10px; gap: 9px; } #vfront .idc .sm { height: 44px; font-size: 15px; padding: 0 15px; }
+/* sunlight dust */
+#vfront .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } #vfront .dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6dc; opacity: 0; box-shadow: 0 0 4px #ffe9b8; animation: vfDust linear infinite; }
+@keyframes vfDust { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .55; } 80% { opacity: .45; } 100% { opacity: 0; transform: translate(var(--dx), -46px); } }`;
   // in a shadow root: the map page's own styles (.card, .pill, .vote …) can not leak in
   { const c = document.createElement('style'); c.textContent = 'html.vfr #czCover, html.vfr #czLoad { display: none !important; } #vfhost { position: fixed; inset: 0; z-index: 2147480000; } #vfhost[hidden] { display: none; }'; document.head.appendChild(c); }
   document.documentElement.classList.add('vfr');
@@ -195,7 +208,8 @@
   function draw() { const s = F.step, rm = isRoom(s);
     el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
     el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
-    const r = rm ? rugAt() : null; ui.innerHTML = (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0]}px;top:${r[1]}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
+    const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0]}px;top:${r[1]}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
+  const dust = () => '<div class="dust" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 99.7 * n) + 1) / 2); return `<i style="left:${34 + r(1) * 32}%;top:${22 + r(2) * 50}%;--dx:${Math.round(r(3) * 30 - 15)}px;animation-duration:${7 + r(4) * 6}s;animation-delay:-${(r(5) * 9).toFixed(1)}s;transform:scale(${0.6 + r(6)})"></i>`; }).join('') + '</div>';   // a few specks floating in the window light
   function wire() { const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
     on('vfPlay', () => { const se = SESS(); if (se) { F.user = String(se.user).toLowerCase(); afterLogin(false); } else go('ig'); });
     on('vfBack', () => { if (F.step === 'code') { stopCode(); go('ig'); } else go('title'); });
@@ -218,9 +232,9 @@
     const pan = t => () => { if (F.G) F.G.panel(t); };
     on('vfMeB', pan('profile')); on('vfVera', pan('wallet')); on('vfMail', pan('mail')); on('vfSet', pan('settings')); on('vfLk', pan('look')); on('vfTw', pan('town')); on('vfWl', pan('wallet')); }
   const copy = t => { try { navigator.clipboard.writeText(t); } catch (e) {} };
-  { let dr = null; ui.addEventListener('pointerdown', e => { if (!isRoom(F.step) || !F.G || e.target.closest('button,.card,.pick,.today,.vote,input')) return; dr = { id: e.pointerId, x: e.clientX }; try { ui.setPointerCapture(e.pointerId); } catch (_) {} });
+  { let dr = null; ui.addEventListener('pointerdown', e => { if (!isRoom(F.step) || !F.G || e.target.closest('button,.card,.pick,.today,.vote,input')) return; dr = { id: e.pointerId, x: e.clientX, x0: e.clientX }; try { ui.setPointerCapture(e.pointerId); } catch (_) {} });
     ui.addEventListener('pointermove', e => { if (!dr || e.pointerId !== dr.id) return; F.G.turn((e.clientX - dr.x) * 0.014); dr.x = e.clientX; });
-    const up = e => { if (dr && e.pointerId === dr.id) dr = null; }; ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up); }   // drag to turn your citizen
+    const up = e => { if (dr && e.pointerId === dr.id) { if (Math.abs(e.clientX - dr.x0) < 8 && F.G.hitMe && F.G.hitMe(e.clientX, e.clientY)) F.G.wave(); dr = null; } };   /* tap your citizen: a wave */ ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up); }   // drag to turn your citizen
   ui.style.touchAction = 'none';
 
   // ---- login: the same code login as the website (DM a short code; we check every 3 s) ----
@@ -250,8 +264,8 @@
   function play() { if (!F.G || F.leaving) return; const G = F.G, fade = el.querySelector('.fade'), done = () => { F.on = VF.on = false; clearInterval(F.ti); G.release(F.newbie && !!F.home); };
     if (!isRoom(F.step) || !G.roomOk()) { host.hidden = true; done(); return; }
     F.leaving = true; ui.style.pointerEvents = 'none'; ui.style.transition = 'opacity .3s'; ui.style.opacity = 0; G.leave();   // you walk out of the room …
-    setTimeout(() => fade.classList.add('on'), 700);
-    setTimeout(() => { done(); el.classList.add('live'); el.classList.remove('room'); setTimeout(() => { fade.classList.remove('on'); setTimeout(() => { host.hidden = true; F.leaving = false; ui.style.opacity = ''; ui.style.pointerEvents = ''; }, 400); }, 250); }, 1100); }   // … and out of your front door
+    fade.style.transition = 'opacity .55s'; setTimeout(() => fade.classList.add('on'), 450);
+    setTimeout(() => { done(); el.classList.add('live'); el.classList.remove('room'); setTimeout(() => { fade.style.transition = ''; fade.classList.remove('on'); setTimeout(() => { host.hidden = true; F.leaving = false; ui.style.opacity = ''; ui.style.pointerEvents = ''; }, 400); }, 250); }, 1100); }   // … and out of your front door
   VF.home = () => { if (!F.G || !SESS()) return; F.on = VF.on = true; host.hidden = false; F.G.hold(); F.newbie = false; F.home = F.G.login(); go('home'); F.ti = setInterval(tick, 400); };   // back to the home screen from the game
 
   // ---- the game is running: show the world behind ----

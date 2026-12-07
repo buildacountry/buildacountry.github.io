@@ -798,12 +798,14 @@ function stepPeople(dt) {
 // names over people close to you
 const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'; document.head.appendChild(ppl);
 const npcPool = []; for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'npc'; d.hidden = true; tagsEl.appendChild(d); npcPool.push(d); }
+const HUDR = { t: 0, r: [] }; const onHud = (x, y) => { const n = performance.now(); if (n - HUDR.t > 500) { HUDR.t = n; HUDR.r = ['czMap', 'czToday', 'czGuide', 'czCit'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent).map(e => e.getBoundingClientRect()); }
+  return HUDR.r.some(r => x > r.left - 40 && x < r.right + 40 && y > r.top - 6 && y < r.bottom + 30); };   // 8 Dec (Dev: "@u1757" on the minimap): a name never sits on the HUD
 function drawPeopleTags() { const list = [];
   const tagOff = u => { const l = window.VLOOKS && window.VLOOKS[String(u).toLowerCase()]; return !!(l && l.tag === 'hide'); };   /* 7 Dec (Dev): Settings, hide my handle on the map */
   for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, sp.role]);
   for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, '']);
   list.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74) continue;
+  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight)) continue;
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = name; if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
@@ -3010,6 +3012,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   if (FRN && FC.on) { const k = FC.snap ? 1 : Math.min(1, dt * 2.4); FC.snap = false; FC.cur.lerp(FC.pos, k); FC.lk.lerp(FC.look, k); CAM.position.copy(FC.cur); CAM.lookAt(FC.lk); FC.moving = FC.cur.distanceToSquared(FC.pos) > 0.02; }
+  if (!DC && !MC && !YARD.on && !FRN) { const nr = Math.max(0.3, Math.min(9, CAM.position.distanceTo(camLook) * 0.6)); if (Math.abs(CAM.near - nr) > 0.15) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec (Dev: roofs block the view): whatever is close to the camera is cut away
   if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
@@ -3045,7 +3048,8 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 @media (orientation: portrait) { #czGuide { top: auto; bottom: calc(196px + var(--b)); } }
 @media (orientation: landscape) and (max-width: 1100px) { #czGuide { width: min(380px, calc(100vw - 300px)); } }
 #cozy.guiding #czClock { visibility: hidden; }
-#czGuide .gf { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 20px Poppins, system-ui, sans-serif; }
+#czGuide .gf { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #e3f3ef; overflow: hidden; display: grid; place-items: end center; } #czGuide .gf img { width: 86%; margin-bottom: -10%; }
+#czGuide { width: min(300px, calc(100vw - 32px)) !important; padding: 7px 10px !important; gap: 9px !important; border-radius: 16px !important; } #czGuide .gn { font-size: 11px !important; } #czGuide .gs { font-size: 13px !important; line-height: 1.25 !important; }
 #czGuide .gt { flex: 1; min-width: 0; } #czGuide .gn { display: block; font-size: 11px; font-weight: 700; opacity: .55; text-transform: uppercase; letter-spacing: .06em; } #czGuide .gs { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
 #czGuide .gx { all: unset; cursor: pointer; flex: none; padding: 8px 6px; font: 700 12px Poppins, system-ui, sans-serif; opacity: .55; } #czGuide .gok { flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #2e9c8a; color: #fff; font: 800 14px Poppins, system-ui, sans-serif; cursor: pointer; } #czGuide .gok[hidden] { display: none; }
 #czBig { position: absolute; z-index: 5; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; color: #fff; font-family: Poppins, system-ui, sans-serif; text-shadow: 0 2px 12px rgba(43,36,32,.55); animation: czBig 3.6s ease-in-out forwards; }
@@ -3077,18 +3081,18 @@ const welEl = document.createElement('div'); welEl.id = 'czWel'; welEl.hidden = 
 welEl.innerHTML = '<div class="wc" role="dialog" aria-modal="true" aria-labelledby="czWelT" id="czWelC"></div>';
 root.appendChild(welEl);
 const guideEl = document.createElement('div'); guideEl.id = 'czGuide'; guideEl.hidden = true; guideEl.setAttribute('role', 'status');
-guideEl.innerHTML = `<div class="gf" aria-hidden="true">V</div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
+guideEl.innerHTML = `<div class="gf" aria-hidden="true"><img src="kenney/chars/thumbs/female-c.png" alt=""></div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
 root.appendChild(guideEl);
 function bigTitle(top, name) { const b = document.createElement('div'); b.id = 'czBig'; b.innerHTML = '<small></small><b></b>'; b.firstChild.textContent = top; b.lastChild.textContent = name; root.appendChild(b); setTimeout(() => b.remove(), 3700); }
 const gateRing = goalRing.clone(); gateRing.material = goalRing.material.clone(); gateRing.material.color.set(0x2e9c8a); gateRing.scale.setScalar(1.8); gateRing.visible = false; S3.add(gateRing);
 const GD = { step: null, home: null, sawEd: false, tm: 0, hi: null };
-function guideSay(n, text, ok) { $('czGn').textContent = n; $('czGs').textContent = text; $('czGok').hidden = !ok; guideEl.hidden = false; root.classList.add('guiding'); }
+function guideSay(n, text, ok) { $('czGn').textContent = n; $('czGs').textContent = text; $('czGok').hidden = !ok; guideEl.hidden = false; root.classList.add('guiding'); try { setFold(true); } catch (e) {} }   /* 8 Dec (Dev): one voice at a time, the tasks fold to a chip */
 function guideHi(el) { if (GD.hi) GD.hi.classList.remove('czHi'); GD.hi = el; if (el) el.classList.add('czHi'); }
 function guideEnd(done) { clearInterval(GD.tm); GD.step = null; guideEl.hidden = true; root.classList.remove('guiding'); gateRing.visible = false; guideHi(null); LS.set('vin_guide', 1); if (done) { bigTitle("You're a citizen of", 'Vinland'); toast('Your tasks for today are on the top left'); setFold(false); } }
 function guideGo(step) { const h = GD.home; GD.step = step;
-  if (step === 'gate') { const g = findFree(h.x, h.z + 6.5); gateRing.position.set(g[0], floorAt(g[0], g[1], GND) + 0.08 + TER.hAt(g[0], g[1]), g[1]); gateRing.visible = true; guideHi(null); guideSay('Step 1 of 3', 'This is your home! Walk up to the green circle at your gate.'); }
-  else if (step === 'style') { gateRing.visible = false; guideHi($('czAct')); GD.sawEd = false; guideSay('Step 2 of 3', 'Make it yours. Tap Style to pick colours and plant flowers.'); }
-  else if (step === 'photo') { gateRing.visible = false; guideHi($('czPhoto')); photoTaken = false; guideSay(canDream(h) ? 'Step 3 of 3' : 'Step 2 of 2', 'Lovely! Now take a photo of your home and show your friends.'); }
+  if (step === 'gate') { const g = GD.gate || findFree(h.x, h.z + 6.5); gateRing.position.set(g[0], floorAt(g[0], g[1], GND) + 0.08 + TER.hAt(g[0], g[1]), g[1]); gateRing.visible = true; guideHi(null); guideSay('Mira · 1/3', 'Walk to the green circle at your gate.'); }
+  else if (step === 'style') { gateRing.visible = false; guideHi($('czAct')); GD.sawEd = false; guideSay('Mira · 2/3', 'Tap Style to make it yours.'); }
+  else if (step === 'photo') { gateRing.visible = false; guideHi($('czPhoto')); photoTaken = false; guideSay(canDream(h) ? 'Mira · 3/3' : 'Mira · 2/2', 'Lovely! Take a photo of your home.'); }
   else if (step === 'done') { guideHi(null); guideEnd(true); } }
 function guideTick() { const h = GD.home; if (!GD.step || !h) return; if (gateRing.visible) gateRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200);
   if (GD.step === 'gate' && Math.hypot(gateRing.position.x - px, gateRing.position.z - pz) < 2.4) guideGo(canDream(h) ? 'style' : 'photo');
@@ -3820,33 +3824,64 @@ var BLD = null;
 
   // 8 Dec (Dev: "a static lobby background, like PUBG and Fortnite"): THE LOBBY IS YOUR LIVING ROOM. A picture as the backdrop (cover, the rug kept in the middle),
   // you in 3D on the rug (idle, drag to turn, soft shadow, warm light from the window on the left). The world is not drawn here; PLAY walks you out to your gate.
-  const LB = CZ.lobby = { on: false, src: '', tex: null, ok: false, rug: [0.5, 0.78], at: 'mid', rot: 0, out: 0, ox: 0, k: 1, ready: false };
+  const LB = CZ.lobby = { wx: 0.1, arm: -0.3, on: false, src: '', tex: null, ok: false, rug: [0.5, 0.78], at: 'mid', rot: 0, out: 0, ox: 0, k: 1, ready: false };
   const LBQ = new T.Scene(), LBO = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), LBM = new T.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthTest: false, depthWrite: false });
   LBQ.add(new T.Mesh(new T.PlaneGeometry(2, 2), LBM));
   const LBX = new T.Scene(), LBC = new T.PerspectiveCamera(24, 0.75, 0.1, 60);
-  LBX.add(new T.HemisphereLight(lin('#fff0da'), lin('#8a6446'), 0.72));
-  { const d = new T.DirectionalLight(lin('#ffcf98'), 1.05); d.position.set(-5, 4.5, 3.5); LBX.add(d); const f = new T.DirectionalLight(lin('#ffe6cc'), 0.22); f.position.set(4, 2, 4); LBX.add(f); }   // the window light comes from the left
-  const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(70,35,20,.55)'); gr.addColorStop(0.55, 'rgba(70,35,20,.25)'); gr.addColorStop(1, 'rgba(70,35,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    const m = new T.Mesh(new T.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.position.y = 0.01; m.scale.z = 0.55; m.renderOrder = -1; return m; })();
+  LBX.add(new T.HemisphereLight(lin('#ffe9cf'), lin('#7a5236'), 0.7));   // soft warm fill
+  { const k = new T.DirectionalLight(lin('#ffc98e'), 1.0); k.position.set(-5, 4, 2.5); LBX.add(k);   // warm key from the window side (left)
+    const r = new T.DirectionalLight(lin('#ffd9a0'), 0.9); r.position.set(1.5, 4, -6); LBX.add(r); }   // the window behind you
+  // you wear a lobby copy of the citizen material: warm tint + a rim of window light on the edges (hair, shoulders, arms)
+  const LBMAT = (() => { const m = new T.MeshStandardMaterial({ map: cmat.map, skinning: true, roughness: 0.85, metalness: 0, color: new T.Color('#fff0dc') });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { vec3 nn = normalize(normal); float rim = 1.0 - clamp(abs(dot(nn, normalize(vViewPosition))), 0.0, 1.0); rim = pow(rim, 2.6) * (0.55 + 0.45 * clamp(nn.y + 0.35, 0.0, 1.0));
+        gl_FragColor.rgb += vec3(1.0, 0.78, 0.48) * rim * 0.55; }`); }; return m; })();
+  const lbDress = on => me.root.traverse(o => { if (o.isSkinnedMesh) { if (on && o.material !== LBMAT) { o.userData.m0 = o.material; o.material = LBMAT; } else if (!on && o.material === LBMAT) o.material = o.userData.m0 || cmat; } });
+  const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(55,25,12,.78)'); gr.addColorStop(0.45, 'rgba(55,25,12,.5)'); gr.addColorStop(0.8, 'rgba(55,25,12,.12)'); gr.addColorStop(1, 'rgba(55,25,12,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const m = new T.Mesh(new T.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.position.y = 0.01; m.scale.z = 0.7; m.renderOrder = -1; return m; })();
   LBX.add(blob);
   const LBK = { par: null, pos: new T.Vector3(), rot: 0, vis: true };
   function lbIn() { if (me.root.parent === LBX || (PAN.stage && keep.par)) return; if (!LBK.par) { LBK.par = me.root.parent; LBK.pos.copy(me.root.position); LBK.rot = me.root.rotation.y; LBK.vis = me.root.visible; }
     LBX.add(me.root); me.root.position.set(LB.ox, 0, 0); me.root.visible = true; me.root.rotation.set(0, LB.rot, 0); }
-  function lbOut() { if (!LBK.par) return; if (keep.par === LBX) keep.par = LBK.par; LBK.par.add(me.root); me.root.position.copy(LBK.pos); me.root.rotation.y = LBK.rot; me.root.visible = LBK.vis; LBK.par = null; }
-  function lbLoad(src) { if (LB.src === src) return; LB.src = src; LB.ok = false; new T.TextureLoader().load(src, t => { if (LB.src !== src) return; t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LBM.map = t; LBM.needsUpdate = true; LB.ok = true; }); }
+  function lbOut() { if (!LBK.par) return; lbRest(); me.root.rotation.z = 0; if (keep.par === LBX) keep.par = LBK.par; lbDress(false); LBK.par.add(me.root); me.root.position.copy(LBK.pos); me.root.rotation.set(0, LBK.rot, 0); me.root.visible = LBK.vis; LBK.par = null; }
+  // the room behind you is a little out of focus (drawn small, then stretched: soft on every phone)
+  function lbLoad(src) { if (LB.src === src) return; LB.src = src; LB.ok = false; const im = new Image(); im.onload = () => { if (LB.src !== src) return;
+      const W = im.width, H = im.height, sm = document.createElement('canvas'); sm.width = Math.round(W / 2.6); sm.height = Math.round(H / 2.6); const g0 = sm.getContext('2d'); g0.imageSmoothingQuality = 'high'; g0.drawImage(im, 0, 0, sm.width, sm.height);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, W, H);
+      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LB.iw = W; LB.ih = H; LBM.map = t; LBM.needsUpdate = true; LB.ok = true; }; im.src = src; }
   LB.draw = target => { R3.getSize(SZ); const w = SZ.x, h = SZ.y, k = R3.getPixelRatio(), ac = R3.autoClear; let rx = 1, ry = 1, l0 = 0, t0 = 0;
     const vp = (x, y, a, b) => { if (target) { target.viewport.set(x * k, y * k, a * k, b * k); R3.setRenderTarget(target); } else R3.setViewport(x, y, a, b); };
-    if (LB.tex) { const ia = LB.tex.image.width / LB.tex.image.height, sa = w / h; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }   // like CSS cover + background-position at the rug
+    if (LB.tex) { const ia = LB.iw / LB.ih, sa = w / h; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }   // like CSS cover + background-position at the rug
       LB.tex.repeat.set(rx, ry); LB.tex.offset.set(l0, 1 - t0 - ry); }
     R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false;
-    const cx = LB.at === 'left' ? w * 0.27 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h, VH = h * 0.66, VW = VH * 0.75;   // your feet on the rug; you are ~45% of the screen tall
-    LBC.aspect = VW / VH; LBC.position.set(0, 1.25, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
+    const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
+    LBC.aspect = VW / VH; LBC.position.set(0, 1.35, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
     vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
-  LB.frame = dt => { if (!LB.ok) return; lbIn(); if (me.root.parent !== LBX) return; me.step(dt);
-    if (LB.out) { LB.out += dt; me.root.rotation.y += (Math.PI / 2 - me.root.rotation.y) * Math.min(1, dt * 8); if (LB.out > 0.25) { me.play('walk'); LB.ox += dt * 2.4; me.root.position.x = LB.ox; } }   // PLAY: you walk off to the right, out of the room
-    else { me.root.rotation.y = LB.rot; if (me.cur !== 'idle' && !(me.busy > 0)) me.play('idle'); }
+  // a living idle (8 Dec, Dev): arms relaxed, breathing, weight shift, a look around now and then, every 10-15 s a little something (wave, stretch, nod); tap = wave
+  const LBA = { t: 0, next: 6 + Math.random() * 4, act: '', at: 0, look: 0, lookT: 3, bones: null };
+  const lbBones = () => { if (LBA.bones && LBA.bones.root === me.root) return LBA.bones; const b = { root: me.root }; me.root.traverse(o => { if (o.isBone) b[o.name] = o; }); return LBA.bones = b; };
+  LB.dbg = () => { const B = lbBones(); return ['arm-left', 'arm-right', 'head', 'torso'].map(n => B[n] ? n + ':' + B[n].rotation.toArray().slice(0, 3).map(v => v.toFixed(2)).join('/') : n + ':none').join(' ') + ' act=' + LBA.act + ' cur=' + me.cur; };
+  LB.act = a => { if (LB.out) return; LBA.act = a; LBA.at = 0; if (a === 'nod') me.once('emote-yes'); };
+  const LBN = ['arm-left', 'arm-right', 'head', 'torso'];
+  const lbSave = () => { const B = lbBones(); LBA.base = LBN.map(n => B[n] ? [B[n], B[n].rotation.clone(), B[n].scale.clone()] : null).filter(Boolean); };
+  const lbRest = () => { if (LBA.base) LBA.base.forEach(([b, r, sc]) => { b.rotation.copy(r); b.scale.copy(sc); }); LBA.base = null; };   // undo last frame's touches before the clip plays on
+  function lbLife(dt) { const B = lbBones(), t = LBA.t += dt; lbSave(); LBA.next -= dt; if (!LBA.act && LBA.next <= 0) { LBA.next = 10 + Math.random() * 5; LB.act(['wave', 'stretch', 'nod'][Math.floor(Math.random() * 3)]); }
+    const ar = B['arm-right'], al = B['arm-left'], hd = B.head, to = B.torso;
+    if (al) al.rotation.z += LB.arm; if (ar) ar.rotation.z -= LB.arm;   // arms relaxed down by the sides
+    if (to) { to.scale.y *= 1 + 0.018 * Math.sin(t * 1.9); to.rotation.z += 0.025 * Math.sin(t * 0.55); }   // breathing, a slow weight shift
+    me.root.rotation.z = 0.012 * Math.sin(t * 0.55);
+    LBA.lookT -= dt; if (LBA.lookT <= 0) { LBA.lookT = 4 + Math.random() * 5; LBA.look = LBA.look ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.25); }
+    LBA.hy = (LBA.hy || 0) + (LBA.look - (LBA.hy || 0)) * Math.min(1, dt * 3); if (hd) hd.rotation.y += LBA.hy;   // sometimes looks around
+    if (LBA.act) { const a = LBA.at += dt, e = Math.min(1, a / 0.3) * Math.min(1, Math.max(0, (LBA.dur() - a) / 0.3));
+      if (LBA.act === 'wave' && ar) { ar.rotation.z -= e * 2.05; ar.rotation.x += e * LB.wx; ar.rotation.z += e * 0.35 * Math.sin(a * 12); }
+      else if (LBA.act === 'stretch') { if (ar) ar.rotation.z -= e * 2.5; if (al) al.rotation.z += e * 2.5; if (to) to.scale.y *= 1 + 0.05 * e; }
+      if (a >= LBA.dur()) LBA.act = ''; } }
+  LBA.dur = () => LBA.act === 'wave' ? 1.6 : LBA.act === 'stretch' ? 1.8 : 1.2;
+  LB.frame = dt => { if (!LB.ok) return; lbIn(); if (me.root.parent !== LBX) return; lbDress(true); lbRest(); me.step(dt);
+    if (LB.out) { LB.out += dt; me.root.rotation.y += (Math.PI / 2 - me.root.rotation.y) * Math.min(1, dt * 8); if (LB.out > 0.2) { me.play('walk'); LB.ox += dt * 3.2; me.root.position.x = LB.ox; } }   // PLAY: you walk off to the right, out of the room
+    else { me.root.rotation.y = LB.rot; if (me.cur !== 'idle' && !(me.busy > 0)) me.play('idle'); lbLife(dt); }
     blob.position.x = me.root.position.x; LB.draw(null); };
-  LB.set = (src, rug, at) => { lbLoad(src); if (rug) LB.rug = rug; LB.at = at || 'mid'; if (!LB.on) { LB.on = true; LB.out = 0; LB.ox = 0; LB.rot = 0.25; FC.on = false; } };
+  LB.set = (src, rug, at) => { lbLoad(src); if (rug) LB.rug = rug; LB.at = at || 'mid'; if (!LB.on) { LB.on = true; LB.out = 0; LB.ox = 0; LB.rot = 0.6; FC.on = false; } };
   LB.off = () => { if (!LB.on) return; LB.on = false; LB.out = 0; LB.ox = 0; lbOut(); me.play('idle'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); };
   // 7 Dec (Dev, "A, one page"): what the front screens (front.js) ask of the game
   const fhome = () => meHome ? { user: meHome.user, n: meHome.n, area: meHome.area || meHome.addr || '', x: meHome.x, z: meHome.z } : null;
@@ -3874,8 +3909,10 @@ var BLD = null;
     fc: () => ({ fx: FC.fx, fz: FC.fz, mode: FC.mode, pos: FC.pos.toArray().map(Math.round), at: [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], cam: FC.cur.toArray().map(v => Math.round(v * 10) / 10), top: (hgt, k) => { FC.pos.set(px + 0.01, hgt, pz + 0.01); FC.look.set(px, 0, pz); FC.snap = true; if (k) me.root.scale.multiplyScalar(k); } }),   // test hook
     coins: () => CO.n, vote: () => CZ.vote || '', mail: () => mailN || 0, url: u => CZ.share.url(u),
     panel: t => open(t), panOn: () => PAN.on,
-    room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; },
-    release: newbie => { LB.off(); qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
+    room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; LBA.act = ''; }, wave: () => LB.act('wave'), act: a => LB.act(a),
+    hitMe: (x, y) => { if (!LB.on) return false; R3.getSize(SZ); const w = SZ.x, h = SZ.y, ia = (LB.iw || 1536) / (LB.ih || 688), sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }
+      const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
+    release: newbie => { LB.off(); if (meHome) { const g = findFree(px + (meHome.x - px) * 0.55, pz + (meHome.z - pz) * 0.55); GD.gate = g; } qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
   CZ.pan.test = { open, close, big: BIG, swapMe: ch => { PAN.want = ch; return swapMe(ch); }, wear: wearOnMe };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
