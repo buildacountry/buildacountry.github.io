@@ -7,7 +7,12 @@
   // From the screen's short side (a phone in landscape ≈ 390 px → 0.85, i.e. ~15% smaller than before; text sizes are set so they land at 13–15 px body, 18–20 px titles), times the player's choice
   // in Settings (Small / Medium / Large, saved on this phone). Everything reads the CSS variable --uiz (and window.VUI.z).
   if (!window.VUI) { const K = { small: 0.86, medium: 1, large: 1.16 }, rd = () => { try { const v = JSON.parse(localStorage.getItem('vin_ui')); return K[v] ? v : 'medium'; } catch (e) { return 'medium'; } };
-    const U = window.VUI = { size: rd(), z: 1, calc() { const s = Math.min(innerWidth, innerHeight) || 390; U.z = Math.round(0.85 * Math.max(0.88, Math.min(1.25, s / 390)) * K[U.size] * 1000) / 1000; document.documentElement.style.setProperty('--uiz', U.z); return U.z; },
+    const U = window.VUI = { size: rd(), z: 1, calc() { const s = Math.min(innerWidth, innerHeight) || 390; U.z = Math.round(0.85 * Math.max(0.88, Math.min(1.25, s / 390)) * K[U.size] * 1000) / 1000; U.lay(U.z, K[U.size]); return U.z; },
+      // 8 Dec (Dev): THE LAYOUT SYSTEM. One edge margin (16), one spacing scale (4 8 12 16 24), one row height (44), in on-screen px at Medium,
+      // times the UI size. --e/--g/--row… are for elements inside the scaled UI (zoomed), --ev/--gv/--rowv for unscaled ones (joystick, overlays).
+      lay(z, k) { const st = document.documentElement.style, v = { e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44 }; st.setProperty('--uiz', z); st.setProperty('--uik', k);
+        for (const n in v) { st.setProperty('--' + n, (v[n] * k / z).toFixed(2) + 'px'); st.setProperty('--' + n + 'v', (v[n] * k).toFixed(2) + 'px'); }
+        ['top', 'right', 'bottom', 'left'].forEach(d => st.setProperty('--s' + d[0], `calc(env(safe-area-inset-${d}, 0px) / ${z})`)); },
       set(v) { if (!K[v]) return; U.size = v; try { localStorage.setItem('vin_ui', JSON.stringify(v)); } catch (e) {} U.calc(); dispatchEvent(new Event('vinui')); } };
     U.calc(); addEventListener('resize', () => { const z = U.z; if (U.calc() !== z) dispatchEvent(new Event('vinui')); }); }
   if (window.__vinShell) return;
@@ -181,6 +186,30 @@
 #vfront .pick h2 { font-size: 22px; } #vfront .idc .k { font-size: 13px; } #vfront .idb b { font-size: 20px; } #vfront .idb small { font-size: 15px; } #vfront .badge { font-size: 13.5px; } #vfront .mira { font-size: 16px; max-width: 300px; } #vfront .mira b { font-size: 13px; } #vfront .gr { font-size: 14.5px; }
 #vfront .code { font-size: 32px; padding: 8px; margin-top: 10px; } #vfront .card .row { margin-top: 12px; }
 #vfront .wel { zoom: var(--uiz, 1); }
+/* 8 Dec (Dev): LAYOUT SYSTEM. Everything sits on one edge margin (--e = 16), stacks with --g (8), groups with --g2 (16), top-row items are --row (44) tall.
+   The vars are in the scaled UI's own units (see VUI.lay), so 16 px really is 16 px on screen at Medium. Safe areas: --sl/--st/--sr/--sb. */
+#vfront .ui { padding: 0; }
+#vfront .me { left: calc(var(--e) + var(--sl)); top: calc(var(--e) + var(--st)); height: var(--row); min-height: 0; box-sizing: border-box; padding: 0 var(--g3) 0 var(--g1); gap: var(--g); }
+#vfront .me .av { width: calc(var(--row) - var(--g)); height: calc(var(--row) - var(--g)); }
+#vfront .rl { left: calc(var(--e) + var(--sl)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); gap: var(--g); }
+#vfront .rl button { width: var(--row); min-width: 0; gap: 2px; }
+#vfront .rl button span { width: var(--row); height: var(--row); min-width: 0; min-height: 0; }
+#vfront .rl button span .i3 { width: calc(var(--row) * 0.74); height: calc(var(--row) * 0.74); }
+#vfront .tr { right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st)); gap: var(--g); }
+#vfront .vera { height: var(--row); min-height: 0; box-sizing: border-box; padding: 0 var(--g1) 0 var(--g3); gap: var(--g); } #vfront .vera u { width: calc(var(--row) - var(--g)); height: calc(var(--row) - var(--g)); }
+#vfront .ib { width: var(--row); height: var(--row); min-width: 0; min-height: 0; } #vfront .ib .i3 { width: calc(var(--row) * 0.7); height: calc(var(--row) * 0.7); }
+#vfront .vote { max-width: calc(34vw / var(--uiz, 1)); white-space: nowrap; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); padding: var(--g1) var(--g3) calc(var(--g1) + 2px); box-sizing: border-box; }
+#vfront .today { left: calc(var(--e) + var(--sl)); bottom: calc(var(--e) + var(--sb)); padding: var(--g) var(--g3); box-sizing: border-box; }
+#vfront .play { right: calc(var(--e) + var(--sr)); bottom: calc(var(--e) + var(--sb)); height: calc(var(--row) * 1.25); min-height: 0; }
+#vfront .gr, #vfront .mira { right: calc(var(--e) + var(--sr)); bottom: calc(var(--e) + var(--sb) + var(--row) * 1.25 + var(--g)); }
+#vfront .mira { padding: var(--g1) var(--g3) var(--g1) var(--g1); gap: var(--g); }
+#vfront .pick, #vfront.room .idc.side { right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st)); transform: none; max-height: calc(100% - 2 * var(--e) - var(--st) - var(--sb)); padding: var(--g2); }
+#vfront .pick .grid { gap: var(--g); margin-bottom: var(--g2); }
+#vfront .card { padding: var(--g2); } #vfront .bk { left: var(--g); top: var(--g); width: var(--row); height: var(--row); } #vfront .card .row { margin-top: var(--g2); gap: var(--g); } #vfront .code { margin-top: var(--g); }
+#vfront .mini, #vfront .wel { top: calc(var(--e) + var(--st)); }
+/* the hidden layout check: add &grid to the link */
+#vfront .lgrid { position: absolute; inset: 0; z-index: 50; pointer-events: none; zoom: var(--uiz, 1); }
+#vfront .lgrid i { position: absolute; background: rgba(232,60,120,.55); } #vfront .lgrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }
 /* sunlight dust */
 #vfront .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } #vfront .dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6dc; opacity: 0; box-shadow: 0 0 4px #ffe9b8; animation: vfDust linear infinite; }
 @keyframes vfDust { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .55; } 80% { opacity: .45; } 100% { opacity: 0; transform: translate(var(--dx), -46px); } }`;
@@ -336,5 +365,9 @@
     if (F.step === 'home' && G && performance.now() - F.t > 1500) { const k = JSON.stringify([today(), G.coins(), G.vote && G.vote(), G.mail && G.mail()]); if (k !== F.hk) { F.hk = k; if (F.hk0) draw(); F.hk0 = 1; } } }
   F.ti = setInterval(tick, 400);
   addEventListener('vinui', () => draw());
+  if (/[?&]grid\b/.test(location.search)) { const g = document.createElement('div'); g.className = 'lgrid'; const E = 'calc(var(--e) + var(--s%))';   // margins (pink bands) and the 8 px rows grid
+    g.innerHTML = `<i style="left:0;top:0;bottom:0;width:${E.replace('%', 'l')}"></i><i style="right:0;top:0;bottom:0;width:${E.replace('%', 'r')}"></i><i style="left:0;right:0;top:0;height:${E.replace('%', 't')}"></i><i style="left:0;right:0;bottom:0;height:${E.replace('%', 'b')}"></i>`
+      + `<b style="left:${E.replace('%', 'l')};right:${E.replace('%', 'r')};top:${E.replace('%', 't')};bottom:${E.replace('%', 'b')};background:repeating-linear-gradient(transparent 0 calc(var(--g) - 1px), rgba(60,120,232,.18) calc(var(--g) - 1px) var(--g))"></b>`
+      + `<b style="left:${E.replace('%', 'l')};right:${E.replace('%', 'r')};top:${E.replace('%', 't')};height:var(--row);border-color:rgba(60,120,232,.9)"></b>`; el.appendChild(g); }
   draw();
 })();

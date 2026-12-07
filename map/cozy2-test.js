@@ -6,7 +6,7 @@
 // The layout is never touched: positions, shapes and colours come straight from the map.
 (async () => {
 if (window.VCOZY) return;
-const CZ = window.VCOZY = { phase: 'start' };
+const CZ = window.VCOZY = { phase: 'start' }; if (!window.VUI) { const st = document.documentElement.style; st.setProperty('--uiz', 1); Object.entries({ e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44 }).forEach(([n, v]) => { st.setProperty('--' + n, v + 'px'); st.setProperty('--' + n + 'v', v + 'px'); }); ['top', 'right', 'bottom', 'left'].forEach(d => st.setProperty('--s' + d[0], `env(safe-area-inset-${d}, 0px)`)); }   // layout vars when the front screens are off (&nofront)
 const afterStart = ms => new Promise(ok => { const w = () => CZ.phase === 'running' ? setTimeout(ok, ms) : setTimeout(w, 400); w(); });   // 4 Dec: nice-to-have things (farm animals) load after you can already walk
 const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
 // 8 Dec (Dev: taps felt slow while the world loads): building gives the phone back between pieces, and waits while a finger is on the screen
@@ -3728,17 +3728,44 @@ var BLD = null;
 #cozy .rb, #cozy #czMe { width: 52px !important; height: 52px !important; } #cozy #czAct b { font-size: 21px !important; } #cozy #czAct small { font-size: 13.5px !important; }
 /* Jump is a smaller cream button; the big yellow one only appears when there is something to do */
 #cozy #czAct.jump { width: 64px !important; height: 64px !important; border-radius: 50% !important; right: calc(34px + var(--r)) !important; bottom: calc(26px + var(--b)) !important; }
-#cozy #czAct.jump #czActJ svg { width: 26px; height: 26px; }`; document.head.appendChild(css);
+#cozy #czAct.jump #czActJ svg { width: 26px; height: 26px; }
+/* 8 Dec (Dev): LAYOUT SYSTEM (vars from VUI.lay: --e edge 16, --g 8, --g2 16, --row 44, safe areas --sl/--st/--sr/--sb; --ev… unscaled) */
+#czCit { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st)) !important; height: var(--row) !important; padding: 0 var(--g3) 0 var(--g1) !important; gap: var(--g) !important; }
+#czCit .av { width: calc(var(--row) - var(--g)) !important; height: calc(var(--row) - var(--g)) !important; } #czCit b { font-size: 16px !important; } #czCit .ro { font-size: 12.5px !important; line-height: 1.15 !important; }
+#czMis, #cozy #czToday { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st) + var(--row) + var(--g)) !important; }
+#czMap { right: calc(var(--e) + var(--sr)) !important; top: calc(var(--e) + var(--st)) !important; }
+#cozy #czMe { right: calc(var(--e) + var(--sr) + 92px + var(--g)) !important; top: calc(var(--e) + var(--st)) !important; width: var(--row) !important; height: var(--row) !important; }
+#czPurse { right: calc(var(--e) + var(--sr) + 92px + var(--g) + var(--row) + var(--g)) !important; top: calc(var(--e) + var(--st)) !important; height: var(--row) !important; padding: 0 var(--g1) !important; }
+#czMailB { right: calc(var(--e) + var(--sr) + 92px + var(--g) - 6px) !important; top: calc(var(--e) + var(--st) - 6px) !important; }
+#czStick { left: calc(var(--ev) + var(--l)) !important; bottom: calc(var(--ev) + var(--b)) !important; }
+/* bottom right: the main button in the corner; sprint, car, emote, camera on an arc round it (radius 118, 30° apart, same size) */
+#cozy #czAct { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; }
+#cozy #czAct.jump { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; }
+#cozy .rb { width: 52px !important; height: 52px !important; }
+#cozy #czRun { right: calc(var(--e) + var(--sr) + 124px) !important; bottom: calc(var(--e) + var(--sb) + 6px) !important; }
+#cozy #czCarB { right: calc(var(--e) + var(--sr) + 108px) !important; bottom: calc(var(--e) + var(--sb) + 65px) !important; }
+#cozy #czEmo { right: calc(var(--e) + var(--sr) + 65px) !important; bottom: calc(var(--e) + var(--sb) + 108px) !important; }
+#cozy #czPhoto { right: calc(var(--e) + var(--sr) + 6px) !important; bottom: calc(var(--e) + var(--sb) + 124px) !important; }
+#czEmoM { right: calc(var(--e) + var(--sr) + 124px) !important; bottom: calc(var(--e) + var(--sb) + 124px) !important; }
+#czHint { bottom: calc(var(--e) + var(--sb)) !important; }
+#czMiraR { left: calc(var(--e) + var(--sl)); width: var(--row); height: var(--row); border: 3px solid var(--cz); box-shadow: 0 3px 0 #9fcfc4 !important; } #czHint img { box-shadow: 0 3px 0 #9fcfc4; border: 3px solid var(--cz); box-sizing: border-box; width: var(--row); height: var(--row); }
+#czTalk .tb { width: max-content !important; max-width: calc(45vw / var(--uiz, 1)) !important; padding: var(--g2) !important; } #czTalk .tt { position: relative; min-height: 0 !important; } #czTalk .tt .gh { visibility: hidden; } #czTalk .tt .ty { position: absolute; left: 0; top: 0; right: 0; }
+#czTalk .tc { margin-top: var(--g) !important; }
+/* the hidden layout check: &grid */
+#czLGrid { position: absolute; inset: 0; z-index: 9; pointer-events: none; } #czLGrid i { position: absolute; background: rgba(232,60,120,.5); } #czLGrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }`; document.head.appendChild(css);
   const FACE = 'lobby/mira-face.png', BODY = 'lobby/mira.png';
   const rest = document.createElement('button'); rest.type = 'button'; rest.id = 'czMiraR'; rest.setAttribute('aria-label', 'Mira: hear the hint again'); rest.innerHTML = `<img src="${FACE}" alt=""><span class="bd" hidden>!</span>`; root.appendChild(rest);
   const hint = document.createElement('div'); hint.id = 'czHint'; hint.className = 'off'; hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.innerHTML = `<img src="${FACE}" alt="Mira"><p></p>`; root.appendChild(hint);
   const talk = document.createElement('div'); talk.id = 'czTalk'; talk.hidden = true; talk.setAttribute('role', 'dialog'); talk.setAttribute('aria-label', 'Mira'); talk.innerHTML = `<img class="mb" src="${BODY}" alt=""><div class="tb"><span class="tn">Mira</span><span class="tt"></span><span class="tc">Tap to continue</span></div>`; root.appendChild(talk);
   new Image().src = BODY;
+  if (/[?&]grid\b/.test(location.search)) { const g = document.createElement('div'); g.id = 'czLGrid'; const E = d => `calc(var(--ev) + var(--${d}))`;
+    g.innerHTML = `<i style="left:0;top:0;bottom:0;width:${E('l')}"></i><i style="right:0;top:0;bottom:0;width:${E('r')}"></i><i style="left:0;right:0;top:0;height:${E('t')}"></i><i style="left:0;right:0;bottom:0;height:${E('b')}"></i>`
+      + `<b style="left:${E('l')};right:${E('r')};top:${E('t')};bottom:${E('b')};background:repeating-linear-gradient(transparent 0 calc(var(--gv) - 1px), rgba(60,120,232,.16) calc(var(--gv) - 1px) var(--gv))"></b><b style="left:${E('l')};right:${E('r')};top:${E('t')};height:var(--rowv);border-color:rgba(60,120,232,.9)"></b>`; root.appendChild(g); }
   const M = CZ.mira = { cur: '', fresh: false, on: false };
   let hT = 0;
   // where she rests: just under the tasks chip, whatever its height
   const place = () => { const a = [$('czToday'), $('czMis')].filter(e => e && !e.hidden && e.offsetParent && getComputedStyle(e).display !== 'none'); const R = root.getBoundingClientRect(); let y = 0;
-    a.forEach(e => { const r = e.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom - R.top); }); const z = (window.VUI && VUI.z) || 1; rest.style.top = ((y || 120) + 10) / z + 'px'; };
+    a.forEach(e => { const r = e.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom - R.top); }); const z = (window.VUI && VUI.z) || 1, g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gv')) || 8; rest.style.top = ((y || 120) + g) / z + 'px'; };
   setInterval(place, 500); place();
   const badge = on => { M.fresh = on; rest.querySelector('.bd').hidden = !on; };
   M.hint = (t, keep) => { if (!t) return; M.cur = t; hint.querySelector('p').textContent = t; hint.classList.remove('off'); clearTimeout(hT); badge(false); hT = setTimeout(() => { hint.classList.add('off'); }, keep ? 7000 : 5000); };
@@ -3750,11 +3777,11 @@ var BLD = null;
     const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(520 + Math.random() * 260, t); o.frequency.exponentialRampToValueAtTime(380 + Math.random() * 120, t + 0.06); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.08); } catch (e) {} };
   let lines = [], li = 0, typing = 0, full = '', done = null, holdT = 0;
   const hold = () => { for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (M.on) holdT = requestAnimationFrame(hold); };   // you stand still while she talks
-  function show() { const tt = talk.querySelector('.tt'); full = lines[li]; let n = 0; tt.textContent = ''; talk.classList.remove('ready'); clearInterval(typing);
-    typing = setInterval(() => { n++; tt.textContent = full.slice(0, n); if (n % 3 === 1 && full[n - 1] !== ' ') blip(); if (n >= full.length) { clearInterval(typing); typing = 0; talk.classList.add('ready'); } }, 32); }
+  function show() { const tt = talk.querySelector('.tt'); full = lines[li]; let n = 0; tt.innerHTML = '<span class="gh"></span><span class="ty"></span>'; tt.firstChild.textContent = full; const ty = tt.lastChild; talk.classList.remove('ready'); clearInterval(typing);   // the bubble is sized to the whole line at once, then it types
+    typing = setInterval(() => { n++; ty.textContent = full.slice(0, n); if (n % 3 === 1 && full[n - 1] !== ' ') blip(); if (n >= full.length) { clearInterval(typing); typing = 0; talk.classList.add('ready'); } }, 32); }
   M.talk = (ls, cb) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hint.classList.add('off');
     talk.hidden = false; root.classList.add('talking'); const mb = talk.querySelector('.mb'); mb.style.animation = 'none'; void mb.offsetWidth; mb.style.animation = ''; hold(); setTimeout(show, 300); };
-  talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt').textContent = full; talk.classList.add('ready'); return; }
+  talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt .ty').textContent = full; talk.classList.add('ready'); return; }
     if (++li < lines.length) { show(); return; } M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const d = done; done = null; if (d) setTimeout(d, 150); });
   ['click', 'pointerup'].forEach(t => talk.addEventListener(t, e => e.stopPropagation()));
 })();
