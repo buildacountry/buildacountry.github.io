@@ -10,7 +10,7 @@
     const U = window.VUI = { size: rd(), z: 1, calc() { const s = Math.min(innerWidth, innerHeight) || 390; U.z = Math.round(0.85 * Math.max(0.88, Math.min(1.25, s / 390)) * K[U.size] * 1000) / 1000; U.lay(U.z, K[U.size]); return U.z; },
       // 8 Dec (Dev): THE LAYOUT SYSTEM. One edge margin (16), one spacing scale (4 8 12 16 24), one row height (44), in on-screen px at Medium,
       // times the UI size. --e/--g/--row… are for elements inside the scaled UI (zoomed), --ev/--gv/--rowv for unscaled ones (joystick, overlays).
-      lay(z, k) { const st = document.documentElement.style, v = { e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44 }; st.setProperty('--uiz', z); st.setProperty('--uik', k);
+      lay(z, k) { const st = document.documentElement.style, v = { e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44, pie: 86, arcb: 38, rc: 18 }; st.setProperty('--uiz', z); st.setProperty('--uik', k);
         for (const n in v) { st.setProperty('--' + n, (v[n] * k / z).toFixed(2) + 'px'); st.setProperty('--' + n + 'v', (v[n] * k).toFixed(2) + 'px'); }
         ['top', 'right', 'bottom', 'left'].forEach(d => st.setProperty('--s' + d[0], `calc(env(safe-area-inset-${d}, 0px) / ${z})`)); },
       set(v) { if (!K[v]) return; U.size = v; try { localStorage.setItem('vin_ui', JSON.stringify(v)); } catch (e) {} U.calc(); dispatchEvent(new Event('vinui')); } };
@@ -194,11 +194,13 @@
 #vfront .rl { left: calc(var(--e) + var(--sl)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); gap: var(--g); }
 #vfront .rl button { width: var(--row); min-width: 0; gap: 2px; }
 #vfront .rl button span { width: var(--row); height: var(--row); min-width: 0; min-height: 0; }
+#vfront .rl.tight { gap: var(--g1); } #vfront .rl.tight button span { width: calc(var(--row) * 0.84); height: calc(var(--row) * 0.84); } #vfront .rl.tight button { width: var(--row); }
 #vfront .rl button span .i3 { width: calc(var(--row) * 0.74); height: calc(var(--row) * 0.74); }
 #vfront .tr { right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st)); gap: var(--g); }
 #vfront .vera { height: var(--row); min-height: 0; box-sizing: border-box; padding: 0 var(--g1) 0 var(--g3); gap: var(--g); } #vfront .vera u { width: calc(var(--row) - var(--g)); height: calc(var(--row) - var(--g)); }
 #vfront .ib { width: var(--row); height: var(--row); min-width: 0; min-height: 0; } #vfront .ib .i3 { width: calc(var(--row) * 0.7); height: calc(var(--row) * 0.7); }
-#vfront .vote { max-width: calc(34vw / var(--uiz, 1)); white-space: nowrap; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); padding: var(--g1) var(--g3) calc(var(--g1) + 2px); box-sizing: border-box; }
+#vfront .vote b, #vfront .vote small { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; max-width: none !important; }   /* 8 Dec (Dev): the vote chip never wraps or cuts */
+#vfront .vote { max-width: none; white-space: nowrap; overflow: visible; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); padding: var(--g1) var(--g3) calc(var(--g1) + 2px); box-sizing: border-box; }
 #vfront .today { left: calc(var(--e) + var(--sl)); bottom: calc(var(--e) + var(--sb)); padding: var(--g) var(--g3); box-sizing: border-box; }
 #vfront .play { right: calc(var(--e) + var(--sr)); bottom: calc(var(--e) + var(--sb)); height: calc(var(--row) * 1.25); min-height: 0; }
 #vfront .gr, #vfront .mira { right: calc(var(--e) + var(--sr)); bottom: calc(var(--e) + var(--sb) + var(--row) * 1.25 + var(--g)); }
@@ -254,7 +256,7 @@
     return `<button class="me" id="vfMeB"><span class="av"><img src="${thumb(F.ch)}" alt=""><em>${lvl(w.earned)}</em></span><span>@${esc(F.user)}</span></button>
     <div class="tr"><button class="vera" id="vfVera" aria-label="Vera wallet"><i>${COIN}</i>${coins == null ? '' : num(coins)}<u>${IC.plus}</u></button><button class="ib" id="vfMail" aria-label="Mail">${I3('mail')}${ml ? `<em>${ml}</em>` : ''}</button><button class="ib" id="vfSet" aria-label="Settings">${I3('settings')}</button></div>
     <div class="rl"><button id="vfLk"><span>${I3('look')}</span>Look</button><button id="vfTw"><span>${I3('town')}</span>Town</button><button id="vfWl"><span>${I3('wallet')}</span>Wallet</button></div>
-    ${vt ? `<div class="vote"><small>THIS WEEK'S VOTE · ${daysLeft()}d</small><b>${esc(vt)} leads</b></div>` : ''}
+    ${vt ? `<div class="vote"><small>VOTE · ${daysLeft()}d left</small><b>${esc(vt)} leads</b></div>` : ''}
     <div class="today"><div>Today<span>${td[0]}/${td[1]}</span></div><i><u style="width:${td[1] ? Math.round(td[0] / td[1] * 100) : 0}%"></u></i></div>
     ${F.welcome && !F.want ? `<div class="mira"><img src="kenney/chars/thumbs/female-c.png" alt=""><span><b>Mira</b>Tap PLAY to visit your street!</span></div>` : ''}
     <button class="big play${F.want ? ' busy' : ''}${F.welcome && !F.want ? ' pulse' : ''}" id="vfGo">${F.want ? '<span class="spin"></span>Starting…' : r ? 'PLAY' : `PLAY`}</button>${r || F.want || F.welcome ? '' : `<div class="gr">Getting ready ${Math.round(prog())}%</div>`}`; };
@@ -279,7 +281,9 @@
   function draw() { const s = F.step, rm = isRoom(s);
     el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
     el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
-    const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0] / VUI.z}px;top:${r[1] / VUI.z}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
+    const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0] / VUI.z}px;top:${r[1] / VUI.z}px">` : '') + (S[s] ? S[s]() : ''); wire(); fitRail(); }
+  // 8 Dec: on a short phone at Large the left rail ran into the Today card: tighten it (smaller gaps and icons) until it fits
+  function fitRail() { const rl = $('.rl'), td = $('.today'); if (!rl || !td) return; rl.classList.remove('tight'); const g = 8 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1); if (rl.getBoundingClientRect().bottom + g > td.getBoundingClientRect().top) rl.classList.add('tight'); }
   const dust = () => '<div class="dust" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 99.7 * n) + 1) / 2); return `<i style="left:${34 + r(1) * 32}%;top:${22 + r(2) * 50}%;--dx:${Math.round(r(3) * 30 - 15)}px;animation-duration:${7 + r(4) * 6}s;animation-delay:-${(r(5) * 9).toFixed(1)}s;transform:scale(${0.6 + r(6)})"></i>`; }).join('') + '</div>';   // a few specks floating in the window light
   function wire() { const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
     on('vfPlay', () => { if (F.starting) return; F.starting = true; const b = $('#vfPlay'); if (b) { b.classList.add('busy'); b.innerHTML = '<span class="spin"></span>Starting…'; }

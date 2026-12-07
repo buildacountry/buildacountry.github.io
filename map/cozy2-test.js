@@ -6,7 +6,7 @@
 // The layout is never touched: positions, shapes and colours come straight from the map.
 (async () => {
 if (window.VCOZY) return;
-const CZ = window.VCOZY = { phase: 'start' }; if (!window.VUI) { const st = document.documentElement.style; st.setProperty('--uiz', 1); Object.entries({ e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44 }).forEach(([n, v]) => { st.setProperty('--' + n, v + 'px'); st.setProperty('--' + n + 'v', v + 'px'); }); ['top', 'right', 'bottom', 'left'].forEach(d => st.setProperty('--s' + d[0], `env(safe-area-inset-${d}, 0px)`)); }   // layout vars when the front screens are off (&nofront)
+const CZ = window.VCOZY = { phase: 'start' }; if (!window.VUI) { const st = document.documentElement.style; st.setProperty('--uiz', 1); Object.entries({ e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44, pie: 86, arcb: 38, rc: 18 }).forEach(([n, v]) => { st.setProperty('--' + n, v + 'px'); st.setProperty('--' + n + 'v', v + 'px'); }); ['top', 'right', 'bottom', 'left'].forEach(d => st.setProperty('--s' + d[0], `env(safe-area-inset-${d}, 0px)`)); }   // layout vars when the front screens are off (&nofront)
 const afterStart = ms => new Promise(ok => { const w = () => CZ.phase === 'running' ? setTimeout(ok, ms) : setTimeout(w, 400); w(); });   // 4 Dec: nice-to-have things (farm animals) load after you can already walk
 const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
 // 8 Dec (Dev: taps felt slow while the world loads): building gives the phone back between pieces, and waits while a finger is on the screen
@@ -103,7 +103,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <button class="rb" id="czJump" type="button" aria-label="Jump">${IC.jump}<kbd>␣</kbd></button><button class="rb" id="czRun" type="button" aria-pressed="false" aria-label="Run">${IC.run}<kbd>⇧</kbd></button>
 <button class="rb" id="czCarB" type="button" aria-pressed="false" aria-label="Call my car">${IC.car}<kbd>C</kbd></button>
 <button class="rb" id="czPhoto" type="button" aria-label="Take a photo">${IC.cam}<kbd>P</kbd></button>
-<button id="czAct" type="button"><span id="czActJ" aria-hidden="true">${IC.jump}</span><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
+<button id="czAct" type="button"><span id="czActJ" aria-hidden="true">${IC.jump}</span><span id="czActI" aria-hidden="true"></span><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
@@ -1028,10 +1028,15 @@ function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (s
   /* 7 Dec eve (Dev): the smart button. After job/place actions: my parked car, then someone to wave at, else Jump (small cream, no label) */
   if (car && car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7) return ['drive', 'Drive', 'my car'];
   const o = nearPerson(); if (o) return ['wave', 'Wave', '@' + o.name, o]; return ['jump', '', '']; }
-function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
+function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', act[0] === 'none' ? 'Jump' : (act[1] + ' ' + act[2]).trim()); $('czActI').innerHTML = actIcon(act[0]); }
+// 8 Dec (Dev): a small icon above the action's label
+const AIC = { wave: 'M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5.2-3L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 12',
+  car: 'M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2M19 16v2M7.5 13.5h.01M16.5 13.5h.01', sit: 'M6 20v-6h12v6M8 14V5h8v9M6 17h12', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', bag: 'M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0', home: 'M4 11l8-7 8 7M6 10v10h12V10', star: 'M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z' };
+const actIcon = k => { const d = /^(wave)$/.test(k) ? AIC.wave : /^(drive|out)$/.test(k) ? AIC.car : /^(sit|stand)$/.test(k) ? AIC.sit : /^b/.test(k) ? AIC.box : /^shop$/.test(k) ? AIC.bag : /(claim|have|edit|who|wait)$/.test(k) ? AIC.home : AIC.star;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; };
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
-function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none') return; if (kind === 'jump') { jump(); return; } if (kind === 'drive') { enterCar(); actT = 0; return; }
+function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none' || kind === 'jump') { jump(); return; }   /* 8 Dec (Dev): nothing to do = the pie jumps */ if (kind === 'drive') { enterCar(); actT = 0; return; }
   if (kind === 'edit') { openEditor(); actT = 0; return; }
   if (kind === 'shop') { shopOpen(); actT = 0; return; }
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
@@ -3677,7 +3682,7 @@ var BLD = null;
     if (CO.n == null) set(nEl, '…'); else { if (lastN == null) { lastN = CO.n; countTo(CO.n); } else if (CO.n !== lastN) { const d = CO.n - lastN; lastN = CO.n; if (d > 0) { flyCoins(d); setTimeout(() => { countTo(CO.n); purse.classList.remove('bump'); void purse.offsetWidth; purse.classList.add('bump'); }, 650); } else countTo(CO.n); } }
     todayEl.style.display = atWork ? 'none' : ''; mis.hidden = !atWork;
     const left = TD.list.filter(id => !TD.done.includes(id)).length; bd.hidden = !left || !atWork; bd.textContent = left;
-    const ak = act[0] + act[1]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && act[0] !== 'jump' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
+    const ak = act[0] + act[1] + act[2]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && act[0] !== 'jump' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
     if (B) { const f = Math.min(1, B.laid / B.goal); wd(q(pPo, '.tb i'), f); set(q(pPo, '.pc'), Math.round(f * 100) + '%'); }
     let h = '';
     if (atWork) { const per = B.per, inWall = B.n % per, Tt = q(mis, '.t'), K = q(mis, '.k'), Bar = q(mis, '.bar i'); let k = 'brick';
@@ -3703,7 +3708,7 @@ var BLD = null;
 #czMiraR img { width: 100%; height: 100%; border-radius: 50%; display: block; pointer-events: none; } #czMiraR:active { transform: translateY(3px); box-shadow: 0 1px 0 #9fcfc4, 0 0 0 3px var(--cz); }
 #czMiraR .bd { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: #e8645a; color: #fff; font: 800 13px/20px var(--FR); text-align: center; box-shadow: 0 0 0 2px var(--cz); animation: czBdg 1.2s ease-in-out infinite; } #czMiraR .bd[hidden] { display: none; }
 @keyframes czBdg { 50% { transform: scale(1.18); } }
-#cozy.talking #czMiraR, #cozy.editing #czMiraR, #cozy.cine #czMiraR { visibility: hidden; }
+#cozy.talking #czMiraR, #cozy.hinting #czMiraR, #cozy.editing #czMiraR, #cozy.cine #czMiraR { visibility: hidden; }
 #czHint { position: absolute; z-index: 5; left: 50%; bottom: calc(22px + var(--b)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc((100vw - 420px) / var(--uiz, 1)); min-width: 0; pointer-events: none; zoom: var(--uiz, 1); transition: opacity .45s, transform .45s; font-family: var(--FR); }
 #czHint.off { opacity: 0; transform: translate(-50%, 10px); } #czHint img { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #cfe9e2; box-shadow: 0 3px 0 #9fcfc4, 0 0 0 3px var(--cz); }
 #czHint p { position: relative; margin: 0; padding: 9px 14px; border-radius: 16px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--br); font: 600 16px/1.25 var(--FR); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3741,13 +3746,23 @@ var BLD = null;
 /* bottom right: the main button in the corner; sprint, car, emote, camera on an arc round it (radius 118, 30° apart, same size) */
 #cozy #czAct { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; }
 #cozy #czAct.jump { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; }
-#cozy .rb { width: 52px !important; height: 52px !important; }
-#cozy #czRun { right: calc(var(--e) + var(--sr) + 124px) !important; bottom: calc(var(--e) + var(--sb) + 6px) !important; }
-#cozy #czCarB { right: calc(var(--e) + var(--sr) + 108px) !important; bottom: calc(var(--e) + var(--sb) + 65px) !important; }
-#cozy #czEmo { right: calc(var(--e) + var(--sr) + 65px) !important; bottom: calc(var(--e) + var(--sb) + 108px) !important; }
-#cozy #czPhoto { right: calc(var(--e) + var(--sr) + 6px) !important; bottom: calc(var(--e) + var(--sb) + 124px) !important; }
-#czEmoM { right: calc(var(--e) + var(--sr) + 124px) !important; bottom: calc(var(--e) + var(--sb) + 124px) !important; }
 #czHint { bottom: calc(var(--e) + var(--sb)) !important; }
+/* 8 Dec (Dev): THE MAIN BUTTON is one soft rounded pie: a quarter circle (top-left = one big curve), the other corners 18 px, 86 px at Medium,
+   always yellow, always the same size and place. Jump state: just the jump icon. Action state: icon + label + subtitle, a soft glow and a pop. */
+#cozy #czAct, #cozy #czAct.jump { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; width: var(--pie) !important; height: var(--pie) !important;
+  border-radius: var(--pie) var(--rc) var(--rc) var(--rc) !important; background: #ffc23d !important; color: var(--ink) !important; box-shadow: 0 5px 0 #e0a21f !important; border: 0 !important; padding: 0 !important;
+  display: block !important; transition: box-shadow .25s; -webkit-tap-highlight-color: transparent; }
+#cozy #czAct.none { display: block !important; }   /* never disappears: with nothing to do it is the jump */
+#cozy #czAct:active { transform: translateY(3px); box-shadow: 0 2px 0 #e0a21f !important; }
+#cozy #czAct:not(.jump):not(.none) { box-shadow: 0 5px 0 #e0a21f, 0 0 0 5px rgba(255,194,61,.35), 0 0 22px 6px rgba(255,194,61,.65) !important; }
+#cozy #czAct > * { position: absolute; left: 56%; transform: translateX(-50%); text-align: center; white-space: nowrap; pointer-events: none; }   /* toward the curved side, not in the corner */
+#cozy #czActJ { display: none !important; top: 50%; transform: translate(-50%, -50%) !important; } #cozy #czAct.jump #czActJ, #cozy #czAct.none #czActJ { display: grid !important; place-items: center; } #cozy #czActJ svg { width: 30px !important; height: 30px !important; stroke-width: 2.4; }
+#cozy #czActI { top: 26%; width: 24px; height: 24px; display: grid; place-items: center; } #cozy #czActI svg { width: 24px; height: 24px; stroke-width: 2.3; }
+#cozy #czAct b { top: 52%; font: 700 15px/1 var(--FR) !important; } #cozy #czAct small { top: 71%; font: 600 11px/1 var(--FR) !important; opacity: .8; max-width: 76px !important; overflow: hidden; text-overflow: ellipsis; }
+#cozy #czAct.jump b, #cozy #czAct.jump small, #cozy #czAct.jump #czActI, #cozy #czAct.none b, #cozy #czAct.none small, #cozy #czAct.none #czActI, #cozy #czAct kbd { display: none !important; }
+#cozy #czAct.pop { animation: czPie .45s cubic-bezier(.3,1.6,.5,1) !important; } @keyframes czPie { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
+/* the four small buttons on an even arc round the pie (placed by placeArc() below) */
+#cozy .rb { width: var(--arcb) !important; height: var(--arcb) !important; border-radius: 50% !important; background: var(--cz) !important; box-shadow: 0 3px 0 var(--czE) !important; } #cozy .rb svg { width: 18px !important; height: 18px !important; }
 #czMiraR { left: calc(var(--e) + var(--sl)); width: var(--row); height: var(--row); border: 3px solid var(--cz); box-shadow: 0 3px 0 #9fcfc4 !important; } #czHint img { box-shadow: 0 3px 0 #9fcfc4; border: 3px solid var(--cz); box-sizing: border-box; width: var(--row); height: var(--row); }
 #czTalk .tb { width: max-content !important; max-width: calc(45vw / var(--uiz, 1)) !important; padding: var(--g2) !important; } #czTalk .tt { position: relative; min-height: 0 !important; } #czTalk .tt .gh { visibility: hidden; } #czTalk .tt .ty { position: absolute; left: 0; top: 0; right: 0; }
 #czTalk .tc { margin-top: var(--g) !important; }
@@ -3765,12 +3780,17 @@ var BLD = null;
   let hT = 0;
   // where she rests: just under the tasks chip, whatever its height
   const place = () => { const a = [$('czToday'), $('czMis')].filter(e => e && !e.hidden && e.offsetParent && getComputedStyle(e).display !== 'none'); const R = root.getBoundingClientRect(); let y = 0;
-    a.forEach(e => { const r = e.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom - R.top); }); const z = (window.VUI && VUI.z) || 1, g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gv')) || 8; rest.style.top = ((y || 120) + g) / z + 'px'; };
+    a.forEach(e => { const r = e.getBoundingClientRect(); if (r.height) y = Math.max(y, r.bottom - R.top); }); const z = (window.VUI && VUI.z) || 1, g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gv')) || 8; let top = (y || 120) + g, left = null; const st = $('czStick'), fs = 44 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uik')) || 1);
+    if (st && a.length) { const sr = st.getBoundingClientRect(); if (sr.height && top + fs + g > sr.top - R.top) { const r = a[0].getBoundingClientRect(); top = r.top - R.top; left = r.right - R.left + g; } }   // 8 Dec: never on the joystick: if there is no room under the tasks, she rests beside them
+    rest.style.top = top / z + 'px'; if (left == null) rest.style.removeProperty('left'); else rest.style.setProperty('left', left / z + 'px', 'important'); };
   setInterval(place, 500); place();
   const badge = on => { M.fresh = on; rest.querySelector('.bd').hidden = !on; };
-  M.hint = (t, keep) => { if (!t) return; M.cur = t; hint.querySelector('p').textContent = t; hint.classList.remove('off'); clearTimeout(hT); badge(false); hT = setTimeout(() => { hint.classList.add('off'); }, keep ? 7000 : 5000); };
+  let wasFold = null; const tEl = () => $('czToday');
+  const hintOn = () => { if (!root.classList.contains('hinting')) { const t = tEl(); wasFold = t ? t.classList.contains('fold') : null; } root.classList.add('hinting'); try { setFold(true); } catch (e) {} };   // 8 Dec (Dev): one voice at a time, the tasks fold to the chip and her face hides
+  const hintOff = () => { hint.classList.add('off'); if (!root.classList.contains('hinting')) return; root.classList.remove('hinting'); if (!root.classList.contains('guiding') && wasFold === false) try { setFold(false); } catch (e) {} wasFold = null; };
+  M.hint = (t, keep) => { if (!t) return; M.cur = t; hint.querySelector('p').textContent = t; hint.classList.remove('off'); hintOn(); clearTimeout(hT); badge(false); hT = setTimeout(hintOff, keep ? 7000 : 5000); };
   M.later = t => { M.cur = t; badge(true); };   // a new hint waiting on her face
-  M.clear = () => { M.cur = ''; badge(false); clearTimeout(hT); hint.classList.add('off'); };
+  M.clear = () => { M.cur = ''; badge(false); clearTimeout(hT); hintOff(); };
   rest.onclick = e => { e.stopPropagation(); if (M.cur) M.hint(M.cur, true); else M.hint('Hi! Your tasks for today are just above me.'); };
   // babble: soft little blips while the text types (only if sound is on)
   let ac = null; const blip = () => { try { if (window.CZ_SND === false || LS.get('vin_snd') === 0) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = ac || new AC(); if (ac.state === 'suspended') ac.resume();
@@ -3779,11 +3799,19 @@ var BLD = null;
   const hold = () => { for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (M.on) holdT = requestAnimationFrame(hold); };   // you stand still while she talks
   function show() { const tt = talk.querySelector('.tt'); full = lines[li]; let n = 0; tt.innerHTML = '<span class="gh"></span><span class="ty"></span>'; tt.firstChild.textContent = full; const ty = tt.lastChild; talk.classList.remove('ready'); clearInterval(typing);   // the bubble is sized to the whole line at once, then it types
     typing = setInterval(() => { n++; ty.textContent = full.slice(0, n); if (n % 3 === 1 && full[n - 1] !== ' ') blip(); if (n >= full.length) { clearInterval(typing); typing = 0; talk.classList.add('ready'); } }, 32); }
-  M.talk = (ls, cb) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hint.classList.add('off');
+  M.talk = (ls, cb) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hintOff();
     talk.hidden = false; root.classList.add('talking'); const mb = talk.querySelector('.mb'); mb.style.animation = 'none'; void mb.offsetWidth; mb.style.animation = ''; hold(); setTimeout(show, 300); };
   talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt .ty').textContent = full; talk.classList.add('ready'); return; }
     if (++li < lines.length) { show(); return; } M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const d = done; done = null; if (d) setTimeout(d, 150); });
   ['click', 'pointerup'].forEach(t => talk.addEventListener(t, e => e.stopPropagation()));
+  // 8 Dec (Dev): sprint, car, emote, camera sit on an even arc round the pie's visual centre, 180° (left) to 270° (top), 30° apart.
+  // Worked out here from the layout numbers, so they never move when the pie's label changes. All in real px, then / zoom for CSS.
+  const placeArc = () => { const cs = getComputedStyle(document.documentElement), v = parseFloat(cs.getPropertyValue('--uik')) || 1, z = parseFloat(cs.getPropertyValue('--uiz')) || 1, S = 86 * v, b = 38 * v, R = 92 * v, c = 0.424 * S;   // c: the pie's visual centre, from its right and bottom
+    const P = (id, deg) => { const e = $(id); if (!e) return; const f = deg * Math.PI / 180, X = c - R * Math.cos(f), Y = c - R * Math.sin(f);
+      e.style.setProperty('right', `calc(var(--e) + var(--sr) + ${((X - b / 2) / z).toFixed(1)}px)`, 'important'); e.style.setProperty('bottom', `calc(var(--e) + var(--sb) + ${((Y - b / 2) / z).toFixed(1)}px)`, 'important'); return [X, Y]; };
+    P('czRun', 180); P('czCarB', 210); P('czEmo', 240); const t = P('czPhoto', 270);
+    const m = $('czEmoM'); if (m && t) { m.style.setProperty('right', `calc(var(--e) + var(--sr))`, 'important'); m.style.setProperty('bottom', `calc(var(--e) + var(--sb) + ${((t[1] + b / 2 + 10 * v) / z).toFixed(1)}px)`, 'important'); } };
+  CZ.placeArc = placeArc; placeArc(); setTimeout(placeArc, 0); addEventListener('vinui', () => setTimeout(placeArc, 0)); addEventListener('resize', () => setTimeout(placeArc, 50));
 })();
 // ---------- 6n. CITIZEN PANEL + BIG MAP + LOOKS (7 Dec, Dev: "bring the lobby into the game") ----------
 // The panel is the lobby's own page (lobby-test/?panel=1) in a frame over the game: one set of tabs (Profile, My Look, Town, Mail, Wallet,
