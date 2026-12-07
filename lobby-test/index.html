@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&display=swap">
 <style>
 /* Vinland site (12 Nov): design "State Papers" + chunky press-down buttons. No 3D on this page: the map lives in map/ (Vinland Maps). */
 :root{--navy:#14233f;--navydk:#08101f;--navy2:#1e3157;--gold:#c9a24a;--golddk:#96772c;--goldlt:#ecd9a4;--paper:#f6ecd6;--sheet:#fffaf0;--ink:#1a2238;--mute:#6f6650;--rule:#dccb9f;--stamp:#b3402e;--terra:#b8693f;--page:#f4e6d2;
@@ -283,6 +283,72 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .soonbox{margin-top:14px;background:#e3f1ec;border-radius:16px;padding:12px 14px}.soonbox b{display:block;font:800 14px var(--sans);color:var(--cz-gd)}.soonbox span{font:500 12.5px var(--sans)}
 .simh{font:800 13px var(--sans);margin:10px 2px 6px;color:var(--cz-gd)}.simr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:6px}.simr span{flex:1;min-width:0;font:600 13.5px var(--sans)}.simr small{display:block;font:500 11.5px var(--sans);opacity:.6}
 .vface{flex:none;width:46px;height:46px;border-radius:50%;background:var(--cz-g);color:#fff;display:grid;place-items:center;font:800 20px var(--sans)}
+/* ---------- 7 Dec (Dev): the citizen panel. ONE set of tabs (Profile, My Look, Town, Mail, Wallet, Settings): wide with a side rail in the game (?panel=1), tall in the lobby ---------- */
+html.cpm,html.cpm body{background:transparent!important}html.cpm .app,html.cpm #nav{display:none!important}
+#cp{position:fixed;inset:0;z-index:40;font-family:'Fredoka',var(--sans);color:#2B2420;--cg:#2e9c8a;--cgd:#1f7466;--cy:#FFC446;--cyd:#d99a1c;--cc:#f8f3e8;--ce:#e3d6bd;--cr:#efe5d2;--cb:#5a3e2b;--c2:#8a7560}
+#cp[hidden]{display:none}#cp .cpbox{position:absolute;display:flex;background:var(--cc);overflow:hidden}
+#cp.land .cpbox{inset:calc(14px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));border-radius:28px;box-shadow:0 6px 0 var(--ce),0 18px 40px rgba(0,0,0,.25)}
+#cp.port{background:rgba(43,36,32,.4)}#cp.port .cpbox{inset:0;flex-direction:column}
+.cprail{flex:none;display:flex;flex-direction:column;gap:6px;width:118px;box-sizing:border-box;padding:16px 10px;background:var(--cr);overflow-y:auto}
+.cprail button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;border-radius:16px;color:var(--cb);font:600 13px/1.1 'Fredoka',var(--sans);text-align:center}
+.cprail button svg{width:24px;height:24px}.cprail button.on{background:var(--cg);color:#fff;box-shadow:0 4px 0 var(--cgd)}.cprail button:focus-visible{outline:3px solid var(--cy)}
+.cprail button .bd{position:absolute;margin:-4px 0 0 26px;min-width:18px;height:18px;border-radius:9px;background:#e8645a;color:#fff;font:600 11px/18px 'Fredoka',sans-serif}
+#cp.port .cprail{flex-direction:row;width:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 8px;overflow-x:auto;gap:4px}#cp.port .cprail button{flex:1 0 64px;padding:7px 2px;font-size:12px}#cp.port .cprail button svg{width:21px;height:21px}
+.cpmain{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.cphd{display:flex;align-items:center;gap:12px;padding:18px 70px 6px 24px}.cphd h2{margin:0;font:700 26px/1.1 'Fredoka',var(--sans);color:#2B2420}.cphd small{display:block;font:500 13px 'Fredoka',var(--sans);color:var(--c2);margin-top:3px}
+.cpx{all:unset;position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:#ece2cf;color:var(--cb);display:grid;place-items:center;cursor:pointer;z-index:2}.cpx svg{width:20px;height:20px}
+.cpc{flex:1;min-height:0;overflow-y:auto;padding:8px 24px 22px;-webkit-overflow-scrolling:touch}
+#cp.port .cphd{padding:14px 64px 4px 18px}#cp.port .cpx{top:calc(env(safe-area-inset-top,0px) + 66px)}#cp.port .cpc{padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px))}
+.cpcard{background:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px}
+.cpbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:16px;font:700 16px 'Fredoka',var(--sans);text-align:center}
+.cpbtn svg{width:19px;height:19px}.cpbtn.y{background:var(--cy);color:#2B2420;box-shadow:0 4px 0 var(--cyd)}.cpbtn.g{background:var(--cg);color:#fff;box-shadow:0 4px 0 var(--cgd)}.cpbtn.c{background:#ece2cf;color:#2B2420;box-shadow:0 4px 0 #dccdb2}
+.cpbtn:active{transform:translateY(3px);box-shadow:none}.cpbtn[disabled]{opacity:.5;pointer-events:none}.cprow{display:flex;gap:12px}.cprow>*{flex:1}
+/* Profile */
+.cpid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.6fr));gap:12px;margin-bottom:12px}
+.cpidc{display:flex;gap:14px;align-items:center;background:#fff;border:2px dashed #ead9bd;border-radius:20px;padding:12px 14px;min-width:0}
+.cpav{flex:none;width:84px;height:84px;border-radius:18px;background:var(--cg);overflow:hidden}.cpav img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.cpidc b{display:block;font:700 20px/1.15 'Fredoka',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cpidc small{display:block;color:var(--c2);font:500 13.5px 'Fredoka',sans-serif;margin:2px 0 7px}
+.cpchip{display:inline-block;padding:3px 10px;border-radius:99px;font:700 12.5px 'Fredoka',sans-serif;margin:0 4px 4px 0}.cpchip.y{background:#fdeec2;color:#8a5a00}.cpchip.g{background:#dff1ec;color:var(--cgd)}
+.cpstat{background:#fff;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px;text-align:center}.cpstat b{font:700 24px 'Fredoka',sans-serif}.cpstat small{font:500 13px 'Fredoka',sans-serif;color:var(--c2)}
+.cpst{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.cpst span{width:58px;height:58px;border-radius:50%;background:#fdf0cf;display:grid;place-items:center;overflow:hidden}.cpst span svg{width:58px;height:58px}.cpst span.lk{background:#efe8da;color:#bcae96}.cpst span.lk svg{width:22px;height:22px}
+.cpk{font:700 15px 'Fredoka',sans-serif;margin:0 0 2px}
+#cp.port .cpid{grid-template-columns:repeat(3,1fr)}#cp.port .cpidc{grid-column:1/-1}
+/* My Look */
+.cplook{display:flex;gap:18px;height:100%;min-height:0}.cpstage{position:relative;flex:0 0 38%;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;cursor:grab}
+.cpstage .lkh{font:500 13px 'Fredoka',sans-serif;color:var(--c2);padding:4px 0 2px;pointer-events:none}.cpstage canvas{max-width:100%}
+html:not(.cpm) .cpstage .rug{position:absolute;bottom:36px;left:10%;right:10%;height:44px;border-radius:50%;background:#f3c9c3}html:not(.cpm) #look3d{position:relative;z-index:1}
+.cplk{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;min-height:0}
+.cpseg{display:flex;gap:4px;padding:4px;border-radius:16px;background:#ece2cf;overflow-x:auto}.cpseg button{all:unset;cursor:pointer;flex:1 0 auto;padding:7px 14px;border-radius:12px;font:600 15px 'Fredoka',sans-serif;text-align:center;color:#2B2420;white-space:nowrap}.cpseg button.on{background:var(--cg);color:#fff;box-shadow:0 3px 0 var(--cgd)}
+.cpsw{display:flex;gap:10px;flex-wrap:wrap}.cpsw button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}.cpsw button.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--cg)}
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;overflow-y:auto;min-height:0;padding:4px 2px 6px}
+.cpit{all:unset;cursor:pointer;position:relative;aspect-ratio:3/4;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 0 #eadfca;color:var(--cb);font:600 12.5px 'Fredoka',sans-serif;text-align:center;overflow:hidden}
+.cpit img{width:88%;height:80%;object-fit:cover;object-position:50% 8%}.cpit svg{width:40px;height:40px;stroke-width:1.6}.cpit.on{box-shadow:inset 0 0 0 3px var(--cg)}
+.cpit.on::after{content:'';position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--cg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
+.cpit .pr{position:absolute;bottom:6px;left:0;right:0;font:700 12px 'Fredoka',sans-serif;color:#a06a00}.cpit .lkI{position:absolute;top:7px;left:7px;color:#b3a48c}.cpit .lkI svg{width:16px;height:16px;stroke-width:2.2}.cpit.lock>svg,.cpit.lock>img{opacity:.55}
+.cpbuy{display:flex;align-items:center;gap:10px;background:#fff7df;border-radius:16px;padding:8px 10px 8px 14px;font:500 14px 'Fredoka',sans-serif}.cpbuy span{flex:1}.cpbuy .cpbtn{min-height:40px;font-size:14.5px}
+#cp.port .cplook{flex-direction:column;height:auto}#cp.port .cpstage{flex:none;height:250px}#cp.port .cpgrid{grid-template-columns:repeat(4,1fr);overflow:visible}
+/* Wallet */
+.cpbal{display:flex;align-items:baseline;gap:10px;background:var(--cy);border-radius:22px;padding:18px 22px;box-shadow:0 5px 0 var(--cyd);margin-bottom:16px}.cpbal b{font:700 44px/1 'Fredoka',sans-serif}.cpbal span{font:600 17px 'Fredoka',sans-serif}.cpbal small{margin-left:auto;font:600 15px 'Fredoka',sans-serif}
+.cpk2{font:700 13px 'Fredoka',sans-serif;letter-spacing:.05em;color:var(--c2);margin:4px 2px 6px}
+.cpearn{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;background:#fff;border-radius:20px;padding:6px 16px;margin-bottom:14px}.cpearn div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1e8d8;font:500 15px 'Fredoka',sans-serif}.cpearn div svg{flex:none;width:20px;height:20px;color:var(--cyd)}.cpearn div>span:not(.cpp){flex:1}
+.cpp{flex:none;background:#dff1ec;color:var(--cgd);font:700 13px 'Fredoka',sans-serif;padding:3px 10px;border-radius:99px}.cpp.neg{background:#f3ece0;color:#2B2420}
+#cp.port .cpearn{grid-template-columns:1fr}
+/* Settings */
+.cpset{background:#fff;border-radius:20px;padding:4px 16px;margin-bottom:14px}.cpset>div{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #f1e8d8;font:500 16px 'Fredoka',sans-serif}.cpset>div:last-child{border:0}.cpset>div>span{flex:1}.cpset small{display:block;font-size:12.5px;color:var(--c2)}
+.cptg{all:unset;cursor:pointer;flex:none;width:56px;height:32px;border-radius:99px;background:#e6dccb;position:relative;transition:background .15s}.cptg::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}.cptg[aria-checked=true]{background:var(--cg)}.cptg[aria-checked=true]::after{transform:translateX(24px)}
+.cpq{display:flex;gap:2px;padding:4px;border-radius:14px;background:#ece2cf}.cpq button{all:unset;cursor:pointer;padding:6px 12px;border-radius:10px;font:600 14px 'Fredoka',sans-serif}.cpq button.on{background:var(--cg);color:#fff}
+#sh,#lc,#ps,#pp,#sup,#lr{z-index:45}#toast{z-index:50}#cp.port .cpbox{max-width:520px;margin:0 auto}.cpit .em{font-size:40px;line-height:1.1}.cpit>svg{width:34px;height:34px}
+html.cpm #cp.lookhole .cpbox{background:transparent}html.cpm #cp.lookhole .cpstage::before{content:'';position:absolute;inset:0 0 26px;border-radius:24px;box-shadow:0 0 0 3000px var(--cc);z-index:-1;pointer-events:none}
+html.cpm #cp.port.lookhole{background:transparent}#cp .cpset>div>svg{width:22px;height:22px;flex:none;color:var(--cb)}
+.cpc[data-t=look]{display:flex;flex-direction:column}.cpc[data-t=look] .cplook{flex:1;height:auto}
+.cplk{overflow-y:auto;padding:0 4px 0 2px;margin:0 -4px 0 -2px}.cplk>*{flex:none}#cp .cplk .cpgrid{overflow:visible}.cplk>.cprow:last-child{position:sticky;bottom:0;background:var(--cc);padding:8px 0 4px;margin-top:auto}
+@media (max-height:430px){.cpgrid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}.cpit{aspect-ratio:1}.cpit .em{font-size:30px}.cpit img{height:84%}.cpst span,.cpst span svg{width:46px;height:46px}.cphd small{display:none}.cpbtn{min-height:44px}}
+#cp.port .cprail{padding-right:60px;gap:2px}#cp.port .cprail button{flex:1 1 0;min-width:0;font-size:11px}#cp.port .cpx{top:calc(env(safe-area-inset-top,0px) + 12px);right:10px}#cp.port .cphd{padding-right:18px}
+html:not(.cpm) #cp .cpstage{justify-content:center}#cp.port .cplk{overflow:visible}
+/* Town and Mail: the lobby's own pages inside the panel */
+.cpc .seg{background:#ece2cf}.cpc .doc.lob{background:#fff;box-shadow:none;border-radius:20px}.cpc .seg button.on{background:var(--cg);color:#fff}
+@media (max-height:430px){#cp.land .cphd{padding-top:12px}#cp.land .cphd h2{font-size:22px}.cprail{padding:10px 8px;gap:2px;width:104px}.cprail button{padding:6px 4px;font-size:12px}.cprail button svg{width:21px;height:21px}.cpav{width:64px;height:64px}.cpbal b{font-size:36px}}
+
 </style>
 <script>
 // Login link from the DM: index.html#k=<one-time code>. Take it out of the address at once, before any other script runs.
@@ -639,7 +705,7 @@ function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH
     ${list.map(i => `<div class="shopit${SH.owned.has(i) ? ' own' : ''}">${SH.owned.has(i) ? '<span class="ownb">Owned</span>' : ''}${sw(ITEMS[i], i)}<span class="nm"><b>${esc(ITEMS[i][2])}</b><small>${esc(ITEMS[i][3] || 'Walls and roof')}</small></span>${itemBtn(i, inUse(i), useKey(i))}</div>`).join('')}</div>
     ${(o => o.length ? `<div class="soonbox" style="margin-top:12px"><b>🎁 Your earlier buys</b><span>${o.map(i => esc(ITEMS[i][2])).join(', ')}. Still yours, and they show in the game as soon as it can draw them.</span></div>` : '')(Object.keys(ITEMS).filter(i => ITEMS[i][0] === 'off' && SH.owned.has(i)))}
     <button class="lowc" data-a="sh-open" data-v="coins"><span>🪙</span><span><b>Running low on coins?</b><small>Earn them free every day, or get more soon.</small></span><i>›</i></button>`; }
-function shRender() { $('#shIn').innerHTML = shHTML(); if (SH.view === 'look') look3dMount(); }
+function shRender() { $('#shIn').innerHTML = shHTML(); if (SH.view === 'look' && !$('#sh').hidden) look3dMount(); if (CP.on) cpRender(); }
 // 3D "My look" (16 Nov): the real map character (map/kit.js) spinning in the panel. three.js + kit.js load only when My look is opened; the flat drawing stays as the fallback.
 const L3 = { st: '', r: null, sc: null, cam: null, me: null, key: '', rot: 0.5, drag: null, raf: 0 };
 const loadJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -661,9 +727,11 @@ async function look3dMount() { lookPrewarm(true); await lookWarm;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       if (!window.loadGLB) await loadJS('map/kenney/glb.js');
       if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
+      if (!window.VinAcc) await loadJS('map/kenney/acc.js?v=7dec').catch(() => {});
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266); r.outputEncoding = THREE.sRGBEncoding;
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6e8', '#8a7a60', 0.9)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.9); sun.position.set(2, 5, 6); sc.add(sun);
       const cam = new THREE.PerspectiveCamera(26, 210 / 266, 0.01, 100);
+      L3.rug = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#f3c9c3').convertSRGBToLinear() })); L3.rug.visible = false; sc.add(L3.rug);   // 7 Dec: the panel's round rug
       Object.assign(L3, { st: 'ready', r, sc, cam, clock: new THREE.Clock() });
       const cv = r.domElement; cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; cv.setAttribute('aria-label', 'Your citizen in 3D. Drag to turn.');
       cv.addEventListener('pointerdown', e => { L3.drag = e.clientX; cv.setPointerCapture(e.pointerId); });
@@ -673,12 +741,13 @@ async function look3dMount() { lookPrewarm(true); await lookWarm;
   if (L3.st !== 'ready') { setTimeout(look3dMount, 150); return; }
   const b2 = $('#look3d'); if (!b2) return;
   const key = myChar(SH.draft || SH.look);
-  if (key !== L3.key) { L3.key = key; const c = await VinCitizen.make(key); if (L3.key !== key) return; if (L3.me) L3.sc.remove(L3.me.root); L3.me = c; c.play('idle'); c.step(0.01); L3.sc.add(c.root);
-    const bx = new THREE.Box3().setFromObject(c.root), h = bx.max.y - bx.min.y || 1, cy = (bx.max.y + bx.min.y) / 2; L3.cam.position.set(0, cy + h * 0.12, h * 3.9); L3.cam.lookAt(0, cy - h * 0.02, 0); }
+  if (key !== L3.key) { L3.key = key; const c = await VinCitizen.make(key); if (L3.key !== key) return; if (L3.me) L3.sc.remove(L3.me.root); L3.me = c; c.play('idle'); c.step(0.01); L3.sc.add(c.root); l3Dress();
+    const bx = new THREE.Box3().setFromObject(c.root), h = bx.max.y - bx.min.y || 1, cy = (bx.max.y + bx.min.y) / 2; L3.cam.position.set(0, cy + h * 0.12, h * 3.9); L3.cam.lookAt(0, cy - h * 0.02, 0); L3.rug.scale.setScalar(h * 0.62); L3.rug.position.y = bx.min.y + 0.002; }
   if (L3.r.domElement.parentNode !== b2) { b2.innerHTML = ''; b2.appendChild(L3.r.domElement); }
-  if (!L3.raf) { const tick = () => { const open = !$('#sh').hidden && SH.view === 'look' && $('#look3d'); if (!open) { L3.raf = 0; return; }
-      const dt = Math.min(0.05, L3.clock.getDelta()); if (L3.drag == null) L3.rot += 0.008; if (L3.me) { L3.me.root.rotation.y = L3.rot; L3.me.step(dt); } L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
+  if (!L3.raf) { const tick = () => { const open = ((!$('#sh').hidden && SH.view === 'look') || (CP.on && CP.tab === 'look')) && $('#look3d'); if (!open) { L3.raf = 0; return; }
+      const dt = Math.min(0.05, L3.clock.getDelta()); if (L3.drag == null) L3.rot += 0.008; if (L3.me) { L3.me.root.rotation.y = L3.rot; L3.me.step(dt); } L3.rug.visible = CP.on; L3.r.render(L3.sc, L3.cam); L3.raf = requestAnimationFrame(tick); }; L3.raf = requestAnimationFrame(tick); }
 }
+const L3M = {}; function l3Dress() { if (window.VinAcc && L3.me) VinAcc.apply(L3.me.root, SH.draft || SH.look, h => L3M[h] || (L3M[h] = new THREE.MeshLambertMaterial({ color: new THREE.Color(h).convertSRGBToLinear() }))); }
 function shOpen(v) { SH.view = v; SH.ask = ''; SH.draft = v === 'look' ? Object.assign({}, SH.look) : null; shRender(); $('#sh').hidden = false; if (!SH.ready) shopLoad(); }
 async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; const before = SH.look; SH.look = look; if (okMsg) toast(okMsg); shRender(); render(true);   // shows (and says so) at once; goes back if Supabase says no
   try { const r = await socApi({ action: 'look', token: se.token, look }); if (r && r.ok) { SH.look = Object.assign({}, look, r.look); } else { SH.look = before; toast((r && r.msg) || 'That did not save. Try again.'); } } catch (e) { SH.look = before; toast('No internet. Try again.'); }
@@ -911,7 +980,7 @@ const P = {
         <button class="mtile" data-a="sh-open" data-v="look"><span class="e">🧍</span><span><b>My look</b><small>Hair, clothes, hats</small></span></button>
         <button class="mtile" data-a="sh-open" data-v="wallet"><span class="e">🪙</span><span><b>Wallet</b><small>${SH.ready ? num(SH.coins) + ' coins' : 'Your coins'}</small></span></button>
         <button class="mtile" data-a="sh-open" data-v="shop"><span class="e">🛍️</span><span><b>Shop</b><small>Looks and home decor</small></span></button></div>
-      <div class="doc lob mlist"><a href="${PLAY_URL}" data-a="play">🏡 My home <span>›</span></a><button data-a="me-sec" data-v="friends">👥 Friends${fr.length ? ' · ' + fr.length : ''} <span>${ME.sec === 'friends' ? '⌄' : '›'}</span></button><button data-a="me-sec" data-v="stamps">🎖️ My stamps <span>${ME.sec === 'stamps' ? '⌄' : '›'}</span></button><button data-a="sup-open">💛 Support Vinland <span>›</span></button><button data-a="logout" class="out">Log out</button></div>
+      <div class="doc lob mlist"><a href="${PLAY_URL}" data-a="play">🏡 My home <span>›</span></a><button data-a="me-sec" data-v="friends">👥 Friends${fr.length ? ' · ' + fr.length : ''} <span>${ME.sec === 'friends' ? '⌄' : '›'}</span></button><button data-a="me-sec" data-v="stamps">🎖️ My stamps <span>${ME.sec === 'stamps' ? '⌄' : '›'}</span></button><button data-a="cp-open" data-v="profile">🪪 My citizen card <span>›</span></button><button data-a="cp-open" data-v="settings">⚙️ Settings <span>›</span></button><button data-a="sup-open">💛 Support Vinland <span>›</span></button><button data-a="logout" class="out">Log out</button></div>
       ${ME.sec === 'friends' ? friendsHTML : ME.sec === 'stamps' ? stampsHTML : ''}`; }
     if (su) return `<div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 18px var(--serif)">@${esc(su)}</b><small style="color:var(--goldlt)">${dataOK ? 'Your home is on its way: it shows here within about 5 minutes.' : 'Loading your home…'}</small></div>${soonHTML}${out}`;
     return `<div class="doc frame" style="text-align:center"><div style="font-size:30px">🔑</div><div id="clBox" style="margin-top:4px">${clHTML()}</div></div>
@@ -920,8 +989,116 @@ const P = {
       ${soonHTML}`;
   }
 };
+// ---------- 7 Dec (Dev): the citizen panel. ONE set of tabs: Profile, My Look, Town, Mail, Wallet, Settings. ----------
+// In the game it is this page in a frame (?panel=1): wide, with a side rail, over the frozen game. In the lobby it is the same code, tall.
+const CPM = /[?&]panel=1\b/.test(location.search); if (CPM) document.documentElement.classList.add('cpm');
+const CP = { on: false, tab: 'profile', ctx: null, cat: 'citizen', ask: '', sent: {} };
+const CPI = { profile: 'M3 5h18v14H3zM7 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5.5 16.5c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M14.5 9.5h4M14.5 13.5h4', look: 'M8 3L3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c-.6 1.6-2 2.5-4 2.5S8.6 4.6 8 3z',
+  town: 'M3 21h18M5 21V10l7-5 7 5v11M9.5 21v-5h5v5M10 11.5h4', mail: 'M3 6h18v12H3zM3.5 7l8.5 6 8.5-6', wallet: 'M4 7.5h15.5a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7.5L15.5 4v3.5M16 13.75h.01',
+  settings: 'M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1M15 4.5v4M9 10v4M17 15.5v4', x: 'M6 6l12 12M18 6L6 18', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  share: 'M4 13v6h16v-6M12 3.5V15M7.5 8L12 3.5 16.5 8', home: 'M4 11l8-6 8 6v9H4zM10 20v-5h4v5', none: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M5.7 5.7l12.6 12.6', revert: 'M4 4v6h6M4.5 10A8 8 0 1 1 6 16.5',
+  check: 'M5 12.5l4.5 4.5L19 7.5', flame: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5 1 1 1.5 2 1.5 3.5C11.5 8 11 5.5 12 3z', medal: 'M8 3h8l-2 6h-4zM12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 1 0 0 11M12 13v5M9.5 15.5h5',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4', car: 'M5 16.5V12l2-5h10l2 5v4.5zM5 12h14M7.5 16.5v2M16.5 16.5v2M8 14.25h.01M16 14.25h.01',
+  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', party: 'M4 20l4.5-12 7.5 7.5zM14 4v2M18.5 5.5l-1.5 1.5M20 10h-2M12.5 8.5c1-1 1.5-2.5 1-4', bus: 'M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 20v-3M17 20v-3', help: 'M12 21a9 9 0 1 0 0-18 9 9 0 1 0 0 18M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4' };
+const cpI = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CPI[n]}"/></svg>`;
+const CPT = [['profile', 'Profile'], ['look', 'My Look'], ['town', 'Town'], ['mail', 'Mail'], ['wallet', 'Wallet'], ['settings', 'Settings']];
+const CPHATS = () => window.VinAcc ? VinAcc.HATS : ['cap', 'beanie', 'sunhat', 'tophat', 'turban'], CPEXTRAS = () => window.VinAcc ? VinAcc.EXTRAS : ['glasses', 'sunglasses', 'backpack', 'scarf'];
+const cpPost = m => { if (CPM) try { parent.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} };
+const cpEl = document.createElement('div'); cpEl.id = 'cp'; cpEl.hidden = true; cpEl.setAttribute('role', 'dialog'); cpEl.setAttribute('aria-modal', 'true'); cpEl.setAttribute('aria-label', 'Citizen panel'); document.body.appendChild(cpEl);
+const cpLS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const cpSet = () => { if (CPM && CP.ctx && CP.ctx.set) return CP.ctx.set; if (!CP.lset) CP.lset = { snd: cpLS('vin_snd') !== 0, amb: cpLS('vin_amb') !== 0, gfx: cpLS('vin_gfx') || 'auto', tag: cpLS('vin_hidetag') === 1 || (SH.look || {}).tag === 'hide' }; return CP.lset; };
+const cpDraftBad = () => { const d = SH.draft || {}, bad = []; if (d.hat && d.hat !== 'none' && !SH.owned.has('hat:' + d.hat)) bad.push('hat:' + d.hat); if (d.acc && d.acc !== 'none' && !SH.owned.has('acc:' + d.acc)) bad.push('acc:' + d.acc); return bad; };
+const cpSells = id => SH.owned.has(id) || SH.prices[id] !== undefined;
+function cpOpen(tab) { tab = CPT.some(t => t[0] === tab) ? tab : 'profile';
+  if (!CPM && (tab === 'town' || tab === 'mail')) { cpClose(); setTab(tab === 'town' ? 'ideas' : 'mail'); return; }   // the lobby already has these as its own tabs
+  const was = CP.on && CP.tab; CP.on = true; CP.tab = tab; CP.ask = ''; if (tab === 'look' && was !== 'look') { SH.draft = Object.assign({}, SH.look); if (!CHARS.includes(SH.draft.char)) SH.draft.char = myChar(SH.look); }
+  if (!SH.ready && readSession()) shopLoad(); cpEl.hidden = false; if (!CPM) document.body.style.overflow = 'hidden'; cpRender(); cpPost({ t: 'tab', tab }); }
+function cpClose(fromGame) { if (!CP.on) return; if (CP.tab === 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); } CP.on = false; cpEl.hidden = true; document.body.style.overflow = ''; cpEl.innerHTML = ''; if (!fromGame) cpPost({ t: 'close' }); }
+function cpHead(t, s) { return `<div class="cphd"><div><h2 id="cpT">${t}</h2>${s ? `<small>${s}</small>` : ''}</div></div>`; }
+function cpLogin(what) { return `<div class="cpcard" style="text-align:center;padding:26px 16px"><p style="margin:0 0 12px;font:500 15px 'Fredoka',sans-serif">Log in to see ${what}.</p><button class="cpbtn g" style="margin:auto" data-a="code-me">Log in</button></div>`; }
+const CP_TAB = {
+  profile() { const su = session(), h = su ? byUser.get(su) : null; if (!su) return cpHead('Profile') + cpLogin('your citizen card'); if (!h) return cpHead('Profile') + `<div class="cpcard">Your home is on its way. It shows here in a few minutes.</div>`;
+    const sts = stampsOf(h), days = typeof h.joined === 'number' && h.joined >= 0 ? Math.max(1, dayNumber() - h.joined + 1) : null, ch = myChar(SH.look), slots = Math.max(6, sts.length + 1);
+    return cpHead('Profile', 'Your citizen card') + `<div class="cpid"><div class="cpidc"><span class="cpav"><img src="map/kenney/chars/thumbs/${ch}.png" alt=""></span><span style="min-width:0"><b>@${esc(h.user)}</b><small>Citizen № ${num(h.cn || h.n)} · ${esc(homeLine(h))}</small>
+        <span class="cpchip y">${esc(statusOf(h))}</span><span class="cpchip g">${h.job ? esc(h.job) : 'No job yet'}</span></span></div>
+      <div class="cpstat"><b>${sts.length}</b><small>Stamps</small></div><div class="cpstat"><b>${SOC.friends.size}</b><small>Friends</small></div><div class="cpstat"><b>${days == null ? '–' : num(days)}</b><small>${days === 1 ? 'Day' : 'Days'} here</small></div></div>
+      <div class="cpcard"><div class="cpk">My stamps</div><div class="cpst">${Array.from({ length: slots }, (_, i) => sts[i] ? `<span title="${esc(sts[i].t || '')}">${stampSVG(sts[i], 'cs' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : `<span class="lk">${cpI('lock')}</span>`).join('')}</div></div>
+      <div class="cprow"><button class="cpbtn y" data-a="share-home" data-u="${esc(h.user)}">${cpI('share')}Share my home</button><button class="cpbtn g" data-a="cp-home">${cpI('home')}Go to my home</button></div>`; },
+  look() { const su = session(); if (!su) return cpHead('My Look') + cpLogin('your look'); if (!SH.ready) return cpHead('My Look') + '<p class="sub">Opening your wardrobe…</p>';
+    const L = SH.draft || SH.look, cats = [['citizen', 'Citizen']].concat(CPHATS().some(v => cpSells('hat:' + v)) ? [['hats', 'Hats']] : [], CPEXTRAS().some(v => cpSells('acc:' + v)) ? [['extras', 'Extras']] : []);
+    if (!cats.some(c => c[0] === CP.cat)) CP.cat = 'citizen';
+    const tile = (on, lock, price, inner, a, k, v, label) => `<button class="cpit${on ? ' on' : ''}${lock ? ' lock' : ''}" data-a="${a}" data-k="${k}" data-v="${esc(v)}" aria-pressed="${on}" aria-label="${esc(label)}${lock ? ', locked' : ''}">${lock ? `<span class="lkI">${cpI('lock')}</span>` : ''}${inner}${price != null && lock ? `<span class="pr">🪙 ${num(price)}</span>` : ''}</button>`;
+    let grid = '', sw = '';
+    if (CP.cat === 'citizen') grid = CHARS.map((c, i) => tile(c === myChar(L), false, null, `<img src="map/kenney/chars/thumbs/${c}.png" alt="" loading="lazy" decoding="async">`, 'cp-set', 'char', c, 'Citizen ' + (i + 1))).join('');
+    else { const k = CP.cat === 'hats' ? 'hat' : 'acc', list = (CP.cat === 'hats' ? CPHATS() : CPEXTRAS()).filter(v => cpSells(k + ':' + v)), cur = L[k] || 'none';
+      grid = tile(cur === 'none', false, null, cpI('none') + 'None', 'cp-set', k, 'none', 'None') + list.map(v => { const id = k + ':' + v, it = ITEMS[id] || ['', '•', v]; return tile(cur === v, !SH.owned.has(id), SH.prices[id], `<span class="em">${it[1]}</span>${esc(it[2])}`, 'cp-set', k, v, it[2]); }).join('');
+      if (CP.cat === 'hats' && cur !== 'none') sw = `<div class="cpsw" role="group" aria-label="Hat colour">${KITC.hats.map((c, i) => `<button class="${(L.hatColor | 0) === i ? 'on' : ''}" style="background:${c}" data-a="cp-set" data-k="hatColor" data-v="${i}" aria-label="Colour ${i + 1}" aria-pressed="${(L.hatColor | 0) === i}"></button>`).join('')}</div>`; }
+    const bad = cpDraftBad(), b0 = bad[0], it0 = b0 && ITEMS[b0], pr0 = b0 && SH.prices[b0], same = JSON.stringify(Object.assign({}, SH.look, L)) === JSON.stringify(SH.look);
+    const buy = b0 ? `<div class="cpbuy"><span><b>${esc(it0[2])}</b> is not yours yet${pr0 != null ? ` · 🪙 ${num(pr0)}` : ''}</span>${pr0 == null ? '' : SH.coins < pr0 ? `<button class="cpbtn c" data-a="cp-tab" data-v="wallet">Need ${num(pr0 - SH.coins)} more</button>` : CP.ask === b0 ? `<button class="cpbtn g" data-a="cp-buy" data-i="${esc(b0)}">Yes, get it</button>` : `<button class="cpbtn y" data-a="cp-ask" data-i="${esc(b0)}">Get it</button>`}</div>` : '';
+    return cpHead('My Look', 'Try things on. Everyone sees what you save.') + `<div class="cplook"><div class="cpstage" id="cpStage">${CPM ? '' : '<div id="look3d"></div>'}<span class="lkh">↔ Drag to turn</span></div>
+      <div class="cplk">${cats.length > 1 ? `<div class="cpseg" role="tablist">${cats.map(c => `<button class="${CP.cat === c[0] ? 'on' : ''}" data-a="cp-cat" data-v="${c[0]}" role="tab" aria-selected="${CP.cat === c[0]}">${c[1]}</button>`).join('')}</div>` : ''}${sw}
+        <div class="cpgrid">${grid}</div>${buy}
+        <div class="cprow"><button class="cpbtn c" data-a="cp-revert"${same ? ' disabled' : ''}>${cpI('revert')}Revert</button><button class="cpbtn y" data-a="cp-save"${same || bad.length || SH.busy ? ' disabled' : ''}>${cpI('check')}Save</button></div></div></div>`; },
+  town() { return cpHead('Town', 'You decide what Vinland builds next.') + P.ideas().replace(/<div class="mast">[\s\S]*?<\/div>/, ''); },
+  mail() { return cpHead('Mail', 'Private. Only you can read this.') + P.mail().replace(/<div class="mast">[\s\S]*?<\/div>/, ''); },
+  wallet() { const su = session(); if (!su) return cpHead('Wallet') + cpLogin('your coins'); if (!SH.ready) return cpHead('Wallet') + '<p class="sub">Opening your wallet…</p>';
+    const td = new Date().toDateString(), today = SH.lines.filter(l => l.n > 0 && new Date(l.at).toDateString() === td).reduce((a, l) => a + l.n, 0);
+    const earn = [['check', 'Today’s tasks in the game', 30], ['flame', 'Every 7 days in a row', 100], ['medal', 'Every new stamp', 50], ['sun', 'Visit Vinland each day', 10], ['car', 'Finish a trip', 15], ['work', 'A shift at work', 15], ['party', 'Go to a party', 20], ['home', 'Host a party with guests', 40]];
+    return cpHead('Wallet', 'Earn coins by living in Vinland') + `<div class="cpbal"><b>🪙 ${num(SH.coins)}</b><span>coins</span><small>Today +${num(today)}</small></div>
+      <div class="cpk2">HOW TO EARN</div><div class="cpearn">${earn.map(e => `<div>${cpI(e[0])}<span style="flex:1">${e[1]}</span><span class="cpp">+${e[2]}</span></div>`).join('')}</div>
+      <div class="cpk2">LATEST</div><div class="cpearn" style="grid-template-columns:1fr">${SH.lines.slice(0, 8).map(l => `<div><span style="flex:1">${esc(l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why)} <small style="color:var(--c2)">· ${esc(new Date(l.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span><span class="cpp${l.n > 0 ? '' : ' neg'}">${l.n > 0 ? '+' : ''}${l.n}</span></div>`).join('') || '<div>Nothing yet. Play today and your first coins show here.</div>'}</div>
+      <p class="sub" style="text-align:center;font-size:12.5px">Coins never buy votes, jobs, titles or wins. No cash-out.</p>`; },
+  settings() { const s = cpSet(), tg = (k, on) => `<button class="cptg${on ? ' on' : ''}" role="switch" aria-checked="${!!on}" data-a="cp-tg" data-k="${k}"></button>`;
+    return cpHead('Settings') + `<div class="cpset"><div><span>Sound<small>Footsteps, buttons, the bus</small></span>${tg('snd', s.snd)}</div><div><span>Music<small>The sounds of Vinland: wind, sea, birds</small></span>${tg('amb', s.amb)}</div>
+        <div><span>Hide my handle on the map<small>Others see you, but not your @name</small></span>${tg('tag', s.tag)}</div>
+        <div><span>Graphics<small>${s.gfx === 'auto' ? 'Auto now: picked for your phone' : 'Lower is smoother on old phones'}</small></span><div class="cpq" role="group" aria-label="Graphics">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}" aria-pressed="${s.gfx === g[0]}">${g[1]}</button>`).join('')}</div></div></div>
+      <div class="cpset">${CPM ? `<div data-a="cp-find" role="button" style="cursor:pointer">${cpI('search')}<span>Find a citizen's home</span>›</div>` : ''}<div data-a="cp-help" role="button" style="cursor:pointer">${cpI('help')}<span>Help: message Vinland</span>›</div>
+        ${session() ? `<div data-a="cp-out" role="button" style="cursor:pointer;color:#c0473a">${cpI('out')}<span>Log out</span></div>` : ''}</div>`; } };
+function cpRender() { if (!CP.on) return; const land = CPM && innerWidth > innerHeight, c0 = cpEl.querySelector('.cpc'), keep = c0 && c0.dataset.t === CP.tab ? c0.scrollTop : 0, n = RQ.unseen + newKnocks();
+  cpEl.className = (land ? 'land' : 'port') + (CPM && CP.tab === 'look' ? ' lookhole' : '');
+  cpEl.innerHTML = `<div class="cpbox"><nav class="cprail" aria-label="Panel">${CPT.map(t => `<button class="${CP.tab === t[0] ? 'on' : ''}" data-a="cp-tab" data-v="${t[0]}" aria-current="${CP.tab === t[0]}">${cpI(t[0])}${t[1]}${t[0] === 'mail' && n ? `<span class="bd">${n}</span>` : ''}</button>`).join('')}</nav>
+    <div class="cpmain"><button class="cpx" data-a="cp-x" aria-label="Close">${cpI('x')}</button><div class="cpc" data-t="${CP.tab}">${CP_TAB[CP.tab]()}</div></div></div>`;
+  const c = cpEl.querySelector('.cpc'); c.scrollTop = keep; c.addEventListener('scroll', cpStage, { passive: true });
+  if (CP.tab === 'look') { if (CPM) { requestAnimationFrame(cpStage); if (CP.sent.look !== CP.on + JSON.stringify(SH.draft)) { CP.sent.look = CP.on + JSON.stringify(SH.draft); cpPreview(); } } else look3dMount(); cpDrag(); }
+  if (CPM) { if (CP.sent.coins !== SH.coins && SH.ready) { CP.sent.coins = SH.coins; cpPost({ t: 'coins', n: SH.coins }); } if (CP.sent.mail !== n) { CP.sent.mail = n; cpPost({ t: 'mail', n }); } } }
+function cpStage() { if (!CPM || !CP.on || CP.tab !== 'look') return; const s = $('#cpStage'); if (!s) return; const r = s.getBoundingClientRect(); cpPost({ t: 'stage', r: [r.left, r.top, r.width, r.height - 26] }); }
+function cpDrag() { const s = $('#cpStage'); if (!s || s.dataset.dr) return; s.dataset.dr = 1; let x = null;
+  s.addEventListener('pointerdown', e => { x = e.clientX; s.setPointerCapture(e.pointerId); });
+  s.addEventListener('pointermove', e => { if (x == null) return; const d = (e.clientX - x) * 0.02; x = e.clientX; if (CPM) cpPost({ t: 'rot', d }); else L3.rot += d; });
+  ['pointerup', 'pointercancel'].forEach(ev => s.addEventListener(ev, () => { x = null; })); }
+const cpPreview = () => { if (CPM) cpPost({ t: 'preview', look: Object.assign({}, SH.look, SH.draft) }); else l3Dress(); };
+async function cpSave() { const look = Object.assign({}, SH.look, SH.draft); try { if (look.char) localStorage.setItem('vin_char', look.char); } catch (e) {} await shSave(look, 'Saved. This is you in Vinland now ✨'); if (CP.on && CP.tab === 'look') SH.draft = Object.assign({}, SH.look); cpPost({ t: 'saved', look: SH.look }); cpRender(); }
+function cpToggle(k, v) { const s = cpSet(); s[k] = v; if (CPM) cpPost({ t: 'set', k, v }); else { try { localStorage.setItem({ snd: 'vin_snd', amb: 'vin_amb', tag: 'vin_hidetag', gfx: 'vin_gfx' }[k], JSON.stringify(k === 'gfx' ? v : v ? 1 : 0)); } catch (e) {} }
+  if (k === 'tag' && readSession() && SH.ready) shSave(Object.assign({}, SH.look, { tag: v ? 'hide' : '' }), v ? 'Your @name is hidden on the map now.' : 'Your @name shows on the map again.'); else cpRender(); }
+document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || !CP.on && !/^cp-/.test(el.dataset.a)) return; const a = el.dataset.a, v = el.dataset.v;
+  if (a === 'cp-open') cpOpen(v);
+  else if (a === 'cp-x') { if (CPM) cpPost({ t: 'close' }); else cpClose(); }
+  else if (a === 'cp-tab') { if (CP.tab === 'look' && v !== 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); cpPreview(); } cpOpen(v); }
+  else if (a === 'cp-cat') { CP.cat = v; cpRender(); }
+  else if (a === 'cp-set') { const k = el.dataset.k; SH.draft[k] = k === 'hatColor' ? +v : v; CP.ask = ''; cpPreview(); cpRender(); }
+  else if (a === 'cp-revert') { SH.draft = Object.assign({}, SH.look); if (!CHARS.includes(SH.draft.char)) SH.draft.char = myChar(SH.look); CP.ask = ''; cpPreview(); cpRender(); }
+  else if (a === 'cp-save') cpSave();
+  else if (a === 'cp-ask') { CP.ask = el.dataset.i; cpRender(); }
+  else if (a === 'cp-buy') { CP.ask = ''; shBuy(el.dataset.i); }
+  else if (a === 'cp-home') { if (CPM) cpPost({ t: 'home' }); else location.href = PLAY_URL; }
+  else if (a === 'cp-tg') cpToggle(el.dataset.k, !cpSet()[el.dataset.k]);
+  else if (a === 'cp-gfx') cpToggle('gfx', v);
+  else if (a === 'cp-find') cpPost({ t: 'menu' });
+  else if (a === 'cp-help') { RQ.mailView = 'chat'; if (CPM) cpOpen('mail'); else { cpClose(); setTab('mail'); } }
+  else if (a === 'cp-out') { cpPost({ t: 'logout' }); if (!CPM) { cpClose(); logout(); } }
+  else if (CPM && (a === 'go-map' || a === 'play')) { e.preventDefault(); if (a === 'go-map' || a === 'play') cpPost({ t: 'close' }); }   // links that would leave the game: stay in the game
+}, true);
+addEventListener('resize', () => { if (CP.on) { cpRender(); } });
+if (!CPM) addEventListener('keydown', e => { if (e.key === 'Escape' && CP.on && $('#sh').hidden && $('#lc').hidden) cpClose(); });
+if (CPM) { addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const m = e.data || {}; if (!m.vin) return;
+    if (m.t === 'open') { CP.ctx = m.ctx || CP.ctx; if (CP.ctx && CP.ctx.coins != null && !SH.ready) SH.coins = CP.ctx.coins; cpOpen(m.tab); if (SH.ready) shopLoad(); }
+    else if (m.t === 'tab') cpOpen(m.tab);
+    else if (m.t === 'closed') cpClose(true); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') cpPost({ t: 'close' }); });
+  const go = () => cpPost({ t: 'ready' }); if (document.readyState === 'complete') setTimeout(go, 0); else addEventListener('load', go, { once: true }); }
+
 const wait = () => `<p class="load">${loadErr ? 'We could not reach the citizens list.' : 'Opening Vinland…'}</p>${loadErr ? '<div class="row"><button class="push" data-a="retry">Try again</button></div>' : ''}`;
-function render(keepScroll) {
+function render(keepScroll) { if (CPM) { cpRender(); return; }
   const y = window.scrollY, su = session();
   $('#sub').textContent = su && byUser.get(su) ? 'Citizen № ' + num(byUser.get(su).cn) + ' · ' + (byUser.get(su).villa ? 'Villa Lane' : byUser.get(su).district) : dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
   const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su);
@@ -930,7 +1107,7 @@ function render(keepScroll) {
     lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
   $('#nav').innerHTML = TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
   scr.innerHTML = P[tab]();
-  window.scrollTo(0, keepScroll ? y : 0);
+  window.scrollTo(0, keepScroll ? y : 0); if (CP.on) cpRender();
 }
 function setTab(t, push) { t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; if (t !== tab) track('site-' + t); tab = t; if (push !== false) try { history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {} render(); }
 function lookup(u) { u = cleanName(u).toLowerCase(); const h = byUser.get(u); return h && h.status === 'active' ? h : null; }
@@ -1180,7 +1357,7 @@ document.addEventListener('click', e => {
   else if (a === 'party-cancel') socDo('cancel', {}, 'Party cancelled.');
   else if (a === 'nb-toggle') { SOC.nb = !SOC.nb; render(true); }
   else if (a === 'find-toggle') { SOC.find = !SOC.find; render(true); if (SOC.find) { const q = $('#q'); if (q) q.focus(); } }
-  else if (a === 'sh-open') shOpen(el.dataset.v);
+  else if (a === 'sh-open') { if ((el.dataset.v === 'look' || el.dataset.v === 'wallet') && !CP.on) cpOpen(el.dataset.v); else shOpen(el.dataset.v); }
   else if (a === 'sh-close') { $('#sh').hidden = true; SH.draft = null; }
   else if (a === 'lk-tab') { SH.lt = el.dataset.v; shRender(); }
   else if (a === 'sh-cat') { SH.cat = el.dataset.v; SH.ask = ''; shRender(); }
