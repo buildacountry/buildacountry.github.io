@@ -974,6 +974,7 @@ function nearPerson() { let best = null, bd = 5; for (const [sp, c] of placed) {
   for (const w of walkersK) { if (!w.c) continue; const p = w.c.root.position, d = Math.hypot(p.x - px, p.z - pz); if (d < bd) { bd = d; best = { name: w.user, c: null }; } } return best; }
 let act = ['wave', 'Wave', ''], actK = '', actT = 0;
 function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (sitting) return ['stand', 'Stand up', ''];
+  const ba = BLD && BLD.act(); if (ba) return ba;   /* 7 Dec: Builder job (6k) */
   const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
   if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
@@ -984,7 +985,7 @@ function standUp() { const b = sitting; sitting = null; if (!b) return; const f 
 function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act;
   if (kind === 'edit') { openEditor(); actT = 0; return; }
   if (kind === 'shop') { shopOpen(); actT = 0; return; }
-  if (forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
+  if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
       wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back 👋'); } } }
@@ -2936,7 +2937,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (jumpT > 0 && (jumpT -= dt) <= 0) land();
   if (DR.on) { /* building: you stand still, the camera looks down on your plot */ }
   else if (driving) { WK.v = 0; if (PED.el) stepCar(dt, Math.max(-1, Math.min(1, ix + PED.r - PED.l)), Math.max(-1, Math.min(1, iz - PED.g + PED.b))); else stepCar(dt, ix, iz); }
-  else if (!sitting && (mag > 0.1 || WK.v > 0.05)) { const run = running || keys.shift, tgt = mag > 0.1 ? (run ? 9 : 4.6) * mag : 0; if (mag > 0.1) { me.busy = 0; WK.a = Math.atan2(ix, iz) + yaw + Math.PI; }
+  else if (!sitting && (mag > 0.1 || WK.v > 0.05)) { const run = running || keys.shift, tgt = mag > 0.1 ? (run ? 9 : 4.6) * mag * (BLD ? BLD.slow : 1) : 0; if (mag > 0.1) { me.busy = 0; WK.a = Math.atan2(ix, iz) + yaw + Math.PI; }
     { const dv = tgt - WK.v; WK.v += dv > 0 ? Math.min(dv, (run ? 15 : 12) * dt) : Math.max(dv, -(mag > 0.1 ? 12 : 15) * dt); }   // 0 to walking in about a third of a second, and a short glide when you let go
     const sd = Math.max(SEA.depth(px, pz), TER.wDepth(px, pz)), a = WK.a, s = WK.v * (sd > 0 ? 1 - 0.5 * Math.min(1, sd / 1.2) : 1), nx = px + Math.sin(a) * s * dt, nz = pz + Math.cos(a) * s * dt;
     const okAt0 = jumpT > 0 && jumpD < 1.6 ? (x, z) => (x > BUILT.x0 && x < BUILT.x1 && z > COAST.shore + 6 && z < BUILT.z1) || (forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) : !wetAt(px, pz) ? (x, z) => walkFree(x, z) && !wetAt(x, z) : walkFree; const okAt = (x, z) => okAt0(x, z) || SEA.ok(x, z);   // 29 Nov late: you can walk into the sea and swim   // no walking on water (if you are somehow in it, you can walk out)
@@ -2951,7 +2952,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009)); const tpS = sw > 1.1 ? (WK.v > 0.3 ? 0.5 : 0.12) : tp;   // swimming: lie forward in the water
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
-  stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt);
+  stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt); if (BLD) BLD.step(dt);
   const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw, cpit = DC ? DC.pitch : MC ? MC.pit : pitch, cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
   const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 13 : 15) * PT.zoom : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * (driving ? 1.25 : 1), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
@@ -3311,4 +3312,82 @@ function homeLooksGame() { const K = window.VinlandKit, L = window.VLOOKS || {};
   const g = HLK.g = new T.Group(); Object.keys(mats).forEach(k => { const [kind, style] = k.split('|'); try { if (K[kind]) g.add(K.instances(K.bake(K[kind](style ? { style } : {})), mats[k], () => null)); } catch (e) { console.warn('cozy: look', k, e); } }); S3.add(g); }
 setInterval(homeLooksGame, 4000); setTimeout(homeLooksGame, 3000);   // the looks list comes from the server a little after the game starts
 CZ.shop = { looks: homeLooksGame, open: shopOpen, close: shopClose, S: SHOP, near: nearMall, go: goMall, draw: shopDraw };   // test hook
+// ---------- 6k. BUILDER JOB (7 Dec, Dev's design doc GAME_DESIGN.md section 9): the New City Post Office is built brick by brick by citizens. TEST link only. ----------
+// The map leaves the Post Office corner empty on test links (index.html: VIN_CITY.poSite). Here: the real Post Office model, cut off at the height
+// the whole country has built so far (a clipping plane), scaffolding round it, a brick pile and a small wall. Pick up bricks (carry 3, you walk slower),
+// lay them in the wall's glowing slot: the server checks the pace and the daily limit and pays (social: 'brick' / 'site', table bricks.sql).
+var BLD = null;
+(() => { const P = window.VIN_CITY && VIN_CITY.poSite; if (!P || !window.VCK || !VCK.toy || !VCK.toy.postOffice) return;
+  const B = BLD = { P, carry: 0, n: 0, laid: 0, goal: 1500, left: 36, pay: 5, per: 18, bonus: 20, names: [], busy: false, lockT: 0, cap: false, done: false, slow: 1, near: false, loadT: 0, hiT: 0, h: -1 };
+  const lot = new T.Group(); lot.position.set(P.x, 0.42, P.z); lot.rotation.y = P.r; lot.scale.setScalar(P.k); S3.add(lot); B.lot = lot;
+  R3.localClippingEnabled = true; const cut = B.cut = new T.Plane(new T.Vector3(0, -1, 0), 1);
+  try { const po = VCK.toy.postOffice({ lotW: P.lotW, lotD: P.lotD, lod: PH ? 1 : 0 });
+    po.traverse(m => { if (!m.material) return; const cl = x => { const c = x.clone(); c.clippingPlanes = [cut]; c.clipShadows = true; c.side = T.DoubleSide; return c; }; m.material = Array.isArray(m.material) ? m.material.map(cl) : cl(m.material); });
+    lot.add(po); B.po = po; } catch (e) { console.warn('cozy: post office site', e); }
+  const L = (x, y, z) => lot.localToWorld(new T.Vector3(x, y, z));
+  const brickG = new T.BoxGeometry(0.55, 0.5, 1.1), brickM = new T.MeshLambertMaterial({ color: 0xc8603f });
+  // the wall you build: 3 rows of 6, half a brick offset on the middle row; a concrete footing
+  const W0 = { x: -16, z: -4 }, slot = i => { const row = Math.floor(i / 6), col = i % 6; return [W0.x, 0.55 + row * 0.52, W0.z + (col - 2.5) * 1.15 + (row % 2 ? 0.4 : 0)]; };
+  { const f = new T.Mesh(new T.BoxGeometry(1.1, 0.3, 8), new T.MeshLambertMaterial({ color: 0xb9b4aa })); f.position.set(W0.x, 0.15, W0.z + 0.2); lot.add(f); }
+  const wall = B.wallM = new T.InstancedMesh(brickG, brickM, 18), mt = new T.Matrix4(); for (let i = 0; i < 18; i++) { mt.makeTranslation(...slot(i)); wall.setMatrixAt(i, mt); } wall.count = 0; wall.castShadow = !PH; wall.frustumCulled = false; lot.add(wall);
+  const ghost = B.ghost = new T.Mesh(brickG, new T.MeshBasicMaterial({ color: 0xffd447, transparent: true, opacity: 0.5, depthWrite: false })); lot.add(ghost);
+  // the brick pile on a pallet
+  const PL = { x: -22, z: -12 }; { const pal = new T.Mesh(new T.BoxGeometry(2.6, 0.3, 3.4), new T.MeshLambertMaterial({ color: 0xa8723f })); pal.position.set(PL.x, 0.15, PL.z); lot.add(pal);
+    const pile = new T.InstancedMesh(brickG, brickM, 24); let k = 0; for (let l = 0; l < 4; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { mt.makeTranslation(PL.x - 0.62 + b * 1.24 - (l % 2) * 0.05, 0.55 + l * 0.5, PL.z - 1.15 + a * 1.15); pile.setMatrixAt(k++, mt); } pile.castShadow = !PH; pile.frustumCulled = false; lot.add(pile); }
+  // scaffolding round the body (both parts of the footprint in one box), rebuilt when the building grows half a metre
+  const SC = { x0: -9.8, x1: 22.4, z0: -17.2, z1: 31.2 }, poleM = new T.MeshLambertMaterial({ color: 0xd9a441 }), plankM = new T.MeshLambertMaterial({ color: 0xa8723f });
+  function scaffold(h) { if (B.sc) { lot.remove(B.sc); B.sc.children.forEach(c => c.geometry.dispose()); } const g = B.sc = new T.Group(); if (h <= 0) return;
+    const pts = []; for (let x = SC.x0; x <= SC.x1 + 0.1; x += (SC.x1 - SC.x0) / 6) { pts.push([x, SC.z0], [x, SC.z1]); } for (let z = SC.z0 + (SC.z1 - SC.z0) / 8; z < SC.z1 - 0.1; z += (SC.z1 - SC.z0) / 8) { pts.push([SC.x0, z], [SC.x1, z]); }
+    const ph = h + 1.6, poles = new T.InstancedMesh(new T.BoxGeometry(0.22, ph, 0.22), poleM, pts.length); pts.forEach(([x, z], i) => { mt.makeTranslation(x, ph / 2, z); poles.setMatrixAt(i, mt); }); poles.frustumCulled = false; g.add(poles);
+    const lv = []; for (let y = 2; y < h + 0.5; y += 2) lv.push(y); const W = SC.x1 - SC.x0, D = SC.z1 - SC.z0;
+    if (lv.length) { const pk = new T.InstancedMesh(new T.BoxGeometry(1, 0.14, 1), plankM, lv.length * 4); let k = 0, s = new T.Matrix4();
+      lv.forEach(y => { [[(SC.x0 + SC.x1) / 2, SC.z0, W, 0.9], [(SC.x0 + SC.x1) / 2, SC.z1, W, 0.9], [SC.x0, (SC.z0 + SC.z1) / 2, 0.9, D], [SC.x1, (SC.z0 + SC.z1) / 2, 0.9, D]].forEach(([x, z, sx, sz]) => { s.makeScale(sx, 1, sz).setPosition(x, y, z); pk.setMatrixAt(k++, s); }); }); pk.frustumCulled = false; g.add(pk); }
+    lot.add(g); }
+  // the sign: what is being built, by whom, how far
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 300; const tex = new T.CanvasTexture(cv);
+  { const sg = new T.Group(), sm = new T.MeshBasicMaterial({ map: tex }); [0, Math.PI].forEach(ry => { const bd = new T.Mesh(new T.PlaneGeometry(7.2, 4.2), sm); bd.position.y = 4.2; bd.rotation.y = ry; sg.add(bd); });   /* two faces, so it reads the right way from both sides */
+    [-3.2, 3.2].forEach(x => { const p = new T.Mesh(new T.BoxGeometry(0.22, 4.2, 0.22), poleM); p.position.set(x, 2.1, -0.05); sg.add(p); }); sg.position.set(-27, 0, -4); sg.rotation.y = -Math.PI / 2; lot.add(sg); }
+  function drawSign() { const c = cv.getContext('2d'), f = Math.min(1, B.laid / B.goal); c.fillStyle = '#fff6e3'; c.fillRect(0, 0, 512, 300); c.fillStyle = '#de5244'; c.fillRect(0, 0, 512, 70);
+    c.fillStyle = '#fff'; c.font = '800 40px Poppins, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('POST OFFICE', 256, 50);
+    c.fillStyle = '#2B2420'; c.font = '700 28px Poppins, system-ui, sans-serif'; c.fillText(B.done ? 'Built by the citizens of Vinland' : 'Being built by citizens', 256, 112);
+    c.fillStyle = '#e8dcc4'; c.fillRect(40, 136, 432, 36); c.fillStyle = '#2f8f6f'; c.fillRect(40, 136, 432 * f, 36);
+    c.fillStyle = '#2B2420'; c.font = '700 26px Poppins, system-ui, sans-serif'; c.fillText(B.laid.toLocaleString('en-IN') + ' / ' + B.goal.toLocaleString('en-IN') + ' bricks', 256, 210);
+    c.font = '600 21px Poppins, system-ui, sans-serif'; c.fillStyle = '#6b5f55'; const nm = B.names.slice(0, 3).map(u => '@' + u).join('  '); c.fillText(nm ? 'Latest builders: ' + nm : 'Be the first builder!', 256, 255, 470); tex.needsUpdate = true; }
+  function grow() { const f = Math.min(1, B.laid / B.goal), h = B.done ? 99 : 0.35 + f * 12.5; cut.constant = B.done ? 1e5 : 0.42 + h * P.k; const hs = B.done ? 0 : Math.round(h * 2) / 2; if (hs !== B.h) { B.h = hs; scaffold(hs); } drawSign(); }
+  B.apply = r => { if (!r || !r.ok) return; B.laid = r.laid || 0; B.goal = r.goal || B.goal; B.done = B.laid >= B.goal; if (Array.isArray(r.names)) B.names = r.names; if (r.today !== undefined) { B.n = r.today; B.left = r.left; B.cap = r.left <= 0; }
+    if (r.pay) B.pay = r.pay; if (r.bonus) B.bonus = r.bonus; if (r.wall) B.per = r.wall; wall.count = B.n % B.per; wall.instanceMatrix.needsUpdate = true; grow(); };
+  B.load = async () => { B.loadT = performance.now(); const se = SESS(); let r = null; try { r = await capi(Object.assign({ action: 'site', project: 'po1' }, se ? { token: se.token } : {})); } catch (e) {} if (r && r.ok) B.apply(r); else if (!B.h || B.h < 0) grow(); };
+  grow(); B.load();
+  // carried bricks: in your arms, in front of you
+  const carryG = B.carryG = new T.Group(); for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.BoxGeometry(0.5, 0.22, 0.26), brickM); m.position.set(0, 1.0 + i * 0.23, 0.42); m.visible = false; carryG.add(m); } S3.add(carryG);
+  // the yellow marker over where to go next
+  const mk = B.mk = new T.Mesh(new T.ConeGeometry(0.55, 1.1, 4).rotateX(Math.PI), new T.MeshBasicMaterial({ color: 0xffd447 })); mk.visible = false; S3.add(mk);
+  lot.updateMatrixWorld(true); B.pileW = L(PL.x, 0, PL.z); B.slotW = i => L(...slot(i % 18));
+  STOPS.push({ t: 'Post Office site 🧱', x: L(-24, 0, 1).x, z: L(-24, 0, 1).z, raw: true }); renderBus();
+  B.step = dt => { const d = Math.hypot(px - P.x, pz - P.z); B.near = d < 90; carryG.visible = B.carry > 0 && !driving; B.slow = B.carry ? 0.72 : 1;
+    if (B.near && performance.now() - B.loadT > 45000) B.load();
+    if (!B.near) { mk.visible = false; ghost.visible = false; return; }
+    if (B.carry) { carryG.position.set(px, me.root.position.y, pz); carryG.rotation.y = me.root.rotation.y; carryG.children.forEach((m, i) => { m.visible = i < B.carry; }); }
+    const t = performance.now() / 1000, s = slot(B.n % B.per); ghost.position.set(...s); ghost.visible = !B.cap && !B.done; ghost.material.opacity = 0.35 + 0.25 * Math.sin(t * 4);
+    const se = SESS(), aim = B.carry ? B.slotW(B.n) : B.pileW; mk.visible = !!se && !B.cap && !B.done && !driving; if (mk.visible) mk.position.set(aim.x, aim.y + 3.1 + Math.sin(t * 3.2) * 0.3, aim.z);
+    if (d < 45 && LS.get('vin_bld_hi') !== new Date().toDateString()) { LS.set('vin_bld_hi', new Date().toDateString()); toast(se ? 'Builder job: carry bricks to the wall. ' + B.pay + ' 🪙 a brick, +' + B.bonus + ' for every wall of ' + B.per : 'Builder job: log in with Instagram to work here and get paid'); } };
+  B.act = () => { if (driving) return null; const dp = Math.hypot(px - B.pileW.x, pz - B.pileW.z); if (dp < 3.6) return B.carry < 3 ? ['bpick', 'Pick up', 'brick ' + B.carry + '/3'] : ['bfull', 'Hands full', 'go to the wall'];
+    if (B.carry) { const w = B.slotW(B.n); if (Math.hypot(px - w.x, pz - w.z) < 3.4) return ['blay', 'Lay brick', 'wall ' + (B.n % B.per) + '/' + B.per]; } return null; };
+  B.do = kind => { if (kind === 'bfull') { toast('You can carry 3 bricks. Lay them in the wall first'); return true; }
+    if (kind === 'bpick') { if (!SESS()) { toast('Log in with Instagram to work as a builder (Menu, then Your home)'); return true; } if (B.done) { toast('The Post Office is finished. Thank you, builders!'); return true; }
+      if (B.cap) { toast('That’s a full day of building. Come back tomorrow! 🌙'); return true; } B.carry++; me.once('interact-right'); return true; }
+    if (kind === 'blay') { const now = performance.now(); if (B.busy || now < B.lockT) return true; const se = SESS(); if (!se) return true;
+      B.busy = true; B.lockT = now + 1600; B.carry--; B.n++; wall.count = ((B.n - 1) % B.per) + 1; wall.instanceMatrix.needsUpdate = true; me.once('interact-right');
+      const w = B.slotW(B.n - 1); me.root.rotation.y = Math.atan2(w.x - px, w.z - pz);
+      capi({ action: 'brick', token: se.token, project: 'po1' }).then(r => { B.busy = false;
+        if (r && r.ok) { B.laid = r.laid; B.goal = r.goal || B.goal; B.n = r.today; B.left = r.left; B.cap = r.left <= 0; B.done = B.laid >= B.goal; coinShow(r.coins, true);
+          if (r.bonus) { toast('Wall done! +' + (r.got + r.bonus) + ' 🪙 · your name is on the Post Office'); coinRain(10); setTimeout(() => { wall.count = 0; }, 1800); B.names = [se.user].concat(B.names.filter(u => u !== se.user)); } else toast('+' + r.got + ' 🪙  brick ' + (B.n % B.per) + '/' + B.per);
+          if (B.cap) setTimeout(() => toast('That’s a full day of building. Come back tomorrow! 🌙'), 2800); grow(); return; }
+        B.carry++; B.n--; wall.count = B.n % B.per; if (r && r.error === 'cap') { B.cap = true; toast(r.msg || 'That’s a full day of building. Come back tomorrow! 🌙'); }
+        else if (r && r.error === 'slow') toast('Steady! One brick at a time'); else if (r && r.error === 'done') { B.done = true; grow(); toast(r.msg || 'The Post Office is finished!'); }
+        else toast(landErr(r)); }).catch(() => { B.busy = false; B.carry++; B.n--; wall.count = B.n % B.per; toast('Could not reach the server, try again in a minute'); });
+      return true; }
+    return false; };
+  CZ.bld = Object.assign(B, { go: () => busTo(L(-24, 0, 1).x, L(-24, 0, 1).z, 'Free bus: Post Office site'), to: (x, z) => busTo(x, z, 'Builder') });   // test hook
+})();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
