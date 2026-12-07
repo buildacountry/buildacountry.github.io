@@ -1919,13 +1919,14 @@ function plazaSlots() {   // every brick place on the plaza, ring by ring
 }
 const PLAZA_COL = [['#e4a27c', '#d6906a', '#c98360'], ['#efe0c2', '#e6d3b0', '#dccaa4']];
 // ⭐ SUPPORTERS: only people who really supported (their own money). Add them here by hand: 'username': 'wall' | 'supporter' | 'patron' | 'villa' | 'landmark'
-const SUPPORT = { '_aman.sriva_': 'villa', 'devsinghbuilds': 'villa', 'amorydsmt': 'mansion', 'tashfeenmichal': 'mansion', 'shannyreti': 'mansion', 'adbar9929': 'villa', 'dblockkkfrl': 'villa', 'corn_en_le_cob': 'villa', 'nathanmaleh': 'mansion', '_08dreamss': 'villa' };   // 17-18 Nov (Buy Me a Coffee): adbar9929 $1, dblockkkfrl $3, corn_en_le_cob $10 = villas 3-5 of the first-5 pay-what-you-want; nathanmaleh $10 = mansion   // 11 Nov: first villa owner (Dev's friend, his own money) · 16 Nov: devsinghbuilds, villa (first-5 villas are pay-what-you-want, Dev)
+const SUPPORT = { '_aman.sriva_': 'villa', 'devsinghbuilds': 'villa', 'amorydsmt': 'mansion', 'tashfeenmichal': 'mansion', 'shannyreti': 'mansion', 'adbar9929': 'villa', 'dblockkkfrl': 'villa', 'corn_en_le_cob': 'villa', 'nathanmaleh': 'mansion', '_08dreamss': 'villa', 'quentinkgn': 'mansion', 'adyaaa_17': 'mansion' };   // 17-18 Nov (Buy Me a Coffee): adbar9929 $1, dblockkkfrl $3, corn_en_le_cob $10 = villas 3-5 of the first-5 pay-what-you-want; nathanmaleh $10 = mansion   // 11 Nov: first villa owner (Dev's friend, his own money) · 16 Nov: devsinghbuilds, villa (first-5 villas are pay-what-you-want, Dev)
 // 🏡 VILLAS (Home upgrade 'Villa', a real support): 'username': Villa Lane plot number. The citizen MOVES into the villa; their old plot goes to the next new citizen.
 // 29 Nov (Dev): _08dreamss = Villa Lane plot 10 (across from plot 4)
-const VILLAS = { 'pies_bandyta_2.0': 111, '_aman.sriva_': 6, 'devsinghbuilds': 5, 'amorydsmt': 101, 'tashfeenmichal': 102, 'shannyreti': 103, 'adbar9929': 4, 'dblockkkfrl': 12, 'corn_en_le_cob': 11, 'nathanmaleh': 104, '_08dreamss': 10 };   // 101+ = MANSION LANE (beachfront, 16 Nov): amorydsmt = first mansion (€10, Spanish style)   // keep them in the order they bought (the first one is 'Villa Lane's first owner')
+const VILLAS = { 'pies_bandyta_2.0': 111, '_aman.sriva_': 6, 'devsinghbuilds': 5, 'amorydsmt': 101, 'tashfeenmichal': 102, 'shannyreti': 103, 'adbar9929': 4, 'dblockkkfrl': 12, 'corn_en_le_cob': 11, 'nathanmaleh': 104, '_08dreamss': 10, 'quentinkgn': 112, 'adyaaa_17': 114 };   // 7 Dec (Dev): Coral Bay #2 quentinkgn ($10), #3 devsinghbuilds (keeps Villa Lane 5 too: EXTRA_MANSIONS), #4 adyaaa_17   // 101+ = MANSION LANE (beachfront, 16 Nov): amorydsmt = first mansion (€10, Spanish style)   // keep them in the order they bought (the first one is 'Villa Lane's first owner')
 // custom looks: villas use a kit piece instead of the standard villa (none yet); mansions pick their kit piece (default mnSpanish)
 const CUSTOM_VILLA = {};
-const MANSION_LOOK = { 'pies_bandyta_2.0': 'mnRiviera', 'tashfeenmichal': 'mnMediterranean', 'shannyreti': 'mnModern', 'nathanmaleh': 'mnRiviera' };   // 17 Nov: shannyreti ($15, modern single storey from her photo, plot 103)
+const EXTRA_MANSIONS = { 'devsinghbuilds': [113] };   // 7 Dec (Dev): a second home for an owner who keeps their villa too (Coral Bay #3)
+const MANSION_LOOK = { 'pies_bandyta_2.0': 'mnRiviera', 'tashfeenmichal': 'mnMediterranean', 'shannyreti': 'mnModern', 'nathanmaleh': 'mnRiviera', 'quentinkgn': 'mnSpanish', 'devsinghbuilds': 'mnModern', 'adyaaa_17': 'mnMediterranean' };   // 17 Nov: shannyreti ($15, modern single storey from her photo, plot 103)
 //   // 17 Nov: tashfeenmichal ($20 custom home, Mediterranean, Mansion Row plot 102)
 const villaRank = u => Object.keys(VILLAS).indexOf(String(u || '').toLowerCase()) + 1;
 // 🎨 STYLE (Supporter perk "your style"): your citizen's outfit and your home's colours. Add by hand after a real support:
@@ -2747,7 +2748,7 @@ function buildHomes(rows) {
     homeLabels.appendChild(el); h.el = el; h.lp = h.fp ? new THREE.Vector3(x, h.fp.ly || (h.fp.up ? 13 : 9.5), z) : h.flat ? new THREE.Vector3(x, 1 + h.flat.floor * h.flat.fh * RS.SCALE, z + (h.flat.k - (h.flat.per - 1) / 2) * 6.4) : new THREE.Vector3(x, 11, z);
     homes.push(h);
   });
-  villaRows.forEach(r => { const lot = VILLAS[r.user.toLowerCase()], L = LOTS[lot]; if (!L) return;
+  villaRows.flatMap(r => [VILLAS[r.user.toLowerCase()], ...(EXTRA_MANSIONS[r.user.toLowerCase()] || [])].map(lot => [r, lot])).forEach(([r, lot]) => { const L = LOTS[lot]; if (!L) return;
     const h = { ...r, n: 10000 + lot, x: L.x, z: L.z, ry: L.ry, flat: null, founder: false, villa: lot, shown: '@' + r.user }; h.gold = supRank(r.user) >= 2;
     const el = document.createElement('div'); el.className = 'lbl home villa'; el.innerHTML = `<b>✨ ${isMansion(lot) ? 'MANSION' : 'VILLA'}</b> ${esc(h.shown)} <i>⭐</i>`;
     homeLabels.appendChild(el); h.el = el; h.lp = new THREE.Vector3(L.x, 10, L.z); homes.push(h); });
