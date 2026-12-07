@@ -264,14 +264,17 @@ const VIEW = Math.round((PH ? 165 : 215) * GDIST);   // squares within this dist
 const FAR = FARV && GFX0 !== 'low' ? Math.round((PH ? 380 : 560) * GDIST) : VIEW;    // far squares out to here (test link only for now)
 S3.fog = FARV ? new T.Fog(0xb6d8ef, PH ? 140 : 190, FAR + 10) : new T.Fog(0xb6d8ef, PH ? 85 : 110, PH ? 165 : 205);
 // one material for everything solid; vertex colours are stored as small sRGB bytes and made linear in the shader
-// 8 Dec (Dev: "the cutaway looks broken"): a house or tree between the camera and you fades as a WHOLE to see-through (a fine screen-door pattern,
-// so nothing needs sorting), and fades back after. Up to 4 boxes at a time: uOb = x0 z0 x1 z1, uOt = y0 y1 alpha. Every solid material gets this.
+// 8 Dec (Dev): a house or tree that blocks the camera's view of you fades as a WHOLE to ~32% with real transparency, and back after.
+// Solid pass: fragments inside a fading box are skipped. A see-through copy (OCCG) draws only those, blended, after the solid world, no depth write.
+// Up to 6 boxes at a time: uOb = x0 z0 x1 z1, uOt = y0 y1 alpha. Every solid material gets this.
 const OCC = { b: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4(0, 0, 0, 0)) }, t: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4(0, 0, 1, 0)) } }; let OCCREC = null;
 const OCCV = '#include <project_vertex>\n{ vec4 ow = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\now = instanceMatrix * ow;\n#endif\nvOcW = (modelMatrix * ow).xyz; }';
-const OCCF = '#include <clipping_planes_fragment>\n{ float oa = 1.0; for (int i = 0; i < 6; i++) { vec4 b = uOb[i]; vec4 t = uOt[i]; if (t.z < 0.999 && vOcW.x > b.x && vOcW.x < b.z && vOcW.z > b.y && vOcW.z < b.w && vOcW.y > t.x && vOcW.y < t.y) oa = min(oa, t.z); }\n'
-  + '  if (oa < 0.999) { vec2 q = floor(gl_FragCoord.xy); vec2 h = floor(q * 0.5); float d = fract(h.x * 0.5 + h.y * h.y * 0.75) * 0.25 + fract(q.x * 0.5 + q.y * q.y * 0.75); if (d >= oa) discard; } }';
+const OCCF = '#include <clipping_planes_fragment>\nfloat oa = 1.0; for (int i = 0; i < 6; i++) { vec4 b = uOb[i]; vec4 t = uOt[i]; if (t.z < 0.999 && vOcW.x > b.x && vOcW.x < b.z && vOcW.z > b.y && vOcW.z < b.w && vOcW.y > t.x && vOcW.y < t.y) oa = min(oa, t.z); }\n/*OCC*/if (oa < 0.999) discard;/*OCCE*/';
+// the see-through copy: draws ONLY the fading object, with real alpha, after everything solid, without writing depth
+const OCCG = m => { const g = m.clone(), b = m.onBeforeCompile; g.onBeforeCompile = (s, r) => { b.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('/*OCC*/if (oa < 0.999) discard;/*OCCE*/', 'if (oa > 0.999) discard;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= oa;'); };
+  const k0 = m.customProgramCacheKey; g.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + '|ghost'; g.transparent = true; g.depthWrite = false; g.userData.src = m; return g; };
 const occify = s => { s.uniforms.uOb = OCC.b; s.uniforms.uOt = OCC.t; s.vertexShader = 'varying vec3 vOcW;\n' + s.vertexShader.replace('#include <project_vertex>', OCCV); s.fragmentShader = 'uniform vec4 uOb[6];\nuniform vec4 uOt[6];\nvarying vec3 vOcW;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', OCCF); };
-const srgbColors = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); occify(s); }; return m; };
+const srgbColors = m => { m.userData.occ = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); occify(s); }; return m; };
 // moving water (Dev, 27 Nov: "soothing water movement"): small ripples drift with the flow (the river and the canal run to the sea, the sea rolls in, lakes and pools just breathe).
 // Only the shine and shade move, in the water's own shader: a few sums per pixel, nothing extra to draw, so phones stay fast. Ripples fade out by 140 m.
 const WT = { value: 0 }, WNIGHT = new T.Color(0.3, 0.19, 0.34);   // water clock; night tint (the same deep blue as before)
@@ -335,6 +338,7 @@ const MAT = o => srgbColors(PH ? new T.MeshLambertMaterial(o) : new T.MeshStanda
 const MS = { [B_MAIN]: MAT({ vertexColors: true }), [B_MAIND]: MAT({ vertexColors: true, side: T.DoubleSide }),
   [B_GLASS]: new T.MeshBasicMaterial({ color: lin('#2c3644') }), glassLow: new T.MeshBasicMaterial({ color: lin('#3f5866') }), [B_WARM]: new T.MeshBasicMaterial({ color: lin('#e8b45e') }), [B_LAMP]: new T.MeshBasicMaterial({ color: lin('#f6d27a') }),
   [B_WATER]: waterMat(PH ? new T.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46, transparent: true, opacity: 0.95 }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.95 })) };   // phones: the lighter shine (same look, less work per pixel)
+[B_GLASS, B_WARM, B_LAMP, 'glassLow'].forEach(b => { const m = MS[b]; m.userData.occ = 1; m.onBeforeCompile = sh => occify(sh); m.customProgramCacheKey = () => 'occb'; });   // 8 Dec: windows fade with their house
 // 29 Nov late: inside the swimmable sea patch (6o) the flat ground sheet under the old sea is cut away too, so you see the new sea floor
 // 30 Nov: and the painted white/cyan shore bands at the waterline (the hard 'white line'), so sand runs straight into the new water
 const seaCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); s.uniforms.uSeaR = SEA_R;
@@ -2993,7 +2997,7 @@ function unstick() { const r0 = CZ.reach(14); if (r0.far >= 12) return; const ox
   px = ox; pz = oz; }
 // ---------- 8 Dec: fade what stands between the camera and you (see OCC near the top) ----------
 // Each square's tall things are grouped once into whole objects (touching parts = one house; a tree = one tree), as boxes. A few times a second
-// the line from the camera to your head is tested against the boxes near you; up to 4 hits fade to 50% (a fine screen-door pattern, even on phones) and back.
+// the line from the camera to your head is tested against the boxes near you; what blocks the camera-to-you rays fades to 35% with real transparency (a see-through copy drawn after the solid world) and back.
 const OBX = { tiles: new Map(), fade: new Map(), n: 0, hit: [] };
 const shapeBB = S => { if (S.bb) return S.bb; const P = S.P; let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < S.n * 3; i += 3) for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], P[i + j]); b[j] = Math.max(b[j], P[i + j]); } return (S.bb = [a, b]); };
 function occTile(k) { if (OBX.tiles.has(k)) return OBX.tiles.get(k); const raw = [], m = PL.m;
@@ -3015,19 +3019,31 @@ function occTile(k) { if (OBX.tiles.has(k)) return OBX.tiles.get(k); const raw =
 const segBox = (o, d, b) => { let t0 = 0, t1 = 1; const lo = [b[0], b[4], b[1]], hi = [b[2], b[5], b[3]];   // does the line o -> o+d go through box b?
   for (let j = 0; j < 3; j++) { if (Math.abs(d[j]) < 1e-6) { if (o[j] < lo[j] || o[j] > hi[j]) return -1; continue; } let a = (lo[j] - o[j]) / d[j], c = (hi[j] - o[j]) / d[j]; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return -1; } return t0; };
 CZ.occInside = p => OBX.hit.some(b => p.x > b[0] - 0.2 && p.x < b[2] + 0.2 && p.z > b[1] - 0.2 && p.z < b[3] + 0.2 && p.y > b[4] - 0.2 && p.y < b[5] + 0.2);
-function occUpdate(cam, hx, hy, hz, dt, off) {
-  if (!off && ++OBX.n % 5 === 0) { const o = [cam.x, cam.y, cam.z], d = [hx - cam.x, hy - cam.y, hz - cam.z], hits = [];
-    const near = new Set(); for (const [x, z] of [[hx, hz], [cam.x, cam.z]]) for (const a of [-10, 0, 10]) for (const c of [-10, 0, 10]) near.add(tkey(x + a, z + c));   // the squares round you and round the camera (houses across a square's edge too)
-    for (const k of near) for (const ob of occTile(k)) { const b = ob.b; if (Math.min(cam.x, hx) > b[2] + 1 || Math.max(cam.x, hx) < b[0] - 1 || Math.min(cam.z, hz) > b[3] + 1 || Math.max(cam.z, hz) < b[1] - 1) continue;
-      const t = segBox(o, d, [b[0] - 0.15, b[1] - 0.15, b[2] + 0.15, b[3] + 0.15, b[4], b[5]]); if (t >= 0 && t < 0.97) { hits.push([t, ob]); continue; }
-      const qx = Math.max(b[0] - cam.x, 0, cam.x - b[2]), qy = Math.max(b[4] - cam.y, 0, cam.y - b[5]), qz = Math.max(b[1] - cam.z, 0, cam.z - b[3]), dd = Math.hypot(qx, qy, qz);   // right next to the camera (a roof by your shoulder): fade it too
-      if (dd < 7 && ((b[0] + b[2]) / 2 - cam.x) * d[0] + ((b[1] + b[3]) / 2 - cam.z) * d[2] > -12) hits.push([dd / 50, ob]); }
-    hits.sort((a, b) => a[0] - b[0]); OBX.want = new Set(hits.slice(0, 6).map(h => h[1].id)); hits.slice(0, 6).forEach(h => { if (!OBX.fade.has(h[1].id)) OBX.fade.set(h[1].id, { b: h[1].b, a: 1 }); }); }
+const ORC = new T.Raycaster(), OV = new T.Vector3(), OD = new T.Vector3(), GHOST = new WeakMap(), GH = new Map();
+// two copies: a depth-only one first (so only the FRONT surface of the faded house shows, not its insides), then the coloured see-through one
+const ghostMat = (m, pre) => { let g = GHOST.get(m); if (!g) { const a = OCCG(m), c = OCCG(m); a.colorWrite = false; a.depthWrite = true; c.depthFunc = T.LessEqualDepth; GHOST.set(m, g = [a, c]); } if (g[1].color && m.color) g[1].color.copy(m.color); return g[pre ? 0 : 1]; };
+// 8 Dec (Dev): only what really blocks you fades: rays from the camera to your head and to your feet; whatever they hit first, as a whole object
+function occUpdate(cam, hx, hy, hz, fy, dt, off) {
+  const near = new Set(); for (const [x, z] of [[hx, hz], [cam.x, cam.z]]) for (const a of [-10, 0, 10]) for (const c of [-10, 0, 10]) near.add(tkey(x + a, z + c));
+  if (!off && ++OBX.n % 4 === 0) { const objs = []; for (const k of near) { const g = tiles.get(k), n = natTiles.get(k); if (g && g.userData.lod === 0) objs.push(g); if (n) objs.push(n); }
+    const boxes = []; for (const k of near) boxes.push(...occTile(k)); const want = new Set();
+    for (const ty of [hy, fy + 0.35, (hy + fy) / 2]) { OD.set(hx - cam.x, ty - cam.y, hz - cam.z); const L = OD.length(); OD.divideScalar(L); ORC.set(cam, OD); ORC.far = L - 0.6;
+      for (const h of ORC.intersectObjects(objs, true)) { const q = h.point; const ob = boxes.find(o => { const b = o.b; return q.x > b[0] - 0.25 && q.x < b[2] + 0.25 && q.z > b[1] - 0.25 && q.z < b[3] + 0.25 && q.y > b[4] - 0.25 && q.y < b[5] + 0.25; });
+        if (ob && q.y > 0.35 && !(hx > ob.b[0] && hx < ob.b[2] && hz > ob.b[1] && hz < ob.b[3] && hy < ob.b[5] && fy > ob.b[4] - 0.5 && ob.b[5] - ob.b[4] < 3)) { want.add(ob.id); if (!OBX.fade.has(ob.id)) OBX.fade.set(ob.id, { b: ob.b, a: 1 }); } if (want.size >= 6) break; } }
+    OBX.want = want; }
   if (off) OBX.want = new Set();
-  const want = OBX.want || new Set(), k = Math.min(1, dt * 5); OBX.hit = [];
-  for (const [id, f] of OBX.fade) { f.a += ((want.has(id) ? 0.5 : 1) - f.a) * k; if (want.has(id)) OBX.hit.push(f.b); if (f.a > 0.995 && !want.has(id)) OBX.fade.delete(id); }
+  const want = OBX.want || new Set(), st = dt / 0.2 * 0.68; OBX.hit = [];   // ~0.2 s from solid to 35%, and back
+  for (const [id, f] of OBX.fade) { const tg = want.has(id) ? 0.32 : 1; f.a = f.a < tg ? Math.min(tg, f.a + st) : Math.max(tg, f.a - st); if (want.has(id)) OBX.hit.push(f.b); if (f.a >= 1 && !want.has(id)) OBX.fade.delete(id); }
+  OBX.lift = (OBX.lift || 0) + ((want.size ? 1 : 0) - (OBX.lift || 0)) * Math.min(1, dt * 2.5);
   const list = [...OBX.fade.values()].sort((a, b) => a.a - b.a).slice(0, 6);
-  for (let i = 0; i < 6; i++) { const f = list[i]; if (f) { OCC.b.value[i].set(f.b[0], f.b[1], f.b[2], f.b[3]); OCC.t.value[i].set(Math.max(0.35, f.b[4]), f.b[5] + 0.5, f.a, 0); } else OCC.t.value[i].z = 1; } }
+  for (let i = 0; i < 6; i++) { const f = list[i]; if (f) { OCC.b.value[i].set(f.b[0], f.b[1], f.b[2], f.b[3]); OCC.t.value[i].set(Math.max(0.3, f.b[4]), f.b[5] + 0.5, f.a, 0); } else OCC.t.value[i].z = 1; }
+  // the see-through copies of the squares that hold a fading object (made when needed, dropped when nothing fades there)
+  const need = new Set(); if (list.length) for (const f of list) for (const k of new Set([tkey(f.b[0], f.b[1]), tkey(f.b[2], f.b[3]), tkey(f.b[0], f.b[3]), tkey(f.b[2], f.b[1])])) need.add(k);
+  for (const [k, L] of GH) { const src = [tiles.get(k), natTiles.get(k)]; if (!need.has(k) || L.some(g => !src.includes(g.userData.root) || !g.userData.s.parent)) { L.forEach(g => S3.remove(g)); GH.delete(k); } }
+  for (const k of need) { if (GH.has(k)) continue; const L = []; for (const root of [tiles.get(k), natTiles.get(k)]) { if (!root) continue; root.updateMatrixWorld(true);
+      root.traverse(o => { if (!o.isMesh || !o.material || !o.material.userData.occ || o.material.transparent) return; for (const pre of [1, 0]) { const g = new T.Mesh(o.geometry, ghostMat(o.material, pre)); g.renderOrder = pre ? 1 : 2; g.userData.pre = pre; g.matrixAutoUpdate = false; g.matrix.copy(o.matrixWorld); g.matrixWorld.copy(o.matrixWorld); g.castShadow = false; g.receiveShadow = o.receiveShadow; g.frustumCulled = o.frustumCulled; g.userData.s = o; g.userData.root = root; S3.add(g); L.push(g); } }); }
+    GH.set(k, L); }
+  for (const L of GH.values()) for (const g of L) { const m = g.userData.s.material; if (g.material.userData.src !== m) g.material = ghostMat(m, g.userData.pre); else if (!g.userData.pre && g.material.color && m.color) g.material.color.copy(m.color); g.visible = g.userData.s.visible; } }
 CZ.occDbg = () => { const c = CAM.position, L = []; for (const k of new Set([tkey(c.x, c.z), tkey(px, pz)])) occTile(k).forEach(o => { const b = o.b, dd = Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[4] - c.y, 0, c.y - b[5]), Math.max(b[1] - c.z, 0, c.z - b[3])); L.push([+dd.toFixed(1), o.id, b.map(v => +v.toFixed(1))]); }); L.sort((a, b) => a[0] - b[0]); return { cam: [c.x, c.y, c.z].map(v => +v.toFixed(1)), me: [px, pz].map(v => +v.toFixed(1)), n: L.length, near: L.slice(0, 6), pl: (tilePlaces.get(tkey(c.x, c.z)) || []).length, ch: (chunks.get(tkey(c.x, c.z)) || []).length }; };
 CZ.occ = () => ({ fading: [...OBX.fade.entries()].map(([id, f]) => [id, +f.a.toFixed(2), f.b.map(v => +v.toFixed(1))]) });
 function frame() { if (hidden) return; requestAnimationFrame(frame);
@@ -3070,7 +3086,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   WV.w += ((WV.on && !driving ? 1 : 0) - WV.w) * Math.min(1, dt * 2.2); if (!DC && !MC && WV.w > 0.001) cpit += WV.w * Math.max(0, 0.7 - cpit);   // the work view: higher, looking down on the job
   const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 15 : 16) : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * PT.zoom * (driving ? 1.25 : 1) * (1 + 0.05 * WV.w), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
-  occUpdate(camPos, cx, 1.5 + rise, cz, dt, DC || MC || YARD.on || FRN || DR.on);
+  occUpdate(camPos, cx, 1.5 + rise, cz, rise + GND, dt, DC || MC || YARD.on || FRN || DR.on);
+  if (OBX.lift > 0.01) { camPos.y += 1.6 * OBX.lift; camPos.x += (cx - camPos.x) * 0.12 * OBX.lift; camPos.z += (cz - camPos.z) * 0.12 * OBX.lift; }   // 8 Dec (Dev): something in the way: the camera rises a little and comes a bit closer
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
       const near = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kq = kOf(Math.floor(cx / TILE) + i, Math.floor(cz / TILE) + j), g = tiles.get(kq), nt = natTiles.get(kq); if (g && g.userData.lod === 0) near.push(g); if (nt) near.push(nt); } for (const o of camBlockers(cx, cz)) near.push(o);
