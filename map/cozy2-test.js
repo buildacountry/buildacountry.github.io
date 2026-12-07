@@ -2963,7 +2963,10 @@ function unstick() { const r0 = CZ.reach(14); if (r0.far >= 12) return; const ox
   px = ox; pz = oz; }
 function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CZ.pan && CZ.pan.on) { CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
-  const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { const n = performance.now(); if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
+  const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
+    if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
+    if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
+    if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
   const dt = Math.min(clock.getDelta(), FRN ? 0.12 : 0.05);
   let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
   if (CINE.on || YARD.on || FRN) ix = iz = 0;   // 1 Dec: you stand still while the camera glides down to your home
@@ -3731,7 +3734,7 @@ var BLD = null;
     LSC.add(me.root); me.root.position.set(0, 0, 0); me.root.visible = true; me.root.rotation.y = PAN.rot; me.play('idle'); }
   function stageOut() { if (!keep.par) return; keep.par.add(me.root); me.root.position.copy(keep.pos); me.root.rotation.y = keep.rot; me.root.visible = keep.vis; keep.par = null; if (keep.cur) me.play(keep.cur); }
   const SZ = new T.Vector2(), CC0 = new T.Color(), STG = new T.Color('#efe4d0');   // clear colour is not encoded in r128: plain sRGB
-  function snap() { R3.getDrawingBufferSize(SZ); rt.setSize(SZ.x, SZ.y); const pr = R3.getRenderTarget(); R3.setRenderTarget(rt); R3.render(S3, CAM); R3.setRenderTarget(pr); }
+  function snap() { R3.getDrawingBufferSize(SZ); rt.setSize(SZ.x, SZ.y); const pr = R3.getRenderTarget(); R3.setRenderTarget(rt); if (CZ.lobby && CZ.lobby.on) CZ.lobby.draw(rt); else R3.render(S3, CAM); R3.setRenderTarget(pr); }
   PAN.frame = dt => { if (!PAN.dirty && !PAN.stage) return; PAN.dirty = false; R3.getSize(SZ); const ac = R3.autoClear;
     R3.setRenderTarget(null); R3.setScissorTest(false); R3.setViewport(0, 0, SZ.x, SZ.y); R3.autoClear = true; R3.render(QS, QC);
     const s = PAN.stage; if (s && keep.par) { me.step(dt); me.root.rotation.y = PAN.rot; const y = SZ.y - s.y - s.h; R3.setViewport(s.x, y, s.w, s.h); R3.setScissor(s.x, y, s.w, s.h); R3.setScissorTest(true);
@@ -3814,6 +3817,37 @@ var BLD = null;
   bc.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   addEventListener('resize', () => { if (BIG.on) bigDraw(); });
   $('czMap').addEventListener('click', e => { e.stopPropagation(); BIG.open(); }); $('czMap').style.pointerEvents = 'auto'; $('czMapC').style.pointerEvents = 'auto';
+
+  // 8 Dec (Dev: "a static lobby background, like PUBG and Fortnite"): THE LOBBY IS YOUR LIVING ROOM. A picture as the backdrop (cover, the rug kept in the middle),
+  // you in 3D on the rug (idle, drag to turn, soft shadow, warm light from the window on the left). The world is not drawn here; PLAY walks you out to your gate.
+  const LB = CZ.lobby = { on: false, src: '', tex: null, ok: false, rug: [0.5, 0.78], at: 'mid', rot: 0, out: 0, ox: 0, k: 1, ready: false };
+  const LBQ = new T.Scene(), LBO = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), LBM = new T.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, depthTest: false, depthWrite: false });
+  LBQ.add(new T.Mesh(new T.PlaneGeometry(2, 2), LBM));
+  const LBX = new T.Scene(), LBC = new T.PerspectiveCamera(24, 0.75, 0.1, 60);
+  LBX.add(new T.HemisphereLight(lin('#fff0da'), lin('#8a6446'), 0.72));
+  { const d = new T.DirectionalLight(lin('#ffcf98'), 1.05); d.position.set(-5, 4.5, 3.5); LBX.add(d); const f = new T.DirectionalLight(lin('#ffe6cc'), 0.22); f.position.set(4, 2, 4); LBX.add(f); }   // the window light comes from the left
+  const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(70,35,20,.55)'); gr.addColorStop(0.55, 'rgba(70,35,20,.25)'); gr.addColorStop(1, 'rgba(70,35,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const m = new T.Mesh(new T.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, fog: false, toneMapped: false })); m.position.y = 0.01; m.scale.z = 0.55; m.renderOrder = -1; return m; })();
+  LBX.add(blob);
+  const LBK = { par: null, pos: new T.Vector3(), rot: 0, vis: true };
+  function lbIn() { if (me.root.parent === LBX || (PAN.stage && keep.par)) return; if (!LBK.par) { LBK.par = me.root.parent; LBK.pos.copy(me.root.position); LBK.rot = me.root.rotation.y; LBK.vis = me.root.visible; }
+    LBX.add(me.root); me.root.position.set(LB.ox, 0, 0); me.root.visible = true; me.root.rotation.set(0, LB.rot, 0); }
+  function lbOut() { if (!LBK.par) return; if (keep.par === LBX) keep.par = LBK.par; LBK.par.add(me.root); me.root.position.copy(LBK.pos); me.root.rotation.y = LBK.rot; me.root.visible = LBK.vis; LBK.par = null; }
+  function lbLoad(src) { if (LB.src === src) return; LB.src = src; LB.ok = false; new T.TextureLoader().load(src, t => { if (LB.src !== src) return; t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LBM.map = t; LBM.needsUpdate = true; LB.ok = true; }); }
+  LB.draw = target => { R3.getSize(SZ); const w = SZ.x, h = SZ.y, k = R3.getPixelRatio(), ac = R3.autoClear; let rx = 1, ry = 1, l0 = 0, t0 = 0;
+    const vp = (x, y, a, b) => { if (target) { target.viewport.set(x * k, y * k, a * k, b * k); R3.setRenderTarget(target); } else R3.setViewport(x, y, a, b); };
+    if (LB.tex) { const ia = LB.tex.image.width / LB.tex.image.height, sa = w / h; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }   // like CSS cover + background-position at the rug
+      LB.tex.repeat.set(rx, ry); LB.tex.offset.set(l0, 1 - t0 - ry); }
+    R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false;
+    const cx = LB.at === 'left' ? w * 0.27 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h, VH = h * 0.66, VW = VH * 0.75;   // your feet on the rug; you are ~45% of the screen tall
+    LBC.aspect = VW / VH; LBC.position.set(0, 1.25, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
+    vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
+  LB.frame = dt => { if (!LB.ok) return; lbIn(); if (me.root.parent !== LBX) return; me.step(dt);
+    if (LB.out) { LB.out += dt; me.root.rotation.y += (Math.PI / 2 - me.root.rotation.y) * Math.min(1, dt * 8); if (LB.out > 0.25) { me.play('walk'); LB.ox += dt * 2.4; me.root.position.x = LB.ox; } }   // PLAY: you walk off to the right, out of the room
+    else { me.root.rotation.y = LB.rot; if (me.cur !== 'idle' && !(me.busy > 0)) me.play('idle'); }
+    blob.position.x = me.root.position.x; LB.draw(null); };
+  LB.set = (src, rug, at) => { lbLoad(src); if (rug) LB.rug = rug; LB.at = at || 'mid'; if (!LB.on) { LB.on = true; LB.out = 0; LB.ox = 0; LB.rot = 0.25; FC.on = false; } };
+  LB.off = () => { if (!LB.on) return; LB.on = false; LB.out = 0; LB.ox = 0; lbOut(); me.play('idle'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); };
   // 7 Dec (Dev, "A, one page"): what the front screens (front.js) ask of the game
   const fhome = () => meHome ? { user: meHome.user, n: meHome.n, area: meHome.area || meHome.addr || '', x: meHome.x, z: meHome.z } : null;
   CZ.front = {
@@ -3840,7 +3874,8 @@ var BLD = null;
     fc: () => ({ fx: FC.fx, fz: FC.fz, mode: FC.mode, pos: FC.pos.toArray().map(Math.round), at: [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], cam: FC.cur.toArray().map(v => Math.round(v * 10) / 10), top: (hgt, k) => { FC.pos.set(px + 0.01, hgt, pz + 0.01); FC.look.set(px, 0, pz); FC.snap = true; if (k) me.root.scale.multiplyScalar(k); } }),   // test hook
     coins: () => CO.n, vote: () => CZ.vote || '', mail: () => mailN || 0, url: u => CZ.share.url(u),
     panel: t => open(t), panOn: () => PAN.on,
-    release: newbie => { FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); first = false; if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
+    room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; },
+    release: newbie => { LB.off(); qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
   CZ.pan.test = { open, close, big: BIG, swapMe: ch => { PAN.want = ch; return swapMe(ch); }, wear: wearOnMe };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });

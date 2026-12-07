@@ -19,6 +19,9 @@
   const lvl = e => Math.max(1, Math.floor((1 + Math.sqrt(1 + 4 * Math.max(0, +e || 0) / 50)) / 2));   // same as the panel: Lv n needs 50·n·(n−1) Vera earned by playing
   const num = n => (+n || 0).toLocaleString('en-IN');
 
+  // 8 Dec (Dev): the lobby backdrop. Swap for events by adding a room here (same picture size, rug spot as fractions of the picture) and setting window.VIN_ROOM or &room=
+  const ROOMS = { home: { src: 'lobby/living-room.jpg', rug: [0.5, 0.78] } };
+  const ROOM = ROOMS[Q.get('room') || window.VIN_ROOM || 'home'] || ROOMS.home, RSTEPS = ['home', 'pick', 'id'];
   const F = { on: true, step: 'title', G: null, p: 4, user: '', typed: '', home: null, ch: myChar(), code: '', poll: '', exp: 0, st: '', w: null, newbie: false, warned: '', busy: false, t: 0 };
   const VF = window.VFRONT = { on: true, F };
 
@@ -43,7 +46,13 @@
 #vfront .bg { position: absolute; inset: 0; background: url(load-wide.jpg) center/cover, linear-gradient(#1163a8, #7cb5d5 30%, #a9c7d6 46%, #93ac7d 60%, #557447); transition: opacity .6s; }
 @media (orientation: portrait) { #vfront .bg { background: #135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat; } }
 #vfront .dim { position: absolute; inset: 0; background: rgba(28,38,48,.42); opacity: 0; transition: opacity .35s; pointer-events: none; }
-#vfront.dimmed .dim { opacity: 1; } #vfront.live .bg { opacity: 0; pointer-events: none; }
+#vfront.dimmed .dim { opacity: 1; } #vfront.live .bg { opacity: 0; pointer-events: none; transition: opacity .25s; }
+#vfront.room .bg { background: #c99a6c var(--room) var(--rx) var(--ry)/cover no-repeat; }
+#vfront.room .me, #vfront.room .vera, #vfront.room .ib, #vfront.room .rl button span, #vfront.room .today, #vfront.room .vote { box-shadow: 0 4px 0 #b48a5e, 0 0 0 1.5px rgba(90,58,36,.18); }
+#vfront.room .rl button { text-shadow: 0 1px 3px rgba(60,30,10,.85); }
+#vfront .fade { position: absolute; inset: 0; background: #fff3e0; opacity: 0; pointer-events: none; transition: opacity .35s; } #vfront .fade.on { opacity: 1; }
+#vfront.room .idc.side { left: auto; right: max(14px, env(safe-area-inset-right)); transform: translateY(-50%); width: min(400px, 56%); animation: vfIn2 .3s ease-out; }
+#vfront .idc.side .idb b { max-width: 210px; }
 #vfront .ui { position: absolute; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
 #vfront button, #vfront input { font-family: inherit; color: inherit; }
 #vfront button { border: 0; cursor: pointer; white-space: nowrap; }
@@ -95,7 +104,7 @@
 #vfront .grid button img { height: 128%; width: auto; margin-bottom: -12%; pointer-events: none; }
 #vfront .grid button.on { box-shadow: inset 0 0 0 3px #2e9c8a, 0 2px 0 #1f7466; }
 #vfront .pick .big { align-self: flex-end; height: 46px; padding: 0 24px; }
-#vfront .stand { position: absolute; left: 6%; bottom: 0; height: 88%; max-width: 40%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 8px 18px rgba(0,0,0,.3)); }
+#vfront .stand { position: absolute; height: 46%; transform: translate(-50%, -96%); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(60,30,10,.3)); }
 /* id card */
 #vfront .idc { width: min(470px, calc(100% - 40px)); padding: 14px 18px 18px; }
 #vfront .idc .k { font-size: 13px; letter-spacing: .14em; color: #8a7360; font-weight: 600; }
@@ -121,7 +130,7 @@
 #vfront .rl { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 64px); display: flex; flex-direction: column; gap: 6px; }
 #vfront .rl button { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 58px; padding: 0; background: transparent; color: #fff; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 #vfront .rl button span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; background: #faf5ea; box-shadow: 0 4px 0 #e3d5bb; color: #5a3e2b; text-shadow: none; } #vfront .rl button span svg { width: 25px; height: 25px; }
-#vfront .vote { position: absolute; right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 60px); max-width: 230px; padding: 7px 14px; border-radius: 16px; background: rgba(250,245,234,.95); box-shadow: 0 3px 0 #e3d5bb; text-align: left; }
+#vfront .vote { position: absolute; right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 60px); max-width: 196px; padding: 7px 14px; border-radius: 16px; background: rgba(250,245,234,.95); box-shadow: 0 3px 0 #e3d5bb; text-align: left; }
 #vfront .vote small { display: block; font-size: 11px; letter-spacing: .06em; color: #8a7360; font-weight: 600; } #vfront .vote b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #vfront .today { position: absolute; left: max(84px, calc(env(safe-area-inset-left) + 84px)); bottom: max(12px, env(safe-area-inset-bottom)); width: 180px; padding: 8px 14px 10px; border-radius: 16px; background: rgba(250,245,234,.96); box-shadow: 0 3px 0 #e3d5bb; text-align: left; }
 #vfront .today div { display: flex; justify-content: space-between; font-size: 15.5px; font-weight: 700; } #vfront .today div span { color: #8a7360; font-weight: 600; }
@@ -134,7 +143,7 @@
   { const c = document.createElement('style'); c.textContent = 'html.vfr #czCover, html.vfr #czLoad { display: none !important; } #vfhost { position: fixed; inset: 0; z-index: 2147480000; } #vfhost[hidden] { display: none; }'; document.head.appendChild(c); }
   document.documentElement.classList.add('vfr');
   const host = document.createElement('div'); host.id = 'vfhost'; (document.body || document.documentElement).appendChild(host);
-  const SR = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host; SR.innerHTML = '<style>' + CSS + '</style><div id="vfront"><div class="bg"></div><div class="dim"></div><div class="ui"></div></div>';
+  const SR = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host; SR.innerHTML = '<style>' + CSS + '</style><div id="vfront"><div class="bg"></div><div class="dim"></div><div class="ui"></div><div class="fade"></div></div>';
   const el = SR.getElementById ? SR.getElementById('vfront') : SR.querySelector('#vfront');
   const ui = el.querySelector('.ui'), $ = s => ui.querySelector(s);
 
@@ -161,9 +170,9 @@
     if (!ready()) return `${mini('Finding your home')}<div class="bot"><div><h2>Found you, @${esc(F.user)}!</h2><p>Getting your street ready…</p></div><button class="big" disabled>That's my home</button></div>`;
     if (!h) return `<div class="card"><h2>Welcome, @${esc(F.user)}</h2><p>${F.st === 'building' ? 'Your home is being built right now. It shows up soon.' : "You don't have a home yet. Comment HOME on our latest reel and we'll build yours."}</p><div class="row"><button class="big" id="vfLook">Look around Vinland</button></div></div>`;
     return `<div class="pill" id="vfPin" style="left:50%;top:38%">${IC.pin}@${esc(h.user)}</div><div class="bot"><div><h2>Found you!</h2><p>Citizen № ${esc(h.n)}${h.area ? ' · ' + esc(street(h.area)) : ''}</p></div><button class="big" id="vfMine">That's my home</button></div>`; };
-  S.pick = () => `${ready() ? '' : `<img class="stand" src="${thumb(F.ch)}" alt="">`}<div class="pick"><h2>Pick your citizen</h2><div class="grid">${CHARS.map(c => `<button data-c="${c}" class="${c === F.ch ? 'on' : ''}" aria-label="${c}"><img src="${thumb(c)}" alt=""></button>`).join('')}</div><button class="big" id="vfMe">This is me</button></div>`;
+  S.pick = () => `<div class="pick"><h2>Pick your citizen</h2><div class="grid">${CHARS.map(c => `<button data-c="${c}" class="${c === F.ch ? 'on' : ''}" aria-label="${c}"><img src="${thumb(c)}" alt=""></button>`).join('')}</div><button class="big" id="vfMe">This is me</button></div>`;
   S.id = () => { const h = F.home || {};
-    return `${mini()}<div class="card idc"><div class="k">CITIZEN OF VINLAND</div><div class="idb"><div class="av"><img src="${thumb(F.ch)}" alt=""></div><div style="min-width:0"><b>@${esc(F.user)}</b><small>${h.n ? 'Citizen № ' + esc(h.n) : 'Citizen'}${h.area ? ' · ' + esc(street(h.area)) : ''}</small><span class="badge">★ Founding citizen</span></div></div>
+    return `${mini()}<div class="card idc side"><div class="k">CITIZEN OF VINLAND</div><div class="idb"><div class="av"><img src="${thumb(F.ch)}" alt=""></div><div style="min-width:0"><b>@${esc(F.user)}</b><small>${h.n ? 'Citizen № ' + esc(h.n) : 'Citizen'}${h.area ? ' · ' + esc(street(h.area)) : ''}</small><span class="badge">★ Founding citizen</span></div></div>
     <div class="row"><button class="big soft sm" id="vfShare">${IC.share}Share</button><button class="big sm" id="vfEnter">Enter Vinland</button></div></div>`; };
   S.home = () => { const w = F.w || {}, coins = w.coins != null ? w.coins : F.G && F.G.coins() != null ? F.G.coins() : null, td = today(), vt = F.G && F.G.vote && F.G.vote(), ml = F.G && F.G.mail ? F.G.mail() : 0, r = ready();
     return `<button class="me" id="vfMeB"><span class="av"><img src="${thumb(F.ch)}" alt=""><em>${lvl(w.earned)}</em></span><span>@${esc(F.user)}</span></button>
@@ -179,9 +188,14 @@
   // ---- what each screen does ----
   function go(step) { F.step = step; F.t = performance.now(); draw(); if (F.G) cam(); }
   VF.go = go;
-  function draw() { const s = F.step, live = ready() && s !== 'title';
-    el.classList.toggle('live', live); el.classList.toggle('dimmed', ['ig', 'code', 'id'].includes(s) || (s === 'found' && !F.home && ready()));
-    ui.innerHTML = S[s] ? S[s]() : ''; wire(); }
+  const isRoom = s => RSTEPS.includes(s);
+  function live() { const s = F.step; return ready() && (s === 'found' ? !!F.home : isRoom(s) && F.G.roomOk()); }
+  function rugAt() { const w = innerWidth, h = innerHeight, ia = 1536 / 688, sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * ROOM.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * ROOM.rug[0]; }
+    return [F.step === 'home' ? (ROOM.rug[0] - l0) / rx * w : w * 0.27, (ROOM.rug[1] - t0) / ry * h]; }
+  function draw() { const s = F.step, rm = isRoom(s);
+    el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
+    el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
+    const r = rm ? rugAt() : null; ui.innerHTML = (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0]}px;top:${r[1]}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
   function wire() { const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
     on('vfPlay', () => { const se = SESS(); if (se) { F.user = String(se.user).toLowerCase(); afterLogin(false); } else go('ig'); });
     on('vfBack', () => { if (F.step === 'code') { stopCode(); go('ig'); } else go('title'); });
@@ -204,6 +218,10 @@
     const pan = t => () => { if (F.G) F.G.panel(t); };
     on('vfMeB', pan('profile')); on('vfVera', pan('wallet')); on('vfMail', pan('mail')); on('vfSet', pan('settings')); on('vfLk', pan('look')); on('vfTw', pan('town')); on('vfWl', pan('wallet')); }
   const copy = t => { try { navigator.clipboard.writeText(t); } catch (e) {} };
+  { let dr = null; ui.addEventListener('pointerdown', e => { if (!isRoom(F.step) || !F.G || e.target.closest('button,.card,.pick,.today,.vote,input')) return; dr = { id: e.pointerId, x: e.clientX }; try { ui.setPointerCapture(e.pointerId); } catch (_) {} });
+    ui.addEventListener('pointermove', e => { if (!dr || e.pointerId !== dr.id) return; F.G.turn((e.clientX - dr.x) * 0.014); dr.x = e.clientX; });
+    const up = e => { if (dr && e.pointerId === dr.id) dr = null; }; ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up); }   // drag to turn your citizen
+  ui.style.touchAction = 'none';
 
   // ---- login: the same code login as the website (DM a short code; we check every 3 s) ----
   async function newCode() { stopCode(); F.code = ''; F.st = ''; if (F.step === 'code') draw();
@@ -229,12 +247,16 @@
   async function share() { const h = F.home || {}, url = F.G ? F.G.url(F.user) : 'https://buildacountry.github.io/map/?cozy&hud&visit=' + encodeURIComponent(F.user), text = `I'm citizen № ${h.n || ''} of Vinland 🏡`;
     if (navigator.share) { try { await navigator.share({ title: 'My Vinland citizen ID', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copy(text + ' ' + url); const b = $('#vfShare'); if (b) b.lastChild.textContent = 'Copied'; }
-  function play() { if (!F.G) return; F.on = VF.on = false; host.hidden = true; clearInterval(F.ti); F.G.release(F.newbie && !!F.home); }
+  function play() { if (!F.G || F.leaving) return; const G = F.G, fade = el.querySelector('.fade'), done = () => { F.on = VF.on = false; clearInterval(F.ti); G.release(F.newbie && !!F.home); };
+    if (!isRoom(F.step) || !G.roomOk()) { host.hidden = true; done(); return; }
+    F.leaving = true; ui.style.pointerEvents = 'none'; ui.style.transition = 'opacity .3s'; ui.style.opacity = 0; G.leave();   // you walk out of the room …
+    setTimeout(() => fade.classList.add('on'), 700);
+    setTimeout(() => { done(); el.classList.add('live'); el.classList.remove('room'); setTimeout(() => { fade.classList.remove('on'); setTimeout(() => { host.hidden = true; F.leaving = false; ui.style.opacity = ''; ui.style.pointerEvents = ''; }, 400); }, 250); }, 1100); }   // … and out of your front door
   VF.home = () => { if (!F.G || !SESS()) return; F.on = VF.on = true; host.hidden = false; F.G.hold(); F.newbie = false; F.home = F.G.login(); go('home'); F.ti = setInterval(tick, 400); };   // back to the home screen from the game
 
   // ---- the game is running: show the world behind ----
   function cam() { const s = F.step, G = F.G; if (!G) return;
-    if (s === 'found' && F.home) G.cam('house'); else if (s === 'pick') G.cam('pick'); else if (s === 'home' || s === 'id') G.cam('home'); else G.cam('town'); }
+    if (isRoom(s) && F.home) G.room(ROOM.src, ROOM.rug, s === 'home' ? 'mid' : 'left'); else { G.room(null); if (s === 'found' && F.home) G.cam('house'); else G.cam('town'); } }
   VF.attach = G => { F.G = G; G.hold(); if (SESS() && (F.step === 'found' || F.step === 'home' || F.step === 'pick' || F.step === 'id')) F.home = G.login();
     if (F.step === 'pick' || F.step === 'id' || F.step === 'home') G.char(F.ch); draw(); cam(); };
   function tick() { if (!F.on) return; const G = F.G;
@@ -242,6 +264,7 @@
     if (F.step === 'found' && F.home && G) { const p = $('#vfPin'), s = G.screen(F.home.x, 9, F.home.z); if (p && s) { p.style.left = s[0] + 'px'; p.style.top = Math.max(60, s[1]) + 'px'; } }
     if (!ready()) { const u = ui.querySelector('.mini u'); if (u) u.style.width = prog() + '%'; const g = $('#vfGo small'); if (g) g.textContent = 'Getting ready ' + Math.round(prog()) + '%'; }
     if (F.step === 'title') { const c = ui.querySelector('.cnt'); if (!c && citizens()) draw(); }
+    if (isRoom(F.step) && G && !el.classList.contains('live') && live()) draw();
     if (F.step === 'home' && G && performance.now() - F.t > 1500) { const k = JSON.stringify([today(), G.coins(), G.vote && G.vote(), G.mail && G.mail()]); if (k !== F.hk) { F.hk = k; if (F.hk0) draw(); F.hk0 = 1; } } }
   F.ti = setInterval(tick, 400);
   draw();
