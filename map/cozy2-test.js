@@ -962,7 +962,7 @@ function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || 
 let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
 const homeOf = u => { u = String(u || '').trim().replace(/^@/, '').toLowerCase(); return u ? homes.find(h => h.status === 'active' && (h.user || '').toLowerCase() === u) : null; };
 const FREE_STYLE = false;   /* 5 Dec (Dev): "no free home style". Building is only for claimed plots (Ranch Town, Forest, New City). true brings it back. */
-function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = meHome ? '@' + meHome.user : se ? '@' + se.user : 'Visitor'; $('czGoHome').hidden = !meHome; { const sb = $('czShare'); if (sb) sb.hidden = !meHome; }
+function showMe() { meHome = homeOf(meName); { const db = $('czDream'); if (db) try { db.hidden = !(meHome && canDream(meHome)); } catch (e) { db.hidden = !meHome || !FREE_STYLE; } }   /* canDream is made further down: the first call at load must not crash */ if (!meHome) meName = null; $('czMeName').textContent = meName ? '@' + meHome.user : 'Find your home'; $('czFindT').textContent = 'Visit a home'; { const se = SESS(), c = $('czMeCard'); $('czTodayU').textContent = 'Today’s tasks';   /* 7 Dec: your name is on the citizen card (6l) */ $('czGoHome').hidden = !meHome; { const sb = $('czShare'); if (sb) sb.hidden = !meHome; }
     c.innerHTML = '<div class="fc" aria-hidden="true">' + (se ? '🙂' : '👋') + '</div><div><b></b><small></small></div>'; c.querySelector('b').textContent = se ? '@' + se.user : 'Visitor'; c.querySelector('small').textContent = meHome ? 'Citizen of Vinland' + (meHome.cn ? ' · № ' + meHome.cn : '') : se ? 'Home on the way' : 'Log in to find your home'; } { const li = $('czLogin'), lo = $('czOut'); if (li) li.hidden = !!SESS(); if (lo) { lo.hidden = !SESS(); lo.textContent = 'Log out' + (SESS() ? ' @' + SESS().user : ''); } } renderBus(); }
 // --- the big button: what you can do right here
 const benches = []; try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach(m => { m.decompose(bp, bq, bs); benches.push({ x: bp.x, z: bp.z, ry: new T.Euler().setFromQuaternion(bq, 'YXZ').y, sy: 0.22, fw: 0 }); }); } catch (e) {}
@@ -3313,17 +3313,14 @@ function homeLooksGame() { const K = window.VinlandKit, L = window.VLOOKS || {};
 setInterval(homeLooksGame, 4000); setTimeout(homeLooksGame, 3000);   // the looks list comes from the server a little after the game starts
 CZ.shop = { looks: homeLooksGame, open: shopOpen, close: shopClose, S: SHOP, near: nearMall, go: goMall, draw: shopDraw };   // test hook
 // ---------- 6k. BUILDER JOB (7 Dec, Dev's design doc GAME_DESIGN.md section 9): the New City Post Office is built brick by brick by citizens. TEST link only. ----------
-// The map leaves the Post Office corner empty on test links (index.html: VIN_CITY.poSite). Here: the real Post Office model, cut off at the height
-// the whole country has built so far (a clipping plane), scaffolding round it, a brick pile and a small wall. Pick up bricks (carry 3, you walk slower),
+// The map leaves the Post Office corner empty on test links (index.html: VIN_CITY.poSite). Here: a building site (concrete slab, brick pile, a small wall).
+// 7 Dec (Dev): the building does NOT rise; how far the country has got shows only in the HUD card (6l). The real Post Office appears when it is finished. Pick up bricks (carry 3, you walk slower),
 // lay them in the wall's glowing slot: the server checks the pace and the daily limit and pays (social: 'brick' / 'site', table bricks.sql).
 var BLD = null;
 (() => { const P = window.VIN_CITY && VIN_CITY.poSite; if (!P || !window.VCK || !VCK.toy || !VCK.toy.postOffice) return;
   const B = BLD = { P, carry: 0, n: 0, laid: 0, goal: 1500, left: 36, pay: 5, per: 18, bonus: 20, names: [], busy: false, lockT: 0, cap: false, done: false, slow: 1, near: false, loadT: 0, hiT: 0, h: -1 };
   const lot = new T.Group(); lot.position.set(P.x, 0.42, P.z); lot.rotation.y = P.r; lot.scale.setScalar(P.k); S3.add(lot); B.lot = lot;
-  R3.localClippingEnabled = true; const cut = B.cut = new T.Plane(new T.Vector3(0, -1, 0), 1);
-  try { const po = VCK.toy.postOffice({ lotW: P.lotW, lotD: P.lotD, lod: PH ? 1 : 0 });
-    po.traverse(m => { if (!m.material) return; const cl = x => { const c = x.clone(); c.clippingPlanes = [cut]; c.clipShadows = true; c.side = T.DoubleSide; return c; }; m.material = Array.isArray(m.material) ? m.material.map(cl) : cl(m.material); });
-    lot.add(po); B.po = po; } catch (e) { console.warn('cozy: post office site', e); }
+  try { const po = VCK.toy.postOffice({ lotW: P.lotW, lotD: P.lotD, lod: PH ? 1 : 0 }); po.visible = false; lot.add(po); B.po = po; } catch (e) { console.warn('cozy: post office site', e); }
   const L = (x, y, z) => lot.localToWorld(new T.Vector3(x, y, z));
   const brickG = new T.BoxGeometry(0.55, 0.5, 1.1), brickM = new T.MeshLambertMaterial({ color: 0xc8603f });
   // the wall you build: 3 rows of 6, half a brick offset on the middle row; a concrete footing
@@ -3334,29 +3331,15 @@ var BLD = null;
   // the brick pile on a pallet
   const PL = { x: -22, z: -12 }; { const pal = new T.Mesh(new T.BoxGeometry(2.6, 0.3, 3.4), new T.MeshLambertMaterial({ color: 0xa8723f })); pal.position.set(PL.x, 0.15, PL.z); lot.add(pal);
     const pile = new T.InstancedMesh(brickG, brickM, 24); let k = 0; for (let l = 0; l < 4; l++) for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) { mt.makeTranslation(PL.x - 0.62 + b * 1.24 - (l % 2) * 0.05, 0.55 + l * 0.5, PL.z - 1.15 + a * 1.15); pile.setMatrixAt(k++, mt); } pile.castShadow = !PH; pile.frustumCulled = false; lot.add(pile); }
-  // scaffolding round the body (both parts of the footprint in one box), rebuilt when the building grows half a metre
-  const SC = { x0: -9.8, x1: 22.4, z0: -17.2, z1: 31.2 }, poleM = new T.MeshLambertMaterial({ color: 0xd9a441 }), plankM = new T.MeshLambertMaterial({ color: 0xa8723f });
-  function scaffold(h) { if (B.sc) { lot.remove(B.sc); B.sc.children.forEach(c => c.geometry.dispose()); } const g = B.sc = new T.Group(); if (h <= 0) return;
-    const pts = []; for (let x = SC.x0; x <= SC.x1 + 0.1; x += (SC.x1 - SC.x0) / 6) { pts.push([x, SC.z0], [x, SC.z1]); } for (let z = SC.z0 + (SC.z1 - SC.z0) / 8; z < SC.z1 - 0.1; z += (SC.z1 - SC.z0) / 8) { pts.push([SC.x0, z], [SC.x1, z]); }
-    const ph = h + 1.6, poles = new T.InstancedMesh(new T.BoxGeometry(0.22, ph, 0.22), poleM, pts.length); pts.forEach(([x, z], i) => { mt.makeTranslation(x, ph / 2, z); poles.setMatrixAt(i, mt); }); poles.frustumCulled = false; g.add(poles);
-    const lv = []; for (let y = 2; y < h + 0.5; y += 2) lv.push(y); const W = SC.x1 - SC.x0, D = SC.z1 - SC.z0;
-    if (lv.length) { const pk = new T.InstancedMesh(new T.BoxGeometry(1, 0.14, 1), plankM, lv.length * 4); let k = 0, s = new T.Matrix4();
-      lv.forEach(y => { [[(SC.x0 + SC.x1) / 2, SC.z0, W, 0.9], [(SC.x0 + SC.x1) / 2, SC.z1, W, 0.9], [SC.x0, (SC.z0 + SC.z1) / 2, 0.9, D], [SC.x1, (SC.z0 + SC.z1) / 2, 0.9, D]].forEach(([x, z, sx, sz]) => { s.makeScale(sx, 1, sz).setPosition(x, y, z); pk.setMatrixAt(k++, s); }); }); pk.frustumCulled = false; g.add(pk); }
-    lot.add(g); }
-  // the sign: what is being built, by whom, how far
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 300; const tex = new T.CanvasTexture(cv);
-  { const sg = new T.Group(), sm = new T.MeshBasicMaterial({ map: tex }); [0, Math.PI].forEach(ry => { const bd = new T.Mesh(new T.PlaneGeometry(7.2, 4.2), sm); bd.position.y = 4.2; bd.rotation.y = ry; sg.add(bd); });   /* two faces, so it reads the right way from both sides */
-    [-3.2, 3.2].forEach(x => { const p = new T.Mesh(new T.BoxGeometry(0.22, 4.2, 0.22), poleM); p.position.set(x, 2.1, -0.05); sg.add(p); }); sg.position.set(-27, 0, -4); sg.rotation.y = -Math.PI / 2; lot.add(sg); }
-  function drawSign() { const c = cv.getContext('2d'), f = Math.min(1, B.laid / B.goal); c.fillStyle = '#fff6e3'; c.fillRect(0, 0, 512, 300); c.fillStyle = '#de5244'; c.fillRect(0, 0, 512, 70);
-    c.fillStyle = '#fff'; c.font = '800 40px Poppins, system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('POST OFFICE', 256, 50);
-    c.fillStyle = '#2B2420'; c.font = '700 28px Poppins, system-ui, sans-serif'; c.fillText(B.done ? 'Built by the citizens of Vinland' : 'Being built by citizens', 256, 112);
-    c.fillStyle = '#e8dcc4'; c.fillRect(40, 136, 432, 36); c.fillStyle = '#2f8f6f'; c.fillRect(40, 136, 432 * f, 36);
-    c.fillStyle = '#2B2420'; c.font = '700 26px Poppins, system-ui, sans-serif'; c.fillText(B.laid.toLocaleString('en-IN') + ' / ' + B.goal.toLocaleString('en-IN') + ' bricks', 256, 210);
-    c.font = '600 21px Poppins, system-ui, sans-serif'; c.fillStyle = '#6b5f55'; const nm = B.names.slice(0, 3).map(u => '@' + u).join('  '); c.fillText(nm ? 'Latest builders: ' + nm : 'Be the first builder!', 256, 255, 470); tex.needsUpdate = true; }
-  function grow() { const f = Math.min(1, B.laid / B.goal), h = B.done ? 99 : 0.35 + f * 12.5; cut.constant = B.done ? 1e5 : 0.42 + h * P.k; const hs = B.done ? 0 : Math.round(h * 2) / 2; if (hs !== B.h) { B.h = hs; scaffold(hs); } drawSign(); }
+  // the site: a concrete slab where the Post Office will stand, a few corner posts (no building rising: Dev, 7 Dec)
+  const SC = { x0: -9.8, x1: 22.4, z0: -17.2, z1: 31.2 }, poleM = new T.MeshLambertMaterial({ color: 0xd9a441 });
+  { const g = B.site = new T.Group(), sl = new T.Mesh(new T.BoxGeometry(SC.x1 - SC.x0, 0.3, SC.z1 - SC.z0), new T.MeshLambertMaterial({ color: 0xc9c4ba })); sl.position.set((SC.x0 + SC.x1) / 2, 0.15, (SC.z0 + SC.z1) / 2); sl.receiveShadow = !PH; g.add(sl);
+    const pts = [[SC.x0, SC.z0], [SC.x1, SC.z0], [SC.x0, SC.z1], [SC.x1, SC.z1], [SC.x0, (SC.z0 + SC.z1) / 2], [SC.x1, (SC.z0 + SC.z1) / 2]], poles = new T.InstancedMesh(new T.BoxGeometry(0.3, 2.4, 0.3), poleM, pts.length);
+    pts.forEach(([x, z], i) => { mt.makeTranslation(x, 1.5, z); poles.setMatrixAt(i, mt); }); poles.frustumCulled = false; g.add(poles); lot.add(g); }
+  function grow() { if (B.po) B.po.visible = B.done; B.site.visible = !B.done; B.ver = (B.ver || 0) + 1; }   // the HUD card (6l) redraws when ver changes
   B.apply = r => { if (!r || !r.ok) return; B.laid = r.laid || 0; B.goal = r.goal || B.goal; B.done = B.laid >= B.goal; if (Array.isArray(r.names)) B.names = r.names; if (r.today !== undefined) { B.n = r.today; B.left = r.left; B.cap = r.left <= 0; }
     if (r.pay) B.pay = r.pay; if (r.bonus) B.bonus = r.bonus; if (r.wall) B.per = r.wall; wall.count = B.n % B.per; wall.instanceMatrix.needsUpdate = true; grow(); };
-  B.load = async () => { B.loadT = performance.now(); const se = SESS(); let r = null; try { r = await capi(Object.assign({ action: 'site', project: 'po1' }, se ? { token: se.token } : {})); } catch (e) {} if (r && r.ok) B.apply(r); else if (!B.h || B.h < 0) grow(); };
+  B.load = async () => { B.loadT = performance.now(); const se = SESS(); let r = null; try { r = await capi(Object.assign({ action: 'site', project: 'po1' }, se ? { token: se.token } : {})); } catch (e) {} if (r && r.ok) B.apply(r); else grow(); };
   grow(); B.load();
   // carried bricks: in your arms, in front of you
   const carryG = B.carryG = new T.Group(); for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.BoxGeometry(0.5, 0.22, 0.26), brickM); m.position.set(0, 1.0 + i * 0.23, 0.42); m.visible = false; carryG.add(m); } S3.add(carryG);
@@ -3389,5 +3372,61 @@ var BLD = null;
       return true; }
     return false; };
   CZ.bld = Object.assign(B, { go: () => busTo(L(-24, 0, 1).x, L(-24, 0, 1).z, 'Free bus: Post Office site'), to: (x, z) => busTo(x, z, 'Builder') });   // test hook
+})();
+// ---------- 6l. GAME HUD (7 Dec, Dev's farm screen): top left = your citizen card (name, job, wallet, today's earnings; tap = the lobby, for now the menu);
+// under it, when you are at work: the step card (Step 1 of 2 · Pick up bricks) and the project card (New City Post Office, 412 / 1,500 bricks: how far
+// the whole country has got; Dev: progress lives here, not over the building). Away from work, Today's tasks sit under the card as before.
+// Top middle: one hint pill that says what to do next. The coin pill top right moves into the citizen card. TEST link only (this file).
+(() => { const css = document.createElement('style'); css.textContent = `
+#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(12px + var(--t)); left: calc(16px + var(--l)); width: 232px; display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 18px; background: var(--cr); color: var(--ink); box-shadow: 0 3px 0 rgba(43,36,32,.18), var(--sh); border: 2px solid #fff; cursor: pointer; font-family: Poppins, system-ui, sans-serif; }
+#czCit:active { transform: translateY(2px); }
+#czCit .av { flex: none; width: 44px; height: 44px; border-radius: 14px; background: #2e9c8a; color: #fff; display: grid; place-items: center; font: 800 17px Poppins, system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+#czCit .tx { min-width: 0; flex: 1; } #czCit b { display: block; font: 800 15px/1.2 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#czCit .ro { display: block; font: 600 11.5px/1.3 Poppins, system-ui, sans-serif; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#czCit .wl { display: flex; gap: 10px; white-space: nowrap; align-items: baseline; margin-top: 2px; font: 800 13.5px/1.2 Poppins, system-ui, sans-serif; } #czCit .wl em { font-style: normal; font: 700 11.5px Poppins, system-ui, sans-serif; color: #2f8f6f; }
+#czCit .ar { flex: none; font: 800 14px Poppins, system-ui, sans-serif; opacity: .45; }
+#cozy #czToday { top: calc(90px + var(--t)) !important; width: 232px; } #cozy #czCoin { display: none !important; }
+.czJob { position: absolute; z-index: 3; left: calc(16px + var(--l)); width: 232px; box-sizing: border-box; padding: 8px 12px 9px; border-radius: 16px; background: var(--cr); color: var(--ink); box-shadow: var(--sh); font-family: Poppins, system-ui, sans-serif; }
+.czJob[hidden] { display: none; } #czStep { top: calc(90px + var(--t)); } #czProj { top: calc(162px + var(--t)); }
+.czJob .h { display: flex; justify-content: space-between; gap: 6px; font: 700 11px/1.3 Poppins, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; opacity: .6; }
+.czJob b { display: block; margin: 1px 0 5px; font: 800 14px/1.25 Poppins, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.czJob .bar { height: 9px; border-radius: 99px; background: #e8dcc4; overflow: hidden; } .czJob .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: #FFC446; transition: width .4s; } #czProj .bar i { background: #2f8f6f; }
+.czJob small { display: block; margin-top: 4px; font: 600 11.5px/1.3 Poppins, system-ui, sans-serif; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#czHint { position: absolute; z-index: 3; left: 50%; top: calc(14px + var(--t)); transform: translateX(-50%); max-width: min(420px, calc(100vw - 520px)); box-sizing: border-box; padding: 8px 16px; border-radius: 999px; background: rgba(43,36,32,.82); color: #fff; font: 700 13.5px/1.3 Poppins, system-ui, sans-serif; text-align: center; box-shadow: var(--sh); pointer-events: none; }
+#czHint[hidden] { display: none; } #cozy.guiding #czHint, #cozy.guiding .czJob { visibility: hidden; }
+@media (orientation: landscape) and (max-height: 420px) { #czCit, .czJob, #cozy #czToday { width: 214px !important; } #czCit .av { width: 38px; height: 38px; } #czStep { top: calc(84px + var(--t)); } #czProj { top: calc(152px + var(--t)); } #cozy #czToday { top: calc(84px + var(--t)) !important; } #czHint { max-width: calc(100vw - 500px); font-size: 12.5px; } }
+@media (orientation: portrait) { #czHint { top: auto; bottom: calc(150px + var(--b)); max-width: calc(100vw - 32px); } }`; document.head.appendChild(css);
+  const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; root.appendChild(e); return e; };
+  const cit = el('<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av">?</span><span class="tx"><b>Visitor</b><span class="ro"></span><span class="wl"><span>🪙 <span class="n">0</span></span><em></em></span></span><span class="ar" aria-hidden="true">›</span></button>');
+  const step = el('<div class="czJob" id="czStep" hidden><div class="h"><span class="t"></span><span class="k"></span></div><b></b><div class="bar"><i></i></div></div>');
+  const proj = el('<div class="czJob" id="czProj" hidden><div class="h"><span>Country project</span><span class="k"></span></div><b></b><div class="bar"><i></i></div><small></small></div>');
+  const hint = el('<div id="czHint" hidden></div>');
+  cit.onclick = () => openMenu(false);   // the landscape lobby comes here next (Dev, 7 Dec)
+  const q = (e, s) => e.querySelector(s), set = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+  // today's earnings: every rise of your coins today, kept on this phone (spending does not take it down)
+  const day = () => new Date().toLocaleDateString('en-CA'); let TE = LS.get('vin_tearn'); if (!TE || TE.d !== day()) TE = { d: day(), n: 0, last: null };
+  const AVC = ['#2e9c8a', '#de5244', '#3b7dd8', '#9b5de5', '#e08a1e', '#2f8f6f'];
+  function tick() { const se = SESS(), nm = se ? String(se.user) : '', B = BLD;
+    if (TE.d !== day()) TE = { d: day(), n: 0, last: CO.n };
+    if (CO.n != null) { if (TE.last != null && CO.n > TE.last) { TE.n += CO.n - TE.last; LS.set('vin_tearn', TE); } if (TE.last !== CO.n) { TE.last = CO.n; LS.set('vin_tearn', TE); } }
+    const atWork = !!(B && B.near && Math.hypot(px - B.P.x, pz - B.P.z) < 60 && !driving);
+    const av = q(cit, '.av'); set(av, nm ? nm.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '🙂' : '👋'); av.style.background = nm ? AVC[hashS(nm) % AVC.length] : '#b9ad97';
+    set(q(cit, 'b'), nm ? '@' + nm : 'Visitor');
+    set(q(cit, '.ro'), atWork ? 'Builder · New City' : meHome ? 'Citizen of Vinland' + (meHome.cn ? ' · № ' + meHome.cn : '') : se ? 'Citizen of Vinland' : 'Tap to log in');
+    q(cit, '.wl').style.display = se ? '' : 'none'; set(q(cit, '.n'), CO.n == null ? '…' : Number(CO.n).toLocaleString('en-IN')); set(q(cit, 'em'), 'Today +' + TE.n.toLocaleString('en-IN'));
+    todayEl.style.display = atWork ? 'none' : ''; step.hidden = proj.hidden = !atWork;
+    let h = '';
+    if (atWork) { const per = B.per, inWall = B.n % per, f = Math.min(1, B.laid / B.goal);
+      if (B.done) { set(q(step, '.t'), 'Builder'); set(q(step, '.k'), 'Done'); set(q(step, 'b'), 'Post Office finished!'); q(step, 'i').style.width = '100%'; h = 'The Post Office is finished. Thank you, builders!'; }
+      else if (B.cap) { set(q(step, '.t'), 'Builder · today'); set(q(step, '.k'), B.n + ' bricks'); set(q(step, 'b'), 'Full day done 🌙'); q(step, 'i').style.width = '100%'; h = 'That’s a full day of building. Come back tomorrow!'; }
+      else if (!B.carry) { set(q(step, '.t'), 'Step 1 of 2'); set(q(step, '.k'), '0/3'); set(q(step, 'b'), 'Pick up bricks'); q(step, 'i').style.width = '0%'; h = se ? 'Walk to the brick pile and pick up 3 bricks' : 'Log in with Instagram to work as a builder'; }
+      else { const full = B.carry >= 3, ds = Math.hypot(px - B.pileW.x, pz - B.pileW.z) < 3.6;
+        if (ds && !full) { set(q(step, '.t'), 'Step 1 of 2'); set(q(step, '.k'), B.carry + '/3'); set(q(step, 'b'), 'Pick up bricks'); q(step, 'i').style.width = (B.carry / 3 * 100) + '%'; h = 'Pick up ' + (3 - B.carry) + ' more, or take them to the wall'; }
+        else { set(q(step, '.t'), 'Step 2 of 2'); set(q(step, '.k'), 'wall ' + inWall + '/' + per); set(q(step, 'b'), 'Lay bricks in the wall'); q(step, 'i').style.width = (inWall / per * 100) + '%'; h = 'Lay the brick in the glowing spot · +' + B.pay + ' 🪙 each'; } }
+      set(q(proj, 'b'), 'New City Post Office'); set(q(proj, '.k'), Math.round(f * 100) + '%'); q(proj, 'i').style.width = (f * 100).toFixed(1) + '%';
+      const nmz = B.names.slice(0, 2).map(u => '@' + u).join(' '); set(q(proj, 'small'), B.laid.toLocaleString('en-IN') + ' / ' + B.goal.toLocaleString('en-IN') + ' bricks' + (nmz ? ' · ' + nmz : '')); }
+    hint.hidden = !h; set(hint, h); }
+  setInterval(tick, 250); tick();
+  CZ.hud2 = { tick, TE: () => TE };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
