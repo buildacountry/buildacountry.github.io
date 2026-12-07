@@ -6,9 +6,12 @@
 // The layout is never touched: positions, shapes and colours come straight from the map.
 (async () => {
 if (window.VCOZY) return;
-const CZ = window.VCOZY = { phase: 'start' };
+const CZ = window.VCOZY = { phase: 'start' }; if (!window.VUI) { const st = document.documentElement.style; st.setProperty('--uiz', 1); Object.entries({ e: 16, g1: 4, g: 8, g3: 12, g2: 16, g5: 24, row: 44, pie: 86, arcb: 38, rc: 18 }).forEach(([n, v]) => { st.setProperty('--' + n, v + 'px'); st.setProperty('--' + n + 'v', v + 'px'); }); ['top', 'right', 'bottom', 'left'].forEach(d => st.setProperty('--s' + d[0], `env(safe-area-inset-${d}, 0px)`)); }   // layout vars when the front screens are off (&nofront)
 const afterStart = ms => new Promise(ok => { const w = () => CZ.phase === 'running' ? setTimeout(ok, ms) : setTimeout(w, 400); w(); });   // 4 Dec: nice-to-have things (farm animals) load after you can already walk
 const T = THREE, wait = ms => new Promise(r => setTimeout(r, ms));
+// 8 Dec (Dev: taps felt slow while the world loads): building gives the phone back between pieces, and waits while a finger is on the screen
+const touching = () => window.__vfDown || performance.now() - (window.__vfUp || -1e9) < 250;
+CZ.Y = async () => { await (window.scheduler && scheduler.yield ? scheduler.yield() : new Promise(r => setTimeout(r, 0))); let n = 0; while (touching() && n++ < 40) await wait(50); };
 const QS = new URLSearchParams(location.search);
 // 1 Dec (Dev's UI plan, step A): first visit, welcome home, the 3-step guide. LS0 reads this phone's saved things before LS exists.
 const LS0 = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -100,7 +103,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
 <button class="rb" id="czJump" type="button" aria-label="Jump">${IC.jump}<kbd>␣</kbd></button><button class="rb" id="czRun" type="button" aria-pressed="false" aria-label="Run">${IC.run}<kbd>⇧</kbd></button>
 <button class="rb" id="czCarB" type="button" aria-pressed="false" aria-label="Call my car">${IC.car}<kbd>C</kbd></button>
 <button class="rb" id="czPhoto" type="button" aria-label="Take a photo">${IC.cam}<kbd>P</kbd></button>
-<button id="czAct" type="button"><span id="czActJ" aria-hidden="true">${IC.jump}</span><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
+<button id="czAct" type="button"><span id="czActJ" aria-hidden="true">${IC.jump}</span><span id="czActI" aria-hidden="true"></span><b id="czActL">Wave</b><small id="czActS"></small><kbd>E</kbd></button>
 <div class="pill off" id="czTurn" aria-live="polite">Turn your phone sideways to play</div>
 <div id="czMenu" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab" aria-hidden="true"></div><div class="mh"><a class="lobby" href="${/[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../'}" aria-label="Back to the lobby">‹ Lobby</a>Life in Vinland<button type="button" class="x" id="czMenuX" aria-label="Close menu">✕</button></div>
@@ -137,7 +140,7 @@ try { LIFE.cars.forEach(c => (c.meshes || []).forEach(m => { skip.add(m); if (m.
 try { TRANSIT.list.forEach(l => l.cars.forEach(c => skip.add(c.m))); } catch (e) {}
 try { peopleObjs.forEach(x => skip.add(x.im || x)); } catch (e) {}   // shop owners, staff, police: Kenney citizens take their places (section 6d)
 const hidW = []; skip.forEach(o => { if (o && o.isObject3D && o.visible) { o.visible = false; hidW.push(o); } });   // 27 Nov: the game does not draw these, so they are not walls either (a bus waiting at the Market stop when the game loaded left an invisible wall on the pavement)
-try { const t0 = performance.now(); buildWalkGrid({ step: 0.85, slopes: true }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
+try { const t0 = performance.now(); await buildWalkGrid({ step: 0.85, slopes: true, yld: CZ.Y }); console.log('cozy: walk grid ' + Math.round(performance.now() - t0) + ' ms'); } catch (e) { console.warn('cozy: walk grid', e); }   // the map's own "where can you walk" rule, built before we take its meshes away. 27 Nov: plus grid2 for walking, where bridge ramps, pier decks and canal bridges (up to 0.85 m) are not walls
 hidW.forEach(o => { o.visible = true; });
 let forestFree = null, ranchFree = null, FARMA = null;   // FARMA: the real animated farm animals once they load (29 Nov)   // 28 Nov: Vinland Forest (6i) has its own walking rule, outside the built land
 const G2 = WALK.grid2, blocked2 = (x, z) => { if (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z)) return false; if (x < BUILT.x0 || x > BUILT.x1 || z < COAST.shore + 6 || z > BUILT.z1) return !((forestFree && forestFree(x, z)) || (ranchFree && ranchFree(x, z)) || (window.VIN_CITY && VIN_CITY.free && VIN_CITY.free(x, z))); if (!G2) return blockedAt(x, z); const i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); return i < 0 || j < 0 || i >= WG.w || j >= WG.h || G2[j * WG.w + i] === 1; };
@@ -198,7 +201,7 @@ const keep = [];
 scene.traverseVisible(o => { if (skip.has(o)) return; let p = o.parent; while (p) { if (skip.has(p)) return; p = p.parent; } keep.push(o); });
 const instTag = new Map(), homePl = new Map();   /* 28 Nov: which copied places are which home (Dream Home hides the old house) */
 try { FX.reg.forEach((e, key) => { if (key[0] === 'h') e.inst.forEach(([im, j]) => (instTag.get(im) || instTag.set(im, new Map()).get(im)).set(j, key)); }); } catch (e) {}
-for (const o of keep) {
+let yT = performance.now(); for (const o of keep) { if (performance.now() - yT > 30) { await CZ.Y(); yT = performance.now(); }   // 8 Dec: small pieces, taps answer
   if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) continue;
   const g = o.geometry, mats = Array.isArray(o.material) ? o.material : [o.material], total = g.index ? g.index.count : g.attributes.position.count;
   const groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: total, materialIndex: 0 }];
@@ -261,7 +264,17 @@ const VIEW = Math.round((PH ? 165 : 215) * GDIST);   // squares within this dist
 const FAR = FARV && GFX0 !== 'low' ? Math.round((PH ? 380 : 560) * GDIST) : VIEW;    // far squares out to here (test link only for now)
 S3.fog = FARV ? new T.Fog(0xb6d8ef, PH ? 140 : 190, FAR + 10) : new T.Fog(0xb6d8ef, PH ? 85 : 110, PH ? 165 : 205);
 // one material for everything solid; vertex colours are stored as small sRGB bytes and made linear in the shader
-const srgbColors = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); }; return m; };
+// 8 Dec (Dev): a house or tree that blocks the camera's view of you fades as a WHOLE to ~32% with real transparency, and back after.
+// Solid pass: fragments inside a fading box are skipped. A see-through copy (OCCG) draws only those, blended, after the solid world, no depth write.
+// Up to 6 boxes at a time: uOb = x0 z0 x1 z1, uOt = y0 y1 alpha. Every solid material gets this.
+const OCC = { b: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4(0, 0, 0, 0)) }, t: { value: [0, 1, 2, 3, 4, 5].map(() => new T.Vector4(0, 0, 1, 0)) } }; let OCCREC = null;
+const OCCV = '#include <project_vertex>\n{ vec4 ow = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\now = instanceMatrix * ow;\n#endif\nvOcW = (modelMatrix * ow).xyz; }';
+const OCCF = '#include <clipping_planes_fragment>\nfloat oa = 1.0; for (int i = 0; i < 6; i++) { vec4 b = uOb[i]; vec4 t = uOt[i]; if (t.z < 0.999 && vOcW.x > b.x && vOcW.x < b.z && vOcW.z > b.y && vOcW.z < b.w && vOcW.y > t.x && vOcW.y < t.y) oa = min(oa, t.z); }\n/*OCC*/if (oa < 0.999) discard;/*OCCE*/';
+// the see-through copy: draws ONLY the fading object, with real alpha, after everything solid, without writing depth
+const OCCG = m => { const g = m.clone(), b = m.onBeforeCompile; g.onBeforeCompile = (s, r) => { b.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('/*OCC*/if (oa < 0.999) discard;/*OCCE*/', 'if (oa > 0.999) discard;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= oa;'); };
+  const k0 = m.customProgramCacheKey; g.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + '|ghost'; g.transparent = true; g.depthWrite = false; g.userData.src = m; return g; };
+const occify = s => { s.uniforms.uOb = OCC.b; s.uniforms.uOt = OCC.t; s.vertexShader = 'varying vec3 vOcW;\n' + s.vertexShader.replace('#include <project_vertex>', OCCV); s.fragmentShader = 'uniform vec4 uOb[6];\nuniform vec4 uOt[6];\nvarying vec3 vOcW;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', OCCF); };
+const srgbColors = m => { m.userData.occ = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = pow(color.rgb, vec3(2.2));\n#endif'); occify(s); }; return m; };
 // moving water (Dev, 27 Nov: "soothing water movement"): small ripples drift with the flow (the river and the canal run to the sea, the sea rolls in, lakes and pools just breathe).
 // Only the shine and shade move, in the water's own shader: a few sums per pixel, nothing extra to draw, so phones stay fast. Ripples fade out by 140 m.
 const WT = { value: 0 }, WNIGHT = new T.Color(0.3, 0.19, 0.34);   // water clock; night tint (the same deep blue as before)
@@ -325,6 +338,7 @@ const MAT = o => srgbColors(PH ? new T.MeshLambertMaterial(o) : new T.MeshStanda
 const MS = { [B_MAIN]: MAT({ vertexColors: true }), [B_MAIND]: MAT({ vertexColors: true, side: T.DoubleSide }),
   [B_GLASS]: new T.MeshBasicMaterial({ color: lin('#2c3644') }), glassLow: new T.MeshBasicMaterial({ color: lin('#3f5866') }), [B_WARM]: new T.MeshBasicMaterial({ color: lin('#e8b45e') }), [B_LAMP]: new T.MeshBasicMaterial({ color: lin('#f6d27a') }),
   [B_WATER]: waterMat(PH ? new T.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46, transparent: true, opacity: 0.95 }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.95 })) };   // phones: the lighter shine (same look, less work per pixel)
+[B_GLASS, B_WARM, B_LAMP, 'glassLow'].forEach(b => { const m = MS[b]; m.userData.occ = 1; m.onBeforeCompile = sh => occify(sh); m.customProgramCacheKey = () => 'occb'; });   // 8 Dec: windows fade with their house
 // 29 Nov late: inside the swimmable sea patch (6o) the flat ground sheet under the old sea is cut away too, so you see the new sea floor
 // 30 Nov: and the painted white/cyan shore bands at the waterline (the hard 'white line'), so sand runs straight into the new water
 const seaCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); s.uniforms.uSeaR = SEA_R;
@@ -496,11 +510,11 @@ function buildTile(k, lod) {
 }
 const tilesExtra = new Map();
 // nature is small, so it is only built close to you (the haze hides it further away)
-const NVIEW = PHONE ? 95 : 140, natTiles = new Map();
+const NVIEW = PHONE ? 95 : 140, natTiles = new Map(), natOcc = new Map();
 function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE; let tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1); let M = ready && CZ.topMask ? CZ.topMask(ox, oz) : null;   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
   const sc = M ? natScore(ox, oz, M) : 0; if (M && sc < 0.35) M = null;   // almost no green where the map says green: the ground's picture had not loaded yet
   const tr = (natTry.get(k) || 0) + 1; natTry.set(k, tr); if (tr <= 4) natCheck.set(k, [performance.now() + (M ? 2500 : 900), sc]); else natCheck.delete(k);   // look again soon: big painted pieces of the next squares may still be coming in
-  CZ.natMask = M; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; if (!tris.length) { natTiles.set(k, null); return; }
+  CZ.natMask = M; OCCREC = []; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; natOcc.set(k, OCCREC); OCCREC = null; if (!tris.length) { natTiles.set(k, null); return; }
   if (CZ.apMask) { tris = tris.filter(a => !CZ.apMask((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3)); if (!tris.length) { natTiles.set(k, null); return; } }   // 6 Dec: nothing grows on the airport
   const TH = CZ.terrain && CZ.terrain.sq.size ? CZ.terrain : null; if (TH) tris = tris.filter(a => TH.wDepth((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3) < 0.05);   // 30 Nov: nothing grows in a lake
   if (TH) for (const a of tris) for (let j = 0; j < 3; j++) a[2 + j * 3] += TH.hAt(a[1 + j * 3], a[3 + j * 3]);   // and trees and flowers sit on hills
@@ -516,8 +530,8 @@ function streamNature(px, pz, all) { let n = 0; const now = performance.now(); i
     natRetryT = now + 400; const tl = tiles.get(k), ox = kX(k) * TILE, oz = kZ(k) * TILE; if (!(tiles.has(k) && (!tl || tl.userData.lod <= 1))) { natCheck.set(k, [now + 900, sc]); break; }
     const s2 = natScore(ox, oz, CZ.topMask(ox, oz)); if (Math.abs(s2 - sc) < 0.015) { natCheck.delete(k); natTry.delete(k); break; }   // same photo as before: done
     const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); break; } const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
-  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all ? d < 30 : n++ < 1)) buildNature(k); }   /* 7 Dec (load time): at the start only the squares right round you; the rest come one a frame */
-  for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } }
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all === 1 ? d < 30 && n++ < 1 : all ? d < 30 : n++ < 1)) buildNature(k); }   /* 7 Dec (load time): at the start only the squares right round you; the rest come one a frame */
+  for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } return n; }
 const texGround = new Map();
 function dropTile(k) { texGround.delete(k); ground.delete(k); floors.delete(k); const g = tiles.get(k); if (!g) return; S3.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); tiles.delete(k); (tilesExtra.get(k) || []).forEach(m => { S3.remove(m); m.geometry.dispose(); }); tilesExtra.delete(k); }
 // giant triangles (the ground under everything, the sea): one mesh each, always drawn
@@ -531,9 +545,9 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
     if (have === null || (have && have.userData.lod === want)) continue; if (!have && !tilePlaces.has(k) && !chunks.has(k)) { if (want === 2) continue; tiles.set(k, null); if (!ground.has(k)) { const ox = kX(k) * TILE, oz = kZ(k) * TILE, Gr = new Uint8Array(TILE * TILE), Hy = new Float32Array(TILE * TILE).fill(-9); for (const p of huge) { if (p.b >= B_TEX) continue; const P = p.P, C = p.C; for (let t = 0; t < P.length / 3; t += 3) rasterGround(Gr, Hy, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], C[t * 3], C[t * 3 + 1], C[t * 3 + 2], p.b === B_WATER); } ground.set(k, Gr); } continue; }
     if (all && (want === 2 || (want === 1 && d > NEAR + TILE * 0.5))) continue;   // far squares come in one per frame after the start, so loading is not slower. 7 Dec (Dev: load time): the middle ring too, except the first one round you
     if (want === 2 && streamN % 3) break;   // and at most one every 3 frames, so walking doesn't stutter (everything nearer is already done: the list is nearest first)
-    if (have) dropTile(k); buildTile(k, want); if (!all && ++n >= 1) break; }
+    if (have) dropTile(k); buildTile(k, want); if ((!all || all === 1) && ++n >= 1) break; }
   for (const k of [...tiles.keys()]) { const g = tiles.get(k); if (FARV && g) g.visible = need.has(k);   // squares past the haze stay ready but are not drawn
-    if (need.has(k)) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } }
+    if (need.has(k)) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } return n; }
 
 // ---------- 4b. nature on free land (Dev, 27 Nov) ----------
 // Small things (flowers, grass tufts, bushes, rocks, lighter grass patches) on free grass, never on a road, a plaza, a garden
@@ -575,7 +589,8 @@ function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a 
   const emit = (put, list, x, z, rot, s) => { const c = Math.cos(rot), sn = Math.sin(rot);
     for (const t of list) { const r = t[9] >> 16 & 255, g = t[9] >> 8 & 255, b = t[9] & 255, P = [];
       for (let j = 0; j < 9; j += 3) { const lx = t[j] * s, ly = t[j + 1] * s, lz = t[j + 2] * s; P.push(x + lx * c + lz * sn, ly, z - lx * sn + lz * c); }
-      put(B_MAIN, P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[8], r, g, b, r, g, b, r, g, b, null); } };
+      put(B_MAIN, P[0], P[1], P[2], P[3], P[4], P[5], P[6], P[7], P[8], r, g, b, r, g, b, r, g, b, null); }
+    if (OCCREC) { let y1 = 0, rr = 0; for (const t of list) for (let j = 0; j < 9; j += 3) { y1 = Math.max(y1, t[j + 1] * s); rr = Math.max(rr, Math.hypot(t[j], t[j + 2]) * s); } if (y1 > 2.2) OCCREC.push([x - rr, z - rr, x + rr, z + rr, 0, y1]); } };   // 8 Dec: tall ones (trees) can fade when they block the view
   // Where nature belongs (Dev, 27 Nov: random scatter on lawns looked post-apocalyptic):
   //  - parks and open countryside (no plot within 22 m): groves = a few trees together, bushes at their feet, wildflowers beside them
   //  - lawns in town: kept clean, with now and then one neat round flower bed
@@ -641,6 +656,9 @@ function tick() { const h = fixedHour == null ? hourNow() : fixedHour; applyTime
   $('czCt').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + ((hh % 12) || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' am' : ' pm'); }
 document.querySelectorAll('#czTimes button').forEach(b => b.onclick = () => { document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', x === b)); fixedHour = b.dataset.h === 'live' ? null : +b.dataset.h; tick(); });
 if (FIRSTV) { fixedHour = 17; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', false)); }   // 1 Dec: nobody's first look at Vinland is a dark night (live time after that)
+// 8 Dec (Dev): the game always starts by day; Settings has Day / Night (saved on this phone)
+CZ.dn = v => { v = v === 'night' ? 'night' : 'day'; LS.set('vin_dn', v); fixedHour = v === 'night' ? 21.5 : 13; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.h === fixedHour)); tick(); };
+if (window.__czGame) { fixedHour = LS0('vin_dn') === 'night' ? 21.5 : 13; document.querySelectorAll('#czTimes button').forEach(x => x.setAttribute('aria-pressed', false)); }
 tick(); setInterval(tick, 5000);
 
 // ---------- 6. you: a Kenney citizen, walking with the map's own rule ----------
@@ -734,7 +752,7 @@ const PV = new T.Vector3();
 function drawTags() { const near = [], gx = Math.floor(px / 40), gz = Math.floor(pz / 40);
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) (lgrid.get((gx + i) * 100003 + gz + j) || []).forEach(l => { const d = Math.hypot(l.x - px, l.z - pz); if (d < (l.shop ? 70 : 42)) near.push([d * (l.shop ? 0.5 : 1), l]); });
   near.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [, l] of near) { if (k >= tagPool.length) break; PV.set(l.x, l.y, l.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74) continue; /* 28 Nov: not under the top bar */
+  for (const [, l] of near) { if (k >= tagPool.length) break; PV.set(l.x, l.y, l.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, tagW(l.el.textContent) * (l.shop ? 1.1 : 1), l.shop ? 26 : 22)) continue; /* 28 Nov: not under the top bar; 8 Dec: never on the HUD */
     const el = tagPool[k++]; if (el.dataset.src !== l.el.textContent) { el.dataset.src = l.el.textContent; el.textContent = ''; const kids = l.el.querySelectorAll('b, span');
       if (l.shop && kids.length) kids.forEach(c => { const n = document.createElement(c.tagName.toLowerCase()); n.textContent = c.textContent; el.appendChild(n); }); else el.textContent = l.el.textContent; }
     el.className = l.shop ? 'shop' : ''; el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
@@ -798,14 +816,17 @@ function stepPeople(dt) {
 // names over people close to you
 const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'; document.head.appendChild(ppl);
 const npcPool = []; for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'npc'; d.hidden = true; tagsEl.appendChild(d); npcPool.push(d); }
-const HUDR = { t: 0, r: [] }; const onHud = (x, y) => { const n = performance.now(); if (n - HUDR.t > 500) { HUDR.t = n; HUDR.r = ['czMap', 'czToday', 'czGuide', 'czCit'].map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent).map(e => e.getBoundingClientRect()); }
-  return HUDR.r.some(r => x > r.left - 40 && x < r.right + 40 && y > r.top - 6 && y < r.bottom + 30); };   // 8 Dec (Dev: "@u1757" on the minimap): a name never sits on the HUD
+// 8 Dec (Dev): a world name tag never sits on any HUD piece (Mira's face, the tasks, the buttons, the map...). Tag box: centre x, bottom y, width, height.
+const HUDR = { t: 0, r: [] }; const HUDIDS = ['czMap', 'czToday', 'czMis', 'czGuide', 'czCit', 'czPurse', 'czMe', 'czMailB', 'czAct', 'czRun', 'czCarB', 'czEmo', 'czPhoto', 'czEmoM', 'czMiraR', 'czHint', 'czStick', 'czTip', 'czPins'];
+const onHud = (x, y, w = 90, h = 22) => { const n = performance.now(); if (n - HUDR.t > 300) { HUDR.t = n; HUDR.r = HUDIDS.map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent && !e.classList.contains('off')).filter(e => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.05; }).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
+  const l = x - w / 2, t = y - h; return HUDR.r.some(r => l < r.right + 6 && l + w > r.left - 6 && t < r.bottom + 6 && y > r.top - 6); };
+const tagW = t => String(t).length * 6.8 + 22;
 function drawPeopleTags() { const list = [];
   const tagOff = u => { const l = window.VLOOKS && window.VLOOKS[String(u).toLowerCase()]; return !!(l && l.tag === 'hide'); };   /* 7 Dec (Dev): Settings, hide my handle on the map */
   for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, sp.role]);
   for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, '']);
   list.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight)) continue;
+  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, tagW(name + (role ? ' ' + role : '')))) continue;
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = name; if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
@@ -930,8 +951,12 @@ addEventListener('pointerdown', e => { if (e.pointerType === 'touch') root.class
 const MDX = window.VIN_MAPDATA || { roads: [], flat: [], places: [], slots: [] };
 // 29 Nov: the game's own line to the server (the map's socApi lives inside the 2D map's code, where the game can not reach it)
 const SOC_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
+// 8 Dec (Dev: the vote chip cut off): a short title for each vote, "A PvP boxing arena where…" → "Boxing arena" (a request's own title wins when it has one)
+const voteTitle = t => { let s = String(t || '').trim().split(/[,.!?;:(—–-]| (?:where|with|that|which|for|near|in|on|at|so|to|by|and|of|from|like|because|connecting|linking|between|across|around|under|over|inside|outside|behind|along|through)\b/i)[0].replace(/^(a|an|the|new|more|some|our|build|make|add|please)\s+/gi, '').replace(/^(a|an|the)\s+/i, '').trim();
+  const w = s.split(/\s+/).filter(Boolean); s = w.slice(-2).join(' ') || String(t || '').slice(0, 18); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+CZ.voteTitle = voteTitle;   // test hook
 const capi = body => fetch(SOC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
-capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) CZ.vote = String(top.text).replace(/[.!]+$/, '').slice(0, 40); if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
+capi({ action: 'req_list' }).then(r => { const top = r && r.ok && (r.open || []).slice().sort((x, y) => (y.supports || 0) - (x.supports || 0))[0]; if (top) CZ.vote = voteTitle(top.title || top.text); if (top) LVOTE[0] = 'This week\'s vote: "' + String(top.text).slice(0, 60) + '" leads with ' + (top.supports || 0) + ' supports.'; }).catch(() => {});   // the loading card's vote line
 const csess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
 const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const findFree = (x, z) => { const ok = (a, b) => walkFree(a, b) && !wetAt(a, b); if (ok(x, z)) return [x, z];   // the nearest spot you can stand on (the player's own walking rule)
@@ -989,9 +1014,11 @@ function renderTasks(fresh) { tasksEl.textContent = ''; [...TD.list.filter(id =>
   li.title = t[2] || ''; li.onclick = () => toast(t[2] || t[0]); if (TD.done.includes(id)) li.className = 'ok' + (id === fresh ? ' new' : ''); tasksEl.appendChild(li); });   /* not done first; tap a task for how to do it */
   $('czTodayN').textContent = TD.done.length + '/' + TD.list.length; }
 renderTasks();
-const setFold = f => { todayEl.classList.toggle('fold', f); $('czTodayH').setAttribute('aria-expanded', !f); };
-setFold(LS.get('vin_fold') ?? (TOUCH && innerHeight > innerWidth));
-$('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); LS.set('vin_fold', f); };
+const setFold = f => { todayEl.classList.toggle('fold', f); root.classList.toggle('tasksopen', !f); $('czTodayH').setAttribute('aria-expanded', !f); };
+// 8 Dec (Dev): closed by default (just the chip). A tap opens it; it closes again after 5 s or as soon as you start moving.
+let foldT = 0, foldAt = null; setFold(true);
+$('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); clearTimeout(foldT); foldAt = null; if (!f) { foldAt = [px, pz]; foldT = setTimeout(() => { setFold(true); foldAt = null; }, 5000); } };
+setInterval(() => { if (foldAt && Math.hypot(px - foldAt[0], pz - foldAt[1]) > 0.4) { clearTimeout(foldT); foldAt = null; setFold(true); } }, 150);
 function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id);
   if (TD.done.length === TD.list.length) { if (window.__czToday) window.__czToday(); else toast('All done for today! New tasks tomorrow 🌙'); } else toast('✓ ' + TASKS[id][0]); break; } }
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
@@ -1018,10 +1045,15 @@ function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (s
   /* 7 Dec eve (Dev): the smart button. After job/place actions: my parked car, then someone to wave at, else Jump (small cream, no label) */
   if (car && car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7) return ['drive', 'Drive', 'my car'];
   const o = nearPerson(); if (o) return ['wave', 'Wave', '@' + o.name, o]; return ['jump', '', '']; }
-function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', (act[1] + ' ' + act[2]).trim()); }
+function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', act[0] === 'none' ? 'Jump' : (act[1] + ' ' + act[2]).trim()); $('czActI').innerHTML = actIcon(act[0]); }
+// 8 Dec (Dev): a small icon above the action's label
+const AIC = { wave: 'M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5.2-3L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 12',
+  car: 'M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2M19 16v2M7.5 13.5h.01M16.5 13.5h.01', sit: 'M6 20v-6h12v6M8 14V5h8v9M6 17h12', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', bag: 'M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0', home: 'M4 11l8-7 8 7M6 10v10h12V10', star: 'M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z' };
+const actIcon = k => { const d = /^(wave)$/.test(k) ? AIC.wave : /^(drive|out)$/.test(k) ? AIC.car : /^(sit|stand)$/.test(k) ? AIC.sit : /^b/.test(k) ? AIC.box : /^shop$/.test(k) ? AIC.bag : /(claim|have|edit|who|wait)$/.test(k) ? AIC.home : AIC.star;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; };
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
-function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none') return; if (kind === 'jump') { jump(); return; } if (kind === 'drive') { enterCar(); actT = 0; return; }
+function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none' || kind === 'jump') { jump(); return; }   /* 8 Dec (Dev): nothing to do = the pie jumps */ if (kind === 'drive') { enterCar(); actT = 0; return; }
   if (kind === 'edit') { openEditor(); actT = 0; return; }
   if (kind === 'shop') { shopOpen(); actT = 0; return; }
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
@@ -2933,7 +2965,7 @@ CZ.sea = SEA;
 // ---------- 7. first squares, then the loop ----------
 lt.textContent = 'Building your street…';
 landLoad(); setInterval(() => { try { landTick(); } catch (e) { console.warn('land', e); } }, 1500);
-await wait(20); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true);
+await wait(20); for (let g = 0; g < 300 && stream(px, pz, 1); g++) await CZ.Y(); stream(px, pz, true); await CZ.Y(); for (let g = 0; g < 60 && streamNature(px, pz, 1); g++) await CZ.Y(); FOR.stream(px, pz, true); await CZ.Y(); RAN.stream(px, pz, true); await CZ.Y();   // 8 Dec: one square at a time, the phone answers taps in between
 const clock = new T.Clock(), camPos = new T.Vector3(), camLook = new T.Vector3(); let frames = 0, fpsT = 0, first = true, hidden = false;
 // 28 Nov (Dev: "slow on laptop"): auto quality. 3 slow seconds in a row (under 40 fps) -> draw fewer pixels, step by step down to 1x; still slow at 1x -> smaller shadows.
 let qSlow = 0, qAge = 0, qF = 0, qT0 = 0, qFps = 0; const NOAQ = /[?&]noaq\b/.test(location.search);   // screenshots on a slow test machine: keep full quality
@@ -2963,8 +2995,59 @@ function unstick() { const r0 = CZ.reach(14); if (r0.far >= 12) return; const ox
   for (let r = 3; r <= 60; r += 1.5) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r; if (!walkFree(x, z) || wetAt(x, z)) continue;
     px = x; pz = z; if (CZ.reach(14).far >= 12) { footY = floorAt(px, pz, GND); toast('You were stuck, so we moved you out ✨'); return; } }
   px = ox; pz = oz; }
+// ---------- 8 Dec: fade what stands between the camera and you (see OCC near the top) ----------
+// Each square's tall things are grouped once into whole objects (touching parts = one house; a tree = one tree), as boxes. A few times a second
+// the line from the camera to your head is tested against the boxes near you; what blocks the camera-to-you rays fades to 35% with real transparency (a see-through copy drawn after the solid world) and back.
+const OBX = { tiles: new Map(), fade: new Map(), n: 0, hit: [] };
+const shapeBB = S => { if (S.bb) return S.bb; const P = S.P; let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < S.n * 3; i += 3) for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], P[i + j]); b[j] = Math.max(b[j], P[i + j]); } return (S.bb = [a, b]); };
+function occTile(k) { if (OBX.tiles.has(k)) return OBX.tiles.get(k); const raw = [], m = PL.m;
+  for (const i of (tilePlaces.get(k) || [])) { if (HIDE.has(i)) continue; const S = shapes[PL.s[i]]; if (!S || !S.n) continue; const [lo, hi] = shapeBB(S), q = i * 12; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let c = 0; c < 8; c++) { const lx = c & 1 ? hi[0] : lo[0], ly = c & 2 ? hi[1] : lo[1], lz = c & 4 ? hi[2] : lo[2], X = m[q] * lx + m[q + 3] * ly + m[q + 6] * lz + m[q + 9], Y = m[q + 1] * lx + m[q + 4] * ly + m[q + 7] * lz + m[q + 10], Z = m[q + 2] * lx + m[q + 5] * ly + m[q + 8] * lz + m[q + 11];
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z); }
+    if (y1 > 1.8 && x1 - x0 < 40 && z1 - z0 < 40) raw.push([x0, z0, x1, z1, y0, y1]); }
+  for (const pc of (chunks.get(k) || [])) { const P = pc.P; if (!P || P.length < 9) continue; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); z0 = Math.min(z0, P[i + 2]); z1 = Math.max(z1, P[i + 2]); }
+    if (y1 > 1.8 && x1 - x0 < 40 && z1 - z0 < 40) raw.push([x0, z0, x1, z1, y0, y1]); }
+  // touching parts become one object (union by a 4 m grid, then exact overlap with a 0.3 m margin)
+  const par = raw.map((_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, G = new Map(), M = 0.3;
+  raw.forEach((r, i) => { for (let gx = Math.floor((r[0] - M) / 4); gx <= Math.floor((r[2] + M) / 4); gx++) for (let gz = Math.floor((r[1] - M) / 4); gz <= Math.floor((r[3] + M) / 4); gz++) { const key = gx * 100003 + gz, L = G.get(key);
+    if (L) { for (const j of L) { const o = raw[j]; if (r[0] - M < o[2] && r[2] + M > o[0] && r[1] - M < o[3] && r[3] + M > o[1] && r[4] < o[5] + M && r[5] + M > o[4]) par[f(i)] = f(j); } L.push(i); } else G.set(key, [i]); } });
+  const grp = new Map(); raw.forEach((r, i) => { const g = f(i), b = grp.get(g); if (!b) grp.set(g, r.slice()); else { b[0] = Math.min(b[0], r[0]); b[1] = Math.min(b[1], r[1]); b[2] = Math.max(b[2], r[2]); b[3] = Math.max(b[3], r[3]); b[4] = Math.min(b[4], r[4]); b[5] = Math.max(b[5], r[5]); } });
+  const out = [...grp.values()].filter(b => b[2] - b[0] < 48 && b[3] - b[1] < 48).map((b, i) => ({ id: k + ':' + i, b }));
+  (natOcc.get(k) || []).forEach((b, i) => out.push({ id: k + ':t' + i, b }));
+  OBX.tiles.set(k, out); return out; }
+const segBox = (o, d, b) => { let t0 = 0, t1 = 1; const lo = [b[0], b[4], b[1]], hi = [b[2], b[5], b[3]];   // does the line o -> o+d go through box b?
+  for (let j = 0; j < 3; j++) { if (Math.abs(d[j]) < 1e-6) { if (o[j] < lo[j] || o[j] > hi[j]) return -1; continue; } let a = (lo[j] - o[j]) / d[j], c = (hi[j] - o[j]) / d[j]; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return -1; } return t0; };
+CZ.occInside = p => OBX.hit.some(b => p.x > b[0] - 0.2 && p.x < b[2] + 0.2 && p.z > b[1] - 0.2 && p.z < b[3] + 0.2 && p.y > b[4] - 0.2 && p.y < b[5] + 0.2);
+const ORC = new T.Raycaster(), OV = new T.Vector3(), OD = new T.Vector3(), GHOST = new WeakMap(), GH = new Map();
+// two copies: a depth-only one first (so only the FRONT surface of the faded house shows, not its insides), then the coloured see-through one
+const ghostMat = (m, pre) => { let g = GHOST.get(m); if (!g) { const a = OCCG(m), c = OCCG(m); a.colorWrite = false; a.depthWrite = true; c.depthFunc = T.LessEqualDepth; GHOST.set(m, g = [a, c]); } if (g[1].color && m.color) g[1].color.copy(m.color); return g[pre ? 0 : 1]; };
+// 8 Dec (Dev): only what really blocks you fades: rays from the camera to your head and to your feet; whatever they hit first, as a whole object
+function occUpdate(cam, hx, hy, hz, fy, dt, off) {
+  const near = new Set(); for (const [x, z] of [[hx, hz], [cam.x, cam.z]]) for (const a of [-10, 0, 10]) for (const c of [-10, 0, 10]) near.add(tkey(x + a, z + c));
+  if (!off && ++OBX.n % 4 === 0) { const objs = []; for (const k of near) { const g = tiles.get(k), n = natTiles.get(k); if (g && g.userData.lod === 0) objs.push(g); if (n) objs.push(n); }
+    const boxes = []; for (const k of near) boxes.push(...occTile(k)); const want = new Set();
+    for (const ty of [hy, fy + 0.35, (hy + fy) / 2]) { OD.set(hx - cam.x, ty - cam.y, hz - cam.z); const L = OD.length(); OD.divideScalar(L); ORC.set(cam, OD); ORC.far = L - 0.6;
+      for (const h of ORC.intersectObjects(objs, true)) { const q = h.point; const ob = boxes.find(o => { const b = o.b; return q.x > b[0] - 0.25 && q.x < b[2] + 0.25 && q.z > b[1] - 0.25 && q.z < b[3] + 0.25 && q.y > b[4] - 0.25 && q.y < b[5] + 0.25; });
+        if (ob && q.y > 0.35 && !(hx > ob.b[0] && hx < ob.b[2] && hz > ob.b[1] && hz < ob.b[3] && hy < ob.b[5] && fy > ob.b[4] - 0.5 && ob.b[5] - ob.b[4] < 3)) { want.add(ob.id); if (!OBX.fade.has(ob.id)) OBX.fade.set(ob.id, { b: ob.b, a: 1 }); } if (want.size >= 6) break; } }
+    OBX.want = want; }
+  if (off) OBX.want = new Set();
+  const want = OBX.want || new Set(), st = dt / 0.2 * 0.68; OBX.hit = [];   // ~0.2 s from solid to 35%, and back
+  for (const [id, f] of OBX.fade) { const tg = want.has(id) ? 0.32 : 1; f.a = f.a < tg ? Math.min(tg, f.a + st) : Math.max(tg, f.a - st); if (want.has(id)) OBX.hit.push(f.b); if (f.a >= 1 && !want.has(id)) OBX.fade.delete(id); }
+  OBX.lift = (OBX.lift || 0) + ((want.size ? 1 : 0) - (OBX.lift || 0)) * Math.min(1, dt * 2.5);
+  const list = [...OBX.fade.values()].sort((a, b) => a.a - b.a).slice(0, 6);
+  for (let i = 0; i < 6; i++) { const f = list[i]; if (f) { OCC.b.value[i].set(f.b[0], f.b[1], f.b[2], f.b[3]); OCC.t.value[i].set(Math.max(0.3, f.b[4]), f.b[5] + 0.5, f.a, 0); } else OCC.t.value[i].z = 1; }
+  // the see-through copies of the squares that hold a fading object (made when needed, dropped when nothing fades there)
+  const need = new Set(); if (list.length) for (const f of list) for (const k of new Set([tkey(f.b[0], f.b[1]), tkey(f.b[2], f.b[3]), tkey(f.b[0], f.b[3]), tkey(f.b[2], f.b[1])])) need.add(k);
+  for (const [k, L] of GH) { const src = [tiles.get(k), natTiles.get(k)]; if (!need.has(k) || L.some(g => !src.includes(g.userData.root) || !g.userData.s.parent)) { L.forEach(g => S3.remove(g)); GH.delete(k); } }
+  for (const k of need) { if (GH.has(k)) continue; const L = []; for (const root of [tiles.get(k), natTiles.get(k)]) { if (!root) continue; root.updateMatrixWorld(true);
+      root.traverse(o => { if (!o.isMesh || !o.material || !o.material.userData.occ || o.material.transparent) return; for (const pre of [1, 0]) { const g = new T.Mesh(o.geometry, ghostMat(o.material, pre)); g.renderOrder = pre ? 1 : 2; g.userData.pre = pre; g.matrixAutoUpdate = false; g.matrix.copy(o.matrixWorld); g.matrixWorld.copy(o.matrixWorld); g.castShadow = false; g.receiveShadow = o.receiveShadow; g.frustumCulled = o.frustumCulled; g.userData.s = o; g.userData.root = root; S3.add(g); L.push(g); } }); }
+    GH.set(k, L); }
+  for (const L of GH.values()) for (const g of L) { const m = g.userData.s.material; if (g.material.userData.src !== m) g.material = ghostMat(m, g.userData.pre); else if (!g.userData.pre && g.material.color && m.color) g.material.color.copy(m.color); g.visible = g.userData.s.visible; } }
+CZ.occDbg = () => { const c = CAM.position, L = []; for (const k of new Set([tkey(c.x, c.z), tkey(px, pz)])) occTile(k).forEach(o => { const b = o.b, dd = Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[4] - c.y, 0, c.y - b[5]), Math.max(b[1] - c.z, 0, c.z - b[3])); L.push([+dd.toFixed(1), o.id, b.map(v => +v.toFixed(1))]); }); L.sort((a, b) => a[0] - b[0]); return { cam: [c.x, c.y, c.z].map(v => +v.toFixed(1)), me: [px, pz].map(v => +v.toFixed(1)), n: L.length, near: L.slice(0, 6), pl: (tilePlaces.get(tkey(c.x, c.z)) || []).length, ch: (chunks.get(tkey(c.x, c.z)) || []).length }; };
+CZ.occ = () => ({ fading: [...OBX.fade.entries()].map(([id, f]) => [id, +f.a.toFixed(2), f.b.map(v => +v.toFixed(1))]) });
 function frame() { if (hidden) return; requestAnimationFrame(frame);
-  if (CZ.pan && CZ.pan.on) { CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
+  if (CZ.pan && CZ.pan.on) { if (CZ.pan.solo && CZ.lobby && CZ.lobby.on) { const n = performance.now(); if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; } CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 8 Dec: the lobby's own screens keep your room behind */   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
   const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
     if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
     if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
@@ -3003,16 +3086,18 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   WV.w += ((WV.on && !driving ? 1 : 0) - WV.w) * Math.min(1, dt * 2.2); if (!DC && !MC && WV.w > 0.001) cpit += WV.w * Math.max(0, 0.7 - cpit);   // the work view: higher, looking down on the job
   const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 15 : 16) : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * PT.zoom * (driving ? 1.25 : 1) * (1 + 0.05 * WV.w), cp = Math.cos(cpit);
   const rise = DC ? 0 : Math.max(0, (driving ? carY : footY) - GND) + (driving ? 0 : TER.hAt(px, pz) + TER.wDepth(px, pz)); camPos.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp);
+  occUpdate(camPos, cx, 1.5 + rise, cz, rise + GND, dt, DC || MC || YARD.on || FRN || DR.on);
+  if (OBX.lift > 0.01) { camPos.y += 1.6 * OBX.lift; camPos.x += (cx - camPos.x) * 0.12 * OBX.lift; camPos.z += (cz - camPos.z) * 0.12 * OBX.lift; }   // 8 Dec (Dev): something in the way: the camera rises a little and comes a bit closer
   if (MOB && !DC && !MC) {   // 30 Nov: on phones the camera is close, so it slides in front of walls, trees and signs between it and you (checked a few times a second)
     if (++CCOL.n % 4 === 0) { CCOL.o.set(cx, 1.1 + rise, cz); CCOL.d.copy(camPos).sub(CCOL.o); const L = CCOL.d.length(); CCOL.d.divideScalar(L); CCOL.rc.set(CCOL.o, CCOL.d); CCOL.rc.far = L; CCOL.rc.camera = CAM;
       const near = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kq = kOf(Math.floor(cx / TILE) + i, Math.floor(cz / TILE) + j), g = tiles.get(kq), nt = natTiles.get(kq); if (g && g.userData.lod === 0) near.push(g); if (nt) near.push(nt); } for (const o of camBlockers(cx, cz)) near.push(o);
-      const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5)); CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
+      const h = CCOL.rc.intersectObjects(near, true).find(x => x.object.visible && !(x.object.material && x.object.material.opacity < 0.5) && !CZ.occInside(x.point)); /* 8 Dec: what fades does not push the camera in */ CCOL.k = h ? Math.max(0.25, (h.distance - 0.8) / L) : 1; }
     CCOL.s += (CCOL.k - CCOL.s) * Math.min(1, dt * (CCOL.k < CCOL.s ? 9 : 2.5)); if (CCOL.s < 0.999) camPos.set(cx, 1.6 + rise, cz).lerp(TMPV.set(cx - Math.sin(cyaw) * dist * cp, 1.5 + rise + Math.sin(cpit) * dist, cz - Math.cos(cyaw) * dist * cp), CCOL.s); }
   camLook.set(cx, DC ? 2.2 : 1.6 + rise, cz);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   if (FRN && FC.on) { const k = FC.snap ? 1 : Math.min(1, dt * 2.4); FC.snap = false; FC.cur.lerp(FC.pos, k); FC.lk.lerp(FC.look, k); CAM.position.copy(FC.cur); CAM.lookAt(FC.lk); FC.moving = FC.cur.distanceToSquared(FC.pos) > 0.02; }
-  if (!DC && !MC && !YARD.on && !FRN) { const nr = Math.max(0.3, Math.min(9, CAM.position.distanceTo(camLook) * 0.6)); if (Math.abs(CAM.near - nr) > 0.15) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec (Dev: roofs block the view): whatever is close to the camera is cut away
+  if (!DC && !MC && !YARD.on && !FRN) { const nr = 0.3; if (CAM.near !== nr) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec: no more slicing near the camera; whole houses and trees fade instead (occUpdate)
   if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
@@ -3080,15 +3165,15 @@ const CINE = { on: false, t: 0, dur: 3.4, from: new T.Vector3(), look: new T.Vec
 const welEl = document.createElement('div'); welEl.id = 'czWel'; welEl.hidden = true;
 welEl.innerHTML = '<div class="wc" role="dialog" aria-modal="true" aria-labelledby="czWelT" id="czWelC"></div>';
 root.appendChild(welEl);
-const guideEl = document.createElement('div'); guideEl.id = 'czGuide'; guideEl.hidden = true; guideEl.setAttribute('role', 'status');
+const guideEl = document.createElement('div'); guideEl.id = 'czGuide'; guideEl.hidden = true; guideEl.style.display = 'none'; guideEl.setAttribute('role', 'status');
 guideEl.innerHTML = `<div class="gf" aria-hidden="true"><img src="kenney/chars/thumbs/female-c.png" alt=""></div><div class="gt"><span class="gn" id="czGn"></span><span class="gs" id="czGs"></span></div><button type="button" class="gok" id="czGok" hidden>OK</button><button type="button" class="gx" id="czGx">Skip</button>`;
 root.appendChild(guideEl);
 function bigTitle(top, name) { const b = document.createElement('div'); b.id = 'czBig'; b.innerHTML = '<small></small><b></b>'; b.firstChild.textContent = top; b.lastChild.textContent = name; root.appendChild(b); setTimeout(() => b.remove(), 3700); }
 const gateRing = goalRing.clone(); gateRing.material = goalRing.material.clone(); gateRing.material.color.set(0x2e9c8a); gateRing.scale.setScalar(1.8); gateRing.visible = false; S3.add(gateRing);
 const GD = { step: null, home: null, sawEd: false, tm: 0, hi: null };
-function guideSay(n, text, ok) { $('czGn').textContent = n; $('czGs').textContent = text; $('czGok').hidden = !ok; guideEl.hidden = false; root.classList.add('guiding'); try { setFold(true); } catch (e) {} }   /* 8 Dec (Dev): one voice at a time, the tasks fold to a chip */
+function guideSay(n, text, ok) { root.classList.add('guiding'); try { setFold(true); } catch (e) {} if (CZ.mira) CZ.mira.hint(text, true); }   // 8 Dec (Dev): Mira in hint mode (bottom centre), the old top bar is gone   /* 8 Dec (Dev): one voice at a time, the tasks fold to a chip */
 function guideHi(el) { if (GD.hi) GD.hi.classList.remove('czHi'); GD.hi = el; if (el) el.classList.add('czHi'); }
-function guideEnd(done) { clearInterval(GD.tm); GD.step = null; guideEl.hidden = true; root.classList.remove('guiding'); gateRing.visible = false; guideHi(null); LS.set('vin_guide', 1); if (done) { bigTitle("You're a citizen of", 'Vinland'); toast('Your tasks for today are on the top left'); setFold(false); } }
+function guideEnd(done) { clearInterval(GD.tm); GD.step = null; guideEl.hidden = true; if (CZ.mira) CZ.mira.clear(); root.classList.remove('guiding'); gateRing.visible = false; guideHi(null); LS.set('vin_guide', 1); if (done) { bigTitle("You're a citizen of", 'Vinland'); toast('Your tasks for today are on the top left'); setFold(false); } }
 function guideGo(step) { const h = GD.home; GD.step = step;
   if (step === 'gate') { const g = GD.gate || findFree(h.x, h.z + 6.5); gateRing.position.set(g[0], floorAt(g[0], g[1], GND) + 0.08 + TER.hAt(g[0], g[1]), g[1]); gateRing.visible = true; guideHi(null); guideSay('Mira · 1/3', 'Walk to the green circle at your gate.'); }
   else if (step === 'style') { gateRing.visible = false; guideHi($('czAct')); GD.sawEd = false; guideSay('Mira · 2/3', 'Tap Style to make it yours.'); }
@@ -3096,10 +3181,11 @@ function guideGo(step) { const h = GD.home; GD.step = step;
   else if (step === 'done') { guideHi(null); guideEnd(true); } }
 function guideTick() { const h = GD.home; if (!GD.step || !h) return; if (gateRing.visible) gateRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200);
   if (GD.step === 'gate' && Math.hypot(gateRing.position.x - px, gateRing.position.z - pz) < 2.4) guideGo(canDream(h) ? 'style' : 'photo');
-  else if (GD.step === 'style') { if (DR.on) { GD.sawEd = true; guideEl.hidden = true; } else if (GD.sawEd) guideGo('photo'); }
+  else if (GD.step === 'style') { if (DR.on) { GD.sawEd = true; } else if (GD.sawEd) guideGo('photo'); }
   else if (GD.step === 'photo' && photoTaken) { GD.step = 'wait'; setTimeout(() => guideGo('done'), 900); } }
 $('czGx').onclick = () => { guideEnd(false); toast('No problem. Your home is in the menu anytime.'); };
-function startGuide(h) { GD.home = h; clearInterval(GD.tm); GD.tm = setInterval(() => { try { guideTick(); } catch (e) {} }, 250); guideGo('gate'); }
+function startGuide(h) { GD.home = h; const go = () => { clearInterval(GD.tm); GD.tm = setInterval(() => { try { guideTick(); } catch (e) {} }, 250); guideGo('gate'); };
+  if (CZ.mira) CZ.mira.talk([`Hi @${h.user}, I'm Mira! Welcome to your street.`, 'This is your home. Let\'s walk over and see it!'], go); else go(); }   // 8 Dec (Dev): first arrival = talk mode
 function welcomeHome(h, quiet) {   // the camera starts high over the town and glides down to your gate, then the guide starts
   welEl.hidden = true; if (driving) leaveCar(); if (sitting) standUp();
   const f = findFree(h.x, h.z + 11); px = f[0]; pz = f[1]; if (!MOB) pitch = Math.max(pitch, 0.8);   /* laptops: look over the houses across the road */ footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = '';
@@ -3242,7 +3328,7 @@ CZ.api.r3 = R3;   // test hook: draw calls (renderer.info) for speed checks
 #czWel .sk { display: flex; justify-content: center; gap: 7px; margin: 4px 0 14px; } #czWel .sk b { width: 26px; height: 26px; border-radius: 50%; background: rgba(43,36,32,.08); display: grid; place-items: center; font-size: 13px; }
 #czWel .sk b.on { background: #ffb52e; box-shadow: 0 2px 0 #c98a1a; } #czWel .sk b.big { width: 32px; height: 32px; font-size: 16px; }`; document.head.appendChild(css); }
 const CO = { n: null, streak: 0, done: false, busy: false, loading: false }, coinEl = document.createElement('button');
-coinEl.type = 'button'; coinEl.id = 'czCoin'; coinEl.hidden = true; coinEl.setAttribute('aria-label', 'Your coins'); coinEl.innerHTML = '<i>🪙</i><b>0</b><small></small>'; root.appendChild(coinEl);
+coinEl.type = 'button'; coinEl.id = 'czCoin'; coinEl.hidden = true; coinEl.setAttribute('aria-label', 'Your coins'); coinEl.innerHTML = '<i style="width:22px;height:22px"><img src="lobby/icons/vera.svg" alt="" style="width:100%;height:100%;display:block"></i><b>0</b><small></small>'; root.appendChild(coinEl);
 const LOBBY = /[?&]lt\b/.test(location.search) ? '../lobby-test/' : '../';
 const coinShow = (n, pop) => { CO.n = n; coinEl.hidden = false; coinEl.querySelector('b').textContent = Number(n).toLocaleString('en-IN'); coinEl.querySelector('small').textContent = CO.streak > 1 ? '🔥' + CO.streak : ''; if (pop && !RM) { coinEl.classList.remove('pop'); void coinEl.offsetWidth; coinEl.classList.add('pop'); } };
 function coinRain(k) { if (RM) return; const box = document.createElement('div'); box.id = 'czRain'; for (let i = 0; i < k; i++) { const c = document.createElement('i'); c.textContent = '🪙'; c.style.left = (4 + Math.random() * 92) + '%'; c.style.fontSize = (20 + Math.random() * 18) + 'px'; c.style.animationDelay = (Math.random() * 0.7) + 's'; box.appendChild(c); } root.appendChild(box); setTimeout(() => box.remove(), 2600); }
@@ -3539,7 +3625,7 @@ var BLD = null;
 /* coins: the app wallet's coin tucked into the left end, a teal + inside the right end */
 #czPurse { position: absolute; z-index: 4; top: calc(16px + var(--t)); right: calc(180px + var(--r)); display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 4px 0 4px; border-radius: 18px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--ink); font: 700 16px/1 var(--FR); }
 #czPurse[hidden] { display: none; }
-#czCoinI { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: -1px; border-radius: 50%; background: #fff3cf; font: 22px/1 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-style: normal; }
+#czCoinI { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: -1px; border-radius: 50%; background: #fff3cf; font-style: normal; padding: 3px; box-sizing: border-box; }
 #czPurse .n { min-width: 30px; text-align: right; } #czPurse small { font: 600 11px var(--FR); color: var(--tlD); } #czPurse small:empty { display: none; }
 #czPlus { all: unset; flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--tl); box-shadow: inset 0 -3px 0 var(--tlD); color: #fff; cursor: pointer; }
 #czPlus svg { width: 16px; height: 16px; stroke-width: 3; } #czPlus:active { background: var(--tlD); box-shadow: none; }
@@ -3611,7 +3697,7 @@ var BLD = null;
   const ic = k => `<span class="ic">${I[k]}</span>`;
   const el = (h, par) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; (par || root).appendChild(e); return e; };
   const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>`);
-  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true">🪙</i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
+  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true"><img src="lobby/icons/vera.svg" alt="" style="width:100%;height:100%;display:block"></i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
   const mis = el(`<div id="czMis" hidden><b>${ic('brick')}<span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div></div>`);
   const tip = el('<div id="czTip" class="off" role="status" aria-live="polite" title="Tap to close"><img alt="Mira" src="kenney/chars/thumbs/female-c.png"><p></p></div>');
   const pins = el(`<div id="czPins" aria-hidden="true"><div class="pin po"><div class="bub"><div class="hd">${ic('post')}<span class="nm">Post Office</span><span class="pc"></span></div><div class="tb"><i></i></div></div></div><div class="pin tg"><div class="bub">${ic('brick')}</div></div></div>`);
@@ -3631,7 +3717,7 @@ var BLD = null;
   const day = () => new Date().toLocaleDateString('en-CA'); let TE = LS.get('vin_tearn'); if (!TE || TE.d !== day()) TE = { d: day(), n: 0, last: null };
   // Mira: one short line when the step changes; tap closes it, else it fades
   let tipK = '', tipT = 0; const tipOff = () => { clearTimeout(tipT); tip.classList.add('off'); };
-  const say = t => { if (!t || t === tipK) return; tipK = t; set(q(tip, 'p'), t); tip.classList.remove('off'); clearTimeout(tipT); tipT = setTimeout(tipOff, 3500); };
+  const say = t => { if (!t || t === tipK) return; tipK = t; if (CZ.mira) { CZ.mira.hint(t); return; } set(q(tip, 'p'), t); tip.classList.remove('off'); clearTimeout(tipT); tipT = setTimeout(tipOff, 3500); };
   tip.onclick = e => { e.stopPropagation(); tipOff(); };
   // world pins: project the 6k anchors with the camera every frame; fixed size, hidden behind you, off screen or far away
   const pPo = q(pins, '.po'), pTg = q(pins, '.tg'), V = new T.Vector3(); let tgK = '', HR = [];
@@ -3666,7 +3752,7 @@ var BLD = null;
     if (CO.n == null) set(nEl, '…'); else { if (lastN == null) { lastN = CO.n; countTo(CO.n); } else if (CO.n !== lastN) { const d = CO.n - lastN; lastN = CO.n; if (d > 0) { flyCoins(d); setTimeout(() => { countTo(CO.n); purse.classList.remove('bump'); void purse.offsetWidth; purse.classList.add('bump'); }, 650); } else countTo(CO.n); } }
     todayEl.style.display = atWork ? 'none' : ''; mis.hidden = !atWork;
     const left = TD.list.filter(id => !TD.done.includes(id)).length; bd.hidden = !left || !atWork; bd.textContent = left;
-    const ak = act[0] + act[1]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && act[0] !== 'jump' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
+    const ak = act[0] + act[1] + act[2]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && act[0] !== 'jump' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
     if (B) { const f = Math.min(1, B.laid / B.goal); wd(q(pPo, '.tb i'), f); set(q(pPo, '.pc'), Math.round(f * 100) + '%'); }
     let h = '';
     if (atWork) { const per = B.per, inWall = B.n % per, Tt = q(mis, '.t'), K = q(mis, '.k'), Bar = q(mis, '.bar i'); let k = 'brick';
@@ -3679,6 +3765,124 @@ var BLD = null;
     if (h) say(h); }
   setInterval(tick, 200); tick();
   CZ.hud2 = { proj: v => v.clone().project(CAM).toArray().map(n => +n.toFixed(2)), tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, say, tipOff, fly: flyCoins, people: () => [...[...placed].map(([sp, c]) => [sp.user, c]), ...walkersK.filter(w => w.c).map(w => [w.user, w.c])].map(([u, c]) => [u, +c.root.position.x.toFixed(1), +c.root.position.z.toFixed(1), Math.round(Math.hypot(c.root.position.x - px, c.root.position.z - pz))]).sort((a, b) => a[3] - b[3]).slice(0, 5), act: () => act.slice(0, 3), car: () => driveBtn.click(), sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
+})();
+// ---------- 8 Dec (Dev): MIRA, a character who talks to you (no more top bar) ----------
+// TALK: big moments only (first arrival, a new feature, a promotion, end of Day 1). She slides in half-body from the left, the screen dims,
+//   the HUD steps back, the bubble types out (max 2 short lines), "Tap to continue". You can't move while she talks; a tap anywhere goes on.
+// HINT: tutorial steps and small tips. A small round face + one line at the bottom centre, between the stick and the buttons. Never blocks you;
+//   fades after ~5 s. The world does the pointing (green circle, glow), so her line stays short.
+// RESTING: a small round face under Today's tasks. A "!" when she has a new hint; tap her to hear the current hint again.
+(() => {
+  const css = document.createElement('style'); css.textContent = `
+#czMiraR { all: unset; box-sizing: border-box; position: absolute; z-index: 4; left: calc(14px + var(--l)); top: 150px; width: 52px; height: 52px; border-radius: 50%; background: #cfe9e2; box-shadow: 0 4px 0 #9fcfc4, 0 0 0 3px var(--cz); cursor: pointer; zoom: var(--uiz, 1); }
+#czMiraR img { width: 100%; height: 100%; border-radius: 50%; display: block; pointer-events: none; } #czMiraR:active { transform: translateY(3px); box-shadow: 0 1px 0 #9fcfc4, 0 0 0 3px var(--cz); }
+#czMiraR .bd { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: #e8645a; color: #fff; font: 800 13px/20px var(--FR); text-align: center; box-shadow: 0 0 0 2px var(--cz); animation: czBdg 1.2s ease-in-out infinite; } #czMiraR .bd[hidden] { display: none; }
+@keyframes czBdg { 50% { transform: scale(1.18); } }
+#cozy.talking #czMiraR, #cozy.hinting #czMiraR, #cozy.tasksopen #czMiraR, #cozy.editing #czMiraR, #cozy.cine #czMiraR { visibility: hidden; }
+#czHint { position: absolute; z-index: 5; left: 50%; bottom: calc(22px + var(--b)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc((100vw - 420px) / var(--uiz, 1)); min-width: 0; pointer-events: none; zoom: var(--uiz, 1); transition: opacity .45s, transform .45s; font-family: var(--FR); }
+#czHint.off { opacity: 0; transform: translate(-50%, 10px); } #czHint img { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #cfe9e2; box-shadow: 0 3px 0 #9fcfc4, 0 0 0 3px var(--cz); }
+#czHint p { position: relative; margin: 0; padding: 9px 14px; border-radius: 16px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--br); font: 600 16px/1.25 var(--FR); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: portrait) { #czHint { bottom: calc(160px + var(--b)); max-width: calc((100vw - 40px) / var(--uiz, 1)); } }
+#cozy.talking #czHint, #cozy.editing #czHint { opacity: 0; }
+#czTalk { position: absolute; inset: 0; z-index: 8; background: rgba(43,30,20,.32); cursor: pointer; animation: czTkIn .3s ease-out; font-family: var(--FR); -webkit-tap-highlight-color: transparent; } #czTalk[hidden] { display: none; }
+@keyframes czTkIn { from { background: rgba(43,30,20,0); } }
+#czTalk .mb { position: absolute; left: calc(-2% + var(--l)); bottom: 0; height: min(78vh, 420px); width: auto; filter: drop-shadow(0 8px 18px rgba(40,20,10,.35)); animation: czTkM .45s cubic-bezier(.2,.9,.3,1.1); pointer-events: none; }
+@keyframes czTkM { from { transform: translateX(-70%); opacity: 0; } }
+#czTalk .tb { position: absolute; left: calc(min(78vh, 420px) * 0.86 + var(--l)); bottom: calc(min(78vh, 420px) * 0.38); width: calc(min(340px, 100vw - min(78vh, 420px) * 0.86 - 30px) / var(--uiz, 1)); box-sizing: border-box; zoom: var(--uiz, 1); padding: 14px 20px 12px; border-radius: 22px; background: #fffaf0; box-shadow: 0 6px 0 #e6d5b8, 0 14px 30px rgba(40,20,10,.25); color: var(--br); animation: czTkB .35s .2s both; }
+#czTalk .tb::before { content: ''; position: absolute; left: -10px; bottom: 22px; width: 22px; height: 22px; background: #fffaf0; transform: rotate(45deg); border-radius: 4px; }
+@keyframes czTkB { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+#czTalk .tn { position: relative; display: block; font: 700 14px var(--FR); color: var(--tl); margin-bottom: 2px; } #czTalk .tt { position: relative; display: block; min-height: 2.5em; font: 600 19px/1.3 var(--FR); }
+#czTalk .tc { position: relative; display: block; margin-top: 8px; text-align: right; font: 600 13.5px var(--FR); color: var(--br2); opacity: 0; transition: opacity .3s; } #czTalk.ready .tc { opacity: 1; animation: czTc 1.4s ease-in-out infinite; } @keyframes czTc { 50% { opacity: .45; } }
+@media (orientation: portrait) { #czTalk .mb { height: min(46vh, 380px); } #czTalk .tb { left: 16px; right: 16px; bottom: calc(min(46vh, 380px) + 10px); max-width: none; } #czTalk .tb::before { left: 40px; bottom: -8px; } }
+#cozy.talking :is(#czCit, #czMis, #czToday, #czPurse, #czMe, #czMap, #czAct, .rb, #czStick, #czMailB, #czEmoM, #czPins, #czTags) { opacity: .2 !important; transition: opacity .3s; pointer-events: none !important; }
+/* 8 Dec (Dev: "everything is still too big on phones"): the HUD follows the one UI scale (--uiz, Settings → UI size); text set so it lands at 13–15 px */
+#czCit, #czMis, #cozy #czToday, #czPurse, #cozy #czMe, #cozy #czAct, #cozy .rb, #czEmoM, #czMailB, #czTip, #czMap, #czFr { zoom: var(--uiz, 1); }
+#czCit b { font-size: 17.5px !important; } #czCit .ro { font-size: 13.5px !important; } #czCit .av { width: 46px; height: 46px; }
+#czMis b { font-size: 16.5px !important; } #cozy #czTodayH { font-size: 16.5px !important; } #cozy #czTodayH small { font-size: 14px !important; } #cozy #czTasks li { font-size: 15.5px !important; }
+#czPurse { height: 42px !important; font-size: 19px !important; } #czCoinI { width: 34px !important; height: 34px !important; } #czPlus { width: 32px !important; height: 32px !important; }
+#cozy .rb, #cozy #czMe { width: 52px !important; height: 52px !important; } #cozy #czAct b { font-size: 21px !important; } #cozy #czAct small { font-size: 13.5px !important; }
+/* Jump is a smaller cream button; the big yellow one only appears when there is something to do */
+#cozy #czAct.jump { width: 64px !important; height: 64px !important; border-radius: 50% !important; right: calc(34px + var(--r)) !important; bottom: calc(26px + var(--b)) !important; }
+#cozy #czAct.jump #czActJ svg { width: 26px; height: 26px; }
+/* 8 Dec (Dev): LAYOUT SYSTEM (vars from VUI.lay: --e edge 16, --g 8, --g2 16, --row 44, safe areas --sl/--st/--sr/--sb; --ev… unscaled) */
+#czCit { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st)) !important; height: var(--row) !important; padding: 0 var(--g3) 0 var(--g1) !important; gap: var(--g) !important; }
+#czCit .av { width: calc(var(--row) - var(--g)) !important; height: calc(var(--row) - var(--g)) !important; } #czCit b { font-size: 16px !important; } #czCit .ro { font-size: 12.5px !important; line-height: 1.15 !important; }
+#czMis, #cozy #czToday { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st) + var(--row) + var(--g)) !important; }
+#czMap { right: calc(var(--e) + var(--sr)) !important; top: calc(var(--e) + var(--st)) !important; }
+#cozy #czMe { right: calc(var(--e) + var(--sr) + 92px + var(--g)) !important; top: calc(var(--e) + var(--st)) !important; width: var(--row) !important; height: var(--row) !important; }
+#czPurse { right: calc(var(--e) + var(--sr) + 92px + var(--g) + var(--row) + var(--g)) !important; top: calc(var(--e) + var(--st)) !important; height: var(--row) !important; padding: 0 var(--g1) !important; }
+#czMailB { right: calc(var(--e) + var(--sr) + 92px + var(--g) - 6px) !important; top: calc(var(--e) + var(--st) - 6px) !important; }
+#czStick { left: calc(var(--ev) + var(--l)) !important; bottom: calc(var(--ev) + var(--b)) !important; }
+/* bottom right: the main button in the corner; sprint, car, emote, camera on an arc round it (radius 118, 30° apart, same size) */
+#cozy #czAct { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; }
+#cozy #czAct.jump { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; }
+#czHint { bottom: calc(var(--e) + var(--sb)) !important; }
+/* 8 Dec (Dev): THE MAIN BUTTON is one soft rounded pie: a quarter circle (top-left = one big curve), the other corners 18 px, 86 px at Medium,
+   always yellow, always the same size and place. Jump state: just the jump icon. Action state: icon + label + subtitle, a soft glow and a pop. */
+#cozy #czAct, #cozy #czAct.jump { right: calc(var(--e) + var(--sr)) !important; bottom: calc(var(--e) + var(--sb)) !important; width: var(--pie) !important; height: var(--pie) !important;
+  border-radius: var(--pie) var(--rc) var(--rc) var(--rc) !important; background: #ffc23d !important; color: var(--ink) !important; box-shadow: 0 5px 0 #e0a21f !important; border: 0 !important; padding: 0 !important;
+  display: block !important; transition: box-shadow .25s; -webkit-tap-highlight-color: transparent; }
+#cozy #czAct.none { display: block !important; }   /* never disappears: with nothing to do it is the jump */
+#cozy #czAct:active { transform: translateY(3px); box-shadow: 0 2px 0 #e0a21f !important; }
+#cozy #czAct:not(.jump):not(.none) { box-shadow: 0 5px 0 #e0a21f, 0 0 0 5px rgba(255,194,61,.35), 0 0 22px 6px rgba(255,194,61,.65) !important; }
+#cozy #czAct > * { position: absolute; left: 56%; transform: translateX(-50%); text-align: center; white-space: nowrap; pointer-events: none; }   /* toward the curved side, not in the corner */
+#cozy #czActJ { display: none !important; top: 50%; transform: translate(-50%, -50%) !important; } #cozy #czAct.jump #czActJ, #cozy #czAct.none #czActJ { display: grid !important; place-items: center; } #cozy #czActJ svg { width: 30px !important; height: 30px !important; stroke-width: 2.4; }
+#cozy #czActI { top: 26%; width: 24px; height: 24px; display: grid; place-items: center; } #cozy #czActI svg { width: 24px; height: 24px; stroke-width: 2.3; }
+#cozy #czAct b { top: 52%; font: 700 15px/1 var(--FR) !important; } #cozy #czAct small { top: 71%; font: 600 11px/1 var(--FR) !important; opacity: .8; max-width: 76px !important; overflow: hidden; text-overflow: ellipsis; }
+#cozy #czAct.jump b, #cozy #czAct.jump small, #cozy #czAct.jump #czActI, #cozy #czAct.none b, #cozy #czAct.none small, #cozy #czAct.none #czActI, #cozy #czAct kbd { display: none !important; }
+#cozy #czAct.pop { animation: czPie .45s cubic-bezier(.3,1.6,.5,1) !important; } @keyframes czPie { 0% { transform: scale(.86); } 100% { transform: scale(1); } }
+/* the four small buttons on an even arc round the pie (placed by placeArc() below) */
+#cozy .rb { width: var(--arcb) !important; height: var(--arcb) !important; border-radius: 50% !important; background: var(--cz) !important; box-shadow: 0 3px 0 var(--czE) !important; } #cozy .rb svg { width: 18px !important; height: 18px !important; }
+#czMiraR { left: calc(var(--e) + var(--sl)); width: var(--row); height: var(--row); border: 3px solid var(--cz); box-shadow: 0 3px 0 #9fcfc4 !important; } #czHint img { box-shadow: 0 3px 0 #9fcfc4; border: 3px solid var(--cz); box-sizing: border-box; width: var(--row); height: var(--row); }
+#czTalk .tb { width: max-content !important; max-width: calc(45vw / var(--uiz, 1)) !important; padding: var(--g2) !important; } #czTalk .tt { position: relative; min-height: 0 !important; } #czTalk .tt .gh { visibility: hidden; } #czTalk .tt .ty { position: absolute; left: 0; top: 0; right: 0; }
+#czTalk .tc { margin-top: var(--g) !important; }
+/* the hidden layout check: &grid */
+#czLGrid { position: absolute; inset: 0; z-index: 9; pointer-events: none; } #czLGrid i { position: absolute; background: rgba(232,60,120,.5); } #czLGrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }`; document.head.appendChild(css);
+  const FACE = 'lobby/mira-face.png', BODY = 'lobby/mira.png';
+  const rest = document.createElement('button'); rest.type = 'button'; rest.id = 'czMiraR'; rest.setAttribute('aria-label', 'Mira: hear the hint again'); rest.innerHTML = `<img src="${FACE}" alt=""><span class="bd" hidden>!</span>`; root.appendChild(rest);
+  const hint = document.createElement('div'); hint.id = 'czHint'; hint.className = 'off'; hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.innerHTML = `<img src="${FACE}" alt="Mira"><p></p>`; root.appendChild(hint);
+  const talk = document.createElement('div'); talk.id = 'czTalk'; talk.hidden = true; talk.setAttribute('role', 'dialog'); talk.setAttribute('aria-label', 'Mira'); talk.innerHTML = `<img class="mb" src="${BODY}" alt=""><div class="tb"><span class="tn">Mira</span><span class="tt"></span><span class="tc">Tap to continue</span></div>`; root.appendChild(talk);
+  new Image().src = BODY;
+  if (/[?&]grid\b/.test(location.search)) { const g = document.createElement('div'); g.id = 'czLGrid'; const E = d => `calc(var(--ev) + var(--${d}))`;
+    g.innerHTML = `<i style="left:0;top:0;bottom:0;width:${E('l')}"></i><i style="right:0;top:0;bottom:0;width:${E('r')}"></i><i style="left:0;right:0;top:0;height:${E('t')}"></i><i style="left:0;right:0;bottom:0;height:${E('b')}"></i>`
+      + `<b style="left:${E('l')};right:${E('r')};top:${E('t')};bottom:${E('b')};background:repeating-linear-gradient(transparent 0 calc(var(--gv) - 1px), rgba(60,120,232,.16) calc(var(--gv) - 1px) var(--gv))"></b><b style="left:${E('l')};right:${E('r')};top:${E('t')};height:var(--rowv);border-color:rgba(60,120,232,.9)"></b>`; root.appendChild(g); }
+  const M = CZ.mira = { cur: '', fresh: false, on: false };
+  let hT = 0;
+  // where she rests: just under the tasks chip, whatever its height
+  // 8 Dec (Dev): she always rests under the closed tasks chip, same left edge, one 8 px gap (scaled with the UI, never moved elsewhere). While the list is open she steps out.
+  const place = () => { const a = [$('czMis'), $('czToday')].find(e => e && !e.hidden && e.offsetParent && getComputedStyle(e).display !== 'none'); if (!a) return;
+    if (a.id === 'czToday' && !a.classList.contains('fold')) return; const R = root.getBoundingClientRect(), r = a.getBoundingClientRect(); if (!r.height) return;
+    const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1, g = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gv')) || 8;
+    rest.style.top = (r.bottom - R.top + g) / z + 'px'; };
+  setInterval(place, 500); place();
+  const badge = on => { M.fresh = on; rest.querySelector('.bd').hidden = !on; };
+  let wasFold = null; const tEl = () => $('czToday');
+  const hintOn = () => { if (!root.classList.contains('hinting')) { const t = tEl(); wasFold = t ? t.classList.contains('fold') : null; } root.classList.add('hinting'); try { setFold(true); } catch (e) {} };   // 8 Dec (Dev): one voice at a time, the tasks fold to the chip and her face hides
+  const hintOff = () => { hint.classList.add('off'); root.classList.remove('hinting'); wasFold = null; };   // the tasks stay closed (their default)
+  M.hint = (t, keep) => { if (!t) return; M.cur = t; hint.querySelector('p').textContent = t; hint.classList.remove('off'); hintOn(); clearTimeout(hT); badge(false); hT = setTimeout(hintOff, keep ? 7000 : 5000); };
+  M.later = t => { M.cur = t; badge(true); };   // a new hint waiting on her face
+  M.clear = () => { M.cur = ''; badge(false); clearTimeout(hT); hintOff(); };
+  rest.onclick = e => { e.stopPropagation(); if (M.cur) M.hint(M.cur, true); else M.hint('Hi! Your tasks for today are just above me.'); };
+  // babble: soft little blips while the text types (only if sound is on)
+  let ac = null; const blip = () => { try { if (window.CZ_SND === false || LS.get('vin_snd') === 0) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = ac || new AC(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(520 + Math.random() * 260, t); o.frequency.exponentialRampToValueAtTime(380 + Math.random() * 120, t + 0.06); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.08); } catch (e) {} };
+  let lines = [], li = 0, typing = 0, full = '', done = null, holdT = 0;
+  const hold = () => { for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (M.on) holdT = requestAnimationFrame(hold); };   // you stand still while she talks
+  function show() { const tt = talk.querySelector('.tt'); full = lines[li]; let n = 0; tt.innerHTML = '<span class="gh"></span><span class="ty"></span>'; tt.firstChild.textContent = full; const ty = tt.lastChild; talk.classList.remove('ready'); clearInterval(typing);   // the bubble is sized to the whole line at once, then it types
+    typing = setInterval(() => { n++; ty.textContent = full.slice(0, n); if (n % 3 === 1 && full[n - 1] !== ' ') blip(); if (n >= full.length) { clearInterval(typing); typing = 0; talk.classList.add('ready'); } }, 32); }
+  M.talk = (ls, cb) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hintOff();
+    talk.hidden = false; root.classList.add('talking'); const mb = talk.querySelector('.mb'); mb.style.animation = 'none'; void mb.offsetWidth; mb.style.animation = ''; hold(); setTimeout(show, 300); };
+  talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt .ty').textContent = full; talk.classList.add('ready'); return; }
+    if (++li < lines.length) { show(); return; } M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const d = done; done = null; if (d) setTimeout(d, 150); });
+  ['click', 'pointerup'].forEach(t => talk.addEventListener(t, e => e.stopPropagation()));
+  // 8 Dec (Dev): sprint, car, emote, camera sit on an even arc round the pie's visual centre, 180° (left) to 270° (top), 30° apart.
+  // Worked out here from the layout numbers, so they never move when the pie's label changes. All in real px, then / zoom for CSS.
+  const placeArc = () => { const cs = getComputedStyle(document.documentElement), v = parseFloat(cs.getPropertyValue('--uik')) || 1, z = parseFloat(cs.getPropertyValue('--uiz')) || 1, S = 86 * v, b = 38 * v, R = 92 * v, c = 0.424 * S;   // c: the pie's visual centre, from its right and bottom
+    const P = (id, deg) => { const e = $(id); if (!e) return; const f = deg * Math.PI / 180, X = c - R * Math.cos(f), Y = c - R * Math.sin(f);
+      e.style.setProperty('right', `calc(var(--e) + var(--sr) + ${((X - b / 2) / z).toFixed(1)}px)`, 'important'); e.style.setProperty('bottom', `calc(var(--e) + var(--sb) + ${((Y - b / 2) / z).toFixed(1)}px)`, 'important'); return [X, Y]; };
+    P('czRun', 180); P('czCarB', 210); P('czEmo', 240); const t = P('czPhoto', 270);
+    const m = $('czEmoM'); if (m && t) { m.style.setProperty('right', `calc(var(--e) + var(--sr))`, 'important'); m.style.setProperty('bottom', `calc(var(--e) + var(--sb) + ${((t[1] + b / 2 + 10 * v) / z).toFixed(1)}px)`, 'important'); } };
+  CZ.placeArc = placeArc; placeArc(); setTimeout(placeArc, 0); addEventListener('vinui', () => setTimeout(placeArc, 0)); addEventListener('resize', () => setTimeout(placeArc, 50));
 })();
 // ---------- 6n. CITIZEN PANEL + BIG MAP + LOOKS (7 Dec, Dev: "bring the lobby into the game") ----------
 // The panel is the lobby's own page (lobby-test/?panel=1) in a frame over the game: one set of tabs (Profile, My Look, Town, Mail, Wallet,
@@ -3746,19 +3950,22 @@ var BLD = null;
       R3.getClearColor(CC0); const ca = R3.getClearAlpha(); R3.setClearColor(STG, 1); R3.clear(true, true, false); R3.setClearColor(CC0, ca); R3.autoClear = false; R3.render(LSC, LCAM); R3.setScissorTest(false); R3.setViewport(0, 0, SZ.x, SZ.y); }
     R3.autoClear = ac; };
   const post = m => { try { fr && fr.contentWindow && fr.contentWindow.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} };
-  const ctx = () => ({ coins: CO.n, today: CZ.hud2 ? CZ.hud2.TE().n : 0, char: meChar, look: savedLook(), set: { snd: SFX.on(), amb: CZ.amb !== false, gfx: LS.get('vin_gfx') || 'auto', tag: (savedLook().tag === 'hide') || LS.get('vin_hidetag') === 1 }, home: !!meHome });
-  function open(tab) { if (PAN.on) { post({ t: 'tab', tab }); return; } tab = tab || PAN.last; PAN.tab = tab; if (tab !== 'look' && tab !== 'profile') PAN.last = tab;
+  const ctx = () => ({ coins: CO.n, today: CZ.hud2 ? CZ.hud2.TE().n : 0, char: meChar, look: savedLook(), set: { snd: SFX.on(), amb: CZ.amb !== false, gfx: LS.get('vin_gfx') || 'auto', dn: LS.get('vin_dn') === 'night' ? 'night' : 'day', ui: window.VUI ? VUI.size : 'medium', tag: (savedLook().tag === 'hide') || LS.get('vin_hidetag') === 1 }, home: !!meHome });
+  function open(tab, solo) { if (PAN.on) { post({ t: 'tab', tab }); lbMode(tab); return; } PAN.solo = !!solo && LB.on; lbMode(tab); tab = tab || PAN.last; PAN.tab = tab; if (tab !== 'look' && tab !== 'profile') PAN.last = tab;
     for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (driving) { /* the car waits where it is */ }
-    try { snap(); } catch (e) {} PAN.on = true; PAN.dirty = true; root.classList.add('panel'); host.classList.add('on');
-    if (!fr) { fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#' + tab; host.appendChild(fr); } else post({ t: 'open', tab, ctx: ctx() }); }
-  function close() { if (!PAN.on) return; post({ t: 'closed' }); PAN.on = false; PAN.stage = null; stageOut(); const sv = savedLook(); if (PAN.look) { wearOnMe(Object.assign({}, sv, { char: sv.char || localCharOr() })); PAN.look = null; }
+    if (!PAN.solo) try { snap(); } catch (e) {} PAN.on = true; PAN.dirty = true; root.classList.add('panel'); host.classList.add('on');
+    if (!fr) { fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#' + tab; host.appendChild(fr); } else if (PAN.ready) post({ t: 'open', tab, ctx: ctx(), solo: PAN.solo }); }
+  function close() { if (!PAN.on) return; post({ t: 'closed' }); PAN.on = false; if (PAN.solo) { PAN.solo = false; lbMode(null); } PAN.stage = null; stageOut(); const sv = savedLook(); if (PAN.look) { wearOnMe(Object.assign({}, sv, { char: sv.char || localCharOr() })); PAN.look = null; }
     host.classList.remove('on'); root.classList.remove('panel'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); clock.getDelta(); }
+  function lbMode(tab) { const L = CZ.lobby; if (!L || !L.on) return; if (!PAN.solo || !tab) { L.mode = ''; if (L.at0) { L.at = L.at0; L.at0 = ''; } return; }
+    if (!L.at0) L.at0 = L.at; L.mode = ''; L.at = 'left'; }   // 8 Dec (Dev): every lobby screen is a card on the right, you stay on the rug on the left   // Look: you on the left, live; the other screens: the room, softly blurred
   const localCharOr = () => { try { const c = localStorage.getItem('vin_char'); return CHAR_OK(c) ? c : meChar; } catch (e) { return meChar; } };
   PAN.open = open; PAN.close = close;
+  PAN.preload = () => { if (fr) return; fr = document.createElement('iframe'); fr.title = 'Citizen panel'; fr.allow = 'clipboard-write; web-share'; fr.src = '/lobby-test/?panel=1#town'; host.appendChild(fr); };   // 8 Dec: made quietly in the lobby, so the screens open at once
   addEventListener('message', e => { if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow) return; const m = e.data || {}; if (!m.vin) return;
-    if (m.t === 'ready') { PAN.ready = true; host.classList.add('ready'); post({ t: 'open', tab: PAN.tab, ctx: ctx() }); }
+    if (m.t === 'ready') { PAN.ready = true; host.classList.add('ready'); if (PAN.on) post({ t: 'open', tab: PAN.tab, ctx: ctx(), solo: PAN.solo }); }
     else if (m.t === 'close') close();
-    else if (m.t === 'tab') { PAN.tab = m.tab; if (m.tab !== 'look' && m.tab !== 'profile') PAN.last = m.tab; }
+    else if (m.t === 'tab') { PAN.tab = m.tab; lbMode(m.tab); if (m.tab !== 'look' && m.tab !== 'profile') PAN.last = m.tab; }
     else if (m.t === 'stage') { PAN.stage = m.r ? { x: Math.round(m.r[0]), y: Math.round(m.r[1]), w: Math.max(1, Math.round(m.r[2])), h: Math.max(1, Math.round(m.r[3])) } : null; if (PAN.stage) stageIn(); else stageOut(); PAN.dirty = true; }
     else if (m.t === 'rot') { PAN.rot += +m.d || 0; }
     else if (m.t === 'preview') wearOnMe(m.look || {});
@@ -3776,7 +3983,7 @@ var BLD = null;
     if (!gfx.fog) gfx.fog = [S3.fog.near, S3.fog.far, CAM.far]; const kd = v === 'low' ? 0.65 : 1, ff = Math.min(gfx.fog[1], VIEW * kd + 12);   // less to draw: fog and the camera's far edge come in
     S3.fog.near = Math.min(gfx.fog[0], ff * 0.6); S3.fog.far = v === 'low' ? ff : gfx.fog[1]; CAM.far = v === 'low' ? ff + 15 : gfx.fog[2]; CAM.updateProjectionMatrix();
     const sh = v !== 'low'; sun.castShadow = sh; me.root.traverse(o => { if (o.userData.blob) o.visible = !sh; }); const ms = v === 'high' && !PH ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
-  function setting(k, v, user) { if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
+  function setting(k, v, user) { if (k === 'ui') { if (window.VUI) VUI.set(v); } else if (k === 'dn') CZ.dn(v); else if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
   if (LS.get('vin_amb') === 0) CZ.amb = false; if (LS.get('vin_gfx') && LS.get('vin_gfx') !== 'auto') gfx(LS.get('vin_gfx'));
   // ---- the ways in: profile card → Profile, coins → Wallet, menu → Town (or the last tab), mail badge → Mail, minimap → the big map ----
   $('czCit').onclick = () => open('profile'); $('czPlus').onclick = e => { e.stopPropagation(); open('wallet'); }; $('czPurse').onclick = () => open('wallet'); $('czPurse').style.cursor = 'pointer';
@@ -3848,13 +4055,16 @@ var BLD = null;
   function lbLoad(src) { if (LB.src === src) return; LB.src = src; LB.ok = false; const im = new Image(); im.onload = () => { if (LB.src !== src) return;
       const W = im.width, H = im.height, sm = document.createElement('canvas'); sm.width = Math.round(W / 2.6); sm.height = Math.round(H / 2.6); const g0 = sm.getContext('2d'); g0.imageSmoothingQuality = 'high'; g0.drawImage(im, 0, 0, sm.width, sm.height);
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, W, H);
-      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LB.iw = W; LB.ih = H; LBM.map = t; LBM.needsUpdate = true; LB.ok = true; }; im.src = src; }
+      const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.minFilter = T.LinearFilter; t.generateMipmaps = false; LB.tex = t; LB.iw = W; LB.ih = H; LBM.map = t; LBM.needsUpdate = true; LB.ok = true;
+      const s2 = document.createElement('canvas'); s2.width = Math.round(W / 14); s2.height = Math.round(H / 14); s2.getContext('2d').drawImage(im, 0, 0, s2.width, s2.height); const c2 = document.createElement('canvas'); c2.width = Math.round(W / 2); c2.height = Math.round(H / 2); const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(s2, 0, 0, c2.width, c2.height);
+      const t2 = new T.CanvasTexture(c2); t2.encoding = T.sRGBEncoding; t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; LB.tex2 = t2; }; im.src = src; }   // a much softer copy for the lobby's own screens
   LB.draw = target => { R3.getSize(SZ); const w = SZ.x, h = SZ.y, k = R3.getPixelRatio(), ac = R3.autoClear; let rx = 1, ry = 1, l0 = 0, t0 = 0;
     const vp = (x, y, a, b) => { if (target) { target.viewport.set(x * k, y * k, a * k, b * k); R3.setRenderTarget(target); } else R3.setViewport(x, y, a, b); };
     if (LB.tex) { const ia = LB.iw / LB.ih, sa = w / h; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }   // like CSS cover + background-position at the rug
       LB.tex.repeat.set(rx, ry); LB.tex.offset.set(l0, 1 - t0 - ry); }
-    R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false;
-    const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
+    const blur = LB.mode === 'blur' && LB.tex2; if (blur) { LB.tex2.repeat.copy(LB.tex.repeat); LB.tex2.offset.copy(LB.tex.offset); } if (LBM.map !== (blur ? LB.tex2 : LB.tex)) { LBM.map = blur ? LB.tex2 : LB.tex; LBM.needsUpdate = true; }
+    R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false; if (blur) { R3.autoClear = ac; return; }
+    const cx = (LB.rug[0] - l0) / rx * w - (LB.at === 'left' ? w * 0.14 : 0), cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
     LBC.aspect = VW / VH; LBC.position.set(0, 1.35, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
     vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
   // a living idle (8 Dec, Dev): arms relaxed, breathing, weight shift, a look around now and then, every 10-15 s a little something (wave, stretch, nod); tap = wave
@@ -3908,10 +4118,10 @@ var BLD = null;
     saved: l => { const u = meU(); if (u) { window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, l); } },
     fc: () => ({ fx: FC.fx, fz: FC.fz, mode: FC.mode, pos: FC.pos.toArray().map(Math.round), at: [Math.round(px * 10) / 10, Math.round(pz * 10) / 10], cam: FC.cur.toArray().map(v => Math.round(v * 10) / 10), top: (hgt, k) => { FC.pos.set(px + 0.01, hgt, pz + 0.01); FC.look.set(px, 0, pz); FC.snap = true; if (k) me.root.scale.multiplyScalar(k); } }),   // test hook
     coins: () => CO.n, vote: () => CZ.vote || '', mail: () => mailN || 0, url: u => CZ.share.url(u),
-    panel: t => open(t), panOn: () => PAN.on,
+    panel: (t, solo) => open(t, solo), pre: () => PAN.preload(), panOn: () => PAN.on,
     room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; LBA.act = ''; }, wave: () => LB.act('wave'), act: a => LB.act(a),
     hitMe: (x, y) => { if (!LB.on) return false; R3.getSize(SZ); const w = SZ.x, h = SZ.y, ia = (LB.iw || 1536) / (LB.ih || 688), sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }
-      const cx = LB.at === 'left' ? w * 0.26 : (LB.rug[0] - l0) / rx * w, cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
+      const cx = (LB.rug[0] - l0) / rx * w - (LB.at === 'left' ? w * 0.14 : 0), cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
     release: newbie => { LB.off(); if (meHome) { const g = findFree(px + (meHome.x - px) * 0.55, pz + (meHome.z - pz) * 0.55); GD.gate = g; } qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
   CZ.pan.test = { open, close, big: BIG, swapMe: ch => { PAN.want = ch; return swapMe(ch); }, wear: wearOnMe };   // test hook
 })();
