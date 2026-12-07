@@ -926,7 +926,11 @@ function drawMap(force) { const W = mapC.clientWidth || 92, dpr = Math.min(2, de
   for (const f of MDX.flat) { if (f[1] > x1 || f[1] + f[3] < x0 || f[2] > z1 || f[2] + f[4] < z0) continue; g.fillStyle = FCOL[f[0]] || '#c3dc9f';
     if (f[7]) { g.beginPath(); g.arc(f[1] + f[3] / 2, f[2] + f[4] / 2, f[3] / 2, 0, 7); g.fill(); } else g.fillRect(f[1], f[2], f[3], f[4]); }
   const rd = (e, col) => { g.fillStyle = col; for (const r of MDX.roads) { const rx = r[2] - r[0] / 2, rz = r[3] - r[1] / 2; if (rx > x1 || rx + r[0] < x0 || rz > z1 || rz + r[1] < z0) continue; g.fillRect(rx - e, rz - e, r[0] + 2 * e, r[1] + 2 * e); } };
+  if (window.VIN_CITY && VIN_CITY.blocks && x1 > VIN_CITY.x0 && x0 < VIN_CITY.x1 && z1 > VIN_CITY.z0 && z0 < VIN_CITY.z1) { const C = VIN_CITY; g.fillStyle = '#cbbf9f'; g.fillRect(C.xa - 14, C.za - 14, C.xb - C.xa + 28, C.zb - C.za + 28);   // 7 Dec: New City on the minimap (streets = the gaps between blocks, darker so the blocks read)
+    for (const b of C.blocks) { if (b.xa > x1 || b.xb < x0 || b.za > z1 || b.zb < z0) continue; g.fillStyle = '#fffaf0'; g.fillRect(b.xa - 2, b.za - 2, b.xb - b.xa + 4, b.zb - b.za + 4);   /* the pavement */
+      g.fillStyle = b.kind === 'park' ? '#a8d27a' : b.kind === 'shops' || b.kind === 'plaza' || b.kind === 'services' ? '#f4cf8a' : '#efe2c4'; g.fillRect(b.xa + 2, b.za + 2, b.xb - b.xa - 4, b.zb - b.za - 4); } }
   rd(1.6, '#bfb49a'); rd(0, '#fffdf6');
+  if (BLD && !BLD.done) { g.fillStyle = '#c9a476'; g.fillRect(BLD.P.x - 22, BLD.P.z - 26, 44, 52); g.fillStyle = '#FFC446'; g.beginPath(); g.arc(BLD.P.x, BLD.P.z, 10, 0, 7); g.fill(); g.lineWidth = 3.5; g.strokeStyle = '#d99a1c'; g.stroke(); }   // the Post Office site
   g.fillStyle = '#ead7ae'; for (const q of MDX.places) { if (q[1] > x1 || q[1] + q[3] < x0 || q[2] > z1 || q[2] + q[4] < z0) continue; g.fillRect(q[1], q[2], q[3], q[4]); }
   g.fillStyle = '#c9744f'; for (const h of homePts) { if (h[0] < x0 || h[0] > x1 || h[1] < z0 || h[1] > z1) continue; g.fillRect(h[0] - 2.2, h[1] - 2.2, 4.4, 4.4); }
   if (meHome) { g.fillStyle = '#2e9c8a'; g.beginPath(); g.arc(meHome.x, meHome.z, 6, 0, 7); g.fill(); }
@@ -940,17 +944,18 @@ function whereNow() { if (RAN.inside(px, pz)) { const t = RAN.townAt(px, pz); re
   for (const m of MKT) if (m.l.some(q => Math.hypot(q[0] - px, q[1] - pz) < 14)) return m.t; if (((px > 395 && px < 545) || (Math.abs(px) < 12 && pz > -582 && pz < -286)) && decked(px, pz)) return 'On a bridge'; /* only over the river or the canal */ return ''; }
 let where = '';
 // --- today's tasks: 4 a day from a small list, each one something you can really do in the game today. Ticked here, saved on this phone.
-let sitting = null, wavedNear = false, photoTaken = false, visitedHome = false;
+let sitting = null, wavedNear = false, photoTaken = false, visitedHome = false, emoted = false;
 const TASKS = { plaza: ["Walk to Citizens' Plaza", () => where === "Citizens' Plaza", 'Menu, then Free bus to Citizens\' Plaza'], drive: ['Take a drive', () => driving, 'Walk to a road and tap the car button'],
   beach: ['Walk down to the beach', () => !driving && pz < COAST.beach0 + 2, 'Menu, then Free bus to Beach shops, and walk to the sand'], bridge: ['Cross the river on a bridge', () => px > 395 && px < 545 && decked(px, pz), 'The river is east of town: drive there and over a bridge'],
-  bench: ['Sit on a bench', () => !!sitting, 'Walk right up to a bench: the big button turns into Sit'], wave: ['Wave to a citizen', () => wavedNear, 'Walk up to someone, tap the 😊 button and Wave'],
+  bench: ['Sit on a bench', () => !!sitting, 'Walk right up to a bench: the big button turns into Sit'], wave: ['Wave to a citizen', () => wavedNear, 'Walk up to someone, tap the smile button and Wave'],
   market: ['Visit the Market', () => where === 'Market', 'Menu, then Free bus to Market'], photo: ['Take a photo', () => photoTaken, 'Tap the camera button'], home: ['Find a home and visit it', () => visitedHome, 'Menu, then type an Instagram name'],
-  jump: ['Jump 3 times', () => jumps >= 3, 'Tap the jump button (space bar on a laptop)'] };
+  emote: ['Use an emote', () => emoted, 'Tap the smile button and pick one'] };   /* 7 Dec: the jump button is gone (Dev), so no jump task */
 const NTASK = 6;
 const dayKey = new Date().toLocaleDateString('en-CA');
 let TD = LS.get('vin_today'); if (!TD || TD.d !== dayKey || !Array.isArray(TD.list)) { const ids = Object.keys(TASKS); let h = hashS(dayKey);
   for (let i = ids.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  TD = { d: dayKey, list: LS.get('vin_seen') ? ids.slice(0, NTASK) : ['plaza', 'bench', 'wave', 'jump', 'drive', 'photo'], done: [] }; LS.set('vin_today', TD); LS.set('vin_seen', 1); }
+  TD = { d: dayKey, list: LS.get('vin_seen') ? ids.slice(0, NTASK) : ['plaza', 'bench', 'wave', 'emote', 'drive', 'photo'], done: [] }; LS.set('vin_today', TD); LS.set('vin_seen', 1); }
+TD.list = TD.list.map(id => id === 'jump' ? 'emote' : id).filter(id => TASKS[id]);
 if (TD.list.length < NTASK) { for (const id of Object.keys(TASKS)) if (TD.list.length < NTASK && !TD.list.includes(id)) TD.list.push(id); LS.set('vin_today', TD); }   /* 28 Nov: 6 a day (was 4) */
 const todayEl = $('czToday'), tasksEl = $('czTasks');
 function renderTasks(fresh) { tasksEl.textContent = ''; [...TD.list.filter(id => !TD.done.includes(id)), ...TD.list.filter(id => TD.done.includes(id))].forEach(id => { const t = TASKS[id]; if (!t) return; const li = document.createElement('li'), sp = document.createElement('span'); sp.textContent = t[0]; li.appendChild(sp);
@@ -2978,7 +2983,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
   UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt); BEACH.step(dt); TER.step(dt);
   FOR.cut(); R3.render(S3, CAM);
-  drawTags(); drawPeopleTags(); hudStep(dt);
+  drawTags(); drawPeopleTags(); hudStep(dt); if (window.__czPins) window.__czPins();   /* 7 Dec: the world pins (6l), after the camera moved */
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
 // ---------- 1 Dec (Dev's UI plan, step A): the first two minutes. Start card, welcome-home glide, a 3-step guide, friend's link. ----------
 // One card at a time, one big button, skip anytime. Saved on this phone: vin_guide (guide done), vin_wel_skip (chose to look around), vin_visit_cta (friend card seen).
@@ -3431,9 +3436,9 @@ var BLD = null;
       else { g.fillStyle = '#6cc24a'; g.beginPath(); g.moveTo(40, 46); g.lineTo(88, 46); g.lineTo(64, 84); g.closePath(); g.fill(); g.fillStyle = '#4e9a33'; g.fillRect(56, 30, 16, 18); }
       const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; };
   const ICO = { brick: icon('brick'), down: icon('down') };
-  const mk = B.mk = new T.Sprite(new T.SpriteMaterial({ map: ICO.brick, transparent: true, depthWrite: false, fog: false })); mk.scale.set(1.5, 1.5, 1); mk.visible = false; mk.renderOrder = 5; S3.add(mk);
+  const mk = B.mk = new T.Sprite(new T.SpriteMaterial({ map: ICO.brick, transparent: true, depthWrite: false, fog: false })); mk.scale.set(1.5, 1.5, 1); mk.visible = false;   /* 7 Dec: an anchor only; 6l draws a fixed-size pin on screen */
   const pcv = document.createElement('canvas'); pcv.width = 512; pcv.height = 132; const ptex = new T.CanvasTexture(pcv); ptex.encoding = T.sRGBEncoding;
-  const pbar = B.pbar = new T.Sprite(new T.SpriteMaterial({ map: ptex, transparent: true, depthWrite: false, fog: false })); pbar.scale.set(6.5, 6.5 * 132 / 512, 1); pbar.renderOrder = 5; S3.add(pbar);
+  const pbar = B.pbar = new T.Sprite(new T.SpriteMaterial({ map: ptex, transparent: true, depthWrite: false, fog: false })); pbar.scale.set(6.5, 6.5 * 132 / 512, 1); /* anchor only, see 6l */
   B.drawBar = () => { const g = pcv.getContext('2d'), f = Math.min(1, B.laid / B.goal), r = (x, y, w, h, rr, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + rr, y); g.arcTo(x + w, y, x + w, y + h, rr); g.arcTo(x + w, y + h, x, y + h, rr); g.arcTo(x, y + h, x, y, rr); g.arcTo(x, y, x + w, y, rr); g.fill(); };
     g.clearRect(0, 0, 512, 132); r(6, 14, 500, 112, 34, '#e6d5b8'); r(6, 6, 500, 110, 34, '#fff8ec'); g.fillStyle = '#5a3e2b'; g.font = '600 34px Fredoka, Poppins, sans-serif'; g.textAlign = 'left'; g.fillText('📮 Post Office', 34, 52); g.textAlign = 'right'; g.fillStyle = '#9a7b5f'; g.fillText(Math.round(f * 100) + '%', 478, 52);
     r(34, 70, 444, 26, 13, '#f0e2c8'); if (f > 0) r(34, 70, Math.max(26, 444 * f), 26, 13, '#6cc24a'); ptex.needsUpdate = true; };
@@ -3453,8 +3458,8 @@ var BLD = null;
     if (B.carry) { const a = me.root.rotation.y, bob = Math.abs(Math.sin(performance.now() / 160)) * 0.04 * Math.min(1, WK.v / 3); carryG.position.set(px + Math.sin(a) * 0.12, me.root.position.y + bob, pz + Math.cos(a) * 0.12); carryG.rotation.y = a; carryG.children.forEach((m, i) => { m.visible = i < B.carry; }); }
     const t = performance.now() / 1000, s = slot(B.n % B.per); ghost.position.set(...s); ghost.visible = !B.cap && !B.done; ghost.material.opacity = 0.35 + 0.25 * Math.sin(t * 4);
     const se = SESS(), aim = B.carry ? B.slotW(B.n) : B.pileW; mk.visible = ring.visible = !!se && !B.cap && !B.done && !driving && Math.hypot(px - aim.x, pz - aim.z) > (B.carry ? 3.4 : 3.6);   /* there already: the big button takes over */
-    if (mk.visible) { const top = B.carry ? aim.y + 0.35 : aim.y + 2.6 * P.k + 0.42, ic = B.carry ? ICO.down : ICO.brick; if (mk.material.map !== ic) { mk.material.map = ic; mk.material.needsUpdate = true; } mk.position.set(aim.x, top + 1.3 + Math.sin(t * 2.6) * 0.15, aim.z); ring.position.set(aim.x, 0.5, aim.z); ring.scale.setScalar(B.carry ? 1 : 2.1); }
-    pbar.visible = !B.done; if (!B.bw) { B.bw = L(SC.x0 + 3, 0, 4); } pbar.position.set(B.bw.x, 4.6 + Math.sin(t * 1.4) * 0.1, B.bw.z);   /* over the near corner of the slab, where you work */   /* 7 Dec (Dev): right above the target (the pile, or the glowing slot) */
+    if (mk.visible) { const top = B.carry ? aim.y + 0.35 : aim.y + 2.6 * P.k + 0.42, ic = B.carry ? ICO.down : ICO.brick; if (mk.material.map !== ic) { mk.material.map = ic; mk.material.needsUpdate = true; } mk.position.set(aim.x, top + 0.6, aim.z); ring.position.set(aim.x, 0.5, aim.z); ring.scale.setScalar(B.carry ? 1 : 2.1); }
+    pbar.visible = !B.done; if (!B.bw) { B.bw = L(SC.x0 + 7, 0, 6); } pbar.position.set(B.bw.x, 3.4, B.bw.z);   /* the Post Office pin points here: the slab, near where you work */   /* 7 Dec (Dev): right above the target (the pile, or the glowing slot) */
     if (d < 45 && LS.get('vin_bld_hi') !== new Date().toDateString()) { LS.set('vin_bld_hi', new Date().toDateString()); toast(se ? 'Builder job: carry bricks to the wall. ' + B.pay + ' 🪙 a brick, +' + B.bonus + ' for every wall of ' + B.per : 'Builder job: log in with Instagram to work here and get paid'); } };
   B.act = () => { if (driving) return null; const dp = Math.hypot(px - B.pileW.x, pz - B.pileW.z); if (dp < 3.6) return B.carry < 3 ? ['bpick', 'Pick up', 'brick ' + B.carry + '/3'] : ['bfull', 'Hands full', 'go to the wall'];
     if (B.carry) { const w = B.slotW(B.n); if (Math.hypot(px - w.x, pz - w.z) < 3.4) return ['blay', 'Lay brick', 'wall ' + (B.n % B.per) + '/' + B.per]; } return null; };
@@ -3476,122 +3481,160 @@ var BLD = null;
   CZ.bld = Object.assign(B, { go: () => busTo(L(-24, 0, 1).x, L(-24, 0, 1).z, 'Free bus: Post Office site'), to: (x, z) => busTo(x, z, 'Builder') });   // test hook
 })();
 // ---------- 6l. COZY HUD (7 Dec, Dev: "cozy farming / life-sim games: soft, warm, friendly, lush; the world is the star, the HUD stays small in the corners").
-// Fredoka; cream panels with a darker-cream bottom edge (no black anywhere: warm brown #5a3e2b); top left = a compact profile (avatar + level badge,
-// @name, job · where; tap = the lobby, for now the menu); top right = the coin pill with a green +; under the profile at work = a small mission card
-// (one line, a soft bar, a tiny Post Office bar); away from work = Today's tasks. Bottom right = a soft green action button with small cream round
-// buttons grouped round it. New steps: the guide (a Kenney mascot, the founder stays anonymous) says it in a speech bubble bottom left, then fades.
-// Juice: coins fly into the coin pill and it counts up. TEST link only (this file).
+// Polish round (7 Dec eve, Dev's 10 points): the big button is gone when there is nothing to do; the task card = only the current task + its bar;
+// the coin pill = the app wallet's 🪙 tucked in on the left, a teal + inside the right end; world pins = fixed-size DOM pills with a stem, over the
+// building / the target, hidden off screen or far away; Mira = one short line, tap to close, fades; one outline icon set, no emoji (only the 🪙,
+// like the app wallet); no jump button; the avatar is your My Look portrait; the lobby app's teal + yellow. TEST link only (this file).
 (() => { if (!document.getElementById('fredoka-font')) { const l = document.createElement('link'); l.id = 'fredoka-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap'; document.head.appendChild(l); }
   const css = document.createElement('style'); css.textContent = `
-#cozy { --cz: #fff8ec; --czE: #e6d5b8; --czL: #d9c4a0; --br: #5a3e2b; --br2: #9a7b5f; --gn: #6cc24a; --gnD: #4e9a33; --FR: 'Fredoka', 'Poppins', system-ui, sans-serif; }
+#cozy { --cz: #fff8ec; --czE: #e6d5b8; --czL: #d9c4a0; --br: #5a3e2b; --br2: #9a7b5f; --tl: #2e9c8a; --tlD: #1f7466; --yl: #FFC446; --ylD: #d99a1c; --ink: #2B2420; --FR: 'Fredoka', 'Poppins', system-ui, sans-serif; }
+#cozy .ic { display: inline-grid; place-items: center; flex: none; } #cozy .ic svg { width: 100%; height: 100%; }
 /* profile: compact, top left */
-#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(10px + var(--t)); left: calc(12px + var(--l)); display: flex; gap: 8px; align-items: center; max-width: 250px; padding: 4px 14px 4px 4px; border-radius: 18px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); color: var(--br); cursor: pointer; font-family: var(--FR); }
+#czCit { all: unset; box-sizing: border-box; position: absolute; z-index: 4; top: calc(10px + var(--t)); left: calc(12px + var(--l)); display: flex; gap: 9px; align-items: center; max-width: 250px; padding: 4px 14px 4px 4px; border-radius: 18px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); color: var(--br); cursor: pointer; font-family: var(--FR); }
 #czCit:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--czE); }
-#czCit .av { position: relative; flex: none; width: 40px; height: 40px; border-radius: 13px; background: #f3b562; color: #fff; display: grid; place-items: center; font: 700 16px var(--FR); box-shadow: inset 0 -3px 0 rgba(90,62,43,.18); }
-#czCit .lv { position: absolute; right: -6px; bottom: -6px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 4px; border-radius: 10px; background: #7fb8e6; color: #fff; box-shadow: 0 0 0 2px var(--cz), inset 0 -2px 0 #5a96c8; font: 700 11px/20px var(--FR); text-align: center; }
+#czCit .av { position: relative; flex: none; width: 42px; height: 42px; border-radius: 13px; background: #cfe9e2; box-shadow: inset 0 -3px 0 rgba(31,116,102,.18); }
+#czCit .av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; border-radius: 13px; display: block; }
+#czCit .lv { position: absolute; right: -6px; bottom: -6px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 4px; border-radius: 10px; background: var(--tl); color: #fff; box-shadow: 0 0 0 2px var(--cz), inset 0 -2px 0 var(--tlD); font: 700 11px/20px var(--FR); text-align: center; }
 #czCit .tx { min-width: 0; } #czCit b { display: block; font: 700 15px/1.15 var(--FR); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #czCit .ro { display: block; font: 500 11.5px/1.3 var(--FR); color: var(--br2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* coins: top right, left of the menu */
-#czPurse { position: absolute; z-index: 4; top: calc(18px + var(--t)); right: calc(180px + var(--r)); display: flex; align-items: center; height: 34px; padding: 0 3px 0 26px; border-radius: 17px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); color: var(--br); font: 700 16px var(--FR); }
-#czPurse[hidden] { display: none; } #czPurse .n { padding-right: 8px; min-width: 34px; text-align: right; } #czPurse small { margin-right: 6px; font: 600 11px var(--FR); color: var(--gnD); }
-#czCoinI { position: absolute; left: -8px; top: 50%; width: 30px; height: 30px; margin-top: -16px; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #ffe9a6, #ffc94a 55%, #e3a22e); box-shadow: 0 3px 0 #c98a1a; }
-#czCoinI::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(201,138,26,.55); }
-#czPlus { all: unset; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; background: var(--gn); box-shadow: 0 3px 0 var(--gnD); color: #fff; font: 700 18px/1 var(--FR); cursor: pointer; margin-bottom: 3px; }
-#czPlus:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--gnD); }
+/* coins: the app wallet's coin tucked into the left end, a teal + inside the right end */
+#czPurse { position: absolute; z-index: 4; top: calc(16px + var(--t)); right: calc(180px + var(--r)); display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 4px 0 4px; border-radius: 18px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--ink); font: 700 16px/1 var(--FR); }
+#czPurse[hidden] { display: none; }
+#czCoinI { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: -1px; border-radius: 50%; background: #fff3cf; font: 22px/1 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-style: normal; }
+#czPurse .n { min-width: 30px; text-align: right; } #czPurse small { font: 600 11px var(--FR); color: var(--tlD); } #czPurse small:empty { display: none; }
+#czPlus { all: unset; flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--tl); box-shadow: inset 0 -3px 0 var(--tlD); color: #fff; cursor: pointer; }
+#czPlus svg { width: 16px; height: 16px; stroke-width: 3; } #czPlus:active { background: var(--tlD); box-shadow: none; }
 #czPurse.bump { animation: czSoft .45s ease-out; }
 #cozy #czCoin { display: none !important; }
-/* the small cards under the profile */
-#czMis, #cozy #czToday { position: absolute; z-index: 3; top: calc(64px + var(--t)) !important; left: calc(12px + var(--l)); width: 208px; box-sizing: border-box; border-radius: 16px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); color: var(--br); font-family: var(--FR); }
-#czMis { padding: 8px 12px 10px; } #czMis[hidden] { display: none; }
-#czMis b { display: flex; justify-content: space-between; gap: 6px; font: 600 14px/1.2 var(--FR); } #czMis b span:last-child { flex: none; color: var(--br2); font-weight: 600; font-size: 12px; }
-#czMis .bar { height: 10px; margin-top: 6px; border-radius: 99px; background: #f0e2c8; overflow: hidden; } #czMis .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--gn); box-shadow: inset 0 -3px 0 var(--gnD); transition: width .45s ease; }
-#czMis .pj { display: flex; align-items: center; gap: 6px; margin-top: 7px; font: 500 11px var(--FR); color: var(--br2); white-space: nowrap; } #czMis .pj .tb { flex: 1; height: 5px; border-radius: 99px; background: #f0e2c8; overflow: hidden; } #czMis .pj .tb i { display: block; height: 100%; background: #e0a24a; border-radius: 99px; }
+/* the task card under the profile: only the current task + its bar */
+#czMis, #cozy #czToday { position: absolute; z-index: 3; top: calc(66px + var(--t)) !important; left: calc(12px + var(--l)); width: 200px; box-sizing: border-box; border-radius: 16px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); color: var(--br); font-family: var(--FR); }
+#czMis { padding: 9px 12px 11px; } #czMis[hidden] { display: none; }
+#czMis b { display: flex; align-items: center; gap: 7px; font: 600 14px/1.2 var(--FR); } #czMis b .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #czMis b .k { flex: none; color: var(--br2); font-size: 12px; }
+#czMis b .ic { width: 20px; height: 20px; color: var(--tlD); } #czMis b .ic svg { stroke-width: 2.2; }
+#czMis .bar { height: 9px; margin-top: 7px; border-radius: 99px; background: #f0e2c8; overflow: hidden; } #czMis .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--tl); box-shadow: inset 0 -3px 0 var(--tlD); transition: width .45s ease; }
 #cozy #czToday { padding: 2px 12px 10px; } #cozy #czTodayH { font: 600 14px var(--FR); color: var(--br); } #cozy #czTodayH small { color: var(--br2); opacity: 1; font: 500 12px var(--FR); }
-#cozy #czTasks li { font: 500 13px/1.25 var(--FR); color: var(--br); } #cozy #czTasks li::before { border: 2px solid var(--czL); } #cozy #czTasks li.ok::before { background-color: var(--gn); border: 0; }
-/* the guide's speech bubble, bottom left, only for a new step */
-#czTip { position: absolute; z-index: 5; left: calc(12px + var(--l)); bottom: calc(150px + var(--b)); display: flex; align-items: flex-end; gap: 6px; max-width: min(330px, 42vw); pointer-events: none; transition: opacity .5s, transform .5s; font-family: var(--FR); }
-#czTip.off { opacity: 0; transform: translateY(8px); } #czTip img { flex: none; width: 54px; height: 54px; object-fit: cover; object-position: 50% 8%; border-radius: 16px; background: #cfe8c0; box-shadow: 0 4px 0 #a9cf96; }
-#czTip p { position: relative; margin: 0 0 14px; padding: 8px 12px; border-radius: 16px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); color: var(--br); font: 500 13.5px/1.3 var(--FR); }
-#czTip p::before { content: ''; position: absolute; left: -6px; bottom: 10px; width: 14px; height: 14px; background: var(--cz); transform: rotate(45deg); border-radius: 3px; } #czTip p b { display: block; font: 600 10.5px var(--FR); color: var(--br2); letter-spacing: .03em; }
+#cozy #czTasks li { font: 500 13px/1.25 var(--FR); color: var(--br); } #cozy #czTasks li::before { border: 2px solid var(--czL); } #cozy #czTasks li.ok::before { background-color: var(--tl); border: 0; }
+/* world pins: fixed size on screen, a stem down to the spot */
+#czPins { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+#czPins .pin { position: absolute; left: 0; top: 0; display: none; font-family: var(--FR); color: var(--br); will-change: transform; }
+#czPins .pin.on { display: block; }
+#czPins .bub { position: relative; transform: translate(-50%, calc(-100% - 12px)); border-radius: 14px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); }
+#czPins .bub::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 4px; height: 13px; margin-left: -2px; border-radius: 0 0 3px 3px; background: var(--czE); }
+#czPins .po .bub { width: 150px; box-sizing: border-box; padding: 7px 11px 10px; }
+#czPins .po .hd { display: flex; align-items: center; gap: 6px; font: 600 13px/1.1 var(--FR); white-space: nowrap; } #czPins .po .hd .ic { width: 17px; height: 17px; color: var(--tlD); } #czPins .po .hd .nm { flex: 1; } #czPins .po .hd .pc { color: var(--br2); font-size: 12px; }
+#czPins .po .tb { height: 8px; margin-top: 6px; border-radius: 99px; background: #f0e2c8; overflow: hidden; } #czPins .po .tb i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--tl); }
+#czPins .tg .bub { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--yl); box-shadow: 0 3px 0 var(--ylD); color: var(--ink); }
+#czPins .tg .bub::after { background: var(--ylD); } #czPins .tg .ic { width: 21px; height: 21px; } #czPins .tg .ic svg { stroke-width: 2.3; }
+#czPins .tg.on .bub { animation: czBob 1.6s ease-in-out infinite; }
+@keyframes czBob { 0%, 100% { transform: translate(-50%, calc(-100% - 12px)); } 50% { transform: translate(-50%, calc(-100% - 17px)); } }
+/* Mira: one short line, bottom left, tap to close */
+#czTip { position: absolute; z-index: 5; left: calc(12px + var(--l)); bottom: calc(150px + var(--b)); display: flex; align-items: flex-end; gap: 6px; max-width: min(280px, 60vw); cursor: pointer; transition: opacity .4s, transform .4s; font-family: var(--FR); }
+#czTip.off { opacity: 0; transform: translateY(6px); pointer-events: none; } #czTip img { flex: none; width: 40px; height: 40px; object-fit: cover; object-position: 50% 8%; border-radius: 13px; background: #cfe9e2; box-shadow: 0 3px 0 #9fcfc4; }
+#czTip p { position: relative; margin: 0 0 8px; padding: 7px 11px; border-radius: 14px; background: var(--cz); box-shadow: 0 3px 0 var(--czE); color: var(--br); font: 500 13px/1.25 var(--FR); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#czTip p::before { content: ''; position: absolute; left: -5px; bottom: 9px; width: 11px; height: 11px; background: var(--cz); transform: rotate(45deg); border-radius: 2px; }
 @media (orientation: portrait) { #czTip { bottom: calc(170px + var(--b)); max-width: calc(100vw - 40px); } }
-/* buttons: a soft green action button, small cream circles round it */
-#cozy #czAct { width: 104px; height: 78px; border-radius: 26px; right: calc(18px + var(--r)); bottom: calc(18px + var(--b)); background: var(--gn); color: #fff; box-shadow: 0 6px 0 var(--gnD); border: 0; text-shadow: 0 2px 0 rgba(90,62,43,.35); }
-#cozy #czAct b { font: 700 19px/1.05 var(--FR); } #cozy #czAct small { font: 500 11.5px/1.2 var(--FR); opacity: .95; max-width: 92px; }
-#cozy #czAct:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--gnD); } #cozy #czAct.none { background: #e9dcc6; color: var(--br2); box-shadow: 0 6px 0 var(--czE); text-shadow: none; opacity: .8; filter: none; pointer-events: none; }
+/* buttons: the app's yellow action button (only when there is something to do), small cream circles round it */
+#cozy #czAct { width: 104px; height: 78px; border-radius: 26px; right: calc(18px + var(--r)); bottom: calc(18px + var(--b)); background: var(--yl); color: var(--ink); box-shadow: 0 6px 0 var(--ylD); border: 0; text-shadow: none; }
+#cozy #czAct b { font: 700 19px/1.05 var(--FR); } #cozy #czAct small { font: 500 11.5px/1.2 var(--FR); opacity: .85; max-width: 92px; }
+#cozy #czAct:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ylD); } #cozy #czAct.none { display: none; }
 #cozy #czAct.pop { animation: czSoft .4s ease-out; }
 #cozy .rb, #cozy #czMe { width: 46px; height: 46px; border-radius: 50% !important; background: var(--cz); color: var(--br); box-shadow: 0 4px 0 var(--czE); border: 0; padding: 0 !important; }
 #cozy .rb svg, #cozy #czMe svg { width: 22px; height: 22px; stroke-width: 2.2; } #cozy #czMe .av { background: transparent; color: var(--br); width: auto; height: auto; }
-#cozy .rb:active, #cozy #czMe:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--czE); } #cozy .rb[aria-pressed=true] { background: #ffe39a; box-shadow: 0 4px 0 #e5bf62; }
-#cozy #czRun { right: calc(134px + var(--r)); bottom: calc(20px + var(--b)); } #cozy #czJump { right: calc(188px + var(--r)); bottom: calc(20px + var(--b)); }
-#cozy #czEmo { right: calc(134px + var(--r)); bottom: calc(76px + var(--b)); font-size: 21px; } #cozy #czCarB { right: calc(188px + var(--r)); bottom: calc(76px + var(--b)); } #cozy #czPhoto { right: calc(46px + var(--r)); bottom: calc(112px + var(--b)); }
+#cozy .rb:active, #cozy #czMe:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--czE); } #cozy .rb[aria-pressed=true] { background: #ffe7a8; box-shadow: 0 4px 0 var(--ylD); }
+#cozy #czJump { display: none !important; }
+#cozy #czRun { right: calc(134px + var(--r)); bottom: calc(20px + var(--b)); }
+#cozy #czEmo { right: calc(134px + var(--r)); bottom: calc(76px + var(--b)); } #cozy #czCarB { right: calc(188px + var(--r)); bottom: calc(20px + var(--b)); } #cozy #czPhoto { right: calc(46px + var(--r)); bottom: calc(112px + var(--b)); }
 #cozy #czMe { top: calc(12px + var(--t)) !important; right: calc(118px + var(--r)); }
 #cozy kbd { background: var(--br); color: var(--cz); border-radius: 6px; font: 600 10px/18px var(--FR); }
 #cozy .czBadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #e8645a; color: #fff; box-shadow: 0 0 0 2px var(--cz); font: 600 11px/18px var(--FR); text-align: center; pointer-events: none; } #cozy .czBadge[hidden] { display: none; }
 #czEmoM { position: absolute; z-index: 5; right: calc(120px + var(--r)); bottom: calc(132px + var(--b)); display: flex; gap: 6px; padding: 6px; border-radius: 18px; background: var(--cz); box-shadow: 0 4px 0 var(--czE); }
-#czEmoM[hidden] { display: none; } #czEmoM button { all: unset; cursor: pointer; display: grid; place-items: center; width: 54px; height: 50px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--czE); color: var(--br); font: 500 11px/1.1 var(--FR); text-align: center; }
-#czEmoM button i { display: block; font-style: normal; font-size: 20px; } #czEmoM button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--czE); }
-#cozy.driving #czEmo, #cozy.driving #czEmoM, #cozy.editing #czEmo, #cozy.editing #czPurse, #cozy.editing #czTip { display: none; } #cozy.guiding #czTip, #cozy.guiding #czMis { visibility: hidden; }
+#czEmoM[hidden] { display: none; } #czEmoM button { all: unset; cursor: pointer; display: grid; place-items: center; width: 54px; height: 52px; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--czE); color: var(--br); font: 500 11px/1.1 var(--FR); text-align: center; }
+#czEmoM button .ic { display: block; width: 22px; height: 22px; margin: 0 auto 3px; } #czEmoM button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--czE); }
+#cozy.driving #czEmo, #cozy.driving #czEmoM, #cozy.editing #czEmo, #cozy.editing #czPurse, #cozy.editing #czTip, #cozy.editing #czPins, #cozy.driving #czPins .tg { display: none; } #cozy.guiding #czTip, #cozy.guiding #czMis, #cozy.guiding #czPins { visibility: hidden; }
 /* the rest of the corners: soft, warm */
 #cozy #czMapC { box-shadow: 0 0 0 3px var(--cz), 0 5px 0 3px var(--czE); } #cozy #czN { background: var(--br); color: var(--cz); font-family: var(--FR); }
 #cozy #czWhere, #cozy #czKeys { background: var(--cz); color: var(--br); box-shadow: 0 3px 0 var(--czE); font: 500 12px/1.5 var(--FR) !important; }
 #cozy #czToast { background: var(--cz); color: var(--br); border-radius: 16px; box-shadow: 0 4px 0 var(--czE); font: 600 14px/1.3 var(--FR); padding: 7px 14px; backdrop-filter: none; -webkit-backdrop-filter: none; }
 #cozy #czStick { background: rgba(255,248,236,.25); border: 3px solid rgba(255,248,236,.85); } #cozy #czKnob { background: var(--cz); box-shadow: 0 4px 0 var(--czE); }
-#czFly { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; } #czFly i { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #ffe9a6, #ffc94a 55%, #e3a22e); box-shadow: 0 2px 0 #c98a1a; }
+#czFly { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; } #czFly i { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; font: 20px/24px 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; font-style: normal; text-align: center; }
 @keyframes czSoft { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
-@media (orientation: landscape) and (max-height: 420px) { #czTip { bottom: calc(140px + var(--b)); } }
-@media (prefers-reduced-motion: reduce) { #cozy #czAct.pop, #czPurse.bump, #czTip { animation: none; transition: none; } }`; document.head.appendChild(css);
-  const el = h => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; root.appendChild(e); return e; };
-  const cit = el('<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><span class="in">?</span><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>');
-  const purse = el('<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true"></i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more coins">+</button></div>');
-  const mis = el('<div id="czMis" hidden><b><span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div><div class="pj"><span>Post Office</span><span class="tb"><i></i></span><span class="pp"></span></div></div>');
-  const tip = el('<div id="czTip" class="off" aria-live="polite"><img alt="" src="kenney/chars/thumbs/female-c.png"><p><b>MIRA · YOUR GUIDE</b><span></span></p></div>');
+@media (orientation: landscape) and (max-height: 420px) { #czTip { bottom: calc(150px + var(--b)); } }
+@media (prefers-reduced-motion: reduce) { #cozy #czAct.pop, #czPurse.bump, #czTip, #czPins .tg.on .bub { animation: none; transition: none; } }`; document.head.appendChild(css);
+  // one outline icon set (24px, round caps), the same as the round buttons
+  const I = { brick: SVG('M3 6.5h18v11H3zM3 12h18M9 6.5V12M15 12v5.5'), lay: SVG('M12 3v8M8.5 7.5L12 11l3.5-3.5M3.5 14.5h17v5h-17zM10 14.5v5'), post: SVG('M3.5 6.5h17v11h-17zM3.5 7.5l8.5 6 8.5-6'),
+    smile: SVG('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8.5 14.5c.9 1.2 2.1 1.9 3.5 1.9s2.6-.7 3.5-1.9M9 9.5h.01M15 9.5h.01'), plus: SVG('M12 5v14M5 12h14'),
+    wave: SVG('M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 10a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-.5a6.5 6.5 0 0 1-5.4-2.9L4.3 14a1.5 1.5 0 0 1 2.5-1.6L8 14'),
+    yes: SVG('M7 10.5v10H3.5v-10zM7 10.5l3.6-6.6a1.9 1.9 0 0 1 3.4 1.5L13 10h5.6a2 2 0 0 1 2 2.4l-1.4 6.5a2 2 0 0 1-2 1.6H7'), no: SVG('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 9l6 6M15 9l-6 6'),
+    moon: SVG('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), done: SVG('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.7 2.7L16 9.8') };
+  const ic = k => `<span class="ic">${I[k]}</span>`;
+  const el = (h, par) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; (par || root).appendChild(e); return e; };
+  const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>`);
+  const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true">🪙</i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more coins">${I.plus}</button></div>`);
+  const mis = el(`<div id="czMis" hidden><b>${ic('brick')}<span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div></div>`);
+  const tip = el('<div id="czTip" class="off" role="status" aria-live="polite" title="Tap to close"><img alt="Mira" src="kenney/chars/thumbs/female-c.png"><p></p></div>');
+  const pins = el(`<div id="czPins" aria-hidden="true"><div class="pin po"><div class="bub"><div class="hd">${ic('post')}<span class="nm">Post Office</span><span class="pc"></span></div><div class="tb"><i></i></div></div></div><div class="pin tg"><div class="bub">${ic('brick')}</div></div></div>`);
   cit.onclick = () => openMenu(false);   // the landscape lobby comes here next (Dev, 7 Dec)
   $('czPlus').onclick = e => { e.stopPropagation(); coinEl.onclick && coinEl.onclick(); };
-  const emoB = el('<button class="rb" id="czEmo" type="button" aria-label="Emotes" aria-expanded="false">😊</button>');
-  const emoM = el('<div id="czEmoM" hidden role="menu"><button type="button" data-e="wave"><span><i>👋</i>Wave</span></button><button type="button" data-e="yes"><span><i>👍</i>Yes</span></button><button type="button" data-e="no"><span><i>🙅</i>No</span></button></div>');
+  const emoB = el(`<button class="rb" id="czEmo" type="button" aria-label="Emotes" aria-expanded="false">${I.smile}</button>`);
+  const emoM = el(`<div id="czEmoM" hidden role="menu"><button type="button" data-e="wave"><span>${ic('wave')}Wave</span></button><button type="button" data-e="yes"><span>${ic('yes')}Yes</span></button><button type="button" data-e="no"><span>${ic('no')}No</span></button></div>`);
   const emoShow = on => { emoM.hidden = !on; emoB.setAttribute('aria-expanded', on); emoB.setAttribute('aria-pressed', on); };
   emoB.onclick = e => { e.stopPropagation(); emoShow(emoM.hidden); };
-  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving || sitting) return; const k = b.dataset.e;
+  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving || sitting) return; const k = b.dataset.e; emoted = true;
     if (k === 'no') { me.once('emote-no'); return; } me.once('emote-yes'); if (k !== 'wave') return;
     const o = nearPerson(); if (!o) return; const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
-    wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back 👋'); } });
+    wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } });
   R3.domElement.addEventListener('pointerdown', () => emoShow(false));
   const bd = document.createElement('b'); bd.className = 'czBadge'; bd.hidden = true; $('czMe').appendChild(bd);
   const q = (e, s) => e.querySelector(s), set = (e, v) => { if (e.textContent !== v) e.textContent = v; }, wd = (e, f) => { const v = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (e.style.width !== v) e.style.width = v; };
   const day = () => new Date().toLocaleDateString('en-CA'); let TE = LS.get('vin_tearn'); if (!TE || TE.d !== day()) TE = { d: day(), n: 0, last: null };
-  const AVC = ['#f3b562', '#e8857a', '#7fb8e6', '#a98be0', '#8ccf7e', '#f0a0c0'];
-  // the guide's bubble: only when the step changes, then it fades
-  let tipK = '', tipT = 0; const say = t => { if (!t || t === tipK) return; tipK = t; set(q(tip, 'p span'), t); tip.classList.remove('off'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.add('off'), 4800); };
+  // Mira: one short line when the step changes; tap closes it, else it fades
+  let tipK = '', tipT = 0; const tipOff = () => { clearTimeout(tipT); tip.classList.add('off'); };
+  const say = t => { if (!t || t === tipK) return; tipK = t; set(q(tip, 'p'), t); tip.classList.remove('off'); clearTimeout(tipT); tipT = setTimeout(tipOff, 3500); };
+  tip.onclick = e => { e.stopPropagation(); tipOff(); };
+  // world pins: project the 6k anchors with the camera every frame; fixed size, hidden behind you, off screen or far away
+  const pPo = q(pins, '.po'), pTg = q(pins, '.tg'), V = new T.Vector3(); let tgK = '', HR = [];
+  const hudRects = () => { const R = root.getBoundingClientRect(); HR = ['czCit', 'czMis', 'czToday', 'czPurse', 'czMe', 'czMap', 'czAct', 'czTip'].map(id => $(id)).filter(e => e && !e.hidden && !e.classList.contains('off') && !e.classList.contains('none')).map(e => { const r = e.getBoundingClientRect(); return { left: r.left - R.left, right: r.right - R.left, top: r.top - R.top, bottom: r.bottom - R.top }; }).filter(r => r.right > r.left); };
+  const place = (pin, o, maxD) => { if (!o || !o.visible || !CAM) { pin.classList.remove('on'); return false; }
+    V.copy(o.position); const far = V.distanceTo(CAM.position) > maxD; V.project(CAM);
+    const W = root.clientWidth, H = root.clientHeight, x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H;
+    const bw = pin === pPo ? 150 : 38, bh = (pin === pPo ? 48 : 38) + 14, bx = x - bw / 2, by = y - bh, hit = HR.some(r => bx < r.right + 6 && bx + bw > r.left - 6 && by < r.bottom + 6 && y > r.top - 6);   // never on top of the HUD
+    if (far || hit || V.z > 1 || V.z < -1 || x < -40 || x > W + 40 || y < 20 || y > H + 10) { pin.classList.remove('on'); return false; }
+    pin.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; pin.classList.add('on'); return true; };
+  window.__czPins = () => { const B = BLD; if (!B || !B.near) { pPo.classList.remove('on'); pTg.classList.remove('on'); return; }
+    place(pPo, B.pbar, 90); if (place(pTg, B.mk, 60)) { const k = B.carry ? 'lay' : 'brick'; if (k !== tgK) { tgK = k; q(pTg, '.bub').innerHTML = ic(k); } } };
   // juice: coins fly from the big button into the coin pill, then it counts up
   const fly = document.createElement('div'); fly.id = 'czFly'; root.appendChild(fly); const actEl = $('czAct'), nEl = q(purse, '.n');
   let shown = null, lastN = null, lastAct = '';
   function countTo(to) { const from = shown == null ? to : shown; shown = to; if (from === to || RM) { nEl.textContent = Number(to).toLocaleString('en-IN'); return; }
     const t0 = performance.now(), run = now => { const k = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - k, 3); nEl.textContent = Math.round(from + (to - from) * e).toLocaleString('en-IN'); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run); }
-  function flyCoins(n) { if (RM) return; const a = actEl.getBoundingClientRect(), t = $('czCoinI').getBoundingClientRect(), R = root.getBoundingClientRect();
+  function flyCoins(n) { if (RM) return; const a = actEl.getBoundingClientRect(), t = $('czCoinI').getBoundingClientRect(), R = root.getBoundingClientRect(); if (!a.width) return;
     const x0 = a.left + a.width / 2 - R.left, y0 = a.top + a.height / 2 - R.top, x1 = t.left + t.width / 2 - R.left, y1 = t.top + t.height / 2 - R.top;
-    for (let i = 0; i < Math.min(8, Math.max(3, n)); i++) { const c = document.createElement('i'); fly.appendChild(c); const dx = (Math.random() - 0.5) * 90, dy = -40 - Math.random() * 60;
+    for (let i = 0; i < Math.min(8, Math.max(3, n)); i++) { const c = document.createElement('i'); c.textContent = '🪙'; fly.appendChild(c); const dx = (Math.random() - 0.5) * 90, dy = -40 - Math.random() * 60;
       c.animate([{ transform: `translate(${x0}px,${y0}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x0 + dx}px,${y0 + dy}px) scale(1.1)`, opacity: 1, offset: 0.3 }, { transform: `translate(${x1}px,${y1}px) scale(.7)`, opacity: 1 }],
         { duration: 650 + i * 70, easing: 'cubic-bezier(.5,0,.6,1)', delay: i * 40 }).onfinish = () => c.remove(); setTimeout(() => c.remove(), 3000); } }
+  let misK = '';
   function tick() { const se = SESS(), nm = se ? String(se.user) : '', B = BLD;
+    hudRects();
     if (TE.d !== day()) TE = { d: day(), n: 0, last: CO.n };
     if (CO.n != null) { if (TE.last != null && CO.n > TE.last) { TE.n += CO.n - TE.last; LS.set('vin_tearn', TE); } if (TE.last !== CO.n) { TE.last = CO.n; LS.set('vin_tearn', TE); } }
     const atWork = !!(B && B.near && Math.hypot(px - B.P.x, pz - B.P.z) < 60 && !driving);
-    const av = q(cit, '.av'); set(q(av, '.in'), nm ? nm.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '🙂' : '👋'); av.style.background = nm ? AVC[hashS(nm) % AVC.length] : '#cdb89a'; q(av, '.lv').style.display = se ? '' : 'none';
+    q(cit, '.lv').style.display = se ? '' : 'none';
     set(q(cit, 'b'), nm ? '@' + nm : 'Visitor'); set(q(cit, '.ro'), (atWork ? 'Builder · New City' : (se ? 'Citizen' : 'Visitor') + ' · ' + (where || 'Vinland')) + (se ? '' : ' · tap to log in'));
     purse.hidden = !se; set(q(purse, 'small'), TE.n ? '+' + TE.n.toLocaleString('en-IN') + ' today' : '');
     if (CO.n == null) set(nEl, '…'); else { if (lastN == null) { lastN = CO.n; countTo(CO.n); } else if (CO.n !== lastN) { const d = CO.n - lastN; lastN = CO.n; if (d > 0) { flyCoins(d); setTimeout(() => { countTo(CO.n); purse.classList.remove('bump'); void purse.offsetWidth; purse.classList.add('bump'); }, 650); } else countTo(CO.n); } }
     todayEl.style.display = atWork ? 'none' : ''; mis.hidden = !atWork;
     const left = TD.list.filter(id => !TD.done.includes(id)).length; bd.hidden = !left || !atWork; bd.textContent = left;
     const ak = act[0] + act[1]; if (ak !== lastAct) { lastAct = ak; if (act[0] !== 'none' && !RM) { actEl.classList.remove('pop'); void actEl.offsetWidth; actEl.classList.add('pop'); } }
+    if (B) { const f = Math.min(1, B.laid / B.goal); wd(q(pPo, '.tb i'), f); set(q(pPo, '.pc'), Math.round(f * 100) + '%'); }
     let h = '';
-    if (atWork) { const per = B.per, inWall = B.n % per, f = Math.min(1, B.laid / B.goal), Tt = q(mis, '.t'), K = q(mis, '.k'), I = q(mis, '.bar i');
-      if (B.done) { set(Tt, 'Post Office finished!'); set(K, ''); wd(I, 1); h = 'The Post Office is finished. Thank you, builders!'; }
-      else if (B.cap) { set(Tt, 'Full day done 🌙'); set(K, B.n + ' bricks'); wd(I, 1); h = 'That’s a full day of building. Come back tomorrow!'; }
-      else if (!B.carry || (B.carry < 3 && Math.hypot(px - B.pileW.x, pz - B.pileW.z) < 3.6)) { set(Tt, '🧱 Pick up bricks'); set(K, B.carry + '/3'); wd(I, B.carry / 3);
-        h = !se ? 'Log in with Instagram to work as a builder.' : !B.carry ? 'Pick up 3 bricks from the pile. Look for the brick bubble!' : 'Grab ' + (3 - B.carry) + ' more, or take them to the wall.'; }
-      else { set(Tt, '🏗️ Lay bricks'); set(K, inWall + '/' + per); wd(I, inWall / per); h = 'Lay each brick in the glowing spot. +' + B.pay + ' coins a brick!'; }
-      wd(q(mis, '.tb i'), f); set(q(mis, '.pp'), Math.round(f * 100) + '%'); }
+    if (atWork) { const per = B.per, inWall = B.n % per, Tt = q(mis, '.t'), K = q(mis, '.k'), Bar = q(mis, '.bar i'); let k = 'brick';
+      if (B.done) { k = 'done'; set(Tt, 'Post Office finished'); set(K, ''); wd(Bar, 1); h = 'The Post Office is finished!'; }
+      else if (B.cap) { k = 'moon'; set(Tt, 'Full day done'); set(K, B.n + ' bricks'); wd(Bar, 1); h = 'Full day done. See you tomorrow!'; }
+      else if (!B.carry || (B.carry < 3 && Math.hypot(px - B.pileW.x, pz - B.pileW.z) < 3.6)) { set(Tt, 'Pick up bricks'); set(K, B.carry + '/3'); wd(Bar, B.carry / 3);
+        h = !se ? 'Log in to work as a builder.' : !B.carry ? 'Grab 3 bricks from the pile.' : 'Grab ' + (3 - B.carry) + ' more, or go to the wall.'; }
+      else { k = 'lay'; set(Tt, 'Lay bricks'); set(K, inWall + '/' + per); wd(Bar, inWall / per); h = 'Lay them in the glowing spot.'; }
+      if (k !== misK) { misK = k; q(mis, 'b .ic').innerHTML = I[k]; } }
     if (h) say(h); }
   setInterval(tick, 200); tick();
-  CZ.hud2 = { proj: v => v.clone().project(CAM).toArray().map(n => +n.toFixed(2)), tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, say, fly: flyCoins, sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
+  CZ.hud2 = { proj: v => v.clone().project(CAM).toArray().map(n => +n.toFixed(2)), tick, TE: () => TE, emo: emoShow, zoom: z => { PT.zoom = z; }, say, tipOff, fly: flyCoins, sh: () => [sun.castShadow, R3.shadowMap.enabled, sun.shadow.mapSize.x, R3.getPixelRatio(), QCAP] };   // test hook
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
