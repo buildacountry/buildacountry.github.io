@@ -3,6 +3,13 @@
    While a front screen is up the game renders slowly (cozy2-test.js, VFRONT.on) and full speed once you walk.
    Test links only (?cozy&hud&lt). &nofront skips it; ?visit= (a friend's share link) skips it too. */
 (function () {
+  // 8 Dec (Dev: "everything is still too big on phones"): ONE UI scale for the front screens, the panel and the game HUD.
+  // From the screen's short side (a phone in landscape ≈ 390 px → 0.85, i.e. ~15% smaller than before; text sizes are set so they land at 13–15 px body, 18–20 px titles), times the player's choice
+  // in Settings (Small / Medium / Large, saved on this phone). Everything reads the CSS variable --uiz (and window.VUI.z).
+  if (!window.VUI) { const K = { small: 0.86, medium: 1, large: 1.16 }, rd = () => { try { const v = JSON.parse(localStorage.getItem('vin_ui')); return K[v] ? v : 'medium'; } catch (e) { return 'medium'; } };
+    const U = window.VUI = { size: rd(), z: 1, calc() { const s = Math.min(innerWidth, innerHeight) || 390; U.z = Math.round(0.85 * Math.max(0.88, Math.min(1.25, s / 390)) * K[U.size] * 1000) / 1000; document.documentElement.style.setProperty('--uiz', U.z); return U.z; },
+      set(v) { if (!K[v]) return; U.size = v; try { localStorage.setItem('vin_ui', JSON.stringify(v)); } catch (e) {} U.calc(); dispatchEvent(new Event('vinui')); } };
+    U.calc(); addEventListener('resize', () => { const z = U.z; if (U.calc() !== z) dispatchEvent(new Event('vinui')); }); }
   if (window.__vinShell) return;
   const Q = new URLSearchParams(location.search);
   if (!(Q.has('cozy') && Q.has('hud') && Q.has('lt')) || Q.has('visit') || Q.has('nofront') || Q.has('panel')) return;
@@ -53,7 +60,7 @@
 #vfront .fade { position: absolute; inset: 0; background: #fff3e0; opacity: 0; pointer-events: none; transition: opacity .35s; } #vfront .fade.on { opacity: 1; }
 #vfront.room .idc.side { left: auto; right: max(14px, env(safe-area-inset-right)); transform: translateY(-50%); width: min(400px, 56%); animation: vfIn2 .3s ease-out; }
 #vfront .idc.side .idb b { max-width: 210px; }
-#vfront .ui { position: absolute; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
+#vfront .ui { zoom: var(--uiz, 1); position: absolute; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; }
 #vfront button, #vfront input { font-family: inherit; color: inherit; }
 #vfront button { border: 0; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 #vfront .vc { width: 1.2em; height: 1.2em; vertical-align: -.22em; pointer-events: none; }
@@ -163,6 +170,17 @@
 #vfront.room .idc.side { width: min(340px, 50%); padding: 10px 14px 14px; border-radius: 20px; } #vfront .idc .k { font-size: 10.5px; } #vfront .idb { gap: 11px; padding: 9px; margin-top: 6px; border-radius: 14px; } #vfront .idb .av { width: 60px; height: 60px; border-radius: 12px; }
 #vfront .idb b { font-size: 17px; } #vfront .idc.side .idb b { max-width: 170px; } #vfront .idb small { font-size: 12.5px; } #vfront .badge { font-size: 11.5px; padding: 3px 9px; margin-top: 5px; } #vfront .idc .row { margin-top: 10px; gap: 9px; } #vfront .idc .sm { height: 44px; font-size: 15px; padding: 0 15px; }
 #vfront .i3 { width: 34px; height: 34px; object-fit: contain; pointer-events: none; } #vfront .ib .i3 { width: 32px; height: 32px; } #vfront .ib em { z-index: 1; }
+/* 8 Dec (Dev): sizes at the new scale. Main buttons ~50 px, never under 44 px on screen (44 / zoom here), PLAY ~21% of the screen wide */
+#vfront .big { height: 60px; min-height: calc(44px / var(--uiz, 1)); }
+#vfront .play, #vfront .ttl .big { width: calc(21vw / var(--uiz, 1)); min-width: calc(150px / var(--uiz, 1)); height: 62px; min-height: calc(46px / var(--uiz, 1)); font-size: 26px; border-radius: 18px; padding: 0 10px; }
+#vfront .ttl .big { margin-top: 6vh; } #vfront .gr, #vfront .mira { min-width: 0; }
+#vfront .ib, #vfront .rl button span, #vfront .vera, #vfront .me { min-height: calc(44px / var(--uiz, 1)); min-width: calc(44px / var(--uiz, 1)); }
+#vfront .ib, #vfront .rl button span { width: 54px; height: 54px; } #vfront .vera, #vfront .me { height: 54px; } #vfront .rl button { width: 62px; }
+#vfront .card { width: min(420px, calc(100% - 40px)); padding: 14px 18px 16px; } #vfront .card h2 { font-size: 21.5px; padding: 0 30px; } #vfront .card p { font-size: 16.5px; } #vfront .note { font-size: 15.5px; }
+#vfront .vote small { font-size: 12.5px; } #vfront .vote b { font-size: 17px; } #vfront .rl button { font-size: 14.5px; } #vfront .today div { font-size: 17px; } #vfront .me { font-size: 18px; } #vfront .vera { font-size: 20px; }
+#vfront .pick h2 { font-size: 22px; } #vfront .idc .k { font-size: 13px; } #vfront .idb b { font-size: 20px; } #vfront .idb small { font-size: 15px; } #vfront .badge { font-size: 13.5px; } #vfront .mira { font-size: 16px; max-width: 300px; } #vfront .mira b { font-size: 13px; } #vfront .gr { font-size: 14.5px; }
+#vfront .code { font-size: 32px; padding: 8px; margin-top: 10px; } #vfront .card .row { margin-top: 12px; }
+#vfront .wel { zoom: var(--uiz, 1); }
 /* sunlight dust */
 #vfront .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } #vfront .dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6dc; opacity: 0; box-shadow: 0 0 4px #ffe9b8; animation: vfDust linear infinite; }
 @keyframes vfDust { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .55; } 80% { opacity: .45; } 100% { opacity: 0; transform: translate(var(--dx), -46px); } }`;
@@ -216,7 +234,7 @@
     const b = document.createElement('div'); b.className = 'wel'; b.innerHTML = `Welcome, @${esc(F.user)}!${h.n ? `<small>Citizen Nº ${esc(h.n)}${h.area ? ' · ' + esc(street(h.area)) : ''}</small>` : ''}`; el.appendChild(b);
     const c = document.createElement('div'); c.className = 'conf'; const COL = ['#FFC446', '#2e9c8a', '#e8645a', '#7cb5d5', '#f3c9c3', '#fff6dc'];
     c.innerHTML = Array.from({ length: 46 }, (_, i) => { const a = (i / 46) * Math.PI * 2 + Math.random() * 0.3, d = 90 + Math.random() * 170; return `<i style="background:${COL[i % COL.length]};--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * 0.7 - 60)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;animation-delay:${Math.round(Math.random() * 120)}ms"></i>`; }).join(''); el.appendChild(c);
-    const r = rugAt(); c.style.left = r[0] + 'px'; c.style.top = (r[1] - innerHeight * 0.2) + 'px';
+    const r = rugAt(); c.style.left = r[0] + 'px';   /* confetti sits outside the scaled UI */ c.style.top = (r[1] - innerHeight * 0.2) + 'px';
     setTimeout(() => { if (F.G) F.G.wave(); }, 250); setTimeout(() => c.remove(), 2200); setTimeout(() => b.remove(), 4600); }
   const street = a => String(a).replace(/^\s*\d+\s*,?\s*/, '').replace(/,\s*plot\s*\d+$/i, '').trim() || a;
   const today = () => { const t = LS.get('vin_today'), d = new Date().toLocaleDateString('en-CA'); return t && t.d === d && Array.isArray(t.list) ? [(t.done || []).length, t.list.length || 6] : [0, 6]; };
@@ -232,7 +250,7 @@
   function draw() { const s = F.step, rm = isRoom(s);
     el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
     el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
-    const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0]}px;top:${r[1]}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
+    const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0] / VUI.z}px;top:${r[1] / VUI.z}px">` : '') + (S[s] ? S[s]() : ''); wire(); }
   const dust = () => '<div class="dust" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => { const r = n => ((Math.sin((i + 1) * 99.7 * n) + 1) / 2); return `<i style="left:${34 + r(1) * 32}%;top:${22 + r(2) * 50}%;--dx:${Math.round(r(3) * 30 - 15)}px;animation-duration:${7 + r(4) * 6}s;animation-delay:-${(r(5) * 9).toFixed(1)}s;transform:scale(${0.6 + r(6)})"></i>`; }).join('') + '</div>';   // a few specks floating in the window light
   function wire() { const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
     on('vfPlay', () => { if (F.starting) return; F.starting = true; const b = $('#vfPlay'); if (b) { b.classList.add('busy'); b.innerHTML = '<span class="spin"></span>Starting…'; }
@@ -317,5 +335,6 @@
     if (F.step === 'home' && ready() && !F.pre && G && G.pre && performance.now() - F.t > 1200) { F.pre = true; G.pre(); }   // the lobby screens' page loads quietly, so they open at once
     if (F.step === 'home' && G && performance.now() - F.t > 1500) { const k = JSON.stringify([today(), G.coins(), G.vote && G.vote(), G.mail && G.mail()]); if (k !== F.hk) { F.hk = k; if (F.hk0) draw(); F.hk0 = 1; } } }
   F.ti = setInterval(tick, 400);
+  addEventListener('vinui', () => draw());
   draw();
 })();
