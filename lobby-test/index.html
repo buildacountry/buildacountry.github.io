@@ -303,7 +303,16 @@ html.cpm,html.cpm body{background:transparent!important}html.cpm .app,html.cpm #
 .cpcard{background:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px}
 .cpbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:16px;font:700 16px 'Fredoka',var(--sans);text-align:center}
 .cpbtn svg{width:19px;height:19px}.cpbtn.y{background:var(--cy);color:#2B2420;box-shadow:0 4px 0 var(--cyd)}.cpbtn.g{background:var(--cg);color:#fff;box-shadow:0 4px 0 var(--cgd)}.cpbtn.c{background:#ece2cf;color:#2B2420;box-shadow:0 4px 0 #dccdb2}
-.cpbtn:active{transform:translateY(3px);box-shadow:none}.cpbtn[disabled]{opacity:.5;pointer-events:none}.cprow{display:flex;gap:12px}.cprow>*{flex:1}
+.cpbtn:active{transform:translateY(3px);box-shadow:none}.cpbtn[disabled]{opacity:.5;pointer-events:none}.cprow{display:flex;gap:12px}
+.cpme{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cpme .av{flex:none;width:44px;height:44px;border-radius:12px;background:#cfe9e2;overflow:hidden}.cpme .av img{width:100%;height:100%;object-fit:cover;object-position:50% 10%;display:block}
+.cpme .t{min-width:0}.cpme b{display:block;font:600 15px/1.2 'Fredoka',sans-serif;color:#5a3e2b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cpme small{display:block;font:500 12px/1.3 'Fredoka',sans-serif;color:#9a7b5f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpxp{background:#f6ead3;border-radius:14px;padding:12px;margin-bottom:12px}.cpxp .r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cpxp .l{display:flex;align-items:center;gap:8px;font:700 15px 'Fredoka',sans-serif;color:#5a3e2b}.cpxp .l i{width:22px;height:22px;border-radius:50%;background:#2b9b86;color:#fff;font:700 12px/22px 'Fredoka',sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff8ec}
+.cpxp small{font:500 12px 'Fredoka',sans-serif;color:#9a7b5f;white-space:nowrap}.cpxp .b{display:block;height:8px;border-radius:4px;background:#ecdcbf;overflow:hidden}.cpxp .b i{display:block;height:100%;border-radius:4px;background:#2b9b86;transition:width .6s ease}
+.cpnx{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cpnx .ic{flex:none;width:36px;height:36px;border-radius:10px;background:#d9efe9;color:#2b9b86;display:grid;place-items:center}.cpnx .ic svg{width:22px;height:22px}
+.cpnx .t{flex:1;min-width:0}.cpnx small{display:block;font:500 12px 'Fredoka',sans-serif;color:#9a7b5f}.cpnx b{display:block;font:600 14px/1.25 'Fredoka',sans-serif;color:#5a3e2b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpnx .ch{flex:none;height:24px;padding:0 8px;border-radius:12px;background:#2b9b86;color:#fff;font:600 12px/24px 'Fredoka',sans-serif}
+.cpcu{margin-bottom:12px}.cpcu small{display:block;font:500 12px 'Fredoka',sans-serif;color:#9a7b5f;margin-bottom:4px}.cpcu p{margin:0;font:500 13px/1.5 'Fredoka',sans-serif;color:#5a3e2b}.cprow>*{flex:1}
 /* Profile */
 .cpid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,.6fr));gap:12px;margin-bottom:12px}
 .cpidc{display:flex;gap:14px;align-items:center;background:#fff;border:2px dashed #ead9bd;border-radius:20px;padding:12px 14px;min-width:0}
@@ -443,6 +452,7 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
   <p id="ppnote" hidden style="font-size:12.5px;color:#cfc3a0;text-align:center;margin:-4px 0 12px;max-width:min(92vw,380px)"></p>
   <div class="row"><button class="push g" data-a="pp-share" id="ppshare">Share passport</button><button class="push sm" data-a="pp-close" style="min-height:48px;flex:0 0 104px;background:transparent;color:var(--goldlt)">Close</button></div>
 </div>
+<script src="map/levels.js?v=9dec"></script>
 <script src="vinland-static.js"></script>
 <script>
 (() => {
@@ -707,7 +717,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', today: 'Today’s tasks done', streak: '7 days in a row 🔥', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
 const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
-  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; SH.earned = r.earned != null ? r.earned : r.lines ? Math.max(0, r.lines.filter(l => l.n > 0).reduce((a, l) => a + l.n, 0)) : 0; } } catch (e) {}
+  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; SH.level = r.level || SH.level; SH.earned = r.earned != null ? r.earned : r.lines ? Math.max(0, r.lines.filter(l => l.n > 0).reduce((a, l) => a + l.n, 0)) : 0; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
 const savedLook = h => { const k = h.user.toLowerCase(), l = k === session() ? (SH.ready ? SH.look : null) : SOC.looks && SOC.looks[k]; return l && Object.keys(l).length ? l : null; };
 // the citizen as a small flat drawing (the lobby has no 3D): same choices as the 3D kit person
@@ -1089,7 +1099,7 @@ function cpHead(t, s) { return `<div class="cphd"><div><h2 id="cpT">${t}</h2>${s
 function cpLogin(what) { return `<div class="cpcard" style="text-align:center;padding:26px 16px"><p style="margin:0 0 12px;font:500 15px 'Fredoka',sans-serif">Log in to see ${what}.</p><button class="cpbtn g" style="margin:auto" data-a="code-me">Log in</button></div>`; }
 // 7 Dec (Dev's pick pending, recommended): level = Vera EARNED by playing (bought Vera never counts). Level 2 at 100, 3 at 300, 4 at 600, 5 at 1,000…
 const LVN = n => n <= 1 ? 0 : n === 2 ? 40 : 50 * n * (n - 1);   // 8 Dec (Dev, Day 1): Level 2 = 40 Vera earned (a full first day); then 300, 600, 1000…
-const cpLevel = e => { let n = 1; while (LVN(n + 1) <= e) n++; const lo = LVN(n), hi = LVN(n + 1); return { n, p: (e - lo) / (hi - lo), left: hi - e }; };
+const cpLevel = e => { const fl = Math.max(+SH.level || 1, (() => { try { return +JSON.parse(localStorage.getItem('vin_lvpk')) || 1; } catch (er) { return 1; } })()), st = window.VLEVELS ? VLEVELS.state(e, fl) : { n: 1, p: 0, left: 40 }; return { n: st.n, p: st.p, left: st.left }; };   // 9 Dec (Dev, STEP 1): the shared level table (map/levels.js); never goes down };
 function cpFriendLooks(fr) { SOC.looks = SOC.looks || {}; const want = fr.slice(0, 10).filter(u => !(u in SOC.looks)); if (!want.length) return; want.forEach(u => { SOC.looks[u] = null; });
   Promise.all(want.map(u => socApi({ action: 'stamps', user: u }).then(r => { if (r && r.ok) SOC.looks[u] = r.look || null; }).catch(() => {}))).then(() => { if (CP.on && CP.tab === 'profile') cpRender(); }); }
 const CP_TAB = {
@@ -1165,9 +1175,13 @@ const CP_PH = {
     const sts = stampsOf(h), lv = cpLevel(SH.earned || 0), fr = [...SOC.friends], v = CP.pv || 'card'; if (v === 'friends') cpFriendLooks(fr);
     const seg = `<div class="cpseg sm">${[['card', 'Me'], ['stamps', 'Stamps ' + sts.length], ['friends', 'Friends ' + fr.length], ['act', 'Activity']].map(x => `<button class="${v === x[0] ? 'on' : ''}" data-a="cp-pv" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
     let body = '';
-    if (v === 'card') body = `<div class="cpidc"><span class="cpav"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt=""><i class="lvb">${lv.n}</i></span><span style="min-width:0;flex:1"><b>@${esc(h.user)}</b><small>№ ${num(h.cn || h.n)} · ${esc(homeLine(h))}</small><span class="cpchip y">${esc(statusOf(h))}</span><span class="cpchip g">${h.job ? esc(h.job) : 'No job yet'}</span>
-        <span class="cpbar" title="Level ${lv.n}"><i style="width:${Math.round(lv.p * 100)}%"></i></span></span></div>
-      <div class="cprow"><button class="cpbtn c" data-a="share-home" data-u="${esc(h.user)}">${cpI('share')}Share</button><button class="cpbtn y${CPM && cpLS('vin_d1home') === 1 ? ' cppulse' : ''}" data-a="cp-home">${cpI('home')}My home</button>${CPM ? `<button class="cpbtn c" data-a="cp-bus">${cpI('car')}Free bus</button>` : ''}</div>`;   /* 8 Dec (Dev): yellow only for the one main action (My home); it pulses during Day 1's go-home step */
+    if (v === 'card') { const L = window.VLEVELS, nx = L && L.next(lv.n), up = L ? L.after(lv.n, 2) : [];   /* 9 Dec (Dev, STEP 1 mockup): who you are, your level, what opens next */
+      body = `<div class="cpme"><span class="av"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt=""></span><span class="t"><b>@${esc(h.user)}</b><small>Citizen Nº ${num(h.cn || h.n)} · ${esc(homeLine(h))}</small></span></div>
+      <div class="cpxp"><div class="r"><span class="l"><i>${lv.n}</i>Level ${lv.n}</span><small>${lv.left.toLocaleString('en-IN')} more to Level ${lv.n + 1}</small></div><span class="b"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></span></div>
+      ${nx ? `<div class="cpnx"><span class="ic">${L.svg(nx.icon)}</span><span class="t"><small>Next unlock</small><b>${esc(nx.name)}</b></span><span class="ch">Level ${nx.n}</span></div>` : ''}
+      ${up.length ? `<div class="cpcu"><small>Coming up</small>${up.map(u => `<p>Level ${u.n} · ${esc(u.name)}</p>`).join('')}</div>` : ''}`;
+      body += `
+      <div class="cprow"><button class="cpbtn c" data-a="share-home" data-u="${esc(h.user)}">${cpI('share')}Share</button><button class="cpbtn y${CPM && cpLS('vin_d1home') === 1 ? ' cppulse' : ''}" data-a="cp-home">${cpI('home')}My home</button>${CPM ? `<button class="cpbtn c" data-a="cp-bus">${cpI('car')}Free bus</button>` : ''}</div>`; }   /* 8 Dec (Dev): yellow only for the one main action (My home); it pulses during Day 1's go-home step */
     else if (v === 'stamps') body = `<div class="cpst">${Array.from({ length: Math.max(8, sts.length) }, (_, i) => sts[i] ? `<span>${stampSVG(sts[i], 'cq' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : `<span class="lk">${cpI('lock')}</span>`).join('')}</div>`;
     else if (v === 'friends') body = fr.length ? `<div class="cpfr">${fr.slice(0, 12).map(u => { const l = SOC.looks && SOC.looks[u], c = l && CHARS.includes(l.char) ? l.char : ''; return `<span>${c ? `<img src="map/kenney/chars/thumbs/${c}.png" alt="">` : `<i>${esc(u[0].toUpperCase())}</i>`}<small>@${esc(u.length > 9 ? u.slice(0, 8) + '…' : u)}</small></span>`; }).join('')}</div>` : `<p class="cpq0">Knock on a neighbour's door to make friends.</p>`;
     else { const act = [].concat(SH.lines.map(l => ({ at: l.at, i: l.n > 0 ? 'check' : 'wallet', t: l.why === 'buy' && ITEMS[l.ref] ? ITEMS[l.ref][2] : COINWHY[l.why] || l.why, v: (l.n > 0 ? '+' : '') + l.n })), SOC.knocks.map(k => ({ at: k.at, i: 'home', t: '@' + k.from + ' knocked', v: '' }))).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 4);

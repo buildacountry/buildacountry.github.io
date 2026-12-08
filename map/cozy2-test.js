@@ -115,6 +115,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
   <section data-p="set"><h3>Time of day</h3>
   <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div></section>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
+if (!window.VLEVELS) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'levels.js?v=9dec'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });   /* 9 Dec (Dev, STEP 1): the level + unlock table, shared with the lobby */
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
 { const L = document.getElementById('labels'); if (L) L.remove(); }   /* 9 Dec (Dev: lag): the map's ~8,000 name tags are never shown in the game: off the page, so the browser stops laying them out */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
@@ -3751,7 +3752,7 @@ var BLD = null;
     moon: SVG('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), done: SVG('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.7 2.7L16 9.8') };
   const ic = k => `<span class="ic">${I[k]}</span>`;
   const el = (h, par) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; (par || root).appendChild(e); return e; };
-  const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>`);
+  const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span><span class="xpb" aria-hidden="true"><i></i></span></button>`);
   const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true"><img src="lobby/icons/vera.svg" alt="" style="width:100%;height:100%;display:block"></i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
   const mis = el(`<div id="czMis" hidden><b>${ic('brick')}<span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div></div>`);
   const tip = el('<div id="czTip" class="off" role="status" aria-live="polite" title="Tap to close"><img alt="Mira" src="kenney/chars/thumbs/female-c.png"><p></p></div>');
@@ -3862,7 +3863,11 @@ var BLD = null;
 #cozy #czAct.jump #czActJ svg { width: 26px; height: 26px; }
 /* 8 Dec (Dev): LAYOUT SYSTEM (vars from VUI.lay: --e edge 16, --g 8, --g2 16, --row 44, safe areas --sl/--st/--sr/--sb; --ev… unscaled) */
 #czCit { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st)) !important; height: var(--row) !important; padding: 0 var(--g3) 0 var(--g1) !important; gap: var(--g) !important; }
-#czCit .av { width: calc(var(--row) - var(--g)) !important; height: calc(var(--row) - var(--g)) !important; } #czCit b { font-size: 16px !important; } #czCit .ro { font-size: 12.5px !important; line-height: 1.15 !important; }
+#czCit .av { width: calc(var(--row) - var(--g)) !important; height: calc(var(--row) - var(--g)) !important; }
+#czCit .lv { right: -5px !important; bottom: -5px !important; width: 18px !important; min-width: 18px !important; height: 18px !important; padding: 0 !important; border-radius: 50% !important; background: #2b9b86 !important; color: #fff !important; font: 700 11px/18px var(--FR) !important; text-align: center !important; box-shadow: 0 0 0 2px var(--cz, #fff8ec) !important; }   /* 9 Dec (Dev mockup): 18 px teal badge, 2 px cream ring */
+#czCit .xpb { position: absolute; left: calc(var(--g1) + var(--row)); right: var(--g2); bottom: 5px; height: 4px; border-radius: 2px; background: #ecdcbf; overflow: hidden; pointer-events: none; }
+#czCit .xpb i { display: block; height: 100%; width: 0; border-radius: 2px; background: #2b9b86; transition: width .6s ease; }   /* 9 Dec (Dev): the level bar inside the pill's bottom edge; the pill does not grow */
+#czCit .tx { margin-top: -5px; } #czCit b { font-size: 16px !important; } #czCit .ro { font-size: 12.5px !important; line-height: 1.15 !important; }
 #czMis, #cozy #czToday { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st) + var(--row) + var(--g)) !important; }
 #czMap { right: calc(var(--e) + var(--sr)) !important; top: calc(var(--e) + var(--st)) !important; }
 #cozy #czMe { right: calc(var(--e) + var(--sr) + 92px + var(--g)) !important; top: calc(var(--e) + var(--st)) !important; width: var(--row) !important; height: var(--row) !important; }
@@ -4334,17 +4339,25 @@ var BLD = null;
   D1.bridgeTick = () => { if (D1.onDeck()) { if (!BR.on) { BR.on = true; BR.from = px < 470 ? 'w' : 'e'; } if ((BR.from === 'w' && px > 515) || (BR.from === 'e' && px < 425)) D1.crossed = true; } else BR.on = false; return !!D1.crossed; };
   D1.pay = id => { const se = SESS(), fake = () => { if (!TEST) return; const e = (st().e || 0) + 5; sv({ e }); CO.today = (CO.today || 0) + 5; coinShow((CO.n || 0) + 5, true); D1.setEarned(D1.simE(), true); };   // &day1 test link with no server: count it here
     if (!se) return fake(); capi({ action: 'task', id, token: se.token }).then(r => { if (!r || !r.ok) return fake(); if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, !!r.got);   // the purse's own coin pop (coins fly in, +N today)
-      if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); }).catch(fake); };
+      if (r.level) D1.lvFloor(Math.min(r.level, LVL.shown || r.level)); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); }).catch(fake); };
   const pop = n => { const p = $('czPurse'); if (!p || p.hidden) return; const r = p.getBoundingClientRect(), R = root.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
     const e = document.createElement('div'); e.id = 'czD1Pop'; e.innerHTML = `<img src="lobby/icons/vera.svg" alt="">+${n}`; e.style.left = (r.left - R.left) / z + 'px'; e.style.top = (r.bottom - R.top + 6) / z + 'px'; root.appendChild(e); setTimeout(() => e.remove(), 1500); };
-  // level: Lv 2 at 40 Vera earned, then 50·n·(n−1) (300, 600, 1000…)
-  const LVN = n => n <= 1 ? 0 : n === 2 ? 40 : 50 * n * (n - 1); D1.level = e => { let n = 1; while (LVN(n + 1) <= (+e || 0)) n++; return n; };
-  D1.setEarned = (e, live) => { const lv = D1.level(e), el = document.querySelector('#czCit .lv'); D1.earned = e; if (!el) return; const was = +el.textContent || 1; el.textContent = lv; if (live && lv > was) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } };
+  // 9 Dec (Dev, STEP 1): the level comes from map/levels.js (the same table as the server). It never goes down: LVL.floor is the highest
+  // level this phone or the server has seen. The pill's bar fills at the same moment as the coin pop; a new level brings the level-up card.
+  const LVL = CZ.lvl = { floor: Math.max(1, +LS.get('vin_lvpk') || 1), shown: 0, xp: 0 };
+  const lvState = e => window.VLEVELS ? VLEVELS.state(e, LVL.floor) : { n: 1, p: 0, left: 40, lo: 0, hi: 40 };
+  D1.level = e => lvState(e).n;
+  D1.lvFloor = n => { if (+n > LVL.floor) { LVL.floor = +n; LS.set('vin_lvpk', LVL.floor); } };
+  D1.setEarned = (e, live) => { LVL.xp = +e || 0; const s = lvState(LVL.xp), el = document.querySelector('#czCit .lv'), bar = document.querySelector('#czCit .xpb i'); D1.earned = e;
+    if (bar) bar.style.width = (s.p * 100).toFixed(1) + '%';
+    if (el) { el.textContent = s.n; if (live && LVL.shown && s.n > LVL.shown) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+    if (live && LVL.shown && s.n > LVL.shown && CZ.levelUp) CZ.levelUp(LVL.shown, s.n);
+    LVL.shown = s.n; D1.lvFloor(s.n); };
 
   // ---- the car: Day 1 players have none until the gift. null = the server did not say (old server): never take a car away.
   D1.car = null; D1.carOk = () => TEST ? !!st().gift : D1.car !== false;
   D1.applyCar = () => { const ok = D1.carOk(); driveBtn.hidden = !ok; if (CZ.placeArc) CZ.placeArc(); };
-  D1.fromWallet = r => { if (!r) return; if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
+  D1.fromWallet = r => { if (!r) return; if (r.level) D1.lvFloor(r.level);   /* 9 Dec: the server's level (never down) */ if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
   D1.isNew = () => TEST ? !st().done : D1.car === false || (D1.car == null && !LS.get('vin_seen0'));
   D1.maybeList = () => { };   // set below (today's list)
   D1.applyCar();
@@ -4424,7 +4437,10 @@ var BLD = null;
     if (L.to && off > 40 && M() && !M().fresh) M().later(L.hint);
     if (ring.visible) ring.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200); }
   function tourEnd() { T1.on = false; clearRoute(); ring.visible = false; pulse(''); const s = $('czStick'); if (s) s.classList.remove('czGlow'); if (M()) M().clear(); }
-  setInterval(() => { try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
+  // 9 Dec (Dev, STEP 1): "Show me" on the level-up card: the same ground arrows to any place (the Job Centre), gone when you get there
+  D1.guide = null; D1.guideTo = (x, z) => { D1.guide = { x, z }; AR.key = ''; };
+  const guideTick = () => { const g = D1.guide; if (!g || T1.on) return; if (Math.hypot(px - g.x, pz - g.z) < 5) { D1.guide = null; clearRoute(); ring.visible = false; return; } setRoute(g.x, g.z, 'guide'); drawArrows(); showRing(g.x, g.z); };
+  setInterval(() => { try { guideTick(); } catch (e) {} try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
   setInterval(() => { if (T1.on && AR.pts.length) drawArrows(); }, 60);   // the arrows follow you smoothly (one instanced mesh)
   D1.skip = () => { sv({ skip: 1 }); tourEnd(); };
   D1.menuTab = () => { const on = T1.on && done('beach') && !done('home') && !D1.homeTrip; LS.set('vin_d1home', on ? 1 : 0); return on ? 'profile' : null; };   // the panel's My home pulses while this is the Day 1 step
@@ -4586,5 +4602,65 @@ var BLD = null;
     const map = '/map/?view=3d&from=game' + (meName ? '&home=' + encodeURIComponent(meName) : '') + '&at=' + px.toFixed(1) + ',' + pz.toFixed(1);
     setTimeout(() => { try { T.location.href = map; } catch (er) { location.href = map; } }, 300); };
   addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('#czLoad').forEach(x => { x.style.opacity = 0; setTimeout(() => x.remove(), 450); }); });   // back from the map at once (the phone kept the game)
+})();
+
+// ================= 9 Dec (Dev, STEP 1): LEVEL-UP CARD, LOCKED CHIPS =================
+// The card: centred, 300 px, screen dimmed, the new level in a teal circle, the unlock(s), "Show me" and "Later", a little confetti and a happy
+// sound. It never interrupts: driving, a Builder shift, Mira talking, a front screen or a panel → it waits (checked once a second, only while one waits).
+// Level 2 belongs to the Day 1 gift: no card for it. Two levels at once: one card listing both. Mira talks only at Levels 3, 5 and 10 (on "Show me").
+(() => {
+  const L = window.VLEVELS; if (!L) return;
+  const css = document.createElement('style'); css.textContent = `
+#czLvUp { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(43,36,32,.38); } #czLvUp[hidden] { display: none; }
+#czLvUp .lu { position: relative; zoom: var(--uiz, 1); width: 300px; box-sizing: border-box; padding: 24px 16px 12px; border-radius: 24px; background: var(--cz); box-shadow: 0 6px 0 var(--czE), 0 18px 40px rgba(40,20,10,.28); text-align: center; color: var(--br); font-family: var(--FR); }
+#czLvUp .bd { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: #2b9b86; color: #fff; display: grid; place-items: center; font: 700 26px var(--FR); box-shadow: 0 0 0 4px #d9efe9; }
+#czLvUp h3 { margin: 0 0 12px; font: 700 22px var(--FR); }
+#czLvUp .ul { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+#czLvUp .ur { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: #f6ead3; text-align: left; }
+#czLvUp .ur .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #d9efe9; color: #2b9b86; display: grid; place-items: center; } #czLvUp .ur .ic svg { width: 22px; height: 22px; }
+#czLvUp .ur b { display: block; font: 600 14px var(--FR); } #czLvUp .ur small { display: block; font: 500 12px var(--FR); color: var(--br2); }
+#czLvUp .go { all: unset; box-sizing: border-box; display: block; width: 100%; height: 44px; line-height: 44px; border-radius: 22px; background: #2b9b86; box-shadow: inset 0 -4px 0 #1f7466; color: #fff; font: 600 16px var(--FR); cursor: pointer; }
+#czLvUp .lt { all: unset; display: inline-block; margin-top: 8px; padding: 4px 8px; font: 500 13px var(--FR); color: var(--br2); text-decoration: underline; cursor: pointer; }
+#czLvUp .cf { position: absolute; width: 7px; height: 11px; border-radius: 2px; pointer-events: none; transform: rotate(var(--r)); animation: czCf 2.4s ease-in-out infinite alternate; }
+@keyframes czCf { from { transform: translateY(0) rotate(var(--r)); } to { transform: translateY(-6px) rotate(calc(var(--r) + 40deg)); } }
+.czLock { all: unset; position: absolute; z-index: 5; left: 0; top: 0; zoom: var(--uiz, 1); height: 30px; padding: 0 12px 0 8px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; border-radius: 15px; background: var(--cz); box-shadow: 0 3px 0 var(--czE), 0 6px 14px rgba(40,20,10,.18); color: var(--br); font: 600 12px var(--FR); white-space: nowrap; cursor: pointer; will-change: transform; }
+.czLock svg { width: 18px; height: 18px; } .czLock[hidden] { display: none; }
+.cine .czLock, .front .czLock, #cozy.panel .czLock { display: none; }`;
+  document.head.appendChild(css);
+  const card = document.createElement('div'); card.id = 'czLvUp'; card.hidden = true; root.appendChild(card);
+  const Q = []; let qT = 0, showing = null;
+  const BIG = { 3: true, 5: true, 10: true };
+  const busy = () => driving || (CZ.mira && CZ.mira.on) || (typeof CINE !== 'undefined' && CINE.on) || (window.VFRONT && VFRONT.on) || (CZ.pan && CZ.pan.on) || (CZ.lobby && CZ.lobby.on)
+    || (typeof WV !== 'undefined' && WV.on) || (typeof BLD !== 'undefined' && BLD && BLD.carry > 0) || (CZ.day1 && CZ.day1.flying && CZ.day1.flying()) || root.classList.contains('cine') || !!showing;
+  CZ.lvBusy = busy;
+  const rowsFor = (a, b) => { const out = []; for (let n = a + 1; n <= b; n++) { if (n === 2) continue; out.push({ n, icon: L.ICON[n] || 'star', name: L.NAME[n] || 'Level ' + n, line: L.LINE[n] || 'Keep playing: more is coming' }); } return out; };
+  CZ.levelUp = (from, to) => { const rows = rowsFor(from, to); if (!rows.length) return; Q.push({ to, rows }); pump(); };   // Level 2 alone (the Day 1 gift): nothing here
+  function pump() { if (showing || !Q.length) return; if (busy()) { if (!qT) qT = setInterval(pump, 1000); return; } clearInterval(qT); qT = 0;
+    const j = Q.splice(0).reduce((a, b) => ({ to: Math.max(a.to, b.to), rows: a.rows.concat(b.rows) }));   // everything waiting: one card
+    show(j); }
+  function show(j) { showing = j; const n = j.to;
+    card.innerHTML = `<div class="lu" role="dialog" aria-label="Level ${n}"><div class="bd">${n}</div><h3>Level ${n}!</h3><div class="ul">${j.rows.map(r => `<div class="ur"><span class="ic">${L.svg(r.icon)}</span><span><b>${r.n === n || j.rows.length === 1 ? r.name : 'Level ' + r.n + ' · ' + r.name}</b><small>Unlocked</small></span></div>`).join('')}</div><button class="go" type="button">Show me</button><button class="lt" type="button">Later</button></div>`;
+    const lu = card.querySelector('.lu'), C = ['#FFC446', '#2b9b86', '#ff8fb1'];   // a little confetti round the top of the card (only while it is open)
+    [[34, 18], [70, 44], [96, 12], [204, 14], [232, 46], [266, 20], [52, 74], [250, 78]].forEach(([x, y], k) => { const c = document.createElement('i'); c.className = 'cf'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.background = C[k % 3]; c.style.setProperty('--r', ((k * 47) % 90 - 45) + 'deg'); c.style.animationDelay = (-k * 0.3).toFixed(1) + 's'; lu.appendChild(c); });   // a few pieces round the top, clear of the text
+    card.hidden = false; try { [0, 140, 280].forEach((d, k) => setTimeout(() => SFX.build && SFX.build(0, 1 + k), d)); } catch (e) {}
+    card.querySelector('.lt').onclick = close; card.querySelector('.go').onclick = () => { close(); showMe(j); }; card.onclick = e => { if (e.target === card) close(); }; }
+  function close() { card.hidden = true; card.innerHTML = ''; showing = null; setTimeout(pump, 300); }
+  // Show me: the Job Centre gets the arrows; other things open your profile card (their places are not built yet). Big levels: Mira says it.
+  function showMe(j) { const top = j.rows[j.rows.length - 1], say = { 3: ['The Job Centre is open!', 'Follow the arrows. Pick a job and get paid in Vera.'], 5: ['New jobs are open: Farmer and Bus Driver.', 'Have a look at the Job Centre.'], 10: ['Level 10! Special jobs are open.', 'You are one of Vinland’s best citizens now.'] };
+    const go = () => { if (top.n === 3 && CZ.jobCentre && CZ.day1 && CZ.day1.guideTo) CZ.day1.guideTo(CZ.jobCentre.x, CZ.jobCentre.z); else { const c = $('czCit'); if (c) c.click(); } };
+    const big = j.rows.find(r => BIG[r.n]); if (big && CZ.mira && CZ.mira.talk) CZ.mira.talk(say[big.n], go); else go(); }
+  // ---- locked chips: a feature you can see but not use yet. "Opens at Level N"; tap → Mira's hint.
+  const LOCKS = CZ.locks = [];
+  CZ.addLock = (o) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'czLock'; b.hidden = true; b.innerHTML = L.svg('lock') + 'Opens at Level ' + o.lv; b.onclick = e => { e.stopPropagation(); if (CZ.mira && CZ.mira.hint) CZ.mira.hint(o.hint || 'Reach Level ' + o.lv + ' first.'); }; root.appendChild(b); LOCKS.push(Object.assign({ el: b, on: false }, o)); };
+  const V = new T.Vector3(); let lockT = 0;
+  function lockTick() { const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1, lv = CZ.lvl ? Math.max(CZ.lvl.shown, CZ.lvl.floor) : 1; let near = false;
+    for (const o of LOCKS) { const d = Math.hypot(o.x - px, o.z - pz), want = d < 45 && lv < o.lv && !driving; if (want) near = true;
+      if (!want) { o.el.hidden = true; continue; } V.set(o.x, o.y || 3, o.z).project(CAM); if (V.z > 1 || Math.abs(V.x) > 1.05 || Math.abs(V.y) > 1.05) { o.el.hidden = true; continue; }
+      o.el.hidden = false; const x = (V.x + 1) / 2 * innerWidth, y = (1 - V.y) / 2 * innerHeight; o.el.style.transform = `translate(${(x / z - o.el.offsetWidth / 2).toFixed(1)}px,${(y / z - 30).toFixed(1)}px)`; }
+    clearTimeout(lockT); lockT = setTimeout(lockTick, near ? 66 : 1000); }   // ~15 times a second only while a chip is near; else once a second
+  // the Job Centre (Level 3). 9 Dec: Dev picks the building (A: the empty corner building on Citizens' Plaza, B: the Library); A until then.
+  CZ.jobCentre = { x: -52.5, z: 52.6 };
+  CZ.addLock({ key: 'jobCentre', lv: L.UNLOCKS.jobCentre, x: CZ.jobCentre.x, z: CZ.jobCentre.z, y: 4.2, hint: 'Reach Level 3 to get a job here. Missions help!' });
+  lockTick();
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
