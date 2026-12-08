@@ -22,7 +22,10 @@
   var title = D.title;
   D.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#135ea2"><title></title>'
     + '<style>html,body{margin:0;height:100%;overflow:hidden;background:#135ea2;overscroll-behavior:none}#vfz{position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden}'
-    + '#vf{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#135ea2}</style></head><body><div id="vfz"></div><iframe id="vf" allow="fullscreen; autoplay; clipboard-write; web-share; screen-wake-lock" allowfullscreen></iframe></body>';
+    + '#vf{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:transparent}'
+    // 8 Dec (Dev: never a blank screen): while the game inside loads, this outer page already shows the game's loading picture and line
+    + (/[?&]cozy\b/.test(location.search) ? '#vfl{position:fixed;inset:0;background:#135ea2 url(load-wide.jpg) center/cover}@media (orientation:portrait){#vfl{background:#135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat}}#vfl div{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(330px,84vw);background:rgba(251,246,236,.92);border-radius:20px;padding:14px 16px;box-sizing:border-box;color:#2B2420;text-align:center;font:600 13px Fredoka,Poppins,system-ui,sans-serif}#vfl i{display:block;height:10px;margin:0 0 8px;border-radius:99px;background:linear-gradient(90deg,#FFC446 6%,#efe6d2 6%)}#vfl span{opacity:.7}' : '')
+    + '</style></head><body>' + (/[?&]cozy\b/.test(location.search) ? '<div id="vfl"><div><i></i><span>' + (/[?&]resume\b/.test(location.search) ? 'Back to your street…' : 'Opening the gates…') + '</span></div></div>' : '') + '<div id="vfz"></div><iframe id="vf" allow="fullscreen; autoplay; clipboard-write; web-share; screen-wake-lock" allowfullscreen></iframe></body>';
   D.title = title;
   var f = D.getElementById('vf'), z = D.getElementById('vfz');
   function fit() { if (W.__vinHold) return;   // 8 Dec: held still while a search box in this outer page has the keyboard up
