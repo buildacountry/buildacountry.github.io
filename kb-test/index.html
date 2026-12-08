@@ -37,20 +37,21 @@ function list(box, v, mk) { box.innerHTML = ''; const add = (t, n) => { const b 
   if (!v) { h.textContent = 'Quick find'; box.appendChild(h); QUICK.forEach(([t, n]) => add(t + '  ' + n, n)); return; }
   const m = NAMES.filter(n => n.includes(v.toLowerCase().replace(/^@/, ''))).slice(0, 8); h.textContent = m.length ? 'Citizens' : 'No one called "' + v + '"'; box.appendChild(h); m.forEach(n => add('@' + n, '@' + n)); }
 // Sideways (not turned): the search box is in the game itself
-q.addEventListener('focus', e => { if (turned()) { e.preventDefault(); q.blur(); outer(); return; } res.classList.add('on'); list(res, q.value, t => document.createElement(t)); });
+document.getElementById('sr').addEventListener('pointerdown', e => { if (turned()) e.preventDefault(); });   // upright: the game's own box never takes the keyboard
+document.getElementById('sr').addEventListener('click', e => { if (turned()) { e.preventDefault(); outer(); } });   // opened inside the tap, so the phone lets the keyboard come up
+q.addEventListener('focus', () => { if (turned()) { q.blur(); return; } res.classList.add('on'); list(res, q.value, t => document.createElement(t)); });
 q.addEventListener('input', () => list(res, q.value, t => document.createElement(t)));
 // Upright (turned): the search opens in the OUTER page, which is not turned, so it and the keyboard line up. The game frame is held still while it is open.
-function outer() { const D = P.document, mk = t => D.createElement(t), hold = e => e.stopImmediatePropagation();
-  P.addEventListener('resize', hold, true); P.addEventListener('orientationchange', hold, true);
+function outer() { const D = P.document, mk = t => D.createElement(t); P.__vinHold = true;
   const st = mk('style'); st.textContent = `#vsrch{position:fixed;inset:0;z-index:9;background:rgba(60,40,20,.35);font-family:Fredoka,Poppins,system-ui,sans-serif}
 #vsrch .bx{position:absolute;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top,0px));border-radius:22px;background:#fffaf0;box-shadow:0 4px 0 #e6d5b8,0 10px 22px rgba(40,20,10,.2);overflow:hidden}
-#vsrch .row{display:flex;align-items:center;height:48px;padding:0 8px 0 16px;gap:8px}#vsrch input{all:unset;flex:1;font:500 16px Fredoka,Poppins,sans-serif;color:#5a3a22}#vsrch input::placeholder{color:#9a7b60}
+#vsrch .row{display:flex;align-items:center;height:48px;padding:0 8px 0 16px;gap:8px}#vsrch input{all:unset;flex:1;min-width:0;font:500 16px Fredoka,Poppins,sans-serif;color:#5a3a22}#vsrch input::placeholder{color:#9a7b60}
 #vsrch .x{all:unset;height:36px;padding:0 12px;border-radius:18px;background:#f3e6cc;font:600 14px Fredoka,sans-serif;color:#5a3a22}
 #vsrch .l{max-height:40vh;overflow-y:auto;border-top:1px solid #eadcc2}#vsrch .l b{display:block;padding:0 16px;margin-top:12px;font:700 12px Fredoka,sans-serif;letter-spacing:.06em;color:#9a7b60;text-transform:uppercase}
 #vsrch .l button{all:unset;display:block;box-sizing:border-box;width:100%;height:44px;line-height:44px;padding:0 16px;font:500 16px Fredoka,sans-serif;color:#5a3a22}`;
   const w = mk('div'); w.id = 'vsrch'; w.innerHTML = '<div class="bx"><div class="row"><input placeholder="Search a citizen" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button class="x">Close</button></div><div class="l"></div></div>';
   D.head.appendChild(st); D.body.appendChild(w); const i = w.querySelector('input'), l = w.querySelector('.l');
-  const close = () => { w.remove(); st.remove(); P.removeEventListener('resize', hold, true); P.removeEventListener('orientationchange', hold, true); };
+  const close = () => { w.remove(); st.remove(); P.__vinHold = false; setTimeout(() => P.dispatchEvent(new Event('resize')), 300); };   // after the keyboard has gone, fit the frame again
   w.querySelector('.x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
   l.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') close(); });
   i.oninput = () => list(l, i.value, mk); list(l, '', mk); i.focus();

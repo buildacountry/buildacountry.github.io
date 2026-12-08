@@ -25,7 +25,8 @@
     + '#vf{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#135ea2}</style></head><body><div id="vfz"></div><iframe id="vf" allow="fullscreen; autoplay; clipboard-write; web-share; screen-wake-lock" allowfullscreen></iframe></body>';
   D.title = title;
   var f = D.getElementById('vf'), z = D.getElementById('vfz');
-  function fit() { var w = W.innerWidth, h = W.innerHeight, cs = getComputedStyle(z), t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0, l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
+  function fit() { if (W.__vinHold) return;   // 8 Dec: held still while a search box in this outer page has the keyboard up
+    var w = W.innerWidth, h = W.innerHeight, cs = getComputedStyle(z), t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0, l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
     if (h > w) {   // upright: the frame is h wide, w tall, turned so its top is on the right; the notch (top of the screen) becomes a side margin
       f.style.width = (h - t - b) + 'px'; f.style.height = w + 'px'; f.style.transform = 'translate(' + w + 'px,' + t + 'px) rotate(90deg)'; }
     else { f.style.width = (w - l - r) + 'px'; f.style.height = h + 'px'; f.style.transform = 'translate(' + l + 'px,0)'; } }
