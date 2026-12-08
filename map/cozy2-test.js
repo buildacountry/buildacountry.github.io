@@ -829,10 +829,11 @@ function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 
     if (!far) continue; let rs = RD.filter(r => Math.abs(r.x - px) < 70 + r.w / 2 && Math.abs(r.z - pz) < 70 + r.d / 2); if (!rs.length) rs = townSq().filter(r => Math.hypot(r.x - px, r.z - pz) < 70); if (!rs.length) continue;
     if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); w.d = donorAlt(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.side = Math.random() < 0.5 ? 1 : -1; for (let tr = 0; tr < 8; tr++) { w.s = Math.random() - 0.5; const ax = r0.ax, q = w.s * r0.L, wx = ax ? r0.x + q : r0.x, wz = ax ? r0.z : r0.z + q; if (!walkersK.some(o => o !== w && o.c && o.r && (o.r === r0 ? Math.abs(o.s - w.s) * r0.L < 6 : Math.hypot(o.c.root.position.x - wx, o.c.root.position.z - wz) < 5))) break; }   /* 8 Dec: start a few metres from the others, so each one's tag has room */ w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; w.lat = 0; w.latT = 0; w.clr = 0; } }
 // 8 Dec (Dev): walkers keep ~1 m from you, from each other and from people standing still: they step aside to walk round, or wait a moment
-const blockerAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < 1.25) return [px, pz]; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return [o.c.root.position.x, o.c.root.position.z];
+const GAP = 1.6;   // 9 Dec (Dev): nobody comes closer to you than this (walkers and people standing)
+const blockerAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < GAP) return [px, pz]; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return [o.c.root.position.x, o.c.root.position.z];
   for (const c of placed.values()) if (Math.hypot(c.root.position.x - x, c.root.position.z - z) < 1.05) return [c.root.position.x, c.root.position.z]; return null; };
-const crowdAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < 1.25 && Math.hypot(x - px, z - pz) < Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz)) return true;   // 9 Dec: only blocks a step that comes closer, so a walker you land on walks away
-  if (!driving && Math.hypot(x - px, z - pz) < 1.25) return false; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return true;
+const crowdAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < GAP && Math.hypot(x - px, z - pz) < Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz)) return true;   // 9 Dec: only blocks a step that comes closer, so a walker you land on walks away
+  if (!driving && Math.hypot(x - px, z - pz) < GAP) return false; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return true;
   for (const c of placed.values()) if (Math.hypot(c.root.position.x - x, c.root.position.z - z) < 1.05) return true; return false; };
 function stepPeople(dt) {
   for (const w of walkersK) { if (!w.c) continue; const r = w.r, c = w.c, posAt = (s2, lat) => { const off = w.side * (r.W / 2 + 0.9 + lat), along = s2 * r.L; return [r.ax ? r.x + along : r.x + off, r.ax ? r.z + off : r.z + along]; };
@@ -842,15 +843,17 @@ function stepPeople(dt) {
       else { const ah = posAt(w.s + w.dir * 1.3 / r.L, w.lat); if (crowdAt(w, ah[0], ah[1]) || crowdAt(w, nx, nz)) { w.clr = 0;
           // 9 Dec (Dev: a walker got stuck behind you): step far enough to the side of whoever is in the way (~1.45 m from them), the nearer free side first; still stuck after 2.5 s → turn back
           const ob = blockerAt(w, ah[0], ah[1]) || blockerAt(w, nx, nz), base = r.ax ? r.z : r.x, lo = ob ? ((r.ax ? ob[1] : ob[0]) - base) / w.side - (r.W / 2 + 0.9) : 0;
-          const ts = ob ? [lo + 1.45, lo - 1.45].sort((p, q) => Math.abs(p) - Math.abs(q)) : [w.latT ? 0 : 1.15]; for (const t of ts) { const q = posAt(w.s, t); if (t > -0.7 && t < 2.6 && freeAt(q[0], q[1]) && !crowdAt(w, q[0], q[1])) { w.latT = t; break; } }
+          const ts = ob ? [lo + GAP + 0.15, lo - GAP - 0.15].sort((p, q) => Math.abs(p) - Math.abs(q)) : [w.latT ? 0 : 1.15]; for (const t of ts) { const q = posAt(w.s, t); if (t > -0.7 && t < 3 && freeAt(q[0], q[1]) && !crowdAt(w, q[0], q[1])) { w.latT = t; break; } }
           if (crowdAt(w, nx, nz)) { w.pause = 0.5; c.play('idle'); if ((w.stk = (w.stk || 0) + 0.5) > 2.5) { w.dir *= -1; w.stk = 0; } } else { w.s = ns; w.stk = 0; c.play('walk'); } }
         else { w.s = ns; c.play('walk'); if (w.latT && (w.clr += dt) > 2) { const q = posAt(w.s, 0); if (!crowdAt(w, q[0], q[1])) w.latT = 0; } } } }
     const [x, z] = posAt(w.s, w.lat); c.root.position.set(x, 0.12, z); c.root.rotation.y = r.ax ? (w.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (w.dir > 0 ? 0 : Math.PI);
     c.step(dt); }
   // 9 Dec (Dev: a citizen stood inside you): someone standing still steps back to ~1.3 m when you come close, and goes back to their spot once you leave
   for (const [sp, c] of placed) { if (sp.pose === 'sit') continue; const P = c.root.position, dx = P.x - px, dz = P.z - pz, d = Math.hypot(dx, dz);
-    if (!driving && d < 1.3) { const ux = d > 0.05 ? dx / d : Math.sin(sp.ry || 0), uz = d > 0.05 ? dz / d : Math.cos(sp.ry || 0), nx = px + ux * 1.3, nz = pz + uz * 1.3; if (freeAt(nx, nz)) P.set(nx, P.y, nz); else { const f = nearestFree(px + ux * 1.6, pz + uz * 1.6); P.set(f[0], P.y, f[1]); } }
-    else if ((P.x !== sp.x || P.z !== sp.z) && Math.hypot(sp.x - px, sp.z - pz) > 1.6) { const k = Math.min(1, dt * 2); P.set(P.x + (sp.x - P.x) * k, P.y, P.z + (sp.z - P.z) * k); if (Math.hypot(sp.x - P.x, sp.z - P.z) < 0.02) P.set(sp.x, P.y, sp.z); } }
+    if (!driving && d < GAP) { const ux = d > 0.05 ? dx / d : Math.sin(sp.ry || 0), uz = d > 0.05 ? dz / d : Math.cos(sp.ry || 0), nx = px + ux * GAP, nz = pz + uz * GAP; if (freeAt(nx, nz)) P.set(nx, P.y, nz); else { const f = nearestFree(px + ux * 1.6, pz + uz * 1.6); P.set(f[0], P.y, f[1]); } }
+    else if ((P.x !== sp.x || P.z !== sp.z) && Math.hypot(sp.x - px, sp.z - pz) > GAP + 0.4) { const k = Math.min(1, dt * 2); P.set(P.x + (sp.x - P.x) * k, P.y, P.z + (sp.z - P.z) * k); if (Math.hypot(sp.x - P.x, sp.z - P.z) < 0.02) P.set(sp.x, P.y, sp.z); } }
+  { const C = CAM.position, dm = Math.hypot(px - C.x, pz - C.z), far = P => { const d = Math.hypot(P.x - C.x, P.z - C.z); return d > 4.5 || d > dm; };   // 9 Dec: someone between the camera and you, close to the camera, would fill a corner of the screen: hidden till the camera moves on
+    for (const c of placed.values()) c.root.visible = far(c.root.position); for (const w of walkersK) if (w.c) w.c.root.visible = far(w.c.root.position); }
   for (const c of placed.values()) { if (c.busy > 0) { c.busy -= dt; if (c.busy <= 0) c.play(c.spot.pose); } else if (c.spot.pose === 'idle' && Math.random() < dt * 0.04) c.once('emote-yes'); c.step(dt); } }
 // names over people close to you
 const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'
@@ -864,22 +867,22 @@ const tagW = t => String(t).length * 6.8 + 22;
 function drawPeopleTags() { const list = [];
   const tagOff = u => { const l = window.VLOOKS && window.VLOOKS[String(u).toLowerCase()]; return !!(l && l.tag === 'hide'); };   /* 7 Dec (Dev): Settings, hide my handle on the map */
   const nn = u => NUMOF.has(u) ? '\u00a0· Nº ' + NUMOF.get(u) : '';
-  for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, nn(sp.user), true]);   /* 8 Dec (Dev): one format for everyone, only true info: no job/role text until real jobs exist */
-  for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, nn(w.user), true]);
-  list.sort((a, b) => a[0] - b[0]); let k = 0; const TR = [];
+  for (const [sp, c] of placed) if (!(FARV && sp.own) && c.root.visible && !tagOff(sp.user)) list.push([Math.hypot(c.root.position.x - px, c.root.position.z - pz), c.root.position, '@' + sp.user, nn(sp.user), true, sp.pose === 'sit' ? 1.85 : 2.45]);   // 9 Dec: just over the head (lower for someone sitting)   /* 8 Dec (Dev): one format for everyone, only true info: no job/role text until real jobs exist */
+  for (const w of walkersK) if (w.c && w.c.root.visible && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, nn(w.user), true, 2.45]);
+  list.sort((a, b) => a[0] - b[0]); let k = 0, PR = null; const TR = [];
   { const P = me.root.position; PV.set(P.x, P.y + 0.2, P.z).project(CAM); const fx = (PV.x + 1) / 2 * innerWidth, fy = (1 - PV.y) / 2 * innerHeight; PV.set(P.x, P.y + 2.3, P.z).project(CAM); const hy = (1 - PV.y) / 2 * innerHeight;   // 9 Dec (Dev): someone else's name never sits on YOUR body (it read as if you were them)
-    if (!driving) for (let y = fy + 10; y > hy - 4; y -= 18) TR.push([fx, y, Math.max(40, (fy - hy) * 0.6)]); }   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
-  for (const [d, p, name, role, num] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
+    PR = driving ? null : [fx - Math.max(12, (fy - hy) * 0.24), fx + Math.max(12, (fy - hy) * 0.24), hy, fy + 6]; }   // your body on screen (left, right, head top, feet)   // your body's width on screen   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
+  for (const [d, p, name, role, num, th] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + (th || 2.6), p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
     const tx = (PV.x + 1) / 2 * innerWidth, tw = Math.min(num ? 168 : 1e9, tagW(name + (role ? ' ' + role : ''))); let ty = (1 - PV.y) / 2 * innerHeight, n = 0;
-    const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21); while (hit() && n < 3) { ty -= 21; n++; } if (hit()) continue;
+    const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21) || (PR && tx - tw / 2 < PR[1] && tx + tw / 2 > PR[0] && ty > PR[2] + 2 && ty - 21 < PR[3]); if (hit()) continue;   // 9 Dec (Dev): a tag stays right above its own person; if it would cover you, another tag or the HUD it hides (it never moves away)
     if (ty < 34 || tx - tw / 2 < 8 || tx + tw / 2 > innerWidth - 8 || onHud(tx, ty, tw)) continue; TR.push([tx, ty, tw]);
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = ''; el.classList.toggle('nn', !!num); const b = document.createElement('b'); b.textContent = name; el.appendChild(b); if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${tx.toFixed(0)}px,${ty.toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
 // 9 Dec (Dev: "so it can't come back"): a quick check of the people near you, once every 5 s in the test game; it says so in the console if anyone is inside you or wears your look
 CZ.peopleCheck = () => { const bad = []; const look = d => likeMe(d);
-  for (const [sp, c] of placed) { const d = Math.hypot(c.root.position.x - px, c.root.position.z - pz); if (sp.pose !== 'sit' && d < 1.0 && !driving) bad.push('inside: @' + sp.user); if (look(c.d) && DONORS.some(n => !likeMe(n) && lib[n])) bad.push('your look: @' + sp.user); }
-  for (const w of walkersK) if (w.c) { const d = Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz); if (d < 1.0 && !driving) bad.push('inside: @' + w.user); if (look(w.c.d) && DONORS.some(n => !likeMe(n) && lib[n])) bad.push('your look: @' + w.user); }
+  for (const [sp, c] of placed) { const d = Math.hypot(c.root.position.x - px, c.root.position.z - pz); if (sp.pose !== 'sit' && d < GAP - 0.1 && !driving) bad.push('too close: @' + sp.user); if (look(c.d) && DONORS.some(n => !likeMe(n) && lib[n])) bad.push('your look: @' + sp.user); }
+  for (const w of walkersK) if (w.c) { const d = Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz); if (d < GAP - 0.1 && !driving) bad.push('too close: @' + w.user); if (look(w.c.d) && DONORS.some(n => !likeMe(n) && lib[n])) bad.push('your look: @' + w.user); }
   return bad; };
 setInterval(() => { if (document.hidden) return; const b = CZ.peopleCheck(); if (b.length) console.warn('people check:', b.join(', ')); }, 5000);
 let peopleT = 0, lifeT = 0;
@@ -3093,10 +3096,14 @@ function occUpdate(cam, hx, hy, hz, fy, dt, off) {
     for (const ty of [hy, fy + 0.35, (hy + fy) / 2]) { OD.set(hx - cam.x, ty - cam.y, hz - cam.z); const L = OD.length(); OD.divideScalar(L); ORC.set(cam, OD); ORC.far = L - 0.6;
       for (const h of ORC.intersectObjects(objs, true)) { const q = h.point; const ob = boxes.find(o => { const b = o.b; return q.x > b[0] - 0.25 && q.x < b[2] + 0.25 && q.z > b[1] - 0.25 && q.z < b[3] + 0.25 && q.y > b[4] - 0.25 && q.y < b[5] + 0.25; });
         if (ob && q.y > 0.35 && !(hx > ob.b[0] && hx < ob.b[2] && hz > ob.b[1] && hz < ob.b[3] && hy < ob.b[5] && fy > ob.b[4] - 0.5 && ob.b[5] - ob.b[4] < 3)) { want.add(ob.id); if (!OBX.fade.has(ob.id)) OBX.fade.set(ob.id, { b: ob.b, a: 1 }); } if (want.size >= 6) break; } }
+    // 9 Dec (Dev: a reddish see-through wedge over half the screen): how much of the screen each fading object fills; big ones go almost invisible
+    for (const id of want) { const f = OBX.fade.get(id), b = f.b; let x0 = 1, y0 = 1, x1 = -1, y1 = -1, behind = false;
+      for (let c = 0; c < 8; c++) { OV.set(c & 1 ? b[2] : b[0], c & 2 ? b[5] : b[4], c & 4 ? b[3] : b[1]).project(CAM); if (OV.z > 1) { behind = true; break; } x0 = Math.min(x0, OV.x); x1 = Math.max(x1, OV.x); y0 = Math.min(y0, OV.y); y1 = Math.max(y1, OV.y); }
+      const cov = behind ? 1 : Math.max(0, Math.min(1, x1) - Math.max(-1, x0)) * Math.max(0, Math.min(1, y1) - Math.max(-1, y0)) / 4; f.tg = cov > 0.2 ? 0.1 : 0.15; }
     OBX.want = want; }
   if (off) OBX.want = new Set();
-  const want = OBX.want || new Set(), st = dt / 0.2 * 0.68; OBX.hit = [];   // ~0.2 s from solid to 35%, and back
-  for (const [id, f] of OBX.fade) { const tg = want.has(id) ? 0.32 : 1; f.a = f.a < tg ? Math.min(tg, f.a + st) : Math.max(tg, f.a - st); if (want.has(id)) OBX.hit.push(f.b); if (f.a >= 1 && !want.has(id)) OBX.fade.delete(id); }
+  const want = OBX.want || new Set(), st = dt / 0.2 * 0.9; OBX.hit = [];   // ~0.2 s from solid to 35%, and back
+  for (const [id, f] of OBX.fade) { const tg = want.has(id) ? (f.tg || 0.15) : 1; /* 9 Dec (Dev): 15% (10% when it fills a big part of the screen), was 32% */ f.a = f.a < tg ? Math.min(tg, f.a + st) : Math.max(tg, f.a - st); if (want.has(id)) OBX.hit.push(f.b); if (f.a >= 1 && !want.has(id)) OBX.fade.delete(id); }
   OBX.lift = (OBX.lift || 0) + ((want.size ? 1 : 0) - (OBX.lift || 0)) * Math.min(1, dt * 2.5);
   const list = [...OBX.fade.values()].sort((a, b) => a.a - b.a).slice(0, 6);
   for (let i = 0; i < 6; i++) { const f = list[i]; if (f) { OCC.b.value[i].set(f.b[0], f.b[1], f.b[2], f.b[3]); OCC.t.value[i].set(Math.max(0.3, f.b[4]), f.b[5] + 0.5, f.a, 0); } else OCC.t.value[i].z = 1; }
@@ -4694,8 +4701,11 @@ var BLD = null;
       c.fillStyle = '#2b9b86'; c.beginPath(); c.roundRect ? c.roundRect(12, 12, 1000, 144, 20) : c.rect(12, 12, 1000, 144); c.fill();
       c.fillStyle = '#fff4dc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 104px Fredoka, Poppins, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px'; c.fillText('JOB CENTRE', 512, 90); tex.needsUpdate = true; };
     draw(); try { document.fonts.load('700 104px Fredoka').then(draw, () => {}); } catch (e) {}
-    const g = new T.Group(), face = new T.Mesh(new T.PlaneGeometry(7.6, 1.25), new T.MeshBasicMaterial({ map: tex, transparent: true })), back = new T.Mesh(new T.BoxGeometry(7.5, 1.15, 0.1), new T.MeshLambertMaterial({ color: 0x1f7666 }));
-    face.position.z = 0.06; g.add(back, face); g.position.set(-50, 3.3, 62.0); S3.add(g); CZ.jobSign = g; }
+    const mat = new T.MeshBasicMaterial({ map: tex, transparent: true }), bmat = new T.MeshLambertMaterial({ color: 0x1f7666 });
+    const sign = (k, x, y, z, ry) => { const g = new T.Group(), face = new T.Mesh(new T.PlaneGeometry(7.6, 1.25), mat), back = new T.Mesh(new T.BoxGeometry(7.5, 1.15, 0.1), bmat);
+      face.position.z = 0.06; g.add(back, face); g.scale.setScalar(k); g.position.set(x, y, z); g.rotation.y = ry; S3.add(g); return g; };
+    CZ.jobSign = [sign(1, -50, 3.3, 62.0, 0),   // the front, on the awning
+      sign(0.9, -48.5, 3.8, 55.4, Math.PI)]; }   // 9 Dec (Dev): a smaller one on the back wall (z 55.5), facing the fountain
   lockTick();
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
