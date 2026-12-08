@@ -17,6 +17,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc6e8; fon
 .res { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); width: 320px; max-height: calc(100% - 84px); overflow-y: auto; border-radius: 18px; background: #fffaf0; box-shadow: 0 4px 0 #e6d5b8; display: none; }
 .res.on { display: block; } .res b { display: block; padding: 0 16px; font: 700 12px Fredoka, sans-serif; letter-spacing: .06em; color: #9a7b60; text-transform: uppercase; margin-top: 12px; }
 .res button { all: unset; display: block; box-sizing: border-box; width: 100%; height: 44px; line-height: 44px; padding: 0 16px; font: 500 16px Fredoka, sans-serif; color: #5a3a22; cursor: pointer; } .res button:active { background: #f3e6cc; }
+.dbg { position: absolute; left: 16px; right: 16px; bottom: 56px; font: 500 12px/1.4 ui-monospace, monospace; color: #fff; background: rgba(40,20,10,.72); border-radius: 10px; padding: 6px 10px; white-space: pre-wrap; pointer-events: none; }
 .msg { position: absolute; left: 16px; bottom: 16px; right: 16px; font: 500 13px system-ui, sans-serif; color: #2b3a1a; background: rgba(255,250,240,.85); border-radius: 12px; padding: 8px 12px; }
 </style>
 </head>
@@ -37,9 +38,17 @@ function list(box, v, mk) { box.innerHTML = ''; const add = (t, n) => { const b 
   if (!v) { h.textContent = 'Quick find'; box.appendChild(h); QUICK.forEach(([t, n]) => add(t + '  ' + n, n)); return; }
   const m = NAMES.filter(n => n.includes(v.toLowerCase().replace(/^@/, ''))).slice(0, 8); h.textContent = m.length ? 'Citizens' : 'No one called "' + v + '"'; box.appendChild(h); m.forEach(n => add('@' + n, '@' + n)); }
 // Sideways (not turned): the search box is in the game itself
-document.getElementById('sr').addEventListener('pointerdown', e => { if (turned()) e.preventDefault(); });   // upright: the game's own box never takes the keyboard
-document.getElementById('sr').addEventListener('click', e => { if (turned()) { e.preventDefault(); outer(); } });   // opened inside the tap, so the phone lets the keyboard come up
-q.addEventListener('focus', () => { if (turned()) { q.blur(); return; } res.classList.add('on'); list(res, q.value, t => document.createElement(t)); });
+// 8 Dec (Dev: "I clicked but nothing happened"): every step is shown on screen, and the tap is caught in more than one way
+const dbg = document.createElement('div'); dbg.className = 'dbg'; document.body.appendChild(dbg); const log = [];
+const D0 = () => { let pw = '?', ph = '?'; try { pw = P.innerWidth; ph = P.innerHeight; } catch (e) {} return (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'other') + (/Instagram/.test(navigator.userAgent) ? ' · Instagram' : ' · not Instagram') + ' · framed ' + (P !== window ? 'yes' : 'no') + ' · outer ' + pw + '×' + ph + ' · turned ' + (turned() ? 'yes' : 'no'); };
+const note = t => { log.push(t); dbg.textContent = D0() + '\n' + log.slice(-4).join(' → '); }; note('ready');
+window.addEventListener('error', e => note('ERROR ' + e.message)); try { P.addEventListener('error', e => note('ERROR (outer) ' + e.message)); } catch (e) {}
+let lastOpen = 0; const sr = document.getElementById('sr');
+const openSearch = e => { const n = Date.now(); if (n - lastOpen < 600) return; lastOpen = n; note('tap (' + e.type + ')');
+  try { if (turned()) { if (e.cancelable) e.preventDefault(); outer(); } else { q.focus(); res.classList.add('on'); list(res, q.value, t => document.createElement(t)); note('list shown, focus ' + (document.activeElement === q ? 'yes' : 'no')); } } catch (err) { note('ERROR ' + err.message); } };
+sr.addEventListener('touchend', openSearch); sr.addEventListener('click', openSearch);
+q.addEventListener('focus', () => { note('box focused'); if (turned()) { q.blur(); return; } res.classList.add('on'); list(res, q.value, t => document.createElement(t)); });
+q.addEventListener('input', () => note('typing'));
 q.addEventListener('input', () => list(res, q.value, t => document.createElement(t)));
 // Upright (turned): the search opens in the OUTER page, which is not turned, so it and the keyboard line up. The game frame is held still while it is open.
 function outer() { const D = P.document, mk = t => D.createElement(t); P.__vinHold = true;
@@ -54,7 +63,7 @@ function outer() { const D = P.document, mk = t => D.createElement(t); P.__vinHo
   const close = () => { w.remove(); st.remove(); P.__vinHold = false; setTimeout(() => P.dispatchEvent(new Event('resize')), 300); };   // after the keyboard has gone, fit the frame again
   w.querySelector('.x').onclick = close; w.onclick = e => { if (e.target === w) close(); };
   l.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') close(); });
-  i.oninput = () => list(l, i.value, mk); list(l, '', mk); i.focus();
+  i.oninput = () => { list(l, i.value, mk); note('typing (outer)'); }; list(l, '', mk); i.focus(); note('outer box open, focus ' + (D.activeElement === i ? 'yes' : 'no'));
   msg.textContent = 'Upright: the search opened outside the turned game. Type a name.'; }
 document.querySelector('.bk').onclick = () => { msg.textContent = 'Back tapped (test only).'; };
 </script>
