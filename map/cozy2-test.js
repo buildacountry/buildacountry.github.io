@@ -377,9 +377,15 @@ const terCut = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r)
   const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'tcut'; return m; };
 terCut(MS[B_MAIN]); terCut(MS[B_MAIND]);
 // (30 Nov) a cut-out sheet (the countryside land, t.cut) is solid where painted: no blending, no pull towards the camera, so it never draws over a road lying on it
+// 8 Dec (Dev, See in 3D: "no white void"): the countryside sheet is pale paper where nothing is painted; from the 3D view that reads as emptiness,
+// so while the view is up (CZ.uMeadow 0 → 1) those pale, colourless spots turn meadow green. On the ground nothing changes (0).
+CZ.uMeadow = { value: 0 }; const MEADOW = { value: lin('#9fcd66') };
+const meadow = m => { const prev = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { if (prev) prev.call(m, s, r); s.uniforms.uMeadow = CZ.uMeadow; s.uniforms.uMeadowC = MEADOW;
+  s.fragmentShader = 'uniform float uMeadow;\nuniform vec3 uMeadowC;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (uMeadow > 0.0) { float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb = mix(diffuseColor.rgb, uMeadowC, uMeadow * smoothstep(0.55, 0.7, mn) * (1.0 - smoothstep(0.07, 0.14, mx - mn))); }'); };
+  const k0 = m.customProgramCacheKey; m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + 'meadow'; };
 textures.forEach((t, i) => { const tx = new T.Texture(t.image); tx.needsUpdate = true; tx.encoding = T.sRGBEncoding; tx.flipY = t.flipY; tx.wrapS = t.wrapS; tx.wrapT = t.wrapT; tx.repeat.copy(t.repeat); tx.offset.copy(t.offset); tx.anisotropy = 4;
   const side = t.ds ? T.DoubleSide : T.FrontSide, m = t.basic ? new T.MeshBasicMaterial({ map: tx, transparent: t.tr, opacity: t.op, side, vertexColors: true }) : MAT({ map: tx, vertexColors: true, transparent: t.tr, opacity: t.op, side });
-  if (t.basic) srgbColors(m); if (t.cut) { m.transparent = false; m.alphaTest = 0.5; } else if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
+  if (t.basic) srgbColors(m); if (t.cut) { m.transparent = false; m.alphaTest = 0.5; meadow(m); } else if (t.tr) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } MS[B_TEX + i] = m; });
 const skyU = { top: { value: lin('#76a9dc') }, mid: { value: lin('#b3d6ee') }, bot: { value: lin('#f1f4ee') } };
 const sky = new T.Mesh(new T.SphereGeometry(700, 32, 16), new T.ShaderMaterial({ uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -540,13 +546,15 @@ huge.forEach(p => { const g = new T.BufferGeometry(); g.setAttribute('position',
 function wanted(px, pz) { const out = []; const r = Math.ceil(FAR / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE);
   for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, dx = Math.max(x0 - px, 0, px - x0 - TILE), dz = Math.max(z0 - pz, 0, pz - z0 - TILE), d = Math.hypot(dx, dz); if (d < FAR) out.push([kOf(cx + i, cz + j), d]); }
   return out.sort((a, b) => a[1] - b[1]); }
-let streamN = 0;
-function stream(px, pz, all) { const w = wanted(px, pz), need = new Set(w.map(a => a[0])); let n = 0; streamN++;
-  for (const [k, d] of w) { const want = d < NEAR ? 0 : d < VIEW ? 1 : 2, have = tiles.get(k);
-    if (have === null || (have && have.userData.lod === want)) continue; if (!have && !tilePlaces.has(k) && !chunks.has(k)) { if (want === 2) continue; tiles.set(k, null); if (!ground.has(k)) { const ox = kX(k) * TILE, oz = kZ(k) * TILE, Gr = new Uint8Array(TILE * TILE), Hy = new Float32Array(TILE * TILE).fill(-9); for (const p of huge) { if (p.b >= B_TEX) continue; const P = p.P, C = p.C; for (let t = 0; t < P.length / 3; t += 3) rasterGround(Gr, Hy, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], C[t * 3], C[t * 3 + 1], C[t * 3 + 2], p.b === B_WATER); } ground.set(k, Gr); } continue; }
+const V3on = () => !!(CZ.v3 && CZ.v3.on);
+let streamN = 0, STRM = null;   // 8 Dec (Dev, See in 3D): STRM = { list, ms }: build what the 3D view's camera sees (far squares, a time budget per frame), keep what is near you
+function stream(px, pz, all) { const w = STRM ? STRM.list : wanted(px, pz), need = new Set(w.map(a => a[0])), t0 = performance.now(); let n = 0; streamN++;
+  for (const [k, d] of w) { const want = STRM ? 2 : d < NEAR ? 0 : d < VIEW ? 1 : 2, have = tiles.get(k);
+    if (have === null || (have && have.userData.lod === want) || (STRM && have)) continue; if (!have && !tilePlaces.has(k) && !chunks.has(k)) { if (want === 2) continue; tiles.set(k, null); if (!ground.has(k)) { const ox = kX(k) * TILE, oz = kZ(k) * TILE, Gr = new Uint8Array(TILE * TILE), Hy = new Float32Array(TILE * TILE).fill(-9); for (const p of huge) { if (p.b >= B_TEX) continue; const P = p.P, C = p.C; for (let t = 0; t < P.length / 3; t += 3) rasterGround(Gr, Hy, ox, oz, P[t * 3], P[t * 3 + 1], P[t * 3 + 2], P[t * 3 + 3], P[t * 3 + 4], P[t * 3 + 5], P[t * 3 + 6], P[t * 3 + 7], P[t * 3 + 8], C[t * 3], C[t * 3 + 1], C[t * 3 + 2], p.b === B_WATER); } ground.set(k, Gr); } continue; }
     if (all && (want === 2 || (want === 1 && d > NEAR + TILE * 0.5))) continue;   // far squares come in one per frame after the start, so loading is not slower. 7 Dec (Dev: load time): the middle ring too, except the first one round you
-    if (want === 2 && streamN % 3) break;   // and at most one every 3 frames, so walking doesn't stutter (everything nearer is already done: the list is nearest first)
-    if (have) dropTile(k); buildTile(k, want); if ((!all || all === 1) && ++n >= 1) break; }
+    if (want === 2 && !STRM && streamN % 3) break;   // and at most one every 3 frames, so walking doesn't stutter (everything nearer is already done: the list is nearest first)
+    if (have) dropTile(k); buildTile(k, want); n++; if (STRM ? performance.now() - t0 > STRM.ms : (!all || all === 1) && n >= 1) break; }
+  if (STRM) return n;   // up in the 3D view nothing is dropped here (CZ.v3 keeps the count down)
   for (const k of [...tiles.keys()]) { const g = tiles.get(k); if (FARV && g) g.visible = need.has(k);   // squares past the haze stay ready but are not drawn
     if (need.has(k)) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } return n; }
 
@@ -3083,7 +3091,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
   const dt = Math.min(clock.getDelta(), FRN ? 0.12 : 0.05);
   let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
-  if (CINE.on || YARD.on || FRN || (CZ.day1 && (CZ.day1.flying() || CZ.day1.circle))) ix = iz = 0;   /* 8 Dec: and during the first-trip flyover / the arrival circle */   // 1 Dec: you stand still while the camera glides down to your home
+  if (CINE.on || YARD.on || FRN || (CZ.day1 && (CZ.day1.flying() || CZ.day1.circle)) || V3on()) ix = iz = 0;   /* 8 Dec: and during the first-trip flyover / the arrival circle */   // 1 Dec: you stand still while the camera glides down to your home
   if (PT.goal) { if (Math.hypot(ix, iz) > 0.1 || driving || DR.on || YARD.on || sitting) PT.goal = null; else { const gx = PT.goal.x - px, gz = PT.goal.z - pz, gd = Math.hypot(gx, gz); PT.goal.t += dt; if (gd < PT.goal.best - 0.3) { PT.goal.best = gd; PT.goal.t = 0; }
     if (gd < 0.9 || PT.goal.t > 1.2) PT.goal = null; else { const a = Math.atan2(gx, gz) - yaw - Math.PI, k = Math.min(1, gd / 2.5); ix = Math.sin(a) * k; iz = Math.cos(a) * k; } } }   // 30 Nov: tap to walk (gives up when blocked)
   goalRing.visible = !!PT.goal; if (PT.goal) goalRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160);
@@ -3110,7 +3118,8 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009)); const tpS = sw > 1.1 ? (WK.v > 0.3 ? 0.5 : 0.12) : tp;   // swimming: lie forward in the water
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
-  stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt); if (BLD) BLD.step(dt);
+  if (V3on()) CZ.v3.stream(); else { stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt); }   // 8 Dec: up in the 3D view the world builds round where you look, animals wait
+  if (BLD) BLD.step(dt);
   const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw; let cpit = DC ? DC.pitch : MC ? MC.pit : pitch; const cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
   WV.w += ((WV.on && !driving ? 1 : 0) - WV.w) * Math.min(1, dt * 2.2); if (!DC && !MC && WV.w > 0.001) cpit += WV.w * Math.max(0, 0.7 - cpit);   // the work view: higher, looking down on the job
   const dist = DC ? DC.dist : MC ? MC.dist : (MOB ? (innerWidth > innerHeight ? 15 : 16) : innerWidth > innerHeight ? (FARV ? LDIST : 24) : 30) * PT.zoom * (driving ? 1.25 : 1) * (1 + 0.05 * WV.w), cp = Math.cos(cpit);
@@ -3126,12 +3135,13 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   if (FRN && FC.on) { const k = FC.snap ? 1 : Math.min(1, dt * 2.4); FC.snap = false; FC.cur.lerp(FC.pos, k); FC.lk.lerp(FC.look, k); CAM.position.copy(FC.cur); CAM.lookAt(FC.lk); FC.moving = FC.cur.distanceToSquared(FC.pos) > 0.02; }
-  if (CZ.camHook && !FRN) CZ.camHook(CAM, dt);   /* 8 Dec: the flyover and the slow circle round your house own the camera */
+  if (CZ.camHook && !FRN) CZ.camHook(CAM, dt);
+  if (V3on()) CZ.v3.cam(CAM, dt);   /* 8 Dec (Dev): See in 3D owns the camera while it is up */   /* 8 Dec: the flyover and the slow circle round your house own the camera */
   if (!DC && !MC && !YARD.on && !FRN) { const nr = 0.3; if (CAM.near !== nr) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec: no more slicing near the camera; whole houses and trees fade instead (occUpdate)
   if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
-  sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
+  if (V3on()) sky.position.set(CZ.v3.tx, 0, CZ.v3.tz); else sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
   sun.position.set(px + SUND.x * 170, SUND.y * 170, pz + SUND.z * 170); sun.target.position.set(px, 0, pz); sun.target.updateMatrixWorld();
-  peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
+  if (!V3on()) { peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt); }   // 8 Dec: walkers wait while you look from above
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
   UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt); BEACH.step(dt); TER.step(dt);
   if (!CZ.noDraw) { FOR.cut(); R3.render(S3, CAM); }   /* 8 Dec: nothing is drawn while the travel fade is dark */
@@ -4539,5 +4549,74 @@ var BLD = null;
   D1.simE = () => 10 + (st().e || 0) + (st().gift ? 50 : 0);   // &day1 with no server: visit 10 + tasks + First Day stamp
   if (TEST) { D1.setEarned(D1.simE(), false); if (CO.n == null) { CO.today = D1.simE(); coinShow(100 + D1.simE()); } }   // ... and the wallet: welcome 100 + all that
   D1.fillMenu(); try { const gh = $('czGoHome'); if (gh) gh.style.display = 'none'; } catch (e) {}   // My home is the first row of the list now
+})();
+
+// ================= 8 Dec (Dev): SEE IN 3D. The camera flies up out of the game, the same world seen from above, and back down to your exact spot =================
+// Nothing new is loaded: the game's own squares are built round where you look (simple far-view squares, a little every frame, mostly during the 1.5 s
+// flight up), the pale countryside turns meadow green, and the far edge fades into the sky's colour. Walkers, animals and the nearby-nature pass wait.
+(() => {
+  const V3 = CZ.v3 = { on: false, ph: '', tx: 0, tz: 0, H: 200, yaw: 0, pit: 1.05, HMAX: 200, HMIN: 40, DUR: 1.5, vx: 0, vz: 0, mv: [0, 0], built: 0 };
+  const css = document.createElement('style'); css.textContent = `
+#cozy.v3 > :not(canvas):not(#czV3):not(#czFade) { visibility: hidden !important; }
+#czV3 { position: absolute; inset: 0; z-index: 8; display: none; touch-action: none; } #cozy.v3 #czV3 { display: block; }
+#czV3 .bk { all: unset; position: absolute; left: calc(var(--e, 16px) + var(--sl, 0px)); top: calc(var(--e, 16px) + var(--st, 0px)); zoom: var(--uiz, 1); height: 44px; padding: 0 16px 0 10px; display: flex; align-items: center; gap: 4px; box-sizing: border-box;
+  border-radius: 22px; background: var(--cz, #fffaf0); box-shadow: 0 4px 0 var(--czE, #e6d5b8), 0 10px 22px rgba(40,20,10,.2); color: var(--br, #5a3a22); font: 600 16px var(--FR, Fredoka, sans-serif); cursor: pointer; }
+#czV3 .bk svg { width: 22px; height: 22px; } #czV3.fly .bk { opacity: 0; pointer-events: none; } #czV3 .bk { transition: opacity .25s; }`;
+  document.head.appendChild(css);
+  const ui = document.createElement('div'); ui.id = 'czV3';
+  ui.innerHTML = `<button class="bk" aria-label="Back to the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>`;
+  root.appendChild(ui);
+  const VC = new T.PerspectiveCamera(), V = new T.Vector3(), W = new T.Vector3(), from = { p: new T.Vector3(), l: new T.Vector3() }, back = { p: new T.Vector3(), l: new T.Vector3() }, cur = { p: new T.Vector3(), l: new T.Vector3() };
+  const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const place = (c, tx, tz, H, yaw, pit) => { const off = H / Math.tan(pit); c.position.set(tx - Math.sin(yaw) * off, H, tz - Math.cos(yaw) * off); c.lookAt(tx, 0, tz); };
+  const BX = (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; homes.forEach(h => { x0 = Math.min(x0, h.x); x1 = Math.max(x1, h.x); z0 = Math.min(z0, h.z); z1 = Math.max(z1, h.z); }); return [x0 - 150, z0 - 150, x1 + 150, z1 + 150]; })();   // the camera looks only where people live (and a little round it)
+  // the far edge: how deep (along the view) the top of the screen reaches the ground; the haze ends there and only squares nearer than that are built
+  const edge = (tx, tz, H, yaw) => { VC.fov = CAM.fov; VC.aspect = CAM.aspect; VC.near = 1; VC.far = 3000; VC.updateProjectionMatrix(); place(VC, tx, tz, H, yaw, V3.pit); VC.updateMatrixWorld();
+    V.set(0, 1, 0.5).unproject(VC).sub(VC.position).normalize(); const t = V.y < -0.02 ? -VC.position.y / V.y : H * 5; W.copy(VC.position).addScaledVector(V, t); VC.getWorldDirection(V); return W.sub(VC.position).dot(V); };
+  const foot = (tx, tz, H, yaw, far) => { place(VC, tx, tz, H, yaw, V3.pit); VC.updateMatrixWorld(); const inv = VC.matrixWorldInverse, out = new Map(), R = far * 1.6, step = TILE / 3;
+    const i0 = Math.floor((tx - R) / TILE), i1 = Math.floor((tx + R) / TILE), j0 = Math.floor((tz - R) / TILE), j1 = Math.floor((tz + R) / TILE);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { let ok = false;
+      for (let a = 0; a <= 3 && !ok; a++) for (let b = 0; b <= 3 && !ok; b++) { const x = i * TILE + a * step, z = j * TILE + b * step; V.set(x, 0, z).applyMatrix4(inv); const dep = -V.z; if (dep < 1 || dep > far + 20) continue;
+        W.set(x, 0, z).project(VC); if (Math.abs(W.x) < 1.15 && Math.abs(W.y) < 1.2) ok = true; }
+      if (ok) { const k = kOf(i, j); out.set(k, Math.hypot((i + 0.5) * TILE - tx, (j + 0.5) * TILE - tz)); } }
+    return out; };
+  const want = () => { const far = V3.far, m = foot(V3.tx, V3.tz, V3.H, V3.yaw, far);   // what is on screen, plus a look ahead in the direction you pan
+    if (Math.hypot(V3.vx, V3.vz) > 2) foot(V3.tx + V3.vx * 0.8, V3.tz + V3.vz * 0.8, V3.H, V3.yaw, far).forEach((d, k) => { if (!m.has(k)) m.set(k, d + 40); });
+    return [...m.entries()].sort((a, b) => a[1] - b[1]); };
+  V3.stream = () => { if (!STRM) return; STRM.list = want(); STRM.ms = V3.ph === 'up' ? 9 : 4; const n0 = tiles.size; stream(V3.tx, V3.tz, false); V3.built += tiles.size - n0;
+    FOR.stream(V3.tx, V3.tz, false); RAN.stream(V3.tx, V3.tz, false);
+    if (tiles.size > 110) { const keep = new Set(STRM.list.map(a => a[0])); for (const k of [...tiles.keys()]) { if (keep.has(k)) continue; const dx = (kX(k) + 0.5) * TILE - px, dz = (kZ(k) + 0.5) * TILE - pz; if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } } };   // never more than ~110 squares
+  const haze = () => { const sk = typeof skyU !== 'undefined' ? skyU : null; return sk ? sk.mid.value.clone().lerp(sk.bot.value, 0.3) : new T.Color(0xb6d8ef); };
+  let fog0 = null;
+  V3.open = () => { if (V3.on) return; if (CZ.big && CZ.big.on && CZ.big.close) CZ.big.close(); try { closeMenu(); } catch (e) {}
+    V3.on = true; V3.ph = 'up'; V3.t0 = performance.now(); V3.tx = px; V3.tz = pz; V3.yaw = yaw; V3.H = V3.HMAX; V3.vx = V3.vz = 0; V3.built = 0;
+    from.p.copy(CAM.position); CAM.getWorldDirection(V); from.l.copy(CAM.position).addScaledVector(V, CAM.position.distanceTo(me.root.position)); back.p.copy(from.p); back.l.copy(from.l);
+    fog0 = [S3.fog.near, S3.fog.far, CAM.far, S3.fog.color.clone()]; V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); STRM = { list: [], ms: 9 };
+    root.classList.add('v3'); ui.classList.add('fly'); };
+  V3.close = (stop) => { if (!V3.on || V3.ph === 'down') return; V3.ph = 'down'; V3.t0 = performance.now(); from.p.copy(CAM.position); from.l.copy(cur.l); V3.stop = stop || null; ui.classList.add('fly'); };
+  const done = () => { V3.on = false; V3.ph = ''; STRM = null; CZ.uMeadow.value = 0; if (fog0) { S3.fog.near = fog0[0]; S3.fog.far = fog0[1]; CAM.far = fog0[2]; CAM.updateProjectionMatrix(); } S3.fog.color.copy(fog0[3]); root.classList.remove('v3'); ui.classList.remove('fly'); first = false;
+    stream(px, pz, true); if (V3.stop && CZ.day1 && CZ.day1.trip) CZ.day1.trip(V3.stop); };
+  V3.cam = (cam, dt) => { const n = performance.now(), k = Math.min(1, (n - V3.t0) / 1000 / V3.DUR), e = ease(k);
+    if (V3.ph === 'view') { const L = Math.hypot(V3.mv[0], V3.mv[1]), cap = V3.H * 1.2 * dt, f = L > cap ? cap / L : 1, mx = V3.mv[0] * f, mz = V3.mv[1] * f; V3.mv[0] -= mx; V3.mv[1] -= mz;   // pan speed cap: the squares ahead are always built in time
+      V3.vx += (mx / Math.max(dt, 1e-3) - V3.vx) * Math.min(1, dt * 6); V3.vz += (mz / Math.max(dt, 1e-3) - V3.vz) * Math.min(1, dt * 6);
+      V3.tx = Math.max(BX[0], Math.min(BX[2], V3.tx + mx)); V3.tz = Math.max(BX[1], Math.min(BX[3], V3.tz + mz)); V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); }
+    place(VC, V3.tx, V3.tz, V3.H, V3.yaw, V3.pit); const fogF = V3.far * 1.02, fogN = V3.far * 0.62;
+    if (V3.ph === 'up' || V3.ph === 'down') { const a = V3.ph === 'up' ? e : 1 - e;   // a: 0 = in the game, 1 = up
+      if (V3.ph === 'up') { cur.p.copy(from.p).lerp(VC.position, e); cur.l.copy(from.l).lerp(V.set(V3.tx, 0, V3.tz), e); } else { cur.p.copy(from.p).lerp(back.p, e); cur.l.copy(from.l).lerp(back.l, e); }
+      cur.p.y += Math.sin(k * Math.PI) * (V3.ph === 'up' ? 0 : 6);
+      S3.fog.near = fog0[0] + (fogN - fog0[0]) * a; S3.fog.far = fog0[1] + (fogF - fog0[1]) * a; S3.fog.color.copy(fog0[3]).lerp(haze(), a); CZ.uMeadow.value = a; CAM.far = Math.max(fog0[2], fogF + 60); CAM.updateProjectionMatrix();
+      if (k >= 1) { if (V3.ph === 'up') { V3.ph = 'view'; ui.classList.remove('fly'); } else return done(); } }
+    else { cur.p.copy(VC.position); cur.l.set(V3.tx, 0, V3.tz); S3.fog.near = fogN; S3.fog.far = fogF; S3.fog.color.copy(haze()); CZ.uMeadow.value = 1; }
+    cam.position.copy(cur.p); cam.lookAt(cur.l); };
+  // touch: one finger pans, two fingers pinch (height) and turn
+  const P = new Map(); let last = null;
+  const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  ui.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; ui.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = P.size === 2 ? two() : null; });
+  ui.addEventListener('pointermove', e => { const q = P.get(e.pointerId); if (!q || V3.ph !== 'view') return; const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
+    if (P.size === 1) { const s = V3.H / innerHeight * 1.6, fx = Math.sin(V3.yaw), fz = Math.cos(V3.yaw), rx = -Math.cos(V3.yaw), rz = Math.sin(V3.yaw); V3.mv[0] += -rx * dx * s + fx * dy * s; V3.mv[1] += -rz * dx * s + fz * dy * s; }
+    else if (P.size === 2 && last) { const t = two(); V3.H = Math.max(V3.HMIN, Math.min(V3.HMAX, V3.H * last.d / Math.max(20, t.d))); let da = t.a - last.a; da = Math.atan2(Math.sin(da), Math.cos(da)); V3.yaw -= da; last = t; V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); } });
+  const up = e => { P.delete(e.pointerId); last = P.size === 2 ? two() : null; }; ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up);
+  ui.addEventListener('wheel', e => { if (V3.ph !== 'view') return; e.preventDefault(); V3.H = Math.max(V3.HMIN, Math.min(V3.HMAX, V3.H * (e.deltaY > 0 ? 1.1 : 0.9))); V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); }, { passive: false });
+  ui.querySelector('.bk').onclick = () => V3.close();
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
