@@ -1503,7 +1503,7 @@ const nextList = (plots, p, ps) => p.twin ? [p.twin.id] : plots.filter(q => { if
 const landArea = id => /^F/.test(id) ? FOR : /^R/.test(id) ? RAN : null;
 function landApply(rows) { LAND.rows = rows; [FOR, RAN].forEach(A => { if (!A.plots || !A.plots.length || !A.redoMany) return; const was = new Map(A.plots.map(p => [p.id, (p.user || '') + '|' + (p.held || '')]));
     A.plots.forEach(p => { delete p.user; delete p.held; }); A.claimed.length = 0;
-    rows.forEach(([id, u, nx]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); const n = nx && A.byId(nx); if (n && !n.user) n.held = u; });
+    rows.forEach(([id, u, nx]) => { if (landArea(id) !== A) return; const p = A.byId(id); if (!p) return; p.user = u; A.claimed.push(p); });
     A.plots.forEach(p => { if (p.held && p.user) delete p.held; });
     const ch = A.plots.filter(p => was.get(p.id) !== (p.user || '') + '|' + (p.held || ''));
     A.designs.forEach((rec, id) => { const p = A.byId(id); if (!p || !p.user) { A.designs.delete(id); if (A.placed(id)) A.place({ id }, null); } });   // a design only stays while its plot is claimed
@@ -1567,7 +1567,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   FOR.ps = PS; const PG = new Map(); FOR.plots.forEach(p => { const k = skey(Math.floor(p.x / 32), Math.floor(p.z / 32)); (PG.get(k) || PG.set(k, []).get(k)).push(p); });
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 32), j0 = Math.floor(z / 32); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   FOR.plotsNear = plotsNear;
-  const mineRec = LS.get('vin_fplot'); if (mineRec && mineRec.id && mineRec.v === 2) { const p = FOR.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; FOR.claimed.push(p); const n = holdOn(mineRec) && FOR.plots.find(q => q.id === mineRec.next); if (n) n.held = mineRec.user; } }
+  const mineRec = LS.get('vin_fplot'); if (mineRec && mineRec.id && mineRec.v === 2) { const p = FOR.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; FOR.claimed.push(p); } }
   // trees: one chance per 6.2 m cell; thinner near the edge so the forest fades out naturally
   const CT = 6.2, tcache = new Map();
   const treeAt = (i, j) => { const key = skey(i, j); if (tcache.has(key)) return tcache.get(key); if (tcache.size > 40000) tcache.clear();
@@ -1689,7 +1689,7 @@ const FO = window.VIN_FOREST, FOR = { plots: [], claimed: [], far: new Map(), fa
   // claiming: the trees on the plot fall over one by one, puff, and are gone
   const puffMat = new T.MeshBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
   FOR.claim = (p, user, nxId) => { if (FOR.claimed.includes(p)) return; const fall = []; treesIn(p.x - PH2 - 8, p.z - PH2 - 8, p.x + PH2 + 8, p.z + PH2 + 8, t => { if (inPlot(p, t[0], t[1], 1.5)) fall.push(t); });
-    p.user = user; FOR.claimed.push(p); tcache.clear(); const nx = nxId !== undefined ? (nxId && FOR.byId(nxId)) || null : nextDoor(FOR.plots, p, PS); FOR.ps = PS; if (nx) nx.held = user; LS.set('vin_fplot', { id: p.id, user, t: Date.now(), v: 2, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
+    p.user = user; FOR.claimed.push(p); tcache.clear(); const nx = nxId !== undefined ? (nxId && FOR.byId(nxId)) || null : nextDoor(FOR.plots, p, PS); FOR.ps = PS; LS.set('vin_fplot', { id: p.id, user, t: Date.now(), v: 2, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
     if ((meName && String(user).toLowerCase() === String(meName).toLowerCase())) CZ.sfx && CZ.sfx('fell', fall.length);
     fall.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz)).forEach((t, q) => { const tris = []; emit((...a) => tris.push(a), near[t[5]][t[2]], 0, 0, t[4], t[3]); const m = triMesh(tris, 0, 0); m.matrixAutoUpdate = true; m.position.set(t[0], 0, t[1]); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(t[0] - p.x, t[1] - p.z) + (hsh(q, 1, 2) - 0.5); m.castShadow = true; S3.add(m); FOR.falling.push({ m, t: -0.25 - q * 0.14, s: t[3], puff: null }); });
     return fall.length; };
@@ -1714,7 +1714,7 @@ function forestAct() { if (!FOR.inside(px, pz) || driving) return null; const p 
   if (LAND.st === 'on' && !landSess()) return ['lwho', 'Log in', 'to claim', p];
   if (!landMe()) return ['fwho', 'Claim', 'plot ' + p.id + ' · find your home first', p];
   const any = !DEV && (mine || freePlot()); if (any) return ['fhave', 'Plot ' + p.id, 'free · you have ' + (any.addr || any.id), p];
-  return ['claim', 'Claim', 'plot ' + p.id + ' · free' + (nextDoor(FOR.plots, p, FOR.ps) ? ' · room for 2' : ' · single'), p]; }
+  return ['claim', 'Claim', 'plot ' + p.id + ' · free', p]; }
 function forestDo(kind, p) {
   if (kind === 'claim') { const go = n => { me.once('interact-right'); toast('Plot ' + p.id + ' is yours! 🌲 ' + (n ? 'The trees are making way…' : '')); setTimeout(() => toast('Your forest plot is ready. Tap Build to make your forest home 🪵'), 2600); };
     if (LAND.st === 'on') landClaim(FOR, p, () => go(1)); else go(FOR.claim(p, meName || landMe())); return true; }
@@ -1778,7 +1778,7 @@ if (RA) {
   const plotsNear = (x, z) => { const out = [], i0 = Math.floor(x / 48), j0 = Math.floor(z / 48); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(PG.get(skey(i0 + i, j0 + j)) || [])); return out; };
   const anyPlot = (x, z, m) => plotsNear(x, z).some(p => inPlot(p, x, z, m));
   const mineRec = LS.get('vin_rplot'); if (mineRec && mineRec.id && mineRec.v === 4) {   // v4 = the Countryside (30 Nov), older test claims reset
-  const p = RAN.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; RAN.claimed.push(p); const n = holdOn(mineRec) && RAN.plots.find(q => q.id === mineRec.next); if (n) n.held = mineRec.user; } }
+  const p = RAN.plots.find(q => q.id === mineRec.id); if (p) { p.user = mineRec.user; RAN.claimed.push(p); } }
   // trees: lone field trees in the meadow, a soft tree line round the edge, never on a lane or a plot
   const FLD = RA.fields || [], FGR = new Map(); FLD.forEach(f => { const c = Math.cos(f.ry), sn = Math.sin(f.ry); f.c = c; f.s = sn; for (let i = Math.floor((f.x - f.r) / 64); i <= Math.floor((f.x + f.r) / 64); i++) for (let j = Math.floor((f.z - f.r) / 64); j <= Math.floor((f.z + f.r) / 64); j++) { const k = skey(i, j); (FGR.get(k) || FGR.set(k, []).get(k)).push(f); } });
   const fLocal = (f, x, z) => { const dx = x - f.x, dz = z - f.z; return [dx * f.c - dz * f.s, dx * f.s + dz * f.c]; };
@@ -1999,7 +1999,7 @@ if (RA) {
     ks.forEach(k => { const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); natTiles.delete(k); buildNature(k); } const f = RAN.far.get(k); if (f) { S3.remove(f); f.geometry.dispose(); } RAN.far.delete(k); }); RAN.stream(px, pz, true); };
   // claiming: grass clippings fly up as the meadow is cut, then a lawn
   const puffMat = new T.MeshBasicMaterial({ color: 0xb9d77e, transparent: true, opacity: 0.85, depthWrite: false }), puffG = new T.IcosahedronGeometry(1, 0);
-  RAN.claim = (p, user, nxId) => { if (RAN.claimed.includes(p)) return; p.user = user; if ((meName && String(user).toLowerCase() === String(meName).toLowerCase())) CZ.sfx && CZ.sfx('mow', 14); RAN.claimed.push(p); tcache.clear(); const nx = nxId !== undefined ? (nxId && RAN.byId(nxId)) || null : nextDoor(RAN.plots, p, PS); RAN.ps = PS; if (nx) nx.held = user; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 4, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
+  RAN.claim = (p, user, nxId) => { if (RAN.claimed.includes(p)) return; p.user = user; if ((meName && String(user).toLowerCase() === String(meName).toLowerCase())) CZ.sfx && CZ.sfx('mow', 14); RAN.claimed.push(p); tcache.clear(); const nx = nxId !== undefined ? (nxId && RAN.byId(nxId)) || null : nextDoor(RAN.plots, p, PS); RAN.ps = PS; LS.set('vin_rplot', { id: p.id, user, t: Date.now(), v: 4, next: nx ? nx.id : null }); redo(p); if (nx) redo(nx);
     for (let q = 0; q < 14; q++) { const [x, z] = toWorld(p, (hsh(q, 1, 31) - 0.5) * (PS - 6), (hsh(q, 2, 31) - 0.5) * (PS - 6)), g = new T.Group(); for (let i = 0; i < 5; i++) { const b = new T.Mesh(puffG, puffMat.clone()); b.position.set((hsh(i, q, 3) - 0.5) * 3, 0.3 + hsh(i, q, 4), (hsh(i, q, 5) - 0.5) * 3); b.scale.setScalar(0.25); g.add(b); } g.position.set(x, 0, z); g.visible = false; S3.add(g); RAN.fx.push({ g, t: -q * 0.12 }); } };
   RAN.step = dt => { if (!RM) SAILS.forEach(g => { if (Math.hypot(g.position.x - px, g.position.z - pz) < 400) g.rotation.z -= dt * 0.5; });
     for (let q = RAN.fx.length - 1; q >= 0; q--) { const f = RAN.fx[q]; f.t += dt; if (f.t < 0) continue; f.g.visible = true; const k = f.t / 0.9; f.g.children.forEach(b => { b.scale.setScalar(0.25 + k * 0.9); b.material.opacity = 0.85 * (1 - k); b.position.y += dt * 1.2; });
