@@ -432,8 +432,8 @@ if (FROMGAME) (function () {
   const st = document.createElement('style'); st.textContent = `#vgback { all: unset; position: relative; z-index: 2; flex: none; pointer-events: auto; height: 44px; padding: 0 16px 0 10px; box-sizing: border-box; display: flex; align-items: center; gap: 4px;
   border-radius: 22px; background: #fff8ec; box-shadow: 0 4px 0 #e6d5b8, 0 10px 22px rgba(40,20,10,.2); color: #5a3e2b; font: 600 16px Fredoka, Poppins, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #vgback svg { width: 22px; height: 22px; } html body header #backBtn { display: none !important; } body.walking #vgback, body.driving #vgback { display: none; }
-#vgleave { position: fixed; inset: 0; z-index: 2147483000; background: #135ea2 url(load-wide.jpg) center/cover; opacity: 0; transition: opacity .25s; display: grid; place-items: end center; padding-bottom: 7vh; box-sizing: border-box; }
-@media (orientation: portrait) { #vgleave { background: #135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat; } } #vgleave.on { opacity: 1; }
+#vgleave { position: fixed; inset: 0; z-index: 2147483000; background: #135ea2 url(load-wide.jpg) center/cover; opacity: 0; transition: opacity .25s; display: none; pointer-events: none; place-items: end center; padding-bottom: 7vh; box-sizing: border-box; }
+@media (orientation: portrait) { #vgleave { background: #135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat; } } #vgleave.on { opacity: 1; pointer-events: auto; }
 #vgleave div { width: min(330px, 84vw); background: rgba(251,246,236,.92); border-radius: 20px; padding: 14px 16px; box-sizing: border-box; color: #2B2420; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 #vgleave i { display: block; height: 10px; margin: 0 0 8px; border-radius: 99px; background: linear-gradient(90deg, #FFC446 55%, #efe6d2 55%); } #vgleave span { opacity: .7; font: 600 13px Fredoka, Poppins, sans-serif; }`;
   document.head.appendChild(st);
@@ -443,7 +443,7 @@ if (FROMGAME) (function () {
   const cover = document.createElement('div'); cover.id = 'vgleave'; cover.innerHTML = '<div><i></i><span>Back to your street…</span></div>';
   const tb = document.querySelector('.topbar'), bb = document.getElementById('backBtn'); if (bb) bb.style.setProperty('display', 'none', 'important');   // in the map's own top bar, where its "← Vinland" link is: nothing overlaps
   if (tb) tb.prepend(b); else { b.style.position = 'fixed'; b.style.left = b.style.top = '16px'; document.body.appendChild(b); } document.body.appendChild(cover);
-  let going = false; const behind = (() => { try { return sessionStorage.getItem('vin_g2m') === '1' && history.length > 1; } catch (e) { return false; } })();
+  let going = false; const behind = (() => { try { return sessionStorage.getItem('vin_g2m') === '1' && history.length > 1 && /[?&]cozy\b/.test(document.referrer); } catch (e) { return false; } })();   // history back only when the page behind really is the game
   try { history.pushState({ vg: 1 }, ''); } catch (e) {}   // one step of our own, so Android's back comes here first (and does exactly what the button does)
   const go = steps => { if (going) return; going = true; try { R = JSON.parse(localStorage.getItem('vin_resume')); if (R) { R.t = Date.now(); localStorage.setItem('vin_resume', JSON.stringify(R)); } } catch (e) {}   // the 30 minutes count from leaving the map
     cover.style.display = 'grid'; requestAnimationFrame(() => cover.classList.add('on'));
@@ -451,7 +451,7 @@ if (FROMGAME) (function () {
   b.onclick = () => go(-2); addEventListener('popstate', () => go(-1));
   const come = document.getElementById('vgcome'), t0 = Date.now(), lift = () => { if (!come) return; come.style.opacity = 0; setTimeout(() => come.remove(), 380); };   // the cover lifts once the 3D map is drawn and on your spot
   if (come) (function wait() { if (!document.getElementById('loading') || Date.now() - t0 > 60000) setTimeout(lift, 900); else setTimeout(wait, 150); })();
-  addEventListener('pageshow', e => { if (e.persisted) { going = false; cover.classList.remove('on'); } });
+  addEventListener('pageshow', e => { if (e.persisted) { going = false; cover.classList.remove('on'); cover.style.display = 'none'; } });
 })();
 const hasWanted = t => !wantHome || /^\d+$/.test(wantHome) || t.toLowerCase().includes(',' + wantHome + ',');   // a brand-new citizen may not be in the saved copy yet
 async function citizensText() { const p = refresh(); if (okCSV(C.text) && hasWanted(C.text)) return C.text; const t = await p; return t || (okCSV(C.text) ? C.text : null); }
