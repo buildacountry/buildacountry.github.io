@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <script>if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<script src="/landscape.js?v=7dec"><\/script>');   /* 7 Dec (Dev): the game is landscape only on phones */</script>
-<script>if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search) && /[?&]lt\b/.test(location.search) && !window.__vinShell) document.write('<script src="front.js?v=8dec8"><\/script>');   /* 7 Dec (Dev, "A, one page"): the title screen shows at once, the world builds behind it */</script>
+<script>/* 8 Dec (Dev): back from the 3D map: &resume + a saved spot younger than 30 minutes skips the title screen and the lobby */ window.__czResume = (function () { try { if (!/[?&]resume\b/.test(location.search)) return null; var r = JSON.parse(localStorage.getItem('vin_resume')); return r && Date.now() - r.t < 1800000 ? r : null; } catch (e) { return null; } })();
+if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search) && /[?&]lt\b/.test(location.search) && !window.__vinShell) document.write('<script src="front.js?v=8dec8"><\/script>');   /* 7 Dec (Dev, "A, one page"): the title screen shows at once, the world builds behind it */</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 8 Dec (Dev): opened from the game ("See the 3D map"): the game's loading screen from the very first moment, never the half-built page */ if (/[?&]from=game\b/.test(location.search) && !/[?&]cozy\b/.test(location.search)) document.write('<div id="vgcome" style="position:fixed;inset:0;z-index:2147483000;background:#135ea2 url(load-wide.jpg) center/cover;transition:opacity .35s;font-family:Fredoka,Poppins,system-ui,sans-serif"><div style="position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(330px,84vw);background:rgba(251,246,236,.92);border-radius:20px;padding:14px 16px;box-sizing:border-box;color:#2B2420;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.18)"><i style="display:block;height:10px;margin:0 0 8px;border-radius:99px;background:linear-gradient(90deg,#FFC446 55%,#efe6d2 55%)"></i><span style="opacity:.7;font:600 13px Fredoka,Poppins,sans-serif">Flying to the map…</span></div></div><style>@media (orientation:portrait){#vgcome{background:#135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat!important}}</style>');</script>
 <title>Vinland Maps</title>
 <meta name="description" content="A country built by its followers. Follow @buildacountry and your home appears on this map with your username on it.">
 <meta property="og:type" content="website">
@@ -363,7 +365,7 @@ body.walking .topbar { pointer-events: none; }
 <script>/* 28 Nov: ?cozy&hud (test link): show the game's own loading screen from the very first moment, so you never see the map first. cozy2.js removes it. */
 /* 7 Dec (Dev: "the game takes 30 s to load"): TEST link (?cozy&hud&lt) only. The game's code starts downloading at once, next to the map's, instead of after the map has built everything. */
 if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search) && /[?&]lt\b/.test(location.search)) { window.__czGame = true; window.__czCode = fetch('cozy2-test.js?v=1', { cache: 'no-cache' }).then(r => r.text()); }
-if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<style>#czCover{background:#135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat}@media (orientation:landscape){#czCover{background:#135ea2 url(load-wide.jpg) center/cover}}</style><div id="czCover" style="position:fixed;inset:0;z-index:100000;color:#fff;font:600 12px/1.3 Poppins,system-ui,sans-serif;text-align:center"><div style="position:absolute;left:0;right:0;top:9vh"><b style="display:block;font:700 40px Fredoka,Poppins,system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 3px 12px rgba(20,40,80,.45)">Life in Vinland</b><span style="display:block;margin-top:4px;font-size:14px;text-shadow:0 2px 8px rgba(20,40,80,.5)">A country built by its followers</span></div><div style="position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(330px,84vw);background:rgba(251,246,236,.92);border-radius:20px;padding:14px 16px;color:#2B2420;box-shadow:0 8px 24px rgba(0,0,0,.18)"><div style="height:10px;margin:0 0 8px;border-radius:99px;background:#efe6d2;overflow:hidden"><i id="czCovB" style="display:block;height:100%;width:6%;border-radius:99px;background:#FFC446;transition:width .4s"></i></div><span id="czCovT" style="opacity:.7;font:600 13px Fredoka,Poppins,sans-serif">Opening the gates…</span></div></div>'), setTimeout(() => { const c = document.getElementById('czCover'); if (c) c.remove(); }, 90000);</script>
+if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) document.write('<style>#czCover{background:#135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat}@media (orientation:landscape){#czCover{background:#135ea2 url(load-wide.jpg) center/cover}}</style><div id="czCover" style="position:fixed;inset:0;z-index:100000;color:#fff;font:600 12px/1.3 Poppins,system-ui,sans-serif;text-align:center"><div style="position:absolute;left:0;right:0;top:9vh"><b style="display:block;font:700 40px Fredoka,Poppins,system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 3px 12px rgba(20,40,80,.45)">Life in Vinland</b><span style="display:block;margin-top:4px;font-size:14px;text-shadow:0 2px 8px rgba(20,40,80,.5)">A country built by its followers</span></div><div style="position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(330px,84vw);background:rgba(251,246,236,.92);border-radius:20px;padding:14px 16px;color:#2B2420;box-shadow:0 8px 24px rgba(0,0,0,.18)"><div style="height:10px;margin:0 0 8px;border-radius:99px;background:#efe6d2;overflow:hidden"><i id="czCovB" style="display:block;height:100%;width:6%;border-radius:99px;background:#FFC446;transition:width .4s"></i></div><span id="czCovT" style="opacity:.7;font:600 13px Fredoka,Poppins,sans-serif">' + (window.__czResume ? 'Back to your street…' : 'Opening the gates…') + '</span></div></div>'), setTimeout(() => { const c = document.getElementById('czCover'); if (c) c.remove(); }, 90000);</script>
 <div id="scene" aria-label="3D map of the land on Day 0. Drag to rotate, scroll or pinch to zoom, right-drag or two fingers to move around, tap the flag or the land to learn about it."></div>
 <div id="labels"></div>
 <header class="topbar"><a class="mbtn" id="backBtn" href="../" aria-label="Back to Vinland">←<span>Vinland</span></a><div class="brand"><h1 id="countryName">Build a Country</h1><p>Day <span id="dayNum">0</span> · <b id="citizenCount">0</b> citizens<span id="goalTxt"></span></p><div class="pbar" id="pbar" hidden><div></div></div></div>
@@ -423,13 +425,41 @@ function refresh() { if (C.p || !ST || !ST.sheet) return C.p || Promise.resolve(
   return C.p = fetch(ST.sheet + (ST.sheet.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : null)
     .then(t => { if (!okCSV(t)) return null; if (t !== C.text) { C.text = t; LS.set('vin_citizens', t); C.subs.forEach(f => f(t)); } return t; }).catch(() => null); }
 const wantHome = (qs.get('home') || qs.get('shop') || '').trim().replace(/^@/, '').toLowerCase();
+const FROMGAME = window.VIN_FROMGAME = qs.get('from') === 'game' && !/[?&]cozy\b/.test(location.search);   // 8 Dec (Dev): opened with the game's "See the 3D map" (from your bio it is never set)
+// "Back to game" (top-left, cozy) and Android's back: both open the game at your saved spot. The game's page is the one behind this one in the
+// browser's history (saved as …&resume): going back can bring it back from the phone's memory at once; if not, it loads with &resume (no title, no lobby).
+if (FROMGAME) (function () {
+  const st = document.createElement('style'); st.textContent = `#vgback { all: unset; position: relative; z-index: 2; flex: none; pointer-events: auto; height: 44px; padding: 0 16px 0 10px; box-sizing: border-box; display: flex; align-items: center; gap: 4px;
+  border-radius: 22px; background: #fff8ec; box-shadow: 0 4px 0 #e6d5b8, 0 10px 22px rgba(40,20,10,.2); color: #5a3e2b; font: 600 16px Fredoka, Poppins, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#vgback svg { width: 22px; height: 22px; } html body header #backBtn { display: none !important; } body.walking #vgback, body.driving #vgback { display: none; }
+#vgleave { position: fixed; inset: 0; z-index: 2147483000; background: #135ea2 url(load-wide.jpg) center/cover; opacity: 0; transition: opacity .25s; display: grid; place-items: end center; padding-bottom: 7vh; box-sizing: border-box; }
+@media (orientation: portrait) { #vgleave { background: #135ea2 url(load-tall.jpg) center bottom/100% auto no-repeat; } } #vgleave.on { opacity: 1; }
+#vgleave div { width: min(330px, 84vw); background: rgba(251,246,236,.92); border-radius: 20px; padding: 14px 16px; box-sizing: border-box; color: #2B2420; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+#vgleave i { display: block; height: 10px; margin: 0 0 8px; border-radius: 99px; background: linear-gradient(90deg, #FFC446 55%, #efe6d2 55%); } #vgleave span { opacity: .7; font: 600 13px Fredoka, Poppins, sans-serif; }`;
+  document.head.appendChild(st);
+  let R = null; try { R = JSON.parse(localStorage.getItem('vin_resume')); } catch (e) {}
+  const game = () => (R && R.url) || '/map/?cozy&hud&lt&resume';
+  const b = document.createElement('button'); b.id = 'vgback'; b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to game';
+  const cover = document.createElement('div'); cover.id = 'vgleave'; cover.innerHTML = '<div><i></i><span>Back to your street…</span></div>';
+  const tb = document.querySelector('.topbar'), bb = document.getElementById('backBtn'); if (bb) bb.style.setProperty('display', 'none', 'important');   // in the map's own top bar, where its "← Vinland" link is: nothing overlaps
+  if (tb) tb.prepend(b); else { b.style.position = 'fixed'; b.style.left = b.style.top = '16px'; document.body.appendChild(b); } document.body.appendChild(cover);
+  let going = false; const behind = (() => { try { return sessionStorage.getItem('vin_g2m') === '1' && history.length > 1; } catch (e) { return false; } })();
+  try { history.pushState({ vg: 1 }, ''); } catch (e) {}   // one step of our own, so Android's back comes here first (and does exactly what the button does)
+  const go = steps => { if (going) return; going = true; try { R = JSON.parse(localStorage.getItem('vin_resume')); if (R) { R.t = Date.now(); localStorage.setItem('vin_resume', JSON.stringify(R)); } } catch (e) {}   // the 30 minutes count from leaving the map
+    cover.style.display = 'grid'; requestAnimationFrame(() => cover.classList.add('on'));
+    setTimeout(() => { if (behind) { try { sessionStorage.removeItem('vin_g2m'); } catch (e) {} history.go(steps); setTimeout(() => location.replace(game()), 1500); } else location.replace(game()); }, 260); };
+  b.onclick = () => go(-2); addEventListener('popstate', () => go(-1));
+  const come = document.getElementById('vgcome'), t0 = Date.now(), lift = () => { if (!come) return; come.style.opacity = 0; setTimeout(() => come.remove(), 380); };   // the cover lifts once the 3D map is drawn and on your spot
+  if (come) (function wait() { if (!document.getElementById('loading') || Date.now() - t0 > 60000) setTimeout(lift, 900); else setTimeout(wait, 150); })();
+  addEventListener('pageshow', e => { if (e.persisted) { going = false; cover.classList.remove('on'); } });
+})();
 const hasWanted = t => !wantHome || /^\d+$/.test(wantHome) || t.toLowerCase().includes(',' + wantHome + ',');   // a brand-new citizen may not be in the saved copy yet
 async function citizensText() { const p = refresh(); if (okCSV(C.text) && hasWanted(C.text)) return C.text; const t = await p; return t || (okCSV(C.text) ? C.text : null); }
 
 // ---------- loading screen ----------
 const vload = $('#vload'), T0 = performance.now();
-function progress(p, text) { if (window.VFRONT) VFRONT.prog(p); if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
-  if (!vload || vload.hidden) return; vload.querySelector('i').style.width = Math.max(4, Math.min(100, p)) + '%'; if (text) vload.querySelector('small').textContent = text; }
+function progress(p, text) { if (window.VFRONT) VFRONT.prog(p); if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text && !window.__czResume) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
+  if (!vload || vload.hidden) return; vload.querySelector('i').style.width = Math.max(4, Math.min(100, p)) + '%'; if (text) vload.querySelector('small').textContent = FROMGAME ? 'Flying to the map…' : text; }
 function showLoad() { vload.hidden = false; vload.style.opacity = 1; progress(4, 'Starting…'); }
 function hideLoad() { if (vload.hidden) return; vload.style.opacity = 0; setTimeout(() => { vload.hidden = true; }, 380); }
 const toast = (msg, ms = 5200) => { const t = $('#vtoast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms); };
@@ -2787,7 +2817,9 @@ await VYLD(); function openHash() {   // map.html?home=1204 or ?home=username (f
   if (qsh) { const s = shops.find(x => x.owner && x.owner.user.toLowerCase() === qsh); if (s) { if (narrow) setMin(false); selectShop(s); return true; } }
   if (qh) h = /^\d+$/.test(qh) ? homes.find(x => x.n === +qh) : homes.find(x => x.status !== 'hidden' && x.user.toLowerCase() === qh);
   const m = location.hash.match(/^#home-(\d+)$/); if (!h && m) h = homes.find(x => x.n === +m[1]);
-  if (h) { if (qh && narrow) setMin(false); selectHome(h); return true; } return false; }
+  const at = qs && window.VIN_FROMGAME ? (qs.get('at') || '').split(',').map(Number) : [];   // 8 Dec (Dev): from the game: centred on where you were standing, your home still picked
+  if (h) { if (qh && narrow) setMin(false); selectHome(h); if (at.length === 2 && at.every(isFinite)) flyTo(new THREE.Vector3(at[0], 4, at[1]), new THREE.Vector3(at[0] >= 0 ? 24 : -24, 22, at[1] >= 0 ? 32 : -32)); return true; }
+  if (at.length === 2 && at.every(isFinite)) { flyTo(new THREE.Vector3(at[0], 4, at[1]), new THREE.Vector3(24, 22, 32)); return true; } return false; }
 await VYLD(); window.addEventListener('hashchange', openHash);
 // Riverside apartment buildings: only the ones with at least one citizen are drawn (like the town's houses)
 await VYLD(); function rsDrawBlds(occupied) {

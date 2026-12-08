@@ -17,7 +17,7 @@
     U.calc(); addEventListener('resize', () => { const z = U.z; if (U.calc() !== z) dispatchEvent(new Event('vinui')); }); }
   if (window.__vinShell) return;
   const Q = new URLSearchParams(location.search);
-  if (!(Q.has('cozy') && Q.has('hud') && Q.has('lt')) || Q.has('visit') || Q.has('nofront') || Q.has('panel')) return;
+  if (!(Q.has('cozy') && Q.has('hud') && Q.has('lt')) || Q.has('visit') || Q.has('nofront') || Q.has('panel') || window.__czResume) return;   // 8 Dec: back from the 3D map (saved spot < 30 min): no title, no lobby
 
   const LOGIN_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/vin-login', SOCIAL_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', IG_DM = 'https://ig.me/m/buildacountry';
   const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
