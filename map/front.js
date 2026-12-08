@@ -224,8 +224,8 @@
 /* 8 Dec (Dev): DAY 1 gift → reveal card → Share your home */
 #vfront .gift { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: transparent; padding: 0; min-width: 0; min-height: 0; }
 #vfront .me .av em.pop { animation: vfLv .9s cubic-bezier(.3,1.6,.5,1); } @keyframes vfLv { 40% { transform: scale(1.8); background: #FFC446; color: #2B2420; } }
-#vfront .rv { left: auto; right: calc(var(--e) + var(--sr)); top: 50%; transform: translateY(-50%); width: 264px; padding: var(--g2); max-height: calc(100% - 2 * var(--e) - var(--st) - var(--sb)); overflow-y: auto; animation: vfRv .35s cubic-bezier(.3,1.4,.5,1); }
-@keyframes vfRv { from { opacity: 0; transform: translateY(-50%) scale(.85); } }
+#vfront .rv { left: auto; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); width: 264px; padding: var(--g2); max-height: calc(100% - 2 * var(--e) - var(--st) - var(--sb) - var(--row) - var(--g));   /* 8 Dec (Dev): starts under the top row (16 + 44 + 8), never on the Vera pill, Mail or Settings */ overflow-y: auto; animation: vfRv .35s cubic-bezier(.3,1.4,.5,1); }
+@keyframes vfRv { from { opacity: 0; transform: scale(.85); transform-origin: top right; } }
 #vfront .rv .k { font-size: 13px; letter-spacing: .14em; color: #2e9c8a; font-weight: 700; }
 #vfront .rv canvas { display: block; width: 200px; height: 125px; margin: var(--g1) auto 0; }
 #vfront .rv h2 { font-size: 18px; margin-top: var(--g1); }
@@ -241,6 +241,7 @@
 #vfront .sv img { max-height: calc(100% - 140px); max-width: 100%; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.4); -webkit-touch-callout: default; user-select: auto; }
 #vfront .sv .row { display: flex; gap: var(--g); align-items: center; } #vfront .sv p { margin: 0; color: #faf5ea; font-size: 15px; font-weight: 600; } #vfront .sv .big { height: 48px; font-size: 16px; padding: 0 var(--g2); }
 #vfront .sv a.big { text-decoration: none; }
+@media (orientation: landscape) { #vfront .sv { flex-direction: row; gap: var(--g5); } #vfront .sv img { max-height: calc(100% - 2 * var(--e)); max-width: 46%; } #vfront .sv .row { flex-direction: column; align-items: stretch; } #vfront .sv .row p { text-align: center; max-width: 220px; } }   /* 8 Dec (Dev): the preview gets most of the screen height (buttons beside it) */
 #vfront .sv .bk { position: absolute; left: calc(var(--e) + var(--sl)); top: calc(var(--e) + var(--st)); }
 #vfront.reveal .rl, #vfront.reveal .today, #vfront.reveal .play, #vfront.reveal .vote, #vfront.reveal .gr { display: none !important; }`;
   // in a shadow root: the map page's own styles (.card, .pill, .vote …) can not leak in
@@ -282,7 +283,7 @@
   S.id = () => { const h = F.home || {};
     return `${mini()}<div class="card idc side"><div class="k">CITIZEN OF VINLAND</div><div class="idb"><div class="av"><img src="${thumb(F.ch)}" alt=""></div><div style="min-width:0"><b>@${esc(F.user)}</b><small>${h.n ? 'Citizen № ' + esc(h.n) : 'Citizen'}${h.area ? ' · ' + esc(street(h.area)) : ''}</small><span class="badge">Founding citizen</span></div></div>
     <div class="row"><button class="big soft sm" id="vfShare">${IC.share}Share</button><button class="big sm" id="vfEnter">Enter Vinland</button></div></div>`; };
-  S.home = () => { const w = F.w || {}, coins = w.coins != null ? w.coins : F.G && F.G.coins() != null ? F.G.coins() : null, td = today(), vt = F.G && F.G.vote && F.G.vote(), ml = F.G && F.G.mail ? F.G.mail() : 0, r = ready();
+  S.home = () => { const w = F.w || {}, coins = F.G && F.G.coins() != null ? F.G.coins() : w.coins != null ? w.coins : null, td = today(), vt = F.G && F.G.vote && F.G.vote(), ml = F.G && F.G.mail ? F.G.mail() : 0, r = ready();
     return `<button class="me" id="vfMeB"><span class="av"><img src="${thumb(F.ch)}" alt=""><em${F.lvPop ? ' class="pop"' : ''}>${lvl(earned())}</em></span><span>@${esc(F.user)}</span></button>
     <div class="tr"><button class="vera" id="vfVera" aria-label="Vera wallet"><i>${COIN}</i>${coins == null ? '' : num(coins)}<u>${IC.plus}</u></button><button class="ib" id="vfMail" aria-label="Mail">${I3('mail')}${ml ? `<em>${ml}</em>` : ''}</button><button class="ib" id="vfSet" aria-label="Settings">${I3('settings')}</button></div>
     <div class="rl"><button id="vfLk"><span>${I3('look')}</span>Look</button><button id="vfTw"><span>${I3('town')}</span>Town</button><button id="vfWl"><span>${I3('wallet')}</span>Wallet</button></div>
@@ -394,7 +395,7 @@
   function afterLogin(fresh) { F.newbie = fresh; wallet(); if (F.G) F.home = F.G.login();
     if (fresh) { F.welcome = !LS.get('vin_welcomed'); go('pick'); } else { F.ch = myChar(); go('home'); } }   // 8 Dec (Dev): Found you is gone: code → Pick → ID → lobby
   async function wallet() { const se = SESS(); if (!se) return; try { const r = await post(SOCIAL_URL, { action: 'wallet', token: se.token }); if (r && r.ok) { const was = F.w ? lvl(F.w.earned) : null; F.w = { coins: r.coins, earned: r.vera_earned != null ? r.vera_earned : r.earned != null ? r.earned : 0 }; if (was != null && lvl(F.w.earned) > was) F.lvPop = true;
-      try { if (window.VCOZY && VCOZY.day1) VCOZY.day1.fromWallet(r); } catch (e) {} if (r.look && F.G) F.G.saved(r.look); if (CH_OK(r.look && r.look.char) && !F.newbie) { F.ch = r.look.char; LS.set('vin_char', F.ch); if (F.G) F.G.char(F.ch); } if (F.step === 'home') draw(); } } catch (e) {} }
+      try { if (window.VCOZY && VCOZY.coinSet) VCOZY.coinSet(r); if (window.VCOZY && VCOZY.day1) VCOZY.day1.fromWallet(r); } catch (e) {} if (r.look && F.G) F.G.saved(r.look); if (CH_OK(r.look && r.look.char) && !F.newbie) { F.ch = r.look.char; LS.set('vin_char', F.ch); if (F.G) F.G.char(F.ch); } if (F.step === 'home') draw(); } } catch (e) {} }
   async function saveChar() { LS.set('vin_char', F.ch); const se = SESS(); if (!se) return; const look = Object.assign({}, F.G ? F.G.look() : {}, { char: F.ch });
     try { await post(SOCIAL_URL, { action: 'look', token: se.token, look }); if (F.G) F.G.saved(look); } catch (e) {} }
   async function share() { const h = F.home || {}, url = F.G ? F.G.url(F.user) : 'https://buildacountry.github.io/map/?cozy&hud&visit=' + encodeURIComponent(F.user), text = `I'm citizen № ${h.n || ''} of Vinland 🏡`;
