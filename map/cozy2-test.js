@@ -115,6 +115,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
   <section data-p="set"><h3>Time of day</h3>
   <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div></section>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
+if (!window.VLEVELS) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'levels.js?v=9dec'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });   /* 9 Dec (Dev, STEP 1): the level + unlock table, shared with the lobby */
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
 { const L = document.getElementById('labels'); if (L) L.remove(); }   /* 9 Dec (Dev: lag): the map's ~8,000 name tags are never shown in the game: off the page, so the browser stops laying them out */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
@@ -679,7 +680,7 @@ if (!window.loadGLB) await new Promise((ok, no) => { const s = document.createEl
 const DONORS = ['female-a', 'female-b', 'female-d', 'male-a', 'male-b', 'male-e'];
 // 1 Dec: you are the citizen you picked in the lobby's My look (saved look.char, or this phone's vin_char); female-b until you pick
 const MYCHAR = (() => { const ok = c => /^(fe)?male-[a-f]$/.test(c || '') && c !== 'male-c'; let c = null; try { c = localStorage.getItem('vin_char'); } catch (e) {} if (ok(c)) return c; const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return l && ok(l.char) ? l.char : 'female-b'; })();
-const lib = {}; await Promise.all(['anim', MYCHAR].map(async n => { lib[n] = await loadGLB(`kenney/chars/${n}.gltf.json`); }));   // 4 Dec (Dev: lighter first load): only you before the game starts; the other citizens come in the background
+CZ.meChar = MYCHAR; const lib = {}; await Promise.all(['anim', MYCHAR].map(async n => { lib[n] = await loadGLB(`kenney/chars/${n}.gltf.json`); }));   // 4 Dec (Dev: lighter first load): only you before the game starts; the other citizens come in the background
 const libMore = Promise.all(DONORS.filter(n => !lib[n]).map(n => loadGLB(`kenney/chars/${n}.gltf.json`).then(g => { lib[n] = g; }).catch(() => {})));
 let ctex; lib.anim.scene.traverse(o => { if (o.isSkinnedMesh && !ctex) ctex = o.material.map; }); if (ctex) ctex.encoding = T.sRGBEncoding;
 const cmat = PH ? new T.MeshLambertMaterial({ map: ctex, skinning: true }) : new T.MeshStandardMaterial({ map: ctex, skinning: true, roughness: 0.86, metalness: 0 });
@@ -790,7 +791,10 @@ const CHAR_OK = c => /^(fe)?male-[a-f]$/.test(c || '') && c !== 'male-c', libWan
 const donorOf = u => { const l = u && window.VLOOKS && window.VLOOKS[String(u).toLowerCase()], c = l && l.char;   /* 7 Dec (Dev: "other players see my look"): the citizen they picked in My Look */
   if (CHAR_OK(c)) { if (lib[c]) return c; if (!libWant.has(c)) { libWant.add(c); loadGLB(`kenney/chars/${c}.gltf.json`).then(g => { lib[c] = g; }).catch(() => {}); } }
   const d = DONORS[hashS(u || 'x') % DONORS.length]; return lib[d] ? d : MYCHAR; };   // until the others load, people near you borrow your look
-const donorAlt = u => { const d = donorOf(u); if (d !== MYCHAR) return d; const alt = DONORS.filter(n => n !== MYCHAR && lib[n]); return alt.length ? alt[hashS(u || 'x') % alt.length] : d; };   // 8 Dec (Dev): people near you don't wear your exact look when another citizen model is there
+const LOOKALIKE = { 'female-b': 'female-d', 'female-d': 'female-b' };   // 9 Dec (Dev: "same look"): same orange hair, so too close to tell apart from behind
+const likeMe = d => d === CZ.meChar || d === LOOKALIKE[CZ.meChar];
+const donorAlt = u => { const d = donorOf(u); if (!likeMe(d)) return d; const alt = DONORS.filter(n => !likeMe(n) && lib[n]); return alt.length ? alt[hashS(u || 'x') % alt.length] : d; };   // 8 Dec (Dev): people near you never wear your look (9 Dec: the look you wear NOW, not the one you started with)
+CZ.reLook = () => { placed.forEach(c => give(c.d, c)); placed.clear(); walkersK.forEach(w => { if (w.c) give(w.d, w.c); w.c = null; }); refreshPeople(); };   // you changed your look: re-dress the people near you   // 8 Dec (Dev): people near you don't wear your exact look when another citizen model is there
 const UPV3 = new T.Vector3(0, 1, 0), spots = [];
 try { shops.forEach(s => { if (!s.owner) return; const o = new T.Vector3(1.9, 0, 3.6).applyAxisAngle(UPV3, s.ry || 0); spots.push({ x: s.x + o.x, z: s.z + o.z, ry: (s.ry || 0) + 0.25, user: s.owner.user, role: s.job || 'Shop owner', pose: 'idle', own: !!s.el });
   (s.staff || []).forEach((w, j) => { const q = new T.Vector3(j ? 3.2 : -1.9, 0, j ? 4.2 : 3.6).applyAxisAngle(UPV3, s.ry || 0); spots.push({ x: s.x + q.x, z: s.z + q.z, ry: (s.ry || 0) - 0.3, user: w.user, role: 'works here', pose: 'idle' }); }); }); } catch (e) {}
@@ -812,7 +816,7 @@ function dressUp(c, u) { const l = u && window.VLOOKS && window.VLOOKS[String(u)
   if (c.acc === k || !window.VinAcc) return; if (k) VinAcc.apply(c.root, l, accMat); else VinAcc.clear(c.root); c.acc = k; }
 const STATIC_N = PH ? 6 : 12, WALK_N = PH ? 6 : 10, RD = ROADS.concat((window.VIN_DRIVE || []).map(r => [r.x1 - r.x0 - 3, r.z1 - r.z0 - 3, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2])).map(([w, d, x, z]) => ({ w, d, x, z, ax: w >= d, L: Math.max(w, d), W: Math.min(w, d) })).filter(r => r.L > 20 && r.W >= 4);   // 8 Dec: + the New City, highway and Brookhaven streets, so every stop has people walking by
 const placed = new Map(), walkersK = [];
-libMore.then(() => { placed.forEach(c => give(c.d, c)); placed.clear(); walkersK.forEach(w => { if (w.c) give(w.d, w.c); w.c = null; }); });   // the real looks are here: re-place the people near you
+libMore.then(() => CZ.reLook());   // the real looks are here: re-place the people near you
 let TSQ = null; const townSq = () => TSQ || (TSQ = ((CZ.day1 && CZ.day1.stops) || []).filter(s => s.id === 'brook' || s.id === 'ash').map(s => { const dx = s.fx - s.x, dz = s.fz - s.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, ax = Math.abs(ux) < Math.abs(uz); return { x: s.x - ux * 7, z: s.z - uz * 7, w: ax ? 40 : 4, d: ax ? 4 : 40, ax, L: 40, W: 4 }; }));   // 8 Dec (Dev): the market towns' streets are not in the road list, so people stroll across the square behind the bus stop
 function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 50), near = [];
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) (spotGrid.get((gx + i) * 100003 + gz + j) || []).forEach(sp => { const d = Math.hypot(sp.x - px, sp.z - pz); if (d < 75) near.push([d, sp]); });
@@ -825,17 +829,28 @@ function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 
     if (!far) continue; let rs = RD.filter(r => Math.abs(r.x - px) < 70 + r.w / 2 && Math.abs(r.z - pz) < 70 + r.d / 2); if (!rs.length) rs = townSq().filter(r => Math.hypot(r.x - px, r.z - pz) < 70); if (!rs.length) continue;
     if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); w.d = donorAlt(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.side = Math.random() < 0.5 ? 1 : -1; for (let tr = 0; tr < 8; tr++) { w.s = Math.random() - 0.5; const ax = r0.ax, q = w.s * r0.L, wx = ax ? r0.x + q : r0.x, wz = ax ? r0.z : r0.z + q; if (!walkersK.some(o => o !== w && o.c && o.r && (o.r === r0 ? Math.abs(o.s - w.s) * r0.L < 6 : Math.hypot(o.c.root.position.x - wx, o.c.root.position.z - wz) < 5))) break; }   /* 8 Dec: start a few metres from the others, so each one's tag has room */ w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; w.lat = 0; w.latT = 0; w.clr = 0; } }
 // 8 Dec (Dev): walkers keep ~1 m from you, from each other and from people standing still: they step aside to walk round, or wait a moment
-const crowdAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < 1.25) return true; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return true;
+const blockerAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < 1.25) return [px, pz]; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return [o.c.root.position.x, o.c.root.position.z];
+  for (const c of placed.values()) if (Math.hypot(c.root.position.x - x, c.root.position.z - z) < 1.05) return [c.root.position.x, c.root.position.z]; return null; };
+const crowdAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < 1.25 && Math.hypot(x - px, z - pz) < Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz)) return true;   // 9 Dec: only blocks a step that comes closer, so a walker you land on walks away
+  if (!driving && Math.hypot(x - px, z - pz) < 1.25) return false; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return true;
   for (const c of placed.values()) if (Math.hypot(c.root.position.x - x, c.root.position.z - z) < 1.05) return true; return false; };
 function stepPeople(dt) {
   for (const w of walkersK) { if (!w.c) continue; const r = w.r, c = w.c, posAt = (s2, lat) => { const off = w.side * (r.W / 2 + 0.9 + lat), along = s2 * r.L; return [r.ax ? r.x + along : r.x + off, r.ax ? r.z + off : r.z + along]; };
     w.lat += Math.max(-dt * 1.6, Math.min(dt * 1.6, w.latT - w.lat));
     if (w.pause > 0) { w.pause -= dt; c.play('idle'); } else { const ns = w.s + w.dir * w.v * dt / r.L, [nx, nz] = posAt(ns, w.lat);
       if (Math.abs(ns) > 0.48 || !freeAt(nx, nz)) { w.dir *= -1; w.pause = 1 + Math.random() * 3; }
-      else { const ah = posAt(w.s + w.dir * 1.3 / r.L, w.lat); if (crowdAt(w, ah[0], ah[1]) || crowdAt(w, nx, nz)) { w.clr = 0; const t = w.latT ? 0 : 1.15, q = posAt(w.s, t); if (freeAt(q[0], q[1]) && !crowdAt(w, q[0], q[1])) w.latT = t; if (crowdAt(w, nx, nz)) { w.pause = 0.5; c.play('idle'); } else { w.s = ns; c.play('walk'); } }
+      else { const ah = posAt(w.s + w.dir * 1.3 / r.L, w.lat); if (crowdAt(w, ah[0], ah[1]) || crowdAt(w, nx, nz)) { w.clr = 0;
+          // 9 Dec (Dev: a walker got stuck behind you): step far enough to the side of whoever is in the way (~1.45 m from them), the nearer free side first; still stuck after 2.5 s → turn back
+          const ob = blockerAt(w, ah[0], ah[1]) || blockerAt(w, nx, nz), base = r.ax ? r.z : r.x, lo = ob ? ((r.ax ? ob[1] : ob[0]) - base) / w.side - (r.W / 2 + 0.9) : 0;
+          const ts = ob ? [lo + 1.45, lo - 1.45].sort((p, q) => Math.abs(p) - Math.abs(q)) : [w.latT ? 0 : 1.15]; for (const t of ts) { const q = posAt(w.s, t); if (t > -0.7 && t < 2.6 && freeAt(q[0], q[1]) && !crowdAt(w, q[0], q[1])) { w.latT = t; break; } }
+          if (crowdAt(w, nx, nz)) { w.pause = 0.5; c.play('idle'); if ((w.stk = (w.stk || 0) + 0.5) > 2.5) { w.dir *= -1; w.stk = 0; } } else { w.s = ns; w.stk = 0; c.play('walk'); } }
         else { w.s = ns; c.play('walk'); if (w.latT && (w.clr += dt) > 2) { const q = posAt(w.s, 0); if (!crowdAt(w, q[0], q[1])) w.latT = 0; } } } }
     const [x, z] = posAt(w.s, w.lat); c.root.position.set(x, 0.12, z); c.root.rotation.y = r.ax ? (w.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (w.dir > 0 ? 0 : Math.PI);
     c.step(dt); }
+  // 9 Dec (Dev: a citizen stood inside you): someone standing still steps back to ~1.3 m when you come close, and goes back to their spot once you leave
+  for (const [sp, c] of placed) { if (sp.pose === 'sit') continue; const P = c.root.position, dx = P.x - px, dz = P.z - pz, d = Math.hypot(dx, dz);
+    if (!driving && d < 1.3) { const ux = d > 0.05 ? dx / d : Math.sin(sp.ry || 0), uz = d > 0.05 ? dz / d : Math.cos(sp.ry || 0), nx = px + ux * 1.3, nz = pz + uz * 1.3; if (freeAt(nx, nz)) P.set(nx, P.y, nz); else { const f = nearestFree(px + ux * 1.6, pz + uz * 1.6); P.set(f[0], P.y, f[1]); } }
+    else if ((P.x !== sp.x || P.z !== sp.z) && Math.hypot(sp.x - px, sp.z - pz) > 1.6) { const k = Math.min(1, dt * 2); P.set(P.x + (sp.x - P.x) * k, P.y, P.z + (sp.z - P.z) * k); if (Math.hypot(sp.x - P.x, sp.z - P.z) < 0.02) P.set(sp.x, P.y, sp.z); } }
   for (const c of placed.values()) { if (c.busy > 0) { c.busy -= dt; if (c.busy <= 0) c.play(c.spot.pose); } else if (c.spot.pose === 'idle' && Math.random() < dt * 0.04) c.once('emote-yes'); c.step(dt); } }
 // names over people close to you
 const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'
@@ -851,7 +866,9 @@ function drawPeopleTags() { const list = [];
   const nn = u => NUMOF.has(u) ? '\u00a0· Nº ' + NUMOF.get(u) : '';
   for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, nn(sp.user), true]);   /* 8 Dec (Dev): one format for everyone, only true info: no job/role text until real jobs exist */
   for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, nn(w.user), true]);
-  list.sort((a, b) => a[0] - b[0]); let k = 0; const TR = [];   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
+  list.sort((a, b) => a[0] - b[0]); let k = 0; const TR = [];
+  { const P = me.root.position; PV.set(P.x, P.y + 0.2, P.z).project(CAM); const fx = (PV.x + 1) / 2 * innerWidth, fy = (1 - PV.y) / 2 * innerHeight; PV.set(P.x, P.y + 2.3, P.z).project(CAM); const hy = (1 - PV.y) / 2 * innerHeight;   // 9 Dec (Dev): someone else's name never sits on YOUR body (it read as if you were them)
+    if (!driving) for (let y = fy + 10; y > hy - 4; y -= 18) TR.push([fx, y, Math.max(40, (fy - hy) * 0.6)]); }   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
   for (const [d, p, name, role, num] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
     const tx = (PV.x + 1) / 2 * innerWidth, tw = Math.min(num ? 168 : 1e9, tagW(name + (role ? ' ' + role : ''))); let ty = (1 - PV.y) / 2 * innerHeight, n = 0;
     const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21); while (hit() && n < 3) { ty -= 21; n++; } if (hit()) continue;
@@ -859,6 +876,12 @@ function drawPeopleTags() { const list = [];
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = ''; el.classList.toggle('nn', !!num); const b = document.createElement('b'); b.textContent = name; el.appendChild(b); if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${tx.toFixed(0)}px,${ty.toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
+// 9 Dec (Dev: "so it can't come back"): a quick check of the people near you, once every 5 s in the test game; it says so in the console if anyone is inside you or wears your look
+CZ.peopleCheck = () => { const bad = []; const look = d => likeMe(d);
+  for (const [sp, c] of placed) { const d = Math.hypot(c.root.position.x - px, c.root.position.z - pz); if (sp.pose !== 'sit' && d < 1.0 && !driving) bad.push('inside: @' + sp.user); if (look(c.d) && DONORS.some(n => !likeMe(n) && lib[n])) bad.push('your look: @' + sp.user); }
+  for (const w of walkersK) if (w.c) { const d = Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz); if (d < 1.0 && !driving) bad.push('inside: @' + w.user); if (look(w.c.d) && DONORS.some(n => !likeMe(n) && lib[n])) bad.push('your look: @' + w.user); }
+  return bad; };
+setInterval(() => { if (document.hidden) return; const b = CZ.peopleCheck(); if (b.length) console.warn('people check:', b.join(', ')); }, 5000);
 let peopleT = 0, lifeT = 0;
 
 // ---------- 6e. driving (Dev, 27 Nov): your own car on the real roads, with the map's own road rule ----------
@@ -3751,7 +3774,7 @@ var BLD = null;
     moon: SVG('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), done: SVG('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12.5l2.7 2.7L16 9.8') };
   const ic = k => `<span class="ic">${I[k]}</span>`;
   const el = (h, par) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; (par || root).appendChild(e); return e; };
-  const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span></button>`);
+  const cit = el(`<button type="button" id="czCit" aria-label="You: open the lobby"><span class="av"><img alt="" src="kenney/chars/thumbs/${MYCHAR}.png"><span class="lv" title="Level">1</span></span><span class="tx"><b>Visitor</b><span class="ro"></span></span><span class="xpb" aria-hidden="true"><i></i></span></button>`);
   const purse = el(`<div id="czPurse" hidden><i id="czCoinI" aria-hidden="true"><img src="lobby/icons/vera.svg" alt="" style="width:100%;height:100%;display:block"></i><span class="n">0</span><small></small><button type="button" id="czPlus" aria-label="Get more Vera">${I.plus}</button></div>`);
   const mis = el(`<div id="czMis" hidden><b>${ic('brick')}<span class="t"></span><span class="k"></span></b><div class="bar"><i></i></div></div>`);
   const tip = el('<div id="czTip" class="off" role="status" aria-live="polite" title="Tap to close"><img alt="Mira" src="kenney/chars/thumbs/female-c.png"><p></p></div>');
@@ -3862,7 +3885,11 @@ var BLD = null;
 #cozy #czAct.jump #czActJ svg { width: 26px; height: 26px; }
 /* 8 Dec (Dev): LAYOUT SYSTEM (vars from VUI.lay: --e edge 16, --g 8, --g2 16, --row 44, safe areas --sl/--st/--sr/--sb; --ev… unscaled) */
 #czCit { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st)) !important; height: var(--row) !important; padding: 0 var(--g3) 0 var(--g1) !important; gap: var(--g) !important; }
-#czCit .av { width: calc(var(--row) - var(--g)) !important; height: calc(var(--row) - var(--g)) !important; } #czCit b { font-size: 16px !important; } #czCit .ro { font-size: 12.5px !important; line-height: 1.15 !important; }
+#czCit .av { width: calc(var(--row) - var(--g)) !important; height: calc(var(--row) - var(--g)) !important; }
+#czCit .lv { right: -5px !important; bottom: -5px !important; width: 18px !important; min-width: 18px !important; height: 18px !important; padding: 0 !important; border-radius: 50% !important; background: #2b9b86 !important; color: #fff !important; font: 700 11px/18px var(--FR) !important; text-align: center !important; box-shadow: 0 0 0 2px var(--cz, #fff8ec) !important; }   /* 9 Dec (Dev mockup): 18 px teal badge, 2 px cream ring */
+#czCit .xpb { position: absolute; left: calc(var(--g1) + var(--row)); right: var(--g2); bottom: 5px; height: 4px; border-radius: 2px; background: #ecdcbf; overflow: hidden; pointer-events: none; }
+#czCit .xpb i { display: block; height: 100%; width: 0; border-radius: 2px; background: #2b9b86; transition: width .6s ease; }   /* 9 Dec (Dev): the level bar inside the pill's bottom edge; the pill does not grow */
+#czCit .tx { margin-top: -5px; } #czCit b { font-size: 16px !important; } #czCit .ro { font-size: 12.5px !important; line-height: 1.15 !important; }
 #czMis, #cozy #czToday { left: calc(var(--e) + var(--sl)) !important; top: calc(var(--e) + var(--st) + var(--row) + var(--g)) !important; }
 #czMap { right: calc(var(--e) + var(--sr)) !important; top: calc(var(--e) + var(--st)) !important; }
 #cozy #czMe { right: calc(var(--e) + var(--sr) + 92px + var(--g)) !important; top: calc(var(--e) + var(--st)) !important; width: var(--row) !important; height: var(--row) !important; }
@@ -3989,7 +4016,7 @@ var BLD = null;
     lib[ch].scene.traverse(o => { if (!o.isSkinnedMesh) return; const m = new T.SkinnedMesh(o.geometry, cmat); m.frustumCulled = false; m.castShadow = true; r.add(m);
       const bs = o.skeleton.bones.map(b => bones[b.name]), sk = new T.Skeleton(bs, o.skeleton.bones.map(b => (inv[b.name] || new T.Matrix4()).clone())); m.bind(sk, bm); });
     if (!sizeOf[ch]) { if (!sizeOfDonor[ch]) { const t = makeCitizen(ch, false); S3.remove(t.root); } sizeOf[ch] = sizeOfDonor[ch]; }
-    if (sizeOf[ch]) r.scale.setScalar(2.15 / sizeOf[ch] * (1 + (1 - LOOK.head) * 0.35)); meChar = ch;
+    if (sizeOf[ch]) r.scale.setScalar(2.15 / sizeOf[ch] * (1 + (1 - LOOK.head) * 0.35)); meChar = CZ.meChar = ch; if (CZ.reLook) CZ.reLook();
     if (window.VinAcc && PAN.look) VinAcc.apply(r, PAN.look, accMat); PAN.dirty = true;
     const av = document.querySelector('#czCit .av img'); if (av) av.src = `kenney/chars/thumbs/${ch}.png`; }
   function wearOnMe(l) { PAN.look = l; if (CHAR_OK(l.char) && l.char !== meChar) { PAN.want = l.char; swapMe(l.char); } else if (window.VinAcc) VinAcc.apply(me.root, l, accMat); PAN.dirty = true; }
@@ -4334,17 +4361,25 @@ var BLD = null;
   D1.bridgeTick = () => { if (D1.onDeck()) { if (!BR.on) { BR.on = true; BR.from = px < 470 ? 'w' : 'e'; } if ((BR.from === 'w' && px > 515) || (BR.from === 'e' && px < 425)) D1.crossed = true; } else BR.on = false; return !!D1.crossed; };
   D1.pay = id => { const se = SESS(), fake = () => { if (!TEST) return; const e = (st().e || 0) + 5; sv({ e }); CO.today = (CO.today || 0) + 5; coinShow((CO.n || 0) + 5, true); D1.setEarned(D1.simE(), true); };   // &day1 test link with no server: count it here
     if (!se) return fake(); capi({ action: 'task', id, token: se.token }).then(r => { if (!r || !r.ok) return fake(); if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, !!r.got);   // the purse's own coin pop (coins fly in, +N today)
-      if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); }).catch(fake); };
+      if (r.level) D1.lvFloor(Math.min(r.level, LVL.shown || r.level)); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); }).catch(fake); };
   const pop = n => { const p = $('czPurse'); if (!p || p.hidden) return; const r = p.getBoundingClientRect(), R = root.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
     const e = document.createElement('div'); e.id = 'czD1Pop'; e.innerHTML = `<img src="lobby/icons/vera.svg" alt="">+${n}`; e.style.left = (r.left - R.left) / z + 'px'; e.style.top = (r.bottom - R.top + 6) / z + 'px'; root.appendChild(e); setTimeout(() => e.remove(), 1500); };
-  // level: Lv 2 at 40 Vera earned, then 50·n·(n−1) (300, 600, 1000…)
-  const LVN = n => n <= 1 ? 0 : n === 2 ? 40 : 50 * n * (n - 1); D1.level = e => { let n = 1; while (LVN(n + 1) <= (+e || 0)) n++; return n; };
-  D1.setEarned = (e, live) => { const lv = D1.level(e), el = document.querySelector('#czCit .lv'); D1.earned = e; if (!el) return; const was = +el.textContent || 1; el.textContent = lv; if (live && lv > was) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } };
+  // 9 Dec (Dev, STEP 1): the level comes from map/levels.js (the same table as the server). It never goes down: LVL.floor is the highest
+  // level this phone or the server has seen. The pill's bar fills at the same moment as the coin pop; a new level brings the level-up card.
+  const LVL = CZ.lvl = { floor: Math.max(1, +LS.get('vin_lvpk') || 1), shown: 0, xp: 0 };
+  const lvState = e => window.VLEVELS ? VLEVELS.state(e, LVL.floor) : { n: 1, p: 0, left: 40, lo: 0, hi: 40 };
+  D1.level = e => lvState(e).n;
+  D1.lvFloor = n => { if (+n > LVL.floor) { LVL.floor = +n; LS.set('vin_lvpk', LVL.floor); } };
+  D1.setEarned = (e, live) => { LVL.xp = +e || 0; const s = lvState(LVL.xp), el = document.querySelector('#czCit .lv'), bar = document.querySelector('#czCit .xpb i'); D1.earned = e;
+    if (bar) bar.style.width = (s.p * 100).toFixed(1) + '%';
+    if (el) { el.textContent = s.n; if (live && LVL.shown && s.n > LVL.shown) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+    if (live && LVL.shown && s.n > LVL.shown && CZ.levelUp) CZ.levelUp(LVL.shown, s.n);
+    LVL.shown = s.n; D1.lvFloor(s.n); };
 
   // ---- the car: Day 1 players have none until the gift. null = the server did not say (old server): never take a car away.
   D1.car = null; D1.carOk = () => TEST ? !!st().gift : D1.car !== false;
   D1.applyCar = () => { const ok = D1.carOk(); driveBtn.hidden = !ok; if (CZ.placeArc) CZ.placeArc(); };
-  D1.fromWallet = r => { if (!r) return; if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
+  D1.fromWallet = r => { if (!r) return; if (r.level) D1.lvFloor(r.level);   /* 9 Dec: the server's level (never down) */ if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
   D1.isNew = () => TEST ? !st().done : D1.car === false || (D1.car == null && !LS.get('vin_seen0'));
   D1.maybeList = () => { };   // set below (today's list)
   D1.applyCar();
@@ -4424,7 +4459,10 @@ var BLD = null;
     if (L.to && off > 40 && M() && !M().fresh) M().later(L.hint);
     if (ring.visible) ring.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200); }
   function tourEnd() { T1.on = false; clearRoute(); ring.visible = false; pulse(''); const s = $('czStick'); if (s) s.classList.remove('czGlow'); if (M()) M().clear(); }
-  setInterval(() => { try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
+  // 9 Dec (Dev, STEP 1): "Show me" on the level-up card: the same ground arrows to any place (the Job Centre), gone when you get there
+  D1.guide = null; D1.guideTo = (x, z) => { D1.guide = { x, z }; AR.key = ''; };
+  const guideTick = () => { const g = D1.guide; if (!g || T1.on) return; if (Math.hypot(px - g.x, pz - g.z) < 5) { D1.guide = null; clearRoute(); ring.visible = false; return; } setRoute(g.x, g.z, 'guide'); drawArrows(); showRing(g.x, g.z); };
+  setInterval(() => { try { guideTick(); } catch (e) {} try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
   setInterval(() => { if (T1.on && AR.pts.length) drawArrows(); }, 60);   // the arrows follow you smoothly (one instanced mesh)
   D1.skip = () => { sv({ skip: 1 }); tourEnd(); };
   D1.menuTab = () => { const on = T1.on && done('beach') && !done('home') && !D1.homeTrip; LS.set('vin_d1home', on ? 1 : 0); return on ? 'profile' : null; };   // the panel's My home pulses while this is the Day 1 step
@@ -4586,5 +4624,78 @@ var BLD = null;
     const map = '/map/?view=3d&from=game' + (meName ? '&home=' + encodeURIComponent(meName) : '') + '&at=' + px.toFixed(1) + ',' + pz.toFixed(1);
     setTimeout(() => { try { T.location.href = map; } catch (er) { location.href = map; } }, 300); };
   addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('#czLoad').forEach(x => { x.style.opacity = 0; setTimeout(() => x.remove(), 450); }); });   // back from the map at once (the phone kept the game)
+})();
+
+// ================= 9 Dec (Dev, STEP 1): LEVEL-UP CARD, LOCKED CHIPS =================
+// The card: centred, 300 px, screen dimmed, the new level in a teal circle, the unlock(s), "Show me" and "Later", a little confetti and a happy
+// sound. It never interrupts: driving, a Builder shift, Mira talking, a front screen or a panel → it waits (checked once a second, only while one waits).
+// Level 2 belongs to the Day 1 gift: no card for it. Two levels at once: one card listing both. Mira talks only at Levels 3, 5 and 10 (on "Show me").
+(() => {
+  const L = window.VLEVELS; if (!L) return;
+  const css = document.createElement('style'); css.textContent = `
+#czLvUp { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(43,36,32,.38); } #czLvUp[hidden] { display: none; }
+#czLvUp .lu { position: relative; zoom: var(--uiz, 1); width: 300px; box-sizing: border-box; padding: 24px 16px 12px; border-radius: 24px; background: var(--cz); box-shadow: 0 6px 0 var(--czE), 0 18px 40px rgba(40,20,10,.28); text-align: center; color: var(--br); font-family: var(--FR); }
+#czLvUp .bd { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: #2b9b86; color: #fff; display: grid; place-items: center; font: 700 26px var(--FR); box-shadow: 0 0 0 4px #d9efe9; }
+#czLvUp h3 { margin: 0 0 12px; font: 700 22px var(--FR); }
+#czLvUp .ul { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+#czLvUp .ur { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: #f6ead3; text-align: left; }
+#czLvUp .ur .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #d9efe9; color: #2b9b86; display: grid; place-items: center; } #czLvUp .ur .ic svg { width: 22px; height: 22px; }
+#czLvUp .ur b { display: block; font: 600 14px var(--FR); } #czLvUp .ur small { display: block; font: 500 12px var(--FR); color: var(--br2); }
+#czLvUp .go { all: unset; box-sizing: border-box; display: block; width: 100%; height: 44px; line-height: 44px; border-radius: 22px; background: #2b9b86; box-shadow: inset 0 -4px 0 #1f7466; color: #fff; font: 600 16px var(--FR); cursor: pointer; }
+#czLvUp .lt { all: unset; display: inline-block; margin-top: 8px; padding: 4px 8px; font: 500 13px var(--FR); color: var(--br2); text-decoration: underline; cursor: pointer; }
+#czLvUp .cf { position: absolute; width: 7px; height: 11px; border-radius: 2px; pointer-events: none; transform: rotate(var(--r)); animation: czCf 2.4s ease-in-out infinite alternate; }
+@keyframes czCf { from { transform: translateY(0) rotate(var(--r)); } to { transform: translateY(-6px) rotate(calc(var(--r) + 40deg)); } }
+.czLock { all: unset; position: absolute; z-index: 5; left: 0; top: 0; zoom: var(--uiz, 1); height: 30px; padding: 0 12px 0 8px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; border-radius: 15px; background: var(--cz); box-shadow: 0 3px 0 var(--czE), 0 6px 14px rgba(40,20,10,.18); color: var(--br); font: 600 12px var(--FR); white-space: nowrap; cursor: pointer; will-change: transform; }
+.czLock svg { width: 18px; height: 18px; } .czLock[hidden] { display: none; }
+.cine .czLock, .front .czLock, #cozy.panel .czLock { display: none; }`;
+  document.head.appendChild(css);
+  const card = document.createElement('div'); card.id = 'czLvUp'; card.hidden = true; root.appendChild(card);
+  const Q = []; let qT = 0, showing = null;
+  const BIG = { 3: true, 5: true, 10: true };
+  const busy = () => driving || (CZ.mira && CZ.mira.on) || (typeof CINE !== 'undefined' && CINE.on) || (window.VFRONT && VFRONT.on) || (CZ.pan && CZ.pan.on) || (CZ.lobby && CZ.lobby.on)
+    || (typeof WV !== 'undefined' && WV.on) || (typeof BLD !== 'undefined' && BLD && BLD.carry > 0) || (CZ.day1 && CZ.day1.flying && CZ.day1.flying()) || root.classList.contains('cine') || !!showing;
+  CZ.lvBusy = busy;
+  const rowsFor = (a, b) => { const out = []; for (let n = a + 1; n <= b; n++) { if (n === 2) continue; out.push({ n, icon: L.ICON[n] || 'star', name: L.NAME[n] || 'Level ' + n, line: L.LINE[n] || 'Keep playing: more is coming' }); } return out; };
+  CZ.levelUp = (from, to) => { const rows = rowsFor(from, to); if (!rows.length) return; Q.push({ to, rows }); pump(); };   // Level 2 alone (the Day 1 gift): nothing here
+  function pump() { if (showing || !Q.length) return; if (busy()) { if (!qT) qT = setInterval(pump, 1000); return; } clearInterval(qT); qT = 0;
+    const j = Q.splice(0).reduce((a, b) => ({ to: Math.max(a.to, b.to), rows: a.rows.concat(b.rows) }));   // everything waiting: one card
+    show(j); }
+  function show(j) { showing = j; const n = j.to;
+    card.innerHTML = `<div class="lu" role="dialog" aria-label="Level ${n}"><div class="bd">${n}</div><h3>Level ${n}!</h3><div class="ul">${j.rows.map(r => `<div class="ur"><span class="ic">${L.svg(r.icon)}</span><span><b>${r.n === n || j.rows.length === 1 ? r.name : 'Level ' + r.n + ' · ' + r.name}</b><small>Unlocked</small></span></div>`).join('')}</div><button class="go" type="button">Show me</button><button class="lt" type="button">Later</button></div>`;
+    const lu = card.querySelector('.lu'), C = ['#FFC446', '#2b9b86', '#ff8fb1'];   // a little confetti round the top of the card (only while it is open)
+    [[34, 18], [70, 44], [96, 12], [204, 14], [232, 46], [266, 20], [52, 74], [250, 78]].forEach(([x, y], k) => { const c = document.createElement('i'); c.className = 'cf'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.background = C[k % 3]; c.style.setProperty('--r', ((k * 47) % 90 - 45) + 'deg'); c.style.animationDelay = (-k * 0.3).toFixed(1) + 's'; lu.appendChild(c); });   // a few pieces round the top, clear of the text
+    card.hidden = false; try { [0, 140, 280].forEach((d, k) => setTimeout(() => SFX.build && SFX.build(0, 1 + k), d)); } catch (e) {}
+    card.querySelector('.lt').onclick = close; card.querySelector('.go').onclick = () => { close(); showMe(j); }; card.onclick = e => { if (e.target === card) close(); }; }
+  function close() { card.hidden = true; card.innerHTML = ''; showing = null; setTimeout(pump, 300); }
+  // Show me: the Job Centre gets the arrows; other things open your profile card (their places are not built yet). Big levels: Mira says it.
+  function showMe(j) { const top = j.rows[j.rows.length - 1], say = { 3: ['The Job Centre is open!', 'Follow the arrows. Pick a job and get paid in Vera.'], 5: ['New jobs are open: Farmer and Bus Driver.', 'Have a look at the Job Centre.'], 10: ['Level 10! Special jobs are open.', 'You are one of Vinland’s best citizens now.'] };
+    const go = () => { if (top.n === 3 && CZ.jobCentre && CZ.day1 && CZ.day1.guideTo) CZ.day1.guideTo(CZ.jobCentre.x, CZ.jobCentre.z); else { const c = $('czCit'); if (c) c.click(); } };
+    const big = j.rows.find(r => BIG[r.n]); if (big && CZ.mira && CZ.mira.talk) CZ.mira.talk(say[big.n], go); else go(); }
+  // ---- locked chips: a feature you can see but not use yet. "Opens at Level N"; tap → Mira's hint.
+  const LOCKS = CZ.locks = [];
+  CZ.addLock = (o) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'czLock'; b.hidden = true; b.innerHTML = L.svg('lock') + 'Opens at Level ' + o.lv; b.onclick = e => { e.stopPropagation(); if (CZ.mira && CZ.mira.hint) CZ.mira.hint(o.hint || 'Reach Level ' + o.lv + ' first.'); }; root.appendChild(b); LOCKS.push(Object.assign({ el: b, on: false }, o)); };
+  const V = new T.Vector3(); let lockT = 0, TR0 = { t: 0, b: 0 };
+  const topRow = () => { const n = performance.now(); if (n - TR0.t > 1000) { TR0.t = n; TR0.b = ['czCit', 'czPurse', 'czMe'].map(id => document.getElementById(id)).filter(e => e && e.offsetParent).reduce((b, e) => Math.max(b, e.getBoundingClientRect().bottom), 0); } return TR0.b; };   // the bottom of the top HUD row (pill, coins, menu); the round map in the corner is kept clear by onHud
+  function lockTick() { const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1, lv = CZ.lvl ? Math.max(CZ.lvl.shown, CZ.lvl.floor) : 1; let near = false;
+    for (const o of LOCKS) { const d = Math.hypot(o.x - px, o.z - pz), want = d < 45 && lv < o.lv && !driving; if (want) near = true;
+      if (!want) { o.el.hidden = true; continue; } V.set(o.x, o.y || 3, o.z).project(CAM); if (V.z > 1 || Math.abs(V.x) > 0.95 || Math.abs(V.y) > 0.95) { o.el.hidden = true; continue; }   // the door is off screen: no chip
+      // 9 Dec (Dev): pinned to the building, just above the door (its bottom on the door top), fixed size. Never in the top HUD row, never on any HUD piece: hidden instead.
+      const x = (V.x + 1) / 2 * innerWidth, y = (1 - V.y) / 2 * innerHeight, w = (o.w || 130) * z, h = 30 * z;
+      if (y - h < topRow() + 8 || onHud(x, y, w, h)) { o.el.hidden = true; continue; }
+      o.el.hidden = false; if (!o.w) o.w = o.el.offsetWidth; o.el.style.transform = `translate(${(x / z - o.w / 2).toFixed(1)}px,${(y / z - 30).toFixed(1)}px)`; }
+    clearTimeout(lockT); lockT = setTimeout(lockTick, near ? 66 : 1000); }   // ~15 times a second only while a chip is near; else once a second
+  // the Job Centre (Level 3). 9 Dec: Dev picks the building (A: the empty corner building on Citizens' Plaza, B: the Library); A until then.
+  // 9 Dec (Dev picked A): the corner building with the green awning on Citizens' Plaza. Door at x −52.5 under the awning (shop front z 61.6); the arrows end just outside it.
+  CZ.jobCentre = { x: -52.5, z: 64 };
+  CZ.addLock({ key: 'jobCentre', lv: L.UNLOCKS.jobCentre, x: -52.5, z: 62.4, y: 0.8, hint: 'Reach Level 3 to get a job here. Missions help!' });
+  // its sign: "JOB CENTRE", cream letters on teal, standing on the awning (awning x −56.5…−43.5, top 2.6 m), readable from across the plaza
+  { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 168; const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+    const draw = () => { const c = cv.getContext('2d'); c.clearRect(0, 0, 1024, 168); c.fillStyle = '#fff4dc'; c.beginPath(); c.roundRect ? c.roundRect(0, 0, 1024, 168, 28) : c.rect(0, 0, 1024, 168); c.fill();
+      c.fillStyle = '#2b9b86'; c.beginPath(); c.roundRect ? c.roundRect(12, 12, 1000, 144, 20) : c.rect(12, 12, 1000, 144); c.fill();
+      c.fillStyle = '#fff4dc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 104px Fredoka, Poppins, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px'; c.fillText('JOB CENTRE', 512, 90); tex.needsUpdate = true; };
+    draw(); try { document.fonts.load('700 104px Fredoka').then(draw, () => {}); } catch (e) {}
+    const g = new T.Group(), face = new T.Mesh(new T.PlaneGeometry(7.6, 1.25), new T.MeshBasicMaterial({ map: tex, transparent: true })), back = new T.Mesh(new T.BoxGeometry(7.5, 1.15, 0.1), new T.MeshLambertMaterial({ color: 0x1f7666 }));
+    face.position.z = 0.06; g.add(back, face); g.position.set(-50, 3.3, 62.0); S3.add(g); CZ.jobSign = g; }
+  lockTick();
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
