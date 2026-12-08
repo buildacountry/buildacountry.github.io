@@ -799,9 +799,10 @@ const take = d => { const c = fb(d).pop() || makeCitizen(d, false); c.d = d; ret
 const ACCM = new Map(), accMat = h => ACCM.get(h) || ACCM.set(h, new T.MeshLambertMaterial({ color: lin(h) })).get(h);
 function dressUp(c, u) { const l = u && window.VLOOKS && window.VLOOKS[String(u).toLowerCase()], k = l && (l.hat && l.hat !== 'none' || l.acc && l.acc !== 'none') ? [l.hat, l.acc, l.hatColor].join('|') : '';
   if (c.acc === k || !window.VinAcc) return; if (k) VinAcc.apply(c.root, l, accMat); else VinAcc.clear(c.root); c.acc = k; }
-const STATIC_N = PH ? 6 : 12, WALK_N = PH ? 6 : 10, RD = ROADS.map(([w, d, x, z]) => ({ w, d, x, z, ax: w >= d, L: Math.max(w, d), W: Math.min(w, d) })).filter(r => r.L > 20 && r.W >= 4);
+const STATIC_N = PH ? 6 : 12, WALK_N = PH ? 6 : 10, RD = ROADS.concat((window.VIN_DRIVE || []).map(r => [r.x1 - r.x0 - 3, r.z1 - r.z0 - 3, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2])).map(([w, d, x, z]) => ({ w, d, x, z, ax: w >= d, L: Math.max(w, d), W: Math.min(w, d) })).filter(r => r.L > 20 && r.W >= 4);   // 8 Dec: + the New City, highway and Brookhaven streets, so every stop has people walking by
 const placed = new Map(), walkersK = [];
 libMore.then(() => { placed.forEach(c => give(c.d, c)); placed.clear(); walkersK.forEach(w => { if (w.c) give(w.d, w.c); w.c = null; }); });   // the real looks are here: re-place the people near you
+let TSQ = null; const townSq = () => TSQ || (TSQ = ((CZ.day1 && CZ.day1.stops) || []).filter(s => s.id === 'brook' || s.id === 'ash').map(s => { const dx = s.fx - s.x, dz = s.fz - s.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, ax = Math.abs(ux) < Math.abs(uz); return { x: s.x - ux * 7, z: s.z - uz * 7, w: ax ? 40 : 4, d: ax ? 4 : 40, ax, L: 40, W: 4 }; }));   // 8 Dec (Dev): the market towns' streets are not in the road list, so people stroll across the square behind the bus stop
 function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 50), near = [];
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) (spotGrid.get((gx + i) * 100003 + gz + j) || []).forEach(sp => { const d = Math.hypot(sp.x - px, sp.z - pz); if (d < 75) near.push([d, sp]); });
   near.sort((a, b) => a[0] - b[0]); const want = new Set(near.slice(0, STATIC_N).map(a => a[1]));
@@ -810,8 +811,8 @@ function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 
   // walkers: each on a pavement near you, real names
   while (walkersK.length < WALK_N) walkersK.push({ c: null });
   for (const w of walkersK) { const far = !w.c || Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz) > 95;
-    if (!far) continue; const rs = RD.filter(r => Math.abs(r.x - px) < 70 + r.w / 2 && Math.abs(r.z - pz) < 70 + r.d / 2); if (!rs.length) continue;
-    if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); w.d = donorAlt(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.s = Math.random() - 0.5; w.side = Math.random() < 0.5 ? 1 : -1; w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; w.lat = 0; w.latT = 0; w.clr = 0; } }
+    if (!far) continue; let rs = RD.filter(r => Math.abs(r.x - px) < 70 + r.w / 2 && Math.abs(r.z - pz) < 70 + r.d / 2); if (!rs.length) rs = townSq().filter(r => Math.hypot(r.x - px, r.z - pz) < 70); if (!rs.length) continue;
+    if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); w.d = donorAlt(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.side = Math.random() < 0.5 ? 1 : -1; for (let tr = 0; tr < 8; tr++) { w.s = Math.random() - 0.5; const ax = r0.ax, q = w.s * r0.L, wx = ax ? r0.x + q : r0.x, wz = ax ? r0.z : r0.z + q; if (!walkersK.some(o => o !== w && o.c && o.r && (o.r === r0 ? Math.abs(o.s - w.s) * r0.L < 6 : Math.hypot(o.c.root.position.x - wx, o.c.root.position.z - wz) < 5))) break; }   /* 8 Dec: start a few metres from the others, so each one's tag has room */ w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; w.lat = 0; w.latT = 0; w.clr = 0; } }
 // 8 Dec (Dev): walkers keep ~1 m from you, from each other and from people standing still: they step aside to walk round, or wait a moment
 const crowdAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < 1.25) return true; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return true;
   for (const c of placed.values()) if (Math.hypot(c.root.position.x - x, c.root.position.z - z) < 1.05) return true; return false; };
@@ -842,8 +843,8 @@ function drawPeopleTags() { const list = [];
   list.sort((a, b) => a[0] - b[0]); let k = 0; const TR = [];   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
   for (const [d, p, name, role, num] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
     const tx = (PV.x + 1) / 2 * innerWidth, tw = Math.min(num ? 168 : 1e9, tagW(name + (role ? ' ' + role : ''))); let ty = (1 - PV.y) / 2 * innerHeight, n = 0;
-    const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21); while (hit() && n < 2) { ty -= 21; n++; } if (hit()) continue;
-    if (ty < 74 || tx - tw / 2 < 8 || tx + tw / 2 > innerWidth - 8 || onHud(tx, ty, tw)) continue; TR.push([tx, ty, tw]);
+    const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21); while (hit() && n < 3) { ty -= 21; n++; } if (hit()) continue;
+    if (ty < 34 || tx - tw / 2 < 8 || tx + tw / 2 > innerWidth - 8 || onHud(tx, ty, tw)) continue; TR.push([tx, ty, tw]);
     const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = ''; el.classList.toggle('nn', !!num); const b = document.createElement('b'); b.textContent = name; el.appendChild(b); if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${tx.toFixed(0)}px,${ty.toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
@@ -4028,7 +4029,7 @@ var BLD = null;
   function setting(k, v, user) { if (k === 'ui') { if (window.VUI) VUI.set(v); } else if (k === 'dn') CZ.dn(v); else if (k === 'snd') SFX.set(!!v); else if (k === 'amb') { CZ.amb = !!v; LS.set('vin_amb', v ? 1 : 0); } else if (k === 'gfx') { LS.set('vin_gfx', v); gfx(v); } else if (k === 'tag') { LS.set('vin_hidetag', v ? 1 : 0); const u = meU(); if (u && window.VLOOKS) { window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, { tag: v ? 'hide' : '' }); } } }
   if (LS.get('vin_amb') === 0) CZ.amb = false; if (LS.get('vin_gfx') && LS.get('vin_gfx') !== 'auto') gfx(LS.get('vin_gfx'));
   // ---- the ways in: profile card → Profile, coins → Wallet, menu → Town (or the last tab), mail badge → Mail, minimap → the big map ----
-  $('czCit').onclick = () => open('profile'); $('czPlus').onclick = e => { e.stopPropagation(); open('wallet'); }; $('czPurse').onclick = () => open('wallet'); $('czPurse').style.cursor = 'pointer';
+  $('czCit').onclick = () => { try { CZ.day1 && CZ.day1.menuTab && CZ.day1.menuTab(); } catch (e) {} open('profile'); }; $('czPlus').onclick = e => { e.stopPropagation(); open('wallet'); }; $('czPurse').onclick = () => open('wallet'); $('czPurse').style.cursor = 'pointer';
   $('czMe').onclick = () => open((CZ.day1 && CZ.day1.menuTab && CZ.day1.menuTab()) || PAN.last);   /* 8 Dec: on Day 1's way home the menu opens on your profile (My home is there) */ coinEl.onclick = () => open('wallet');
   const mailB = document.createElement('button'); mailB.id = 'czMailB'; mailB.type = 'button'; mailB.hidden = true; mailB.setAttribute('aria-label', 'New mail'); root.appendChild(mailB); let mailN = 0;
   mailB.onclick = e => { e.stopPropagation(); open('mail'); };
@@ -4182,8 +4183,8 @@ var BLD = null;
 #czTrav { position: absolute; z-index: 6; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st)); width: 296px; max-height: calc((100vh - 2 * var(--ev)) / var(--uiz, 1)); overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; zoom: var(--uiz, 1);
   padding: var(--g) var(--g2) var(--g2); border-radius: 22px; background: var(--cz, #fffaf0); box-shadow: 0 5px 0 var(--czE, #e6d5b8), 0 14px 30px rgba(40,20,10,.22); color: var(--br, #5a3a22); font-family: var(--FR, Fredoka, Poppins, system-ui, sans-serif); }
 #czTrav[hidden] { display: none; }
-#czTrav .czPin { flex: none; display: flex; flex-direction: column; margin-bottom: var(--g); } #czTrav .czTl:not(.czPin) { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 4px; overscroll-behavior: contain; }
-#czTrav .czTl.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }   /* 8 Dec (Dev): the list scrolls inside the card, My home stays pinned, a soft fade says there is more */
+#czTrav .czPin { flex: none; display: flex; flex-direction: column; margin-bottom: var(--g); } #czTrav .czTl:not(.czPin) { flex: 1 1 auto; min-height: 0; overflow-y: auto; outline: none; padding-bottom: 4px; overscroll-behavior: contain; }
+#czTrav .czTl.czFadeB { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }   /* 8 Dec (Dev): the list scrolls inside the card, My home stays pinned, a soft fade says there is more */
 #czTrav .th { display: flex; align-items: center; gap: var(--g); height: var(--row); margin-bottom: var(--g); } #czTrav .th b { font: 700 18px var(--FR, Fredoka, sans-serif); }
 #czTrav .bk { all: unset; box-sizing: border-box; width: var(--row); height: var(--row); border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgba(90,58,34,.08); } #czTrav .bk svg { width: 22px; height: 22px; }
 .czTl { display: flex; flex-direction: column; gap: var(--g); }
@@ -4201,7 +4202,7 @@ var BLD = null;
 #czD1Pop { position: absolute; z-index: 9; pointer-events: none; font: 700 15px var(--FR, Fredoka, sans-serif); color: #8a5a12; background: #fff6d6; border-radius: 999px; padding: 2px 10px 2px 6px; display: flex; align-items: center; gap: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); zoom: var(--uiz, 1); animation: czD1P 1.4s ease-out forwards; }
 #czD1Pop img { width: 18px; height: 18px; } @keyframes czD1P { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 20% { opacity: 1; transform: translateY(0) scale(1.08); } 75% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-16px); } }
 #cozy.cine.fly #czHint, #cozy.cine.fly #czCloud { visibility: visible !important; } #cozy.cine.fly #czHint { z-index: 8; } #cozy.cine.fly #czHint img { visibility: visible; }
-#czCloud { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse at 30% 40%, #fff 0 30%, rgba(255,255,255,.9) 45%, rgba(250,246,236,.95) 70%), #fbf6ec; } #czCloud.on { opacity: 1; }
+#czCloud { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .28s; background: radial-gradient(ellipse at 30% 40%, #fff 0 30%, rgba(255,255,255,.9) 45%, rgba(250,246,236,.95) 70%), #fbf6ec; } #czCloud.on { opacity: 1; }
 #czCit .lv.pop { animation: czLvP .9s cubic-bezier(.3,1.6,.5,1); } @keyframes czLvP { 0% { transform: scale(1); } 40% { transform: scale(1.7); background: #ffc23d; } 100% { transform: scale(1); } }`;
   document.head.appendChild(css);
   const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -4257,7 +4258,7 @@ var BLD = null;
   const closeCard = () => { card.hidden = true; }; card.querySelector('.bk').onclick = e => { e.stopPropagation(); closeCard(); };
   card.addEventListener('pointerdown', e => e.stopPropagation());
   D1.openCard = here => { const L = card.querySelector('.czTl:not(.czPin)'), pin = card.querySelector('.czPin'); fillList(L, here, r => { closeCard(); D1.trip(r.home ? { home: true } : r.s); }); pin.textContent = ''; const me0 = L.querySelector('button.me'); if (me0) pin.appendChild(me0);
-    card.hidden = false; L.scrollTop = 0; const more = () => L.classList.toggle('more', L.scrollTop + L.clientHeight < L.scrollHeight - 4); L.onscroll = more; requestAnimationFrame(more); for (const k in keys) keys[k] = false; };
+    card.hidden = false; L.scrollTop = 0; const more = () => L.classList.toggle('czFadeB', L.scrollTop + L.clientHeight < L.scrollHeight - 4); L.onscroll = more; requestAnimationFrame(more); for (const k in keys) keys[k] = false; };
   D1.fillMenu = () => { const box = $('czBus'); if (box) fillList(box, null, r => { closeMenu(); D1.trip(r.home ? { home: true } : r.s); }); };
   D1.closeCard = closeCard;
 
@@ -4293,9 +4294,9 @@ var BLD = null;
   const flyEnd = () => { const F = CAMH; F.on = false; if (F.fog) { S3.fog.near = F.fog[0]; S3.fog.far = F.fog[1]; F.fog = null; } cloud.classList.remove('on'); root.classList.remove('cine', 'fly'); tripBusy = false; first = true; arrived(F.dest); };
   CZ.camHook = (cam, dt) => { if (!CAMH.on) return D1.circle ? D1.circle(cam, dt) : false; const F = CAMH, t = (performance.now() - F.t0) / 1000;
     if (F.skip) { if (!F.moved) flyMove(); flyEnd(); return false; }
-    if (t < 1.9) { const e = ease(t / 1.9); cam.position.copy(F.p0).lerp(F.up, e); V2.copy(F.l0).lerp(F.upL, e); cam.lookAt(V2); if (t > 1.4) cloud.classList.add('on'); return true; }   // up and away
-    if (t < 2.5) { cloud.classList.add('on'); if (t > 2.0 && !F.moved) flyMove(); cam.position.copy(F.up); cam.lookAt(F.upL); return true; }   // through the cloud (the place is built behind it)
-    if (!F.moved) flyMove(); if (t < 4.6) { cloud.classList.remove('on'); const e = ease((t - 2.5) / 2.1); V3.set(px - Math.sin(yaw) * 15 * Math.cos(pitch), 1.5 + Math.sin(pitch) * 15, pz - Math.cos(yaw) * 15 * Math.cos(pitch));
+    if (t < 1.9) { const e = ease(t / 1.9); cam.position.copy(F.p0).lerp(F.up, e); V2.copy(F.l0).lerp(F.upL, e); cam.lookAt(V2); if (t > 1.65) cloud.classList.add('on'); return true; }   // up and away
+    if (t < 2.2) { cloud.classList.add('on'); if (t > 1.95 && !F.moved) flyMove(); cam.position.copy(F.up); cam.lookAt(F.upL); return true; }   // through the cloud (the place is built behind it). 8 Dec (Dev: less fog): a quick puff, about half a second, not a white screen
+    if (!F.moved) flyMove(); if (t < 4.6) { cloud.classList.remove('on'); const e = ease((t - 2.2) / 2.4); V3.set(px - Math.sin(yaw) * 15 * Math.cos(pitch), 1.5 + Math.sin(pitch) * 15, pz - Math.cos(yaw) * 15 * Math.cos(pitch));
       cam.position.copy(F.down).lerp(V3, e); V4.copy(F.downL).lerp(V2.set(px, 1.6, pz), e); cam.lookAt(V4); return true; }
     flyEnd(); return false; };
   D1.flying = () => CAMH.on;

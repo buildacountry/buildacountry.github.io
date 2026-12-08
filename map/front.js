@@ -224,10 +224,11 @@
 /* 8 Dec (Dev): DAY 1 gift → reveal card → Share your home */
 #vfront .gift { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: transparent; padding: 0; min-width: 0; min-height: 0; }
 #vfront .me .av em.pop { animation: vfLv .9s cubic-bezier(.3,1.6,.5,1); } @keyframes vfLv { 40% { transform: scale(1.8); background: #FFC446; color: #2B2420; } }
-#vfront .rv { left: auto; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); width: 264px; padding: var(--g2); max-height: calc(100% - 2 * var(--e) - var(--st) - var(--sb) - var(--row) - var(--g));   /* 8 Dec (Dev): starts under the top row (16 + 44 + 8), never on the Vera pill, Mail or Settings */ overflow-y: auto; animation: vfRv .35s cubic-bezier(.3,1.4,.5,1); }
+#vfront .rv { left: auto; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st) + var(--row) + var(--g)); width: 264px; padding: var(--g2); transform: none; max-height: calc(100vh - 2 * var(--e) - var(--st) - var(--sb) - var(--row) - var(--g));   /* 8 Dec (Dev): starts under the top row (16 + 44 + 8), never on the Vera pill, Mail or Settings */ overflow-y: auto; animation: vfRv .35s cubic-bezier(.3,1.4,.5,1); }
 @keyframes vfRv { from { opacity: 0; transform: scale(.85); transform-origin: top right; } }
 #vfront .rv .k { font-size: 13px; letter-spacing: .14em; color: #2e9c8a; font-weight: 700; }
 #vfront .rv canvas { display: block; width: 200px; height: 125px; margin: var(--g1) auto 0; }
+@media (max-height: 460px) { #vfront .rv canvas { width: 120px; height: 75px; margin-top: 0; } #vfront .rv h2 { margin-top: 0; } #vfront .rv .big.teal { margin-top: var(--g); } #vfront .rv .lt { margin-top: var(--g1); } }   /* 8 Dec: on a sideways phone the whole card fits under the top row */
 #vfront .rv h2 { font-size: 18px; margin-top: var(--g1); }
 #vfront .rv .gl { display: flex; justify-content: center; gap: var(--g2); margin-top: var(--g); font-size: 14px; font-weight: 600; color: #5a3e2b; white-space: nowrap; }
 #vfront .rv .gl span { display: inline-flex; align-items: center; gap: var(--g1); height: 32px; }
