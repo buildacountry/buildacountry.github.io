@@ -36,5 +36,6 @@
   fit(); W.addEventListener('resize', fit); W.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
   f.src = location.href;
   // keep the address bar's link and title in step with the page inside (so a shared link opens the same page)
-  f.addEventListener('load', function () { try { var cw = f.contentWindow; D.title = cw.document.title; var u = cw.location.href; if (u !== location.href) history.replaceState(null, '', u); } catch (e) {} });
+  f.addEventListener('load', function () { var vl = D.getElementById('vfl'); if (vl) vl.remove(); f.style.background = '#135ea2';   // 9 Dec (Dev: lag): once the game has its own loading screen up, the frame is solid again (nothing to blend behind it while you play)
+    try { var cw = f.contentWindow; D.title = cw.document.title; var u = cw.location.href; if (u !== location.href) history.replaceState(null, '', u); } catch (e) {} });
 })();
