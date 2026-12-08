@@ -209,6 +209,12 @@
 #vfront .pick .grid { gap: var(--g); margin-bottom: var(--g2); }
 #vfront .card { padding: var(--g2); } #vfront .bk { left: var(--g); top: var(--g); width: var(--row); height: var(--row); } #vfront .card .row { margin-top: var(--g2); gap: var(--g); } #vfront .code { margin-top: var(--g); }
 #vfront .mini, #vfront .wel { top: calc(var(--e) + var(--st)); }
+/* 8 Dec: the loading screen before the lobby */
+#vfront .ld { position: absolute; left: 50%; bottom: calc(var(--e, 16px) + var(--sb, 0px) + var(--g5, 24px)); transform: translateX(-50%); width: min(64vw, calc(360px * var(--uik, 1) / var(--uiz, 1))); display: grid; grid-template-columns: 1fr auto; align-items: end; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+#vfront .ld b { font-size: 18px; font-weight: 700; } #vfront .ld .pc { font-size: 15px; font-weight: 700; }
+#vfront .ld i { grid-column: 1 / 3; display: block; height: 10px; margin: var(--g, 8px) 0; border-radius: 99px; background: rgba(43,36,32,.35); box-shadow: inset 0 0 0 2px rgba(250,245,234,.9); overflow: hidden; }
+#vfront .ld i u { display: block; height: 100%; border-radius: 99px; background: #FFC446; transition: width .4s ease-out; }
+#vfront .ld small { grid-column: 1 / 3; text-align: center; font-size: 13px; font-weight: 500; }
 /* the hidden layout check: add &grid to the link */
 #vfront .lgrid { position: absolute; inset: 0; z-index: 50; pointer-events: none; zoom: var(--uiz, 1); }
 #vfront .lgrid i { position: absolute; background: rgba(232,60,120,.55); } #vfront .lgrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }
@@ -235,6 +241,8 @@
   const I3 = n => `<img class="i3" src="lobby/icons/${n}-96.png" srcset="lobby/icons/${n}-96.png 2x, lobby/icons/${n}-144.png 3x" alt="" draggable="false">`;   // Dev's 3D icons (8 Dec)
   const COIN = '<img class="vc" src="lobby/icons/vera.svg" alt="" draggable="false">';   // 8 Dec (Dev): the gold Vera coin, the same one as in the game
   const S = {};
+  const TIPS = ['Tap Today\'s tasks to see what to do today', 'Every follower gets a free home in Vinland', 'Wave at citizens you meet on the street', 'Vote each week for what Vinland builds next', 'Tap the map to find any citizen\'s home'];
+  S.load = () => { const p = Math.round(prog()); return `<div class="ld"><b>Getting ready</b><span class="pc">${p}%</span><i><u style="width:${p}%"></u></i><small>${TIPS[Math.floor(performance.now() / 3500) % TIPS.length]}</small></div>`; };
   S.title = () => { const n = citizens(); return `<div class="ttl"><b>VINLAND</b><span>A country built by its followers</span><button class="big${F.starting ? ' busy' : ''}" id="vfPlay">${F.starting ? '<span class="spin"></span>Starting…' : 'PLAY'}</button></div>${n ? `<div class="cnt">${num(n)} citizens</div>` : ''}`; };
   S.ig = () => `<div class="card"><button class="bk" id="vfBack" aria-label="Back">${IC.back}</button><h2>What's your Instagram?</h2><p>It's your passport to Vinland</p>
     <form id="vfF" autocomplete="off"><label class="inp">@<input id="vfI" aria-label="Instagram name" placeholder="yourname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="30" value="${esc(F.typed)}"></label><button class="big sm" type="submit" style="height:50px">${F.warned && F.warned === F.typed ? 'Continue anyway' : 'Continue'}</button></form>
@@ -272,14 +280,15 @@
   const daysLeft = () => { const d = new Date().getDay(); return ((8 - d) % 7) || 7; };   // the weekly vote closes Sunday night
 
   // ---- what each screen does ----
-  function go(step) { F.step = step; F.t = performance.now(); draw(); if (F.G) cam(); }
+  // 8 Dec (Dev: "like other games"): the lobby only opens when everything is loaded. Until then a loading screen with Getting ready N%, so PLAY is instant.
+  function go(step) { if (isRoom(step) && !ready()) { F.next = step; step = 'load'; } F.step = step; F.t = performance.now(); draw(); if (F.G) cam(); }
   VF.go = go;
   const isRoom = s => RSTEPS.includes(s);
   function live() { const s = F.step; return ready() && (s === 'found' ? !!F.home : isRoom(s) && F.G.roomOk()); }
   function rugAt() { const w = innerWidth, h = innerHeight, ia = 1536 / 688, sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * ROOM.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * ROOM.rug[0]; }
     return [(ROOM.rug[0] - l0) / rx * w - (F.step === 'home' ? 0 : w * 0.14), (ROOM.rug[1] - t0) / ry * h]; }   // 8 Dec: beside a card you stand on the left part of the rug
   function draw() { const s = F.step, rm = isRoom(s);
-    el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code'].includes(s) || (s === 'found' && !F.home && ready()));
+    el.classList.toggle('room', rm); el.classList.toggle('live', live()); el.classList.toggle('dimmed', ['ig', 'code', 'load'].includes(s) || (s === 'found' && !F.home && ready()));
     el.style.setProperty('--room', `url(${ROOM.src})`); el.style.setProperty('--rx', ROOM.rug[0] * 100 + '%'); el.style.setProperty('--ry', ROOM.rug[1] * 100 + '%');
     const r = rm ? rugAt() : null; ui.innerHTML = (rm ? dust() : '') + (rm && !live() ? `<img class="stand" src="${thumb(F.ch)}" alt="" style="left:${r[0] / VUI.z}px;top:${r[1] / VUI.z}px">` : '') + (S[s] ? S[s]() : ''); wire(); fitRail(); }
   // 8 Dec: on a short phone at Large the left rail ran into the Today card: tighten it (smaller gaps and icons) until it fits
@@ -356,11 +365,13 @@
   // ---- the game is running: show the world behind ----
   function cam() { const s = F.step, G = F.G; if (!G) return;
     if (isRoom(s)) G.room(ROOM.src, ROOM.rug, s === 'home' ? 'mid' : 'left'); else { G.room(null); if (s === 'found' && F.home) G.cam('house'); else G.cam('town'); } }
-  VF.attach = G => { F.G = G; G.hold(); if (SESS() && (F.step === 'found' || F.step === 'home' || F.step === 'pick' || F.step === 'id')) F.home = G.login();
+  VF.attach = G => { F.G = G; G.hold(); if (F.step === 'load') { const n = F.next || 'home'; F.next = null; F.step = n; F.t = performance.now(); }   // loaded: straight into the lobby
+    if (SESS() && (F.step === 'found' || F.step === 'home' || F.step === 'pick' || F.step === 'id')) F.home = G.login();
     if (F.step === 'pick' || F.step === 'id' || F.step === 'home') G.char(F.ch); draw(); cam(); };
   function tick() { if (!F.on) return; const G = F.G;
     if (G && G.panOn()) { host.style.visibility = 'hidden'; return; } host.style.visibility = '';
     if (F.step === 'found' && F.home && G) { const p = $('#vfPin'), s = G.screen(F.home.x, 9, F.home.z); if (p && s) { p.style.left = s[0] + 'px'; p.style.top = Math.max(60, s[1]) + 'px'; } }
+    if (F.step === 'load') { if (ready()) { const n = F.next || 'home'; F.next = null; go(n); return; } const u = ui.querySelector('.ld u'), c = ui.querySelector('.ld .pc'), t = ui.querySelector('.ld small'); if (u) u.style.width = prog() + '%'; if (c) c.textContent = Math.round(prog()) + '%'; if (t) { const tp = TIPS[Math.floor(performance.now() / 3500) % TIPS.length]; if (t.textContent !== tp) t.textContent = tp; } return; }
     if (!ready()) { const u = ui.querySelector('.mini u'); if (u) u.style.width = prog() + '%'; const g = $('.gr'); if (g) g.textContent = 'Getting ready ' + Math.round(prog()) + '%'; }
     if (F.step === 'title') { const c = ui.querySelector('.cnt'); if (!c && citizens()) draw(); }
     if (isRoom(F.step) && G && !el.classList.contains('live') && live()) draw();
