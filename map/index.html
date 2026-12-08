@@ -5864,6 +5864,10 @@ await VYLD(); controls.addEventListener('change', () => kick(350));
 await VYLD(); ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click', 'resize'].forEach(ev => window.addEventListener(ev, () => kick(), { passive: true, capture: true }));
 await VYLD(); function frame(now) {
   if (window.PEN_ON) { RUN.stopped = true; return; }   // the penalty game is open: the map sleeps
+  if (window.__czGame && window.VCOZY && VCOZY.phase === 'running') { RUN.stopped = true;   // 9 Dec (Dev: lag): in the game the map is only data: once the game runs, the map's own loop (its walkers, traffic, lights) sleeps
+    if (!RUN.freed) { RUN.freed = true; const out = []; scene.traverse(o => { if (o.isMesh || o.isLine || o.isPoints || o.isSprite) out.push(o); });   // and the map's own 3D leftovers (never drawn in the game) are freed
+      out.forEach(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.parent) o.parent.remove(o); }); pickables.length = 0; }
+    return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   nightFrame(now); plazaFrame(now); crackFrame(now); dsquareFrame(now); fxFrame(dt);
   { const nn = Math.min(25, Math.max(0.5, camera.position.y * 0.02)); if (Math.abs(nn - camera.near) > 0.05 * camera.near) { camera.near = nn; camera.updateProjectionMatrix(); } }   // (23 Nov) near plane follows the height: no water/road flicker when zoomed out
