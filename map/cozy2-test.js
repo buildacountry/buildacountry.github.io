@@ -447,7 +447,7 @@ const floorAt = (x, z, foot) => { const a = [floor1(x, z, foot), floor1(x + 1, z
 const wetAt = (x, z) => { const k = tkey(x, z), Gr = ground.get(k); return !!Gr && Gr[Math.floor(z - kZ(k) * TILE) * TILE + Math.floor(x - kX(k) * TILE)] === 3 && !onRoadW(x, z) && !decked(x, z); };
 function buildTile(k, lod) {
   const ox = kX(k) * TILE, oz = kZ(k) * TILE;
-  let all = tilePlaces.get(k) || []; const pieces = chunks.get(k) || []; if (HIDE.size) all = all.filter(i => !HIDE.has(i));
+  let all = tilePlaces.get(k) || []; const pieces = (chunks.get(k) || []).concat(window.__czTilePieces ? window.__czTilePieces(ox, oz, lod) : []);   // 8 Dec: + the district travel stops if (HIDE.size) all = all.filter(i => !HIDE.has(i));
   const L2 = lod === 2, bk = b => L2 ? B_MAIND : b;
   const list = L2 ? all.filter(i => { if (PL.b[i] >= B_TEX) return false; const q = i * 12, m = PL.m, sc = Math.sqrt(m[q] ** 2 + m[q + 1] ** 2 + m[q + 2] ** 2); return shapes[PL.s[i]].r * sc >= BIG; })
     : lod ? all.filter(i => { const q = i * 12, m = PL.m, sc = Math.sqrt(m[q] ** 2 + m[q + 1] ** 2 + m[q + 2] ** 2); return keepFar(PL.b[i]) || shapes[PL.s[i]].r * sc >= SMALL; }) : all;
@@ -784,6 +784,10 @@ try { shops.forEach(s => { if (!s.owner) return; const o = new T.Vector3(1.9, 0,
 try { (standers || []).forEach(st => spots.push({ x: st.x, z: st.z, ry: 0, user: st.h.user, role: 'Police', pose: 'idle' })); } catch (e) {}
 const activeUsers = homes.filter(h => h.status === 'active' && h.user).map(h => h.user);
 const pickUser = () => activeUsers[Math.floor(Math.random() * activeUsers.length)] || 'citizen';
+// 8 Dec (Dev): walkers are citizens who live near where they walk, and their tag shows their number. Grouped by map square once, here.
+const NUMOF = new Map(), LIVE = new Map(); homes.forEach(h => { if (h.status !== 'active' || !h.user || /^(_mrdevsingh|padhalikhajaatt)$/i.test(h.user)) return; const n = h.cn || h.n; if (n) NUMOF.set(h.user, n); const k = tkey(h.x, h.z); (LIVE.get(k) || LIVE.set(k, []).get(k)).push(h.user); });
+const pickNear = (x, z) => { const L = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = LIVE.get(tkey(x + i * TILE, z + j * TILE)); if (a) L.push(a); } const n = L.reduce((s, a) => s + a.length, 0); if (!n) return pickUser();
+  let r = Math.floor(Math.random() * n); for (const a of L) { if (r < a.length) return a[r]; r -= a.length; } return pickUser(); };
 try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3(); (LIFE.mats && LIFE.mats.bench || []).forEach((m, i) => { m.decompose(bp, bq, bs); const ry = new T.Euler().setFromQuaternion(bq, 'YXZ').y;
   if (i % 3 === 0) spots.push({ x: bp.x, z: bp.z, ry, user: activeUsers[hashS('bench' + i) % Math.max(1, activeUsers.length)], role: '', pose: 'sit', y: 0.22 }); }); } catch (e) {}
 const spotGrid = new Map(); spots.forEach(sp => { const k = Math.floor(sp.x / 50) * 100003 + Math.floor(sp.z / 50); (spotGrid.get(k) || spotGrid.set(k, []).get(k)).push(sp); });
@@ -805,7 +809,7 @@ function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 
   while (walkersK.length < WALK_N) walkersK.push({ c: null });
   for (const w of walkersK) { const far = !w.c || Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz) > 95;
     if (!far) continue; const rs = RD.filter(r => Math.abs(r.x - px) < 70 + r.w / 2 && Math.abs(r.z - pz) < 70 + r.d / 2); if (!rs.length) continue;
-    if (w.c) give(w.d, w.c); w.user = pickUser(); w.d = donorOf(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = rs[Math.floor(Math.random() * rs.length)]; w.s = Math.random() - 0.5; w.side = Math.random() < 0.5 ? 1 : -1; w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; } }
+    if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); w.d = donorOf(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.s = Math.random() - 0.5; w.side = Math.random() < 0.5 ? 1 : -1; w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; } }
 function stepPeople(dt) {
   for (const w of walkersK) { if (!w.c) continue; const r = w.r, c = w.c;
     if (w.pause > 0) { w.pause -= dt; c.play('idle'); } else { const ns = w.s + w.dir * w.v * dt / r.L, off = w.side * (r.W / 2 + 0.9), along = ns * r.L, nx = r.ax ? r.x + along : r.x + off, nz = r.ax ? r.z + off : r.z + along;
@@ -814,21 +818,26 @@ function stepPeople(dt) {
     c.step(dt); }
   for (const c of placed.values()) { if (c.busy > 0) { c.busy -= dt; if (c.busy <= 0) c.play(c.spot.pose); } else if (c.spot.pose === 'idle' && Math.random() < dt * 0.04) c.once('emote-yes'); c.step(dt); } }
 // names over people close to you
-const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'; document.head.appendChild(ppl);
+const ppl = document.createElement('style'); ppl.textContent = '#czTags div.npc { background: rgba(255,250,240,.85); font-size: 11px; font-weight: 600; } #czTags div.npc i { font-style: normal; opacity: .65; margin-left: 4px; }'
+  + ' #czTags div.npc b { font-weight: inherit; } #czTags div.npc.nn { display: flex; white-space: nowrap; max-width: 168px; } #czTags div.npc.nn b { font: inherit; min-width: 0; overflow: hidden; text-overflow: ellipsis; } #czTags div.npc.nn i { flex: none; margin-left: 0; }';   /* 8 Dec (Dev): "@handle · Nº 1234" on one line; a long handle ends in … before the number */ document.head.appendChild(ppl);
 const npcPool = []; for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'npc'; d.hidden = true; tagsEl.appendChild(d); npcPool.push(d); }
 // 8 Dec (Dev): a world name tag never sits on any HUD piece (Mira's face, the tasks, the buttons, the map...). Tag box: centre x, bottom y, width, height.
-const HUDR = { t: 0, r: [] }; const HUDIDS = ['czMap', 'czToday', 'czMis', 'czGuide', 'czCit', 'czPurse', 'czMe', 'czMailB', 'czAct', 'czRun', 'czCarB', 'czEmo', 'czPhoto', 'czEmoM', 'czMiraR', 'czHint', 'czStick', 'czTip', 'czPins'];
+const HUDR = { t: 0, r: [] }; const HUDIDS = ['czMap', 'czToday', 'czMis', 'czGuide', 'czCit', 'czPurse', 'czMe', 'czMailB', 'czAct', 'czRun', 'czCarB', 'czEmo', 'czPhoto', 'czEmoM', 'czMiraR', 'czHint', 'czStick', 'czTip'];   // 8 Dec: not czPins (it covers the whole screen, so it hid every name tag)
 const onHud = (x, y, w = 90, h = 22) => { const n = performance.now(); if (n - HUDR.t > 300) { HUDR.t = n; HUDR.r = HUDIDS.map(id => document.getElementById(id)).filter(e => e && !e.hidden && e.offsetParent && !e.classList.contains('off')).filter(e => { const c = getComputedStyle(e); return c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.05; }).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
   const l = x - w / 2, t = y - h; return HUDR.r.some(r => l < r.right + 6 && l + w > r.left - 6 && t < r.bottom + 6 && y > r.top - 6); };
 const tagW = t => String(t).length * 6.8 + 22;
 function drawPeopleTags() { const list = [];
   const tagOff = u => { const l = window.VLOOKS && window.VLOOKS[String(u).toLowerCase()]; return !!(l && l.tag === 'hide'); };   /* 7 Dec (Dev): Settings, hide my handle on the map */
-  for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, sp.role]);
-  for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, '']);
-  list.sort((a, b) => a[0] - b[0]); let k = 0;
-  for (const [d, p, name, role] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05 || (1 - PV.y) / 2 * innerHeight < 74 || onHud((PV.x + 1) / 2 * innerWidth, (1 - PV.y) / 2 * innerHeight, tagW(name + (role ? ' ' + role : '')))) continue;
-    const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = name; if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
-    el.hidden = false; el.style.transform = `translate(${((PV.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - PV.y) / 2 * innerHeight).toFixed(0)}px) translate(-50%,-100%)`; }
+  const nn = u => NUMOF.has(u) ? '\u00a0· Nº ' + NUMOF.get(u) : '';
+  for (const [sp, c] of placed) if (!(FARV && sp.own) && !tagOff(sp.user)) list.push([Math.hypot(sp.x - px, sp.z - pz), c.root.position, '@' + sp.user, sp.role || nn(sp.user), !sp.role]);
+  for (const w of walkersK) if (w.c && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, nn(w.user), true]);
+  list.sort((a, b) => a[0] - b[0]); let k = 0; const TR = [];   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
+  for (const [d, p, name, role, num] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + 2.6, p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
+    const tx = (PV.x + 1) / 2 * innerWidth, tw = Math.min(num ? 168 : 1e9, tagW(name + (role ? ' ' + role : ''))); let ty = (1 - PV.y) / 2 * innerHeight, n = 0;
+    const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21); while (hit() && n < 2) { ty -= 21; n++; } if (hit()) continue;
+    if (ty < 74 || tx - tw / 2 < 8 || tx + tw / 2 > innerWidth - 8 || onHud(tx, ty, tw)) continue; TR.push([tx, ty, tw]);
+    const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = ''; el.classList.toggle('nn', !!num); const b = document.createElement('b'); b.textContent = name; el.appendChild(b); if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
+    el.hidden = false; el.style.transform = `translate(${tx.toFixed(0)}px,${ty.toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
 let peopleT = 0, lifeT = 0;
 
@@ -841,11 +850,13 @@ const driveBtn = $('czCarB');   // 28 Nov: the round car button on the game scre
 const toastEl = document.createElement('div'); toastEl.id = 'czToast'; root.appendChild(toastEl); let toastT = 0;
 const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600); };
 const CARF = { carHatch: 'hatchback-sports', carSedan: 'sedan', carSUV: 'suv', carVan: 'van', carSports: 'sedan-sports', carPickup: 'truck' };   // 4 Dec: the car you chose in the Shop (My look) is the car you drive
-const myCarF = () => { const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return CARF[l && l.car] || CARF.carHatch; };
+const myCarF = () => { const u = SESS() && String(SESS().user).toLowerCase(), l = u && window.VLOOKS && window.VLOOKS[u]; return CARF[l && l.car] || 'sedan'; };   /* 8 Dec (Dev): no Shop car = the teal starter sedan (the Level 2 gift) */
+const STARTER = myCarF() === 'sedan' && !(SESS() && window.VLOOKS && (window.VLOOKS[String(SESS().user).toLowerCase()] || {}).car);
 let carLib = await loadGLB('kenney/cars/' + myCarF() + '.gltf.json').catch(() => loadGLB('kenney/cars/sedan.gltf.json')).catch(() => null);
 let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS = { p: 0, vp: 0, r: 0, vr: 0, y: 0, vy: 0, pv: 0, pa: 0, py: 0 }; let driving = false;
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
-  car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
+  const tealMap = STARTER ? (() => { const t = new T.TextureLoader().load('kenney/cars/Textures/colormap-teal.png'); t.flipY = false; t.encoding = T.sRGBEncoding; return t; })() : null;
+  car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; if (tealMap && m0 && m0.map && /body/.test(o.name)) { o.material = PH ? new T.MeshLambertMaterial({ map: tealMap }) : new T.MeshStandardMaterial({ map: tealMap, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; return; } o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
   const b = new T.Box3().setFromObject(car), sz = b.getSize(new T.Vector3()), long = Math.max(sz.x, sz.z), k = 4.4 / long; car.scale.setScalar(k);
   CAR.W = Math.min(sz.x, sz.z) * k; CAR.L = 4.4; car.userData.faceX = sz.x > sz.z;   // Kenney cars point along +z; if not, turn them
   if (PH) { const sh = new T.Mesh(new T.PlaneGeometry(CAR.W * 1.05 / k, 4.6 / k), blobM); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03 / k; car.add(sh); }
@@ -858,14 +869,14 @@ function enterCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeC
   if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } };   // the map's nearestRoadSpot reads the car size from here
   const parked = car.visible && Math.hypot(CAR.x - px, CAR.z - pz) < 7 && car.userData.placed;
   if (!parked) { const sp = nearestRoadSpot(px, pz); if (!sp || Math.hypot(sp[0] - px, sp[1] - pz) > 28) { toast('Walk to a road first'); return; } CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; }
-  CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
+  CAR.v = 0; car.userData.placed = true; car.visible = true; driving = true; me.root.visible = false; hudCar(true); if (CZ.day1) CZ.day1.inCar(); $('czRun').hidden = true; toast(PED.el ? 'Hold Gas to drive, ◀ ▶ to steer' : 'Up on the stick to drive, sideways to steer'); }
 function leaveCar() { driving = false; CAR.v = 0; const s = Math.sin(CAR.a), c = Math.cos(CAR.a), f = nearestFree(CAR.x + c * 2.6, CAR.z - s * 2.6); px = f[0]; pz = f[1]; footY = carY; me.root.visible = true; hudCar(false); $('czRun').hidden = false; }
 // 7 Dec (Dev): C = "call my car". It pulls up on the nearest road; the main button then says Drive. Next to your car, C gets you in.
 function callCar() { try { driveRoads(); } catch (e) {} if (!DRV.grid || !makeCar()) { toast('Driving is not ready here yet'); return; }
   if (car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7) { enterCar(); return; }
   if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } }; const sp = nearestRoadSpot(px, pz); if (!sp || Math.hypot(sp[0] - px, sp[1] - pz) > 28) { toast('Walk to a road first'); return; }
-  CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; CAR.v = 0; car.userData.placed = true; car.visible = true; actT = 0; try { SFX.play && SFX.play('pop'); } catch (e) {} toast('Your car is here. Tap Drive'); }
-driveBtn.onclick = () => driving ? leaveCar() : callCar();
+  CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; CAR.v = 0; car.userData.placed = true; car.visible = true; actT = 0; car.position.set(CAR.x, 0.02, CAR.z); car.rotation.y = CAR.a + (car.userData.faceX ? Math.PI / 2 : 0); try { SFX.play && SFX.play('pop'); } catch (e) {} toast('Your car is here. Tap Drive'); }
+driveBtn.onclick = () => driving ? leaveCar() : (!CZ.day1 || CZ.day1.carOk()) && callCar();
 function stepCar(dt, ix, iz) { const thr = -iz, steer = ix, MAX = 17, REV = -6;
   CAR.v += (thr > 0.1 ? thr * 9 : thr < -0.1 ? (CAR.v > 0.3 ? thr * 16 : thr * 5) : -Math.sign(CAR.v) * Math.min(Math.abs(CAR.v), 4 * dt) / dt) * dt;
   CAR.v = Math.max(REV, Math.min(MAX, CAR.v));
@@ -997,16 +1008,22 @@ function whereNow() { if (RAN.inside(px, pz)) { const t = RAN.townAt(px, pz); re
 let where = '';
 // --- today's tasks: 4 a day from a small list, each one something you can really do in the game today. Ticked here, saved on this phone.
 let sitting = null, wavedNear = false, photoTaken = false, visitedHome = false, emoted = false;
-const TASKS = { plaza: ["Walk to Citizens' Plaza", () => where === "Citizens' Plaza", 'Menu, then Free bus to Citizens\' Plaza'], drive: ['Take a drive', () => driving, 'Walk to a road and tap the car button'],
-  beach: ['Walk down to the beach', () => !driving && pz < COAST.beach0 + 2, 'Menu, then Free bus to Beach shops, and walk to the sand'], bridge: ['Cross the river on a bridge', () => px > 395 && px < 545 && decked(px, pz), 'The river is east of town: drive there and over a bridge'],
+const TASKS = { plaza: ["Travel to Citizens' Plaza", () => (CZ.day1 && CZ.day1.plazaTrip) || where === "Citizens' Plaza", 'Go to a travel stop (or Menu, then Free bus) and pick Citizens\' Plaza'], drive: ['Take a drive', () => driving, 'Walk to a road and tap the car button'],
+  beach: ['Walk down to the beach', () => !driving && pz < COAST.beach0 + 2, 'Menu, then Free bus to Beach shops, and walk to the sand'], bridge: ['Cross the river on a bridge', () => CZ.day1 ? CZ.day1.bridgeTick() : px > 395 && px < 545 && decked(px, pz), 'The river is east of the Plaza: walk over a bridge (on foot)'],
   bench: ['Sit on a bench', () => !!sitting, 'Walk right up to a bench: the big button turns into Sit'], wave: ['Wave to a citizen', () => wavedNear, 'Walk up to someone, tap the smile button and Wave'],
-  market: ['Visit the Market', () => where === 'Market', 'Menu, then Free bus to Market'], photo: ['Take a photo', () => photoTaken, 'Tap the camera button'], home: ['Find a home and visit it', () => visitedHome, 'Menu, then type an Instagram name'],
-  emote: ['Use an emote', () => emoted, 'Tap the smile button and pick one'] };   /* 7 Dec: the jump button is gone (Dev), so no jump task */
+  market: ['Visit the Market', () => where === 'Market', 'Menu, then Free bus to Market'], photo: ['Take a photo', () => photoTaken, 'Tap the camera button'], visit: ['Find a home and visit it', () => visitedHome, 'Menu, then type an Instagram name'],
+  emote: ['Use an emote', () => emoted, 'Tap the smile button and pick one'], hello: ['Wave or use an emote', () => wavedNear || emoted, 'Tap the smile button: wave to someone or pick an emote'],
+  home: ['Go home', () => !!(CZ.day1 && CZ.day1.wentIn), 'Menu, then Free bus, then My home. Walk in through your front door'] };   /* 8 Dec (Dev): Day 1 tasks */   /* 7 Dec: the jump button is gone (Dev), so no jump task */
 const NTASK = 6;
 const dayKey = new Date().toLocaleDateString('en-CA');
 let TD = LS.get('vin_today'); if (!TD || TD.d !== dayKey || !Array.isArray(TD.list)) { const ids = Object.keys(TASKS); let h = hashS(dayKey);
   for (let i = ids.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  TD = { d: dayKey, list: LS.get('vin_seen') ? ids.slice(0, NTASK) : ['plaza', 'bench', 'wave', 'emote', 'drive', 'photo'], done: [] }; LS.set('vin_today', TD); LS.set('vin_seen', 1); }
+  const D1L = ['plaza', 'bench', 'hello', 'bridge', 'beach', 'home'], pool = ids.filter(id => id !== 'hello' && id !== 'home');
+  // 8 Dec (Dev): Day 1 = the six tour tasks in this order; Day 2 starts with "Take a drive" (the car comes with Level 2); then a mix (no drive while there is no car)
+  const d1 = LS.get('vin_day1'), first0 = !LS.get('vin_seen') || (/[?&]day1\b/.test(location.search) && !(LS.get('vin_d1') || {}).done);
+  const list = first0 && (!d1 || d1 === dayKey) ? D1L : d1 && d1 !== dayKey && !LS.get('vin_day2') ? ['drive', ...pool.filter(id => id !== 'drive').slice(0, NTASK - 1)] : pool.slice(0, NTASK);
+  if (list === D1L) LS.set('vin_day1', dayKey); else if (list[0] === 'drive' && d1) LS.set('vin_day2', dayKey);
+  TD = { d: dayKey, list: list.slice(), done: [] }; LS.set('vin_today', TD); LS.set('vin_seen', 1); }
 TD.list = TD.list.map(id => id === 'jump' ? 'emote' : id).filter(id => TASKS[id]);
 if (TD.list.length < NTASK) { for (const id of Object.keys(TASKS)) if (TD.list.length < NTASK && !TD.list.includes(id)) TD.list.push(id); LS.set('vin_today', TD); }   /* 28 Nov: 6 a day (was 4) */
 const todayEl = $('czToday'), tasksEl = $('czTasks');
@@ -1019,7 +1036,7 @@ const setFold = f => { todayEl.classList.toggle('fold', f); root.classList.toggl
 let foldT = 0, foldAt = null; setFold(true);
 $('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); clearTimeout(foldT); foldAt = null; if (!f) { foldAt = [px, pz]; foldT = setTimeout(() => { setFold(true); foldAt = null; }, 5000); } };
 setInterval(() => { if (foldAt && Math.hypot(px - foldAt[0], pz - foldAt[1]) > 0.4) { clearTimeout(foldT); foldAt = null; setFold(true); } }, 150);
-function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id);
+function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id); if (CZ.day1) CZ.day1.pay(id);   /* 8 Dec: +5 Vera per task (server) */
   if (TD.done.length === TD.list.length) { if (window.__czToday) window.__czToday(); else toast('All done for today! New tasks tomorrow 🌙'); } else toast('✓ ' + TASKS[id][0]); break; } }
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
 let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
@@ -1039,22 +1056,24 @@ let act = ['wave', 'Wave', ''], actK = '', actT = 0;
 function pickAct() { if (driving) return ['out', 'Get out', 'of the car']; if (sitting) return ['stand', 'Stand up', ''];
   const ba = BLD && BLD.act(); if (ba) return ba;   /* 7 Dec: Builder job (6k) */
   const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
+  const da = CZ.day1 && CZ.day1.act(); if (da) return da;   /* 8 Dec (Dev): Travel at a stop, Go inside at your own front door */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
   if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
   const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b];
   /* 7 Dec eve (Dev): the smart button. After job/place actions: my parked car, then someone to wave at, else Jump (small cream, no label) */
-  if (car && car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7) return ['drive', 'Drive', 'my car'];
+  if (car && car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7 && (!CZ.day1 || CZ.day1.carOk())) return ['drive', 'Drive', 'my car'];
   const o = nearPerson(); if (o) return ['wave', 'Wave', '@' + o.name, o]; return ['jump', '', '']; }
 function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', act[0] === 'none' ? 'Jump' : (act[1] + ' ' + act[2]).trim()); $('czActI').innerHTML = actIcon(act[0]); }
 // 8 Dec (Dev): a small icon above the action's label
 const AIC = { wave: 'M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5.2-3L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 12',
-  car: 'M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2M19 16v2M7.5 13.5h.01M16.5 13.5h.01', sit: 'M6 20v-6h12v6M8 14V5h8v9M6 17h12', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', bag: 'M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0', home: 'M4 11l8-7 8 7M6 10v10h12V10', star: 'M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z' };
-const actIcon = k => { const d = /^(wave)$/.test(k) ? AIC.wave : /^(drive|out)$/.test(k) ? AIC.car : /^(sit|stand)$/.test(k) ? AIC.sit : /^b/.test(k) ? AIC.box : /^shop$/.test(k) ? AIC.bag : /(claim|have|edit|who|wait)$/.test(k) ? AIC.home : AIC.star;
+  car: 'M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2M19 16v2M7.5 13.5h.01M16.5 13.5h.01', sit: 'M6 20v-6h12v6M8 14V5h8v9M6 17h12', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', bag: 'M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0', home: 'M4 11l8-7 8 7M6 10v10h12V10', bus: 'M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11M5 13h14M8 17v2M16 17v2M8 9.5h.01M16 9.5h.01M7 7h10', star: 'M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z' };
+const actIcon = k => { const d = /^(wave)$/.test(k) ? AIC.wave : /^(drive|out)$/.test(k) ? AIC.car : /^(sit|stand)$/.test(k) ? AIC.sit : /^b/.test(k) ? AIC.box : /^shop$/.test(k) ? AIC.bag : /(claim|have|edit|who|wait|inside)$/.test(k) ? AIC.home : k === 'travel' ? AIC.bus : AIC.star;
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; };
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
 function standUp() { const b = sitting; sitting = null; if (!b) return; const f = findFree(b.x + Math.sin(b.ry) * 1.1, b.z + Math.cos(b.ry) * 1.1); px = f[0]; pz = f[1]; me.play('idle'); }
 function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, , , o] = act; if (kind === 'none' || kind === 'jump') { jump(); return; }   /* 8 Dec (Dev): nothing to do = the pie jumps */ if (kind === 'drive') { enterCar(); actT = 0; return; }
   if (kind === 'edit') { openEditor(); actT = 0; return; }
+  if (CZ.day1 && CZ.day1.doAct(kind, o)) { actT = 0; return; }
   if (kind === 'shop') { shopOpen(); actT = 0; return; }
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
@@ -1092,7 +1111,7 @@ function busTo(x, z, label, then) { closeMenu(); if (driving) leaveCar(); if (si
 const roadNear = (x, z) => { let best = [x, z], bd = 1e9; for (const r of MDX.roads) { const qx = Math.max(r[2] - r[0] / 2, Math.min(r[2] + r[0] / 2, x)), qz = Math.max(r[3] - r[1] / 2, Math.min(r[3] + r[1] / 2, z)), d = Math.hypot(qx - x, qz - z); if (d < bd) { bd = d; best = [qx, qz]; } } return best; };
 const STOPS = [["Citizens' Plaza", "Citizens' Plaza"], ['Market', 'Market'], ['New Market', 'New Market'], ['Beach shops', 'Beach shops'], ['Mall', 'Mall'], ['Hospital', 'Hospital'], ['School', 'School'], ['Parliament', 'Parliament'], ['Vinland National Stadium', 'Stadium'], ['Beach Resort', 'Beach Resort']]
   .map(([n, t]) => { const q = MDX.places.find(q => q[0] === n); if (q) return { t, x: q[1] + q[3] / 2, z: q[2] + q[4] / 2, place: n }; const m = MKT.find(m => m.t === n); return m ? { t, x: m.x, z: m.z } : null; }).filter(Boolean);
-function renderBus() { const box = $('czBus'); box.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome }] : []).concat(STOPS);
+function renderBus() { if (CZ.day1) return CZ.day1.fillMenu(); const box = $('czBus'); box.textContent = '';   /* 8 Dec (Dev): one travel list (section DAY 1) */ const list = (meHome ? [{ t: 'My home', home: meHome }] : []).concat(STOPS);
   list.forEach(s => { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = s.t;
     bt.onclick = () => { if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); };
     box.appendChild(bt); }); }
@@ -3054,7 +3073,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
   const dt = Math.min(clock.getDelta(), FRN ? 0.12 : 0.05);
   let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
-  if (CINE.on || YARD.on || FRN) ix = iz = 0;   // 1 Dec: you stand still while the camera glides down to your home
+  if (CINE.on || YARD.on || FRN || (CZ.day1 && (CZ.day1.flying() || CZ.day1.circle))) ix = iz = 0;   /* 8 Dec: and during the first-trip flyover / the arrival circle */   // 1 Dec: you stand still while the camera glides down to your home
   if (PT.goal) { if (Math.hypot(ix, iz) > 0.1 || driving || DR.on || YARD.on || sitting) PT.goal = null; else { const gx = PT.goal.x - px, gz = PT.goal.z - pz, gd = Math.hypot(gx, gz); PT.goal.t += dt; if (gd < PT.goal.best - 0.3) { PT.goal.best = gd; PT.goal.t = 0; }
     if (gd < 0.9 || PT.goal.t > 1.2) PT.goal = null; else { const a = Math.atan2(gx, gz) - yaw - Math.PI, k = Math.min(1, gd / 2.5); ix = Math.sin(a) * k; iz = Math.cos(a) * k; } } }   // 30 Nov: tap to walk (gives up when blocked)
   goalRing.visible = !!PT.goal; if (PT.goal) goalRing.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 160);
@@ -3097,6 +3116,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CINE.on) { const k = Math.min(1, (performance.now() - CINE.t0) / 1000 / CINE.dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2; CAM.position.copy(CINE.from).lerp(camPos, e); CAM.lookAt(CINE.lv.copy(CINE.look).lerp(camLook, e)); first = false; if (k >= 1) { CINE.on = false; root.classList.remove('cine'); if (CINE.done) CINE.done(); } }   // 1 Dec: the welcome-home glide
   else { if (first) { CAM.position.copy(camPos); first = false; } else CAM.position.lerp(camPos, Math.min(1, dt * (MOB && CCOL.s < 0.98 ? 9 : 5))); CAM.lookAt(camLook); }
   if (FRN && FC.on) { const k = FC.snap ? 1 : Math.min(1, dt * 2.4); FC.snap = false; FC.cur.lerp(FC.pos, k); FC.lk.lerp(FC.look, k); CAM.position.copy(FC.cur); CAM.lookAt(FC.lk); FC.moving = FC.cur.distanceToSquared(FC.pos) > 0.02; }
+  if (CZ.camHook && !FRN) CZ.camHook(CAM, dt);   /* 8 Dec: the flyover and the slow circle round your house own the camera */
   if (!DC && !MC && !YARD.on && !FRN) { const nr = 0.3; if (CAM.near !== nr) { CAM.near = nr; CAM.updateProjectionMatrix(); } } else if (CAM.near !== 0.5) { CAM.near = 0.5; CAM.updateProjectionMatrix(); }   // 8 Dec: no more slicing near the camera; whole houses and trees fade instead (occUpdate)
   if (YARD.cam) YARD.cam(CAM, dt);   // 5 Dec: the home + yard designer flies its own camera round your plot
   sky.position.set(px, 0, pz); stars.position.copy(sky.position); disc.position.set(px + SUND.x * 520, SUND.y * 520, pz + SUND.z * 520);
@@ -3104,7 +3124,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
   peopleT -= dt; if (peopleT <= 0) { peopleT = 1; refreshPeople(); } stepPeople(dt);
   drawSmoke(dt); lifeT += dt; WT.value = WT.fix != null ? WT.fix : RM ? 0 : lifeT % 3600; if (!RM) stepLife(dt, lifeT); else buntU.uT.value = 0;
   UPL.value.set(px, driving ? carY : footY, pz); SFX.tick(dt); stepBfx(dt); GRASS.step(); PHYS.step(dt); LEAVES.step(dt); SEA.step(dt); BEACH.step(dt); TER.step(dt);
-  FOR.cut(); R3.render(S3, CAM);
+  if (!CZ.noDraw) { FOR.cut(); R3.render(S3, CAM); }   /* 8 Dec: nothing is drawn while the travel fade is dark */
   drawTags(); drawPeopleTags(); hudStep(dt); if (window.__czPins) window.__czPins();   /* 7 Dec: the world pins (6l), after the camera moved */
   qF++; { const qn = performance.now(); if (qn - qT0 > 1000) { if (qT0) autoQ(qFps = qF * 1000 / (qn - qT0)); qT0 = qn; qF = 0; } } frames++; fpsT += dt; if (fpsT > 1) { $('czFps').textContent = Math.round(qFps || frames / fpsT) + ' fps · ' + R3.info.render.calls + ' draws · ' + Math.round(R3.info.render.triangles / 1000) + 'k tris · ' + [...tiles.values()].filter(Boolean).length + ' squares'; frames = 0; fpsT = 0; } }
 // ---------- 1 Dec (Dev's UI plan, step A): the first two minutes. Start card, welcome-home glide, a 3-step guide, friend's link. ----------
@@ -3191,7 +3211,7 @@ function welcomeHome(h, quiet) {   // the camera starts high over the town and g
   const f = findFree(h.x, h.z + 11); px = f[0]; pz = f[1]; if (!MOB) pitch = Math.max(pitch, 0.8);   /* laptops: look over the houses across the road */ footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = '';
   yaw = Math.PI; WK.a = Math.PI; me.root.rotation.y = Math.PI; PT.goal = null;
   CINE.from.set(h.x + 40, 95, h.z + 125); CINE.look.set(h.x, 0, h.z); CINE.t0 = performance.now(); CINE.dur = RM ? 0.01 : 3.4; CINE.on = true; root.classList.add('cine');
-  CINE.done = () => { visitedHome = true; if (!quiet) bigTitle('Welcome home,', '@' + h.user); setTimeout(() => { if (!LS.get('vin_guide')) startGuide(h); }, quiet ? 200 : 2600); }; }
+  CINE.done = () => { visitedHome = true; if (!quiet) bigTitle('Welcome home,', '@' + h.user); setTimeout(() => { if (!(CZ.day1 && CZ.day1.arrive(true)) && !LS.get('vin_guide')) startGuide(h); }, quiet ? 200 : 2600); }; }
 CZ.welcomeHome = welcomeHome; CZ.guideGo = guideGo;   // test hooks
 // login inside the game: the same code login as the website (you DM a short code to @buildacountry, the game checks every 3 s and logs you in)
 const LOGIN_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/vin-login', IG_DM = 'https://ig.me/m/buildacountry';
@@ -3241,7 +3261,7 @@ addEventListener('storage', e => { if (e.key === 'vin_session' && SESS() && !meH
 function logOut() { try { localStorage.removeItem('vin_session'); } catch (e) {} meName = null; LS.set('vin_me', null); showMe(); closeMenu(); toast('Logged out on this phone'); }
 { const lo = document.createElement('button'); lo.type = 'button'; lo.id = 'czOut'; lo.className = 'lk2'; lo.hidden = true; lo.onclick = logOut; document.querySelector('#czMenu section[data-p=set]').appendChild(lo); }
 $('czLogin').onclick = () => { closeMenu(); showWelcome('login'); };
-$('czGoHome').onclick = () => { closeMenu(); if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); };
+$('czGoHome').onclick = () => { closeMenu(); if (meHome) { if (CZ.day1) return CZ.day1.trip({ home: true }); busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); } };
 // 5 Dec (Dev): SHARE MY HOME. The friend opens the game right at your gate. Phone share sheet, else copy the link.
 const shareURL = u => 'https://buildacountry.github.io/map/?cozy&hud' + (/[?&]lt\b/.test(location.search) ? '&lt' : '') + '&visit=' + encodeURIComponent(u);
 async function shareHome() { if (!meHome) return; const url = shareURL(meHome.user), text = 'Come see my home in Vinland 🏡'; closeMenu(); try { window.goatcounter && goatcounter.count({ path: 'game-share-home', title: 'game-share-home', event: true }); } catch (e) {}
@@ -3336,11 +3356,12 @@ const whenFree = fn => { const go = () => (root.classList.contains('guiding') ||
 const coBtn = (id, t) => `<button type="button" class="wb" id="${id}">${t}</button>`, coLk = (id, t) => `<button type="button" class="lk" id="${id}">${t}</button>`;
 function coCard(o) { showWelcome(o); const sh = $('czCoShop'); if (sh) sh.onclick = () => { welEl.hidden = true; goMall(); }; const sx = $('czCoShopX'); if (sx) sx.onclick = () => { welEl.hidden = true; shopOpen(); }; const hm = $('czCoHome'); if (hm) hm.onclick = () => { welEl.hidden = true; if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); }; }
 const streakDots = n => { const w = n % 7 || (n ? 7 : 0); return `<div class="sk" aria-label="${n} days in a row">${[1, 2, 3, 4, 5, 6, 7].map(i => `<b class="${i <= w ? 'on' : ''}${i === 7 ? ' big' : ''}">${i === 7 ? '🎁' : i <= w ? '🔥' : ''}</b>`).join('')}</div>`; };
-coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' Vera', p: 'Earn it by playing: finish Today’s tasks +30, visit each day +10, and every 7 days in a row +100. Vera never buys votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Go to the Mall') + `<div class="wl">${coLk('czCoShopX', 'Open shop here')} · ${coLk('czWelX', 'Back to playing')}</div>` });
+coinEl.onclick = () => coCard({ icon: '🪙', h: (CO.n || 0).toLocaleString('en-IN') + ' Vera', p: 'Earn it by playing: each of Today’s tasks +5, visit each day +10, every new stamp +50, and every 7 days in a row +100. Vera never buys votes, jobs or titles.', body: (CO.streak ? streakDots(CO.streak) : '') + coBtn('czCoShop', '🛍️ Go to the Mall') + `<div class="wl">${coLk('czCoShopX', 'Open shop here')} · ${coLk('czWelX', 'Back to playing')}</div>` });
 const NAMES = { car: { carSedan: 'Sedan', carSUV: 'SUV', carVan: 'Van', carSports: 'Sports car', carPickup: 'Pickup' }, garden: { flowers: 'flower garden', vegetables: 'vegetable garden', rock: 'rock garden', fountain: 'fountain', swing: 'swing' }, fence: 'fence', gate: 'gate', pet: { dog: 'dog', cat: 'cat' }, home: 'home colours' };
 const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return typeof n === 'string' ? (k === 'home' ? v + ' ' + n : v + ' ' + n) : (n && n[v]) || v; };
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
   CO.streak = r.streak || 0; CO.done = !!r.today_done; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
+  try { if (CZ.day1) CZ.day1.fromWallet(r); } catch (e) {}   // 8 Dec: car unlocked? gift waiting? Vera earned (level)
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
   const owned = r.owned || [], seen = LS.get('vin_cown'), L = r.look || {}, inUse = id => { const [k, x] = id.split(':'); return L[k] === x; };
@@ -3707,7 +3728,7 @@ var BLD = null;
   const emoM = el(`<div id="czEmoM" hidden role="menu"><button type="button" data-e="wave"><span>${ic('wave')}Wave</span></button><button type="button" data-e="yes"><span>${ic('yes')}Yes</span></button><button type="button" data-e="no"><span>${ic('no')}No</span></button></div>`);
   const emoShow = on => { emoM.hidden = !on; emoB.setAttribute('aria-expanded', on); emoB.setAttribute('aria-pressed', on); };
   emoB.onclick = e => { e.stopPropagation(); emoShow(emoM.hidden); };
-  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving || sitting) return; const k = b.dataset.e; emoted = true;
+  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving) return; if (sitting) standUp(); const k = b.dataset.e; emoted = true;   /* 8 Dec: on a bench an emote stands you up first (Mira asks for one right after you sit) */
     if (k === 'no') { me.once('emote-no'); return; } me.once('emote-yes'); if (k !== 'wave') return;
     const o = nearPerson(); if (!o) return; const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
     wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } });
@@ -3870,9 +3891,13 @@ var BLD = null;
   const hold = () => { for (const k in keys) keys[k] = false; joy.x = joy.y = 0; PT.goal = null; if (M.on) holdT = requestAnimationFrame(hold); };   // you stand still while she talks
   function show() { const tt = talk.querySelector('.tt'); full = lines[li]; let n = 0; tt.innerHTML = '<span class="gh"></span><span class="ty"></span>'; tt.firstChild.textContent = full; const ty = tt.lastChild; talk.classList.remove('ready'); clearInterval(typing);   // the bubble is sized to the whole line at once, then it types
     typing = setInterval(() => { n++; ty.textContent = full.slice(0, n); if (n % 3 === 1 && full[n - 1] !== ' ') blip(); if (n >= full.length) { clearInterval(typing); typing = 0; talk.classList.add('ready'); } }, 32); }
-  M.talk = (ls, cb) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hintOff();
+  let skipCb = null;   // 8 Dec (Dev): a small "Skip tour" link under the first talk
+  M.talk = (ls, cb, opt) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hintOff();
+    skipCb = opt && opt.skip || null; { let sk = talk.querySelector('.sk'); if (skipCb && !sk) { sk = document.createElement('button'); sk.type = 'button'; sk.className = 'sk'; sk.textContent = 'Skip tour'; talk.querySelector('.tb').appendChild(sk); } if (sk) sk.hidden = !skipCb; }
     talk.hidden = false; root.classList.add('talking'); const mb = talk.querySelector('.mb'); mb.style.animation = 'none'; void mb.offsetWidth; mb.style.animation = ''; hold(); setTimeout(show, 300); };
-  talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt .ty').textContent = full; talk.classList.add('ready'); return; }
+  talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation();
+    if (skipCb && e.target.closest && e.target.closest('.sk')) { clearInterval(typing); typing = 0; M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const f = skipCb; skipCb = null; done = null; setTimeout(f, 50); return; }
+    if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt .ty').textContent = full; talk.classList.add('ready'); return; }
     if (++li < lines.length) { show(); return; } M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const d = done; done = null; if (d) setTimeout(d, 150); });
   ['click', 'pointerup'].forEach(t => talk.addEventListener(t, e => e.stopPropagation()));
   // 8 Dec (Dev): sprint, car, emote, camera sit on an even arc round the pie's visual centre, 180° (left) to 270° (top), 30° apart.
@@ -3880,7 +3905,8 @@ var BLD = null;
   const placeArc = () => { const cs = getComputedStyle(document.documentElement), v = parseFloat(cs.getPropertyValue('--uik')) || 1, z = parseFloat(cs.getPropertyValue('--uiz')) || 1, S = 86 * v, b = 38 * v, R = 92 * v, c = 0.424 * S;   // c: the pie's visual centre, from its right and bottom
     const P = (id, deg) => { const e = $(id); if (!e) return; const f = deg * Math.PI / 180, X = c - R * Math.cos(f), Y = c - R * Math.sin(f);
       e.style.setProperty('right', `calc(var(--e) + var(--sr) + ${((X - b / 2) / z).toFixed(1)}px)`, 'important'); e.style.setProperty('bottom', `calc(var(--e) + var(--sb) + ${((Y - b / 2) / z).toFixed(1)}px)`, 'important'); return [X, Y]; };
-    P('czRun', 180); P('czCarB', 210); P('czEmo', 240); const t = P('czPhoto', 270);
+    const ids = ['czRun', 'czCarB', 'czEmo', 'czPhoto'].filter(id => id !== 'czCarB' || !driveBtn.hidden), st = 90 / (ids.length - 1);   /* 8 Dec (Dev): no car yet = 3 buttons, evenly spread */
+    let t = null; ids.forEach((id, i) => { const r = P(id, 180 + i * st); if (id === 'czPhoto') t = r; });
     const m = $('czEmoM'); if (m && t) { m.style.setProperty('right', `calc(var(--e) + var(--sr))`, 'important'); m.style.setProperty('bottom', `calc(var(--e) + var(--sb) + ${((t[1] + b / 2 + 10 * v) / z).toFixed(1)}px)`, 'important'); } };
   CZ.placeArc = placeArc; placeArc(); setTimeout(placeArc, 0); addEventListener('vinui', () => setTimeout(placeArc, 0)); addEventListener('resize', () => setTimeout(placeArc, 50));
 })();
@@ -3970,8 +3996,9 @@ var BLD = null;
     else if (m.t === 'rot') { PAN.rot += +m.d || 0; }
     else if (m.t === 'preview') wearOnMe(m.look || {});
     else if (m.t === 'saved') { const u = meU(); if (u) { window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, m.look); } try { if (CHAR_OK(m.look.char)) localStorage.setItem('vin_char', m.look.char); } catch (er) {} PAN.look = null; wearOnMe(Object.assign({}, m.look)); PAN.look = null; if (m.look.car) lookApply(m.look, 'car'); }
-    else if (m.t === 'home') { close(); if (meHome) busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); }
+    else if (m.t === 'home') { close(); if (meHome) { if (CZ.day1) CZ.day1.trip({ home: true }); else busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); } }
     else if (m.t === 'map') { close(); BIG.open(); }
+    else if (m.t === 'bus') { close(); if (CZ.day1) CZ.day1.openCard(null); else openMenu(false); }
     else if (m.t === 'menu') { close(); openMenu(true); }
     else if (m.t === 'coins') { if (m.n != null) try { coinShow(m.n); } catch (er) { CO.n = m.n; } }
     else if (m.t === 'set') setting(m.k, m.v, true);
@@ -3987,7 +4014,7 @@ var BLD = null;
   if (LS.get('vin_amb') === 0) CZ.amb = false; if (LS.get('vin_gfx') && LS.get('vin_gfx') !== 'auto') gfx(LS.get('vin_gfx'));
   // ---- the ways in: profile card → Profile, coins → Wallet, menu → Town (or the last tab), mail badge → Mail, minimap → the big map ----
   $('czCit').onclick = () => open('profile'); $('czPlus').onclick = e => { e.stopPropagation(); open('wallet'); }; $('czPurse').onclick = () => open('wallet'); $('czPurse').style.cursor = 'pointer';
-  $('czMe').onclick = () => open(PAN.last); coinEl.onclick = () => open('wallet');
+  $('czMe').onclick = () => open((CZ.day1 && CZ.day1.menuTab && CZ.day1.menuTab()) || PAN.last);   /* 8 Dec: on Day 1's way home the menu opens on your profile (My home is there) */ coinEl.onclick = () => open('wallet');
   const mailB = document.createElement('button'); mailB.id = 'czMailB'; mailB.type = 'button'; mailB.hidden = true; mailB.setAttribute('aria-label', 'New mail'); root.appendChild(mailB); let mailN = 0;
   mailB.onclick = e => { e.stopPropagation(); open('mail'); };
   { const se = csess(); if (se) setTimeout(() => capi({ action: 'ask_mine', token: se.token }).then(r => { const n = r && r.ok ? (r.unseen || (r.asks || []).filter(a => a.reply && !a.seen).length || 0) : 0; mailN = n; mailB.hidden = !n; mailB.textContent = n; }).catch(() => {}), 4000); }
@@ -4001,10 +4028,10 @@ var BLD = null;
     <div class="hd">Map of Vinland<small>Tap a stop to take the free bus</small></div><button class="x" type="button" aria-label="Close map">${SV('M6 6l12 12M18 6L6 18')}</button><button class="zb in" type="button" aria-label="Zoom in">${SV('M12 5v14M5 12h14')}</button><button class="zb out" type="button" aria-label="Zoom out">${SV('M5 12h14')}</button></div>`;
   root.appendChild(big); const bc = big.querySelector('canvas'), bg = bc.getContext('2d'), pinsEl = big.querySelector('.pins'), youEl = big.querySelector('.you'), BYAW = Math.PI;
   const busI = SV('M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 20v-3M17 20v-3M8 15h.01M16 15h.01'), homeI = SV('M4 11l8-6 8 6v9H4zM10 20v-5h4v5'), siteI = SV('M3.5 6.5h17v11h-17zM3.5 12h17M9 6.5V12M15 12v5.5');
-  function bigPins() { pinsEl.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome, x: meHome.x, z: meHome.z, cls: 'home', ic: homeI }] : []).concat(STOPS.map(s => Object.assign({ cls: '', ic: busI }, s)));
+  function bigPins() { pinsEl.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome, x: meHome.x, z: meHome.z, cls: 'home', ic: homeI }] : []).concat((CZ.day1 ? CZ.day1.stops : STOPS).map(s => Object.assign({ cls: '', ic: busI }, s)));
     if (BLD && !BLD.done) list.push({ t: 'Post Office site', x: BLD.P.x, z: BLD.P.z, cls: 'site', ic: siteI, go: () => BLD.go && BLD.go() });
     list.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin ' + s.cls; b.innerHTML = `<i>${s.ic}</i><span class="pl">${s.t}</span>`; b.dataset.x = s.x; b.dataset.z = s.z; b.dataset.t = s.t;
-      b.onclick = e => { e.stopPropagation(); if (b._grp) { BIG.x = b._grp[0]; BIG.z = b._grp[1]; BIG.R = Math.max(70, BIG.R * 0.45); bigDraw(); return; } BIG.close(); if (s.go) return s.go(); if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); }; pinsEl.appendChild(b); }); }
+      b.onclick = e => { e.stopPropagation(); if (b._grp) { BIG.x = b._grp[0]; BIG.z = b._grp[1]; BIG.R = Math.max(70, BIG.R * 0.45); bigDraw(); return; } BIG.close(); if (s.go) return s.go(); if (CZ.day1) return CZ.day1.trip(s.home ? { home: true } : s); if (s.home) return busTo(s.home.x, s.home.z + 9, 'Welcome home, @' + s.home.user); const p = s.place === "Citizens' Plaza" ? [0, 32] : s.raw ? [s.x, s.z] : roadNear(s.x, s.z); busTo(p[0], p[1], 'Free bus: ' + s.t); }; pinsEl.appendChild(b); }); }
   function bigDraw() { const r = bc.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (!W || !H) return;
     if (bc.width !== W || bc.height !== H) { bc.width = W; bc.height = H; } const Rw = BIG.R * (r.width / Math.min(r.width, r.height));
     const M = paintMap(bg, W, BIG.x, BIG.z, Rw, BYAW, H), sx = (x, z) => (M.a * x + M.c * z + M.e) / dpr, sy = (x, z) => (M.b * x + M.d * z + M.f) / dpr;
@@ -4066,7 +4093,9 @@ var BLD = null;
     R3.setScissorTest(false); vp(0, 0, w, h); R3.autoClear = true; R3.render(LBQ, LBO); R3.autoClear = false; if (blur) { R3.autoClear = ac; return; }
     const cx = (LB.rug[0] - l0) / rx * w - (LB.at === 'left' ? w * 0.14 : 0), cy = (LB.rug[1] - t0) / ry * h + h * 0.02, VH = h * 0.5 * LB.k, VW = 2 * Math.max(cx, w - cx) + 4;   // 8 Dec (Dev): ~33% of the screen tall, feet in the middle of the rug; the view spans the whole width (walking out is never cut)
     LBC.aspect = VW / VH; LBC.position.set(0, 1.35, 7.6); LBC.lookAt(0, 1.08, 0); LBC.updateProjectionMatrix(); TMPV.set(0, 0, 0).project(LBC); const fy = (TMPV.y + 1) / 2;
+    LB.vpr = [cx - VW / 2, (h - cy) - fy * VH, VW, VH, h];   /* 8 Dec: where the room's 3D view is (the gift's tap area is worked out from it) */
     vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
+  LB.scene = LBX; LB.cam = LBC;
   // a living idle (8 Dec, Dev): arms relaxed, breathing, weight shift, a look around now and then, every 10-15 s a little something (wave, stretch, nod); tap = wave
   const LBA = { t: 0, next: 6 + Math.random() * 4, act: '', at: 0, look: 0, lookT: 3, bones: null };
   const lbBones = () => { if (LBA.bones && LBA.bones.root === me.root) return LBA.bones; const b = { root: me.root }; me.root.traverse(o => { if (o.isBone) b[o.name] = o; }); return LBA.bones = b; };
@@ -4090,7 +4119,7 @@ var BLD = null;
   LB.frame = dt => { if (!LB.ok) return; lbIn(); if (me.root.parent !== LBX) return; lbDress(true); lbRest(); me.step(dt);
     if (LB.out) { LB.out += dt; me.root.rotation.y += (Math.PI / 2 - me.root.rotation.y) * Math.min(1, dt * 8); if (LB.out > 0.2) { me.play('walk'); LB.ox += dt * 3.2; me.root.position.x = LB.ox; } }   // PLAY: you walk off to the right, out of the room
     else { me.root.rotation.y = LB.rot; if (me.cur !== 'idle' && !(me.busy > 0)) me.play('idle'); lbLife(dt); }
-    blob.position.x = me.root.position.x; LB.draw(null); };
+    blob.position.x = me.root.position.x; if (LB.onFrame) LB.onFrame(dt); LB.draw(null); };
   LB.set = (src, rug, at) => { lbLoad(src); if (rug) LB.rug = rug; LB.at = at || 'mid'; if (!LB.on) { LB.on = true; LB.out = 0; LB.ox = 0; LB.rot = 0.6; FC.on = false; } };
   LB.off = () => { if (!LB.on) return; LB.on = false; LB.out = 0; LB.ox = 0; lbOut(); me.play('idle'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); };
   // 7 Dec (Dev, "A, one page"): what the front screens (front.js) ask of the game
@@ -4122,7 +4151,328 @@ var BLD = null;
     room: (src, rug, at) => { if (src) LB.set(src, rug, at); else LB.off(); }, roomOk: () => LB.on && LB.ok, turn: d => { LB.rot += d; }, leave: () => { LB.out = 0.001; LBA.act = ''; }, wave: () => LB.act('wave'), act: a => LB.act(a),
     hitMe: (x, y) => { if (!LB.on) return false; R3.getSize(SZ); const w = SZ.x, h = SZ.y, ia = (LB.iw || 1536) / (LB.ih || 688), sa = w / h; let rx = 1, ry = 1, l0 = 0, t0 = 0; if (sa > ia) { ry = ia / sa; t0 = (1 - ry) * LB.rug[1]; } else { rx = sa / ia; l0 = (1 - rx) * LB.rug[0]; }
       const cx = (LB.rug[0] - l0) / rx * w - (LB.at === 'left' ? w * 0.14 : 0), cy = (LB.rug[1] - t0) / ry * h; return Math.abs(x - cx) < h * 0.12 && y < cy + 10 && y > cy - h * 0.36; },
-    release: newbie => { LB.off(); if (meHome) { const g = findFree(px + (meHome.x - px) * 0.55, pz + (meHome.z - pz) * 0.55); GD.gate = g; } qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (newbie && meHome && !LS.get('vin_guide')) setTimeout(() => startGuide(meHome), 900); else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };
+    release: newbie => { LB.off(); if (meHome) { const g = findFree(px + (meHome.x - px) * 0.55, pz + (meHome.z - pz) * 0.55); GD.gate = g; } qT0 = 0; qSlow = 0; first = true; FC.on = false; FC.mode = ''; root.classList.remove('front'); yaw = Math.atan2(FC.fx || 0, FC.fz == null ? 1 : FC.fz) + Math.PI; WK.a = yaw; me.root.rotation.y = yaw; clock.getDelta(); if (meHome && CZ.day1 && CZ.day1.arrive(newbie)) return; else if (meHome) setTimeout(() => toast('Welcome home, @' + meHome.user), 500); } };   /* 8 Dec (Dev): Day 1 with Mira (or the car reveal) replaces the old 3-step guide */
   CZ.pan.test = { open, close, big: BIG, swapMe: ch => { PAN.want = ch; return swapMe(ch); }, wear: wearOnMe };   // test hook
+})();
+// ---------- 8 Dec (Dev): DAY 1 WITH MIRA + ONE TRAVEL SYSTEM (one stop per district) ----------
+// Travel: every district has one stop (a low-poly shelter merged into its map square). At a stop the big button says Travel;
+//   Menu → Free bus shows the same list. "My home" lands you at your own gate, a district lands you at its stop. Same 0.36 s fade
+//   every time (nothing is drawn while it is dark, and it only fades back in once the place is built). The first trip ever is a flyover.
+// Day 1 (new players, no car yet): six tasks (+5 Vera each), Mira talks only at the big moments and hints by where you are;
+//   yellow arrows on the ground for the current leg only, a green circle on targets, the button to use pulses. Skip tour any time.
+(() => {
+  const D1 = CZ.day1 = {}, TEST = /[?&]day1\b/.test(location.search), M = () => CZ.mira;
+  const st = () => LS.get('vin_d1') || {}, sv = o => LS.set('vin_d1', Object.assign(st(), o));
+  const css = document.createElement('style'); css.textContent = `
+#czTrav { position: absolute; z-index: 6; right: calc(var(--e) + var(--sr)); top: calc(var(--e) + var(--st)); width: 296px; max-height: calc((100vh - 2 * var(--ev)) / var(--uiz, 1)); overflow-y: auto; box-sizing: border-box; zoom: var(--uiz, 1);
+  padding: var(--g) var(--g2) var(--g2); border-radius: 22px; background: var(--cz, #fffaf0); box-shadow: 0 5px 0 var(--czE, #e6d5b8), 0 14px 30px rgba(40,20,10,.22); color: var(--br, #5a3a22); font-family: var(--FR, Fredoka, Poppins, system-ui, sans-serif); }
+#czTrav[hidden] { display: none; }
+#czTrav .th { display: flex; align-items: center; gap: var(--g); height: var(--row); margin-bottom: var(--g); } #czTrav .th b { font: 700 18px var(--FR, Fredoka, sans-serif); }
+#czTrav .bk { all: unset; box-sizing: border-box; width: var(--row); height: var(--row); border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgba(90,58,34,.08); } #czTrav .bk svg { width: 22px; height: 22px; }
+.czTl { display: flex; flex-direction: column; gap: var(--g); }
+.czTl button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--g3); height: 48px; padding: 0 var(--g2) 0 var(--g3); border-radius: 14px; background: #fff; box-shadow: 0 2px 0 rgba(90,58,34,.12); cursor: pointer; color: var(--br, #5a3a22); font: 600 15px var(--FR, Fredoka, sans-serif); white-space: nowrap; }
+.czTl button i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #e7f3ef; color: #2b9b86; font-style: normal; } .czTl button i svg { width: 17px; height: 17px; }
+.czTl button.me i { background: #fff0c9; color: #c98a1a; } .czTl button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .czTl button small { font: 500 12px var(--FR, Fredoka, sans-serif); opacity: .65; }
+.czTl button:active { transform: translateY(2px); box-shadow: none; } .czTl button[disabled] { opacity: .5; cursor: default; }
+#czMenu #czBus { display: flex !important; flex-direction: column; gap: var(--g, 8px); }
+@keyframes czGlw { 50% { box-shadow: 0 0 0 10px rgba(255,194,61,.45), 0 0 26px 10px rgba(255,194,61,.55); } }
+#czStick.czGlow { opacity: 1 !important; animation: czGlw 1.3s ease-in-out infinite; }
+@keyframes czPls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); box-shadow: 0 0 0 6px rgba(255,194,61,.55), 0 0 18px 6px rgba(255,194,61,.6); } }
+#cozy .czPulse { animation: czPls 1.1s ease-in-out infinite !important; z-index: 5; }
+#czTags.glow div.npc { box-shadow: 0 0 0 2px #ffc23d, 0 0 14px 2px rgba(255,194,61,.85); transition: box-shadow .4s; }
+#czTalk .sk { position: absolute; left: var(--g2, 16px); bottom: var(--g2, 16px); display: block; margin: 0; padding: 0; border: 0; background: none; font: 600 13px/1.25 var(--FR, Fredoka, sans-serif); color: #9a6b3f; text-decoration: underline; cursor: pointer; } #czTalk .sk[hidden] { display: none; } #czTalk .tb:has(.sk:not([hidden])) .tc { padding-left: 88px; }
+#czD1Pop { position: absolute; z-index: 9; pointer-events: none; font: 700 15px var(--FR, Fredoka, sans-serif); color: #8a5a12; background: #fff6d6; border-radius: 999px; padding: 2px 10px 2px 6px; display: flex; align-items: center; gap: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.12); zoom: var(--uiz, 1); animation: czD1P 1.4s ease-out forwards; }
+#czD1Pop img { width: 18px; height: 18px; } @keyframes czD1P { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 20% { opacity: 1; transform: translateY(0) scale(1.08); } 75% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-16px); } }
+#cozy.cine.fly #czHint, #cozy.cine.fly #czCloud { visibility: visible !important; } #cozy.cine.fly #czHint { z-index: 8; } #cozy.cine.fly #czHint img { visibility: visible; }
+#czCloud { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .5s; background: radial-gradient(ellipse at 30% 40%, #fff 0 30%, rgba(255,255,255,.9) 45%, rgba(250,246,236,.95) 70%), #fbf6ec; } #czCloud.on { opacity: 1; }
+#czCit .lv.pop { animation: czLvP .9s cubic-bezier(.3,1.6,.5,1); } @keyframes czLvP { 0% { transform: scale(1); } 40% { transform: scale(1.7); background: #ffc23d; } 100% { transform: scale(1); } }`;
+  document.head.appendChild(css);
+  const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const ICB = SV('M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11M5 13h14M8 17v2M16 17v2M8 9.5h.01M16 9.5h.01M7 7h10'), ICH = SV('M4 11l8-7 8 7M6 10v10h12V10'), ICK = SV('M15 5l-7 7 7 7');
+
+  // ---- the stops: one per district (Dev, 8 Dec). Shelters face the road (ry: the open side's direction, 0 = +z).
+  // Dev 8 Dec (approved as drawn, with one fix): the Plaza stop sits on the main road along the plaza's NORTH edge (z 184), not inside its square paths.
+  const STP = D1.stops = [
+    { id: 'plaza', t: "Citizens' Plaza", x: -12, z: 179.6, ry: 0, side: 'w' }, { id: 'sw', t: 'Suburb West', x: -628, z: 885, ry: 0, side: 'w' }, { id: 'se', t: 'Suburb East', x: 14, z: 885, ry: 0, side: 'w' },
+    { id: 'garden', t: 'Garden District', x: -624, z: -122, ry: Math.PI, side: 'w' }, { id: 'river', t: 'Riverside', x: 562, z: -8, ry: -Math.PI / 2, side: 'e' }, { id: 'beach', t: 'Vinland Beach', x: -182, z: -751, ry: Math.PI, side: 'w' }];
+  if (window.VIN_CITY) STP.push({ id: 'city', t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, ry: Math.PI, side: 'e', far: true });   // the square beside City Hall
+  try { const H = FOR.hub; STP.push({ id: 'forest', t: 'Vinland Forest', x: H.x, z: H.z + H.r - 6, ry: 0, side: 'w', far: true }); } catch (e) {}   // Forest Square, where the trail comes in
+  try { (RAN.towns || []).forEach(t => { if (/^(Brookhaven|Ashford)$/.test(t.name)) STP.push({ id: t.name === 'Ashford' ? 'ash' : 'brook', t: t.name, x: t.x - 24, z: t.z + 37, ry: 0, side: t.x > 470 ? 'e' : 'w', far: true, own: true }); }); } catch (e) {}   // the town square's own shelter (no second one)
+  STP.push({ id: 'air', t: 'Airport', x: 958, z: 851, ry: Math.PI, side: 'e', far: true });   // the terminal's forecourt, right in front of the main doors (terminal behind it)
+  STP.forEach(s => { const c = Math.sin(s.ry), d = Math.cos(s.ry), f = findFree(s.x + c * 2.4, s.z + d * 2.4); s.fx = f[0]; s.fz = f[1]; });   // where you stand: in front of the open side
+  const stopById = id => STP.find(s => s.id === id), riverSide = x => x > 470 ? 'e' : 'w';
+  const nearStop = (x, z, side) => { let b = null, bd = 1e9; for (const s of STP) { if (side && s.side !== side) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return b; };
+  D1.homeStop = () => meHome ? nearStop(meHome.x, meHome.z, riverSide(meHome.x)) || nearStop(meHome.x, meHome.z) : null;   // from the live home position (the sheet), same river side first
+  D1.stopAt = (x, z, r = 4) => STP.find(s => Math.hypot(s.fx - x, s.fz - z) < r || Math.hypot(s.x - x, s.z - z) < r);
+  // shelters: in the city they are merged into their square (buildTile calls the hook: no extra draws); far lands get one small mesh each, only drawn nearby
+  const VK = window.VCK && window.VCK.raw ? window.VCK : null; let SH = null;
+  const shelterTris = () => SH || (SH = VK ? VK.raw('busShelter', { col: '#2b7f6e', lod: 0 }) : null);
+  const putShelter = (put, s) => { const r = shelterTris(); if (!r) return; const c = Math.cos(s.ry), sn = Math.sin(s.ry);
+    [['main', B_MAIN], ['glass', B_GLASS], ['glow', B_LAMP]].forEach(([n, b]) => { const P = r[n] && r[n].p, C = r[n] && r[n].c; if (!P) return;
+      for (let i = 0; i < P.length; i += 9) { const v = []; for (let j = 0; j < 9; j += 3) { const lx = P[i + j], lz = P[i + j + 2]; v.push(s.x + lx * c + lz * sn, P[i + j + 1] + 0.14, s.z - lx * sn + lz * c); }
+        const k = q => Math.min(255, C[i + q] * 255 | 0); put(b, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], k(0), k(1), k(2), k(3), k(4), k(5), k(6), k(7), k(8), null); } }); };
+  const PCS = new Map(); window.__czTilePieces = (ox, oz, lod) => { if (lod > 1) return []; const out = [];   // buildTile adds these to the square's own pieces (merged: no extra draws)
+    for (const s of STP) if (!s.far && s.x >= ox && s.x < ox + TILE && s.z >= oz && s.z < oz + TILE) { let p = PCS.get(s.id); if (!p) { const L = {}; try { putShelter((b, ...a) => { (L[b] = L[b] || []).push(a); }, s); } catch (e) {}
+        p = Object.keys(L).map(b => { const T9 = L[b], P = new Float32Array(T9.length * 9), C = new Uint8Array(T9.length * 9); T9.forEach((a, i) => { P.set(a.slice(0, 9), i * 9); C.set(a.slice(9, 18), i * 9); }); return { b: +b, P, C }; }); if (p.length) PCS.set(s.id, p); }
+      out.push(...p); } return out; };
+  for (const s of STP) if (!s.far) { const k = tkey(s.x, s.z); if (tiles.get(k)) { dropTile(k); } }   // squares already built before this ran: rebuilt with the shelter on the next stream
+  const farMesh = new Map();
+  const farTick = () => { for (const s of STP) { if (!s.far || s.own) continue; const near = Math.hypot(s.x - px, s.z - pz) < 260; let m = farMesh.get(s.id);
+      if (near && !m && shelterTris()) { const L = {}; putShelter((b, ...a) => { (L[b] = L[b] || []).push(a); }, s);
+        const P = [], C = []; for (const b in L) L[b].forEach(a => { P.push(...a.slice(0, 9)); C.push(...a.slice(9, 18).map(v => v / 255)); });   // one mesh, one draw (glass drawn as tinted panes)
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); m = new T.Mesh(g, MS[B_MAIN]); m.matrixAutoUpdate = true;
+        m.position.y = TER.hAt(s.x, s.z); S3.add(m); farMesh.set(s.id, m); }
+      else if (!near && m) { S3.remove(m); m.geometry.dispose(); farMesh.delete(s.id); } } };
+  setInterval(farTick, 1500);
+  // you can't walk through the back and the sides (the city's walking grid)
+  try { const G2 = WALK.grid2; if (G2) STP.forEach(s => { if (s.far) return; const c = Math.cos(s.ry), sn = Math.sin(s.ry);
+      for (let lx = -2.2; lx <= 2.2; lx += WG.s * 0.5) for (const lz of [-0.8, -0.65]) { const x = s.x + lx * c + lz * sn, z = s.z - lx * sn + lz * c, i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); if (i >= 0 && j >= 0 && i < WG.w && j < WG.h) G2[j * WG.w + i] = 1; } }); } catch (e) {}
+
+  // ---- one travel list (the stop's card and Menu → Free bus show exactly the same rows)
+  const rows = here => (meHome ? [{ home: true, t: 'My home' }] : []).concat(STP.map(s => ({ s, t: s.t })));
+  function fillList(box, here, onPick) { box.textContent = ''; box.classList.add('czTl');
+    rows(here).forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = r.home ? 'me' : ''; const isHere = r.s && here && r.s.id === here.id;
+      b.innerHTML = `<i>${r.home ? ICH : ICB}</i><span></span>${isHere ? '<small>You are here</small>' : ''}`; b.querySelector('span').textContent = r.t; if (isHere) b.disabled = true;
+      b.onclick = e => { e.stopPropagation(); onPick(r); }; box.appendChild(b); }); }
+  const card = document.createElement('div'); card.id = 'czTrav'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Free bus');
+  card.innerHTML = `<div class="th"><button type="button" class="bk" aria-label="Back">${ICK}</button><b>Free bus</b></div><div class="czTl"></div>`; root.appendChild(card);
+  const closeCard = () => { card.hidden = true; }; card.querySelector('.bk').onclick = e => { e.stopPropagation(); closeCard(); };
+  card.addEventListener('pointerdown', e => e.stopPropagation());
+  D1.openCard = here => { fillList(card.querySelector('.czTl'), here, r => { closeCard(); D1.trip(r.home ? { home: true } : r.s); }); card.hidden = false; card.scrollTop = 0; for (const k in keys) keys[k] = false; };
+  D1.fillMenu = () => { const box = $('czBus'); if (box) fillList(box, null, r => { closeMenu(); D1.trip(r.home ? { home: true } : r.s); }); };
+  D1.closeCard = closeCard;
+
+  // ---- your gate (the pavement between your home and its street), the same spot the lobby uses
+  D1.gate = h => { h = h || meHome; if (!h) return null; let fx = Math.sin(h.ry || 0), fz = Math.cos(h.ry || 0), gx = h.x + fx * 11, gz = h.z + fz * 11;
+    try { let br = 1e9; for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, cx = Math.sin(a), cz = Math.cos(a); for (let r = 6; r < Math.min(br, 34); r += 0.75) if (carOn(h.x + cx * r, h.z + cz * r)) { br = r; fx = cx; fz = cz; break; } }
+      if (br < 34) { gx = h.x + fx * (br + 0.8); gz = h.z + fz * (br + 0.8); } } catch (e) {}
+    const f = findFree(gx, gz); return { x: f[0], z: f[1], fx, fz }; };
+  D1.door = h => { const g = D1.gate(h); return g ? { x: g.x, z: g.z } : null; };   // Go inside = at your gate, facing your front door (homes are not walk-in, so the gate is the door step)
+
+  // ---- a trip: fade, move, build, fade back (or the flyover the first time)
+  let tripBusy = false; D1.lastTrip = null;
+  const land = (dest) => { if (driving) leaveCar(); if (sitting) standUp(); let x, z, face;
+    if (dest.home) { const g = D1.gate(); x = g.x; z = g.z; face = Math.atan2(-g.fx, -g.fz); } else { x = dest.fx; z = dest.fz; face = dest.ry; }
+    px = x; pz = z; footY = floorAt(px, pz, GND); me.root.rotation.y = face; WK.a = face; WK.v = 0; yaw = dest.home ? face : face + Math.PI; PT.goal = null;
+    stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = ''; first = true; };
+  const arrived = dest => { D1.lastTrip = { id: dest.home ? 'home' : dest.id, t: performance.now() }; if (!dest.home && dest.id === 'plaza') D1.plazaTrip = true; if (dest.home) D1.homeTrip = true; checkTasks(); if (D1.onTrip) D1.onTrip(dest); };
+  D1.trip = (dest, opt) => { if (tripBusy || !dest) return; if (dest.home && !meHome) return; closeMenu(); closeCard();
+    if (!LS.get('vin_trip1')) { LS.set('vin_trip1', 1); return fly(dest); }
+    tripBusy = true; const fd = $('czFade'); fd.style.transition = 'opacity .36s'; fd.classList.add('on');
+    setTimeout(() => { CZ.noDraw = true; land(dest); requestAnimationFrame(() => requestAnimationFrame(() => { CZ.noDraw = false; requestAnimationFrame(() => { fd.classList.remove('on'); tripBusy = false; toast('Free bus: ' + (dest.home ? 'My home' : dest.t)); arrived(dest); }); })); }, RM ? 0 : 360); };
+  // the first trip: up over Vinland, through a cloud, down to where you are going (~4.5 s; a tap after 1 s skips to the landing)
+  const CAMH = { on: false }, V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), V4 = new T.Vector3();
+  const cloud = document.createElement('div'); cloud.id = 'czCloud'; root.appendChild(cloud);
+  const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  function fly(dest) { tripBusy = true; if (driving) leaveCar(); if (sitting) standUp(); const F = CAMH; F.on = true; F.t0 = performance.now(); F.dest = dest; F.moved = false; F.skip = false; root.classList.add('cine', 'fly');
+    F.p0 = CAM.position.clone(); F.l0 = V1.set(px, 1.6, pz).clone(); const tx = dest.home ? D1.gate().x : dest.fx, tz = dest.home ? D1.gate().z : dest.fz, dx = tx - px, dz = tz - pz, L = Math.hypot(dx, dz) || 1;
+    F.up = new T.Vector3(px - dx / L * 30, 46, pz - dz / L * 30); F.upL = new T.Vector3(px + dx / L * 95, 0, pz + dz / L * 95);   // high enough to see the streets, low enough to stay inside what is built   // up high behind you, looking towards where you go
+    F.tx = tx; F.tz = tz; F.ux = dx / L; F.uz = dz / L; if (M()) M().hint("That's Vinland. Built by real followers.", true);
+    setTimeout(() => { F.canSkip = true; }, 1000); }
+  const flyMove = () => { const F = CAMH; if (F.moved) return; F.moved = true; land(F.dest); F.down = new T.Vector3(F.tx - F.ux * 45, 44, F.tz - F.uz * 45); F.downL = new T.Vector3(F.tx + F.ux * 40, 0, F.tz + F.uz * 40); };
+  root.addEventListener('pointerdown', e => { if (CAMH.on && CAMH.canSkip) { CAMH.skip = true; e.stopPropagation(); } }, true);
+  const flyEnd = () => { const F = CAMH; F.on = false; cloud.classList.remove('on'); root.classList.remove('cine', 'fly'); tripBusy = false; first = true; arrived(F.dest); };
+  CZ.camHook = (cam, dt) => { if (!CAMH.on) return D1.circle ? D1.circle(cam, dt) : false; const F = CAMH, t = (performance.now() - F.t0) / 1000;
+    if (F.skip) { if (!F.moved) flyMove(); flyEnd(); return false; }
+    if (t < 1.9) { const e = ease(t / 1.9); cam.position.copy(F.p0).lerp(F.up, e); V2.copy(F.l0).lerp(F.upL, e); cam.lookAt(V2); if (t > 1.4) cloud.classList.add('on'); return true; }   // up and away
+    if (t < 2.5) { cloud.classList.add('on'); if (t > 2.0 && !F.moved) flyMove(); cam.position.copy(F.up); cam.lookAt(F.upL); return true; }   // through the cloud (the place is built behind it)
+    if (!F.moved) flyMove(); if (t < 4.6) { cloud.classList.remove('on'); const e = ease((t - 2.5) / 2.1); V3.set(px - Math.sin(yaw) * 15 * Math.cos(pitch), 1.5 + Math.sin(pitch) * 15, pz - Math.cos(yaw) * 15 * Math.cos(pitch));
+      cam.position.copy(F.down).lerp(V3, e); V4.copy(F.downL).lerp(V2.set(px, 1.6, pz), e); cam.lookAt(V4); return true; }
+    flyEnd(); return false; };
+  D1.flying = () => CAMH.on;
+
+  // ---- tasks (Dev, 8 Dec): Day 1 = these six, in this order; +5 Vera each as it ticks (the server pays, once per task per day)
+  D1.onDeck = () => !driving && px > 395 && px < 545 && decked(px, pz) && footY > GND + 0.35;   // on the bridge deck on foot (a swimmer under it is down in the water)
+  const BR = { on: false, from: '' };
+  D1.bridgeTick = () => { if (D1.onDeck()) { if (!BR.on) { BR.on = true; BR.from = px < 470 ? 'w' : 'e'; } if ((BR.from === 'w' && px > 515) || (BR.from === 'e' && px < 425)) D1.crossed = true; } else BR.on = false; return !!D1.crossed; };
+  D1.pay = id => { const se = SESS(), fake = () => { if (!TEST) return; const e = (st().e || 0) + 5; sv({ e }); coinShow((CO.n || 0) + 5, true); D1.setEarned(e + 10, true); };   // &day1 test link with no server: count it here
+    if (!se) return fake(); capi({ action: 'task', id, token: se.token }).then(r => { if (!r || !r.ok) return fake(); if (r.got && r.coins != null) coinShow(r.coins, true);   // the purse's own coin pop (coins fly in, +N today)
+      if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); }).catch(fake); };
+  const pop = n => { const p = $('czPurse'); if (!p || p.hidden) return; const r = p.getBoundingClientRect(), R = root.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
+    const e = document.createElement('div'); e.id = 'czD1Pop'; e.innerHTML = `<img src="lobby/icons/vera.svg" alt="">+${n}`; e.style.left = (r.left - R.left) / z + 'px'; e.style.top = (r.bottom - R.top + 6) / z + 'px'; root.appendChild(e); setTimeout(() => e.remove(), 1500); };
+  // level: Lv 2 at 40 Vera earned, then 50·n·(n−1) (300, 600, 1000…)
+  const LVN = n => n <= 1 ? 0 : n === 2 ? 40 : 50 * n * (n - 1); D1.level = e => { let n = 1; while (LVN(n + 1) <= (+e || 0)) n++; return n; };
+  D1.setEarned = (e, live) => { const lv = D1.level(e), el = document.querySelector('#czCit .lv'); D1.earned = e; if (!el) return; const was = +el.textContent || 1; el.textContent = lv; if (live && lv > was) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } };
+
+  // ---- the car: Day 1 players have none until the gift. null = the server did not say (old server): never take a car away.
+  D1.car = null; D1.carOk = () => TEST ? !!st().gift : D1.car !== false;
+  D1.applyCar = () => { const ok = D1.carOk(); driveBtn.hidden = !ok; if (CZ.placeArc) CZ.placeArc(); };
+  D1.fromWallet = r => { if (!r) return; if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
+  D1.isNew = () => TEST ? !st().done : D1.car === false || (D1.car == null && !LS.get('vin_seen0'));
+  D1.maybeList = () => { };   // set below (today's list)
+  D1.applyCar();
+
+  // ---- Mira's tour: hints by where you are, arrows on the ground for this leg only, a green circle on the target
+  const ARN = 90, arGeo = new T.ShapeGeometry(new T.Shape([new T.Vector2(-0.55, -0.35), new T.Vector2(0, 0.25), new T.Vector2(0.55, -0.35), new T.Vector2(0.55, 0.05), new T.Vector2(0, 0.65), new T.Vector2(-0.55, 0.05)]));
+  arGeo.rotateX(-Math.PI / 2); const arMat = new T.MeshBasicMaterial({ color: 0xffc23d, transparent: true, opacity: 0.92, depthWrite: false, fog: false, toneMapped: false });
+  const arrows = new T.InstancedMesh(arGeo, arMat, ARN); arrows.count = 0; arrows.frustumCulled = false; arrows.renderOrder = 3; S3.add(arrows);
+  const ring = gateRing.clone(); ring.material = gateRing.material.clone(); ring.material.color.set(0x4cc36a); ring.scale.setScalar(1.5); ring.visible = false; S3.add(ring);
+  const AM = new T.Matrix4(), AQ = new T.Quaternion(), AP = new T.Vector3(), AS = new T.Vector3(1, 1, 1), UP = new T.Vector3(0, 1, 0);
+  // a path on the walking grid (A*, 1.5 m steps, a box round the two ends); falls back to a straight line
+  function route(ax, az, bx, bz) { const S = 1.5, pad = 45, x0 = Math.min(ax, bx) - pad, z0 = Math.min(az, bz) - pad, W = Math.ceil((Math.max(ax, bx) + pad - x0) / S), H = Math.ceil((Math.max(az, bz) + pad - z0) / S);
+    if (W * H > 600000) return [[ax, az], [bx, bz]];
+    const N = W * H, fr = new Int8Array(N).fill(-1), g = new Float32Array(N).fill(1e9), pr = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
+    const ok = k => { if (fr[k] < 0) { const i = k % W, j = (k - i) / W, x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S; fr[k] = walkFree(x, z) && !wetAt(x, z) ? 1 : (x > 395 && x < 545 && decked(x, z)) ? 1 : 0; } return fr[k] === 1; };
+    const cell = (x, z) => Math.max(0, Math.min(W - 1, Math.floor((x - x0) / S))) + Math.max(0, Math.min(H - 1, Math.floor((z - z0) / S))) * W;
+    const s0 = cell(ax, az), s1 = cell(bx, bz), bi = s1 % W, bj = (s1 - bi) / W, h = k => { const i = k % W, j = (k - i) / W; return Math.hypot(i - bi, j - bj); };
+    const hk = [], hf = [], push = (f, k) => { hk.push(k); hf.push(f); let c = hk.length - 1; while (c) { const p = (c - 1) >> 1; if (hf[p] <= hf[c]) break; [hk[p], hk[c]] = [hk[c], hk[p]]; [hf[p], hf[c]] = [hf[c], hf[p]]; c = p; } };
+    const pop = () => { const k = hk[0], lk = hk.pop(), lf = hf.pop(); if (hk.length) { hk[0] = lk; hf[0] = lf; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < hk.length && hf[l] < hf[m]) m = l; if (r < hk.length && hf[r] < hf[m]) m = r; if (m === c) break; [hk[m], hk[c]] = [hk[c], hk[m]]; [hf[m], hf[c]] = [hf[c], hf[m]]; c = m; } } return k; };
+    g[s0] = 0; push(h(s0), s0); let it = 0, best = s0, bh = h(s0);
+    while (hk.length && it++ < 260000) { const k = pop(); if (shut[k]) continue; shut[k] = 1; if (k === s1) break; const i = k % W, j = (k - i) / W, hh = h(k); if (hh < bh) { bh = hh; best = k; }
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const kk = jj * W + ii; if (shut[kk] || !(ok(kk) || kk === s1)) continue;
+        if (di && dj && (!ok(j * W + ii) || !ok(jj * W + i))) continue; const ng = g[k] + (di && dj ? 1.414 : 1); if (ng < g[kk]) { g[kk] = ng; pr[kk] = k; push(ng + h(kk), kk); } } }
+    const end = shut[s1] ? s1 : best, out = []; for (let k = end; k >= 0; k = pr[k]) { const i = k % W, j = (k - i) / W; out.push([x0 + (i + 0.5) * S, z0 + (j + 0.5) * S]); } out.reverse();
+    const sm = [out[0]]; for (let i = 1; i < out.length - 1; i++) { const a = sm[sm.length - 1], b = out[i + 1]; let clear = true; const L = Math.hypot(b[0] - a[0], b[1] - a[1]);   // straighten: skip points while the line stays walkable
+      for (let t = 0; t <= L; t += 0.75) { const x = a[0] + (b[0] - a[0]) * t / L, z = a[1] + (b[1] - a[1]) * t / L; if (!(walkFree(x, z) || (x > 395 && x < 545 && decked(x, z)))) { clear = false; break; } } if (!clear) sm.push(out[i]); }
+    sm.push(out[out.length - 1]); if (!shut[s1]) sm.push([bx, bz]); return sm; }
+  const AR = { path: null, key: '', pts: [] };
+  function setRoute(tx, tz, key) { if (AR.key === key && AR.path) return; AR.key = key; AR.path = route(px, pz, tx, tz); const pts = []; let carry = 1.5;   // one arrow every 3.5 m along it
+    for (let i = 1; i < AR.path.length; i++) { const a = AR.path[i - 1], b = AR.path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!L) continue; const ang = Math.atan2(b[0] - a[0], b[1] - a[1]); let d = carry; for (; d < L; d += 3.5) pts.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L, ang]); carry = d - L; }
+    AR.pts = pts; }
+  const clearRoute = () => { AR.path = null; AR.key = ''; AR.pts = []; arrows.count = 0; };
+  function drawArrows() { if (!AR.pts.length) { arrows.count = 0; return 1e9; } let bi = 0, bd = 1e9; AR.pts.forEach((p, i) => { const d = Math.hypot(p[0] - px, p[1] - pz); if (d < bd) { bd = d; bi = i; } });
+    const t = performance.now() / 1000; let n = 0; for (let i = bi + 1; i < AR.pts.length && n < ARN; i++) { const p = AR.pts[i]; if (Math.hypot(p[0] - px, p[1] - pz) > 55) break;
+      const bob = 0.5 + 0.5 * Math.sin(t * 4 - i * 0.6); AP.set(p[0], floorAt(p[0], p[1], footY) + TER.hAt(p[0], p[1]) + 0.08 + 0.05 * bob, p[1]); AQ.setFromAxisAngle(UP, p[2]); AS.setScalar(0.9 + 0.12 * bob); AM.compose(AP, AQ, AS); arrows.setMatrixAt(n++, AM); }
+    arrows.count = n; arrows.instanceMatrix.needsUpdate = true; return bd; }
+  const showRing = (x, z) => { ring.visible = true; ring.position.set(x, floorAt(x, z, GND) + 0.1 + TER.hAt(x, z), z); };
+
+  // which leg are we on: the first task not done (tour order), then where you are
+  const ORDER = ['plaza', 'bench', 'hello', 'bridge', 'beach', 'home'];
+  const T1 = D1.T = { on: false, step: '', hintAt: 0, still: 0, lx: 0, lz: 0, taught: {}, tagsT: 0, helloT: 0, bench: null, hinted: '' };
+  const done = id => TD.done.includes(id) || !TD.list.includes(id);
+  const benchFor = () => { const s = stopById('plaza'); let b = null, bd = 1e9; for (const q of benches) { if (Math.abs(q.x) > 140 || Math.abs(q.z) > 140 || spots.some(sp => sp.pose === 'sit' && Math.hypot(sp.x - q.x, sp.z - q.z) < 1.2)) continue; const d = Math.hypot(q.x - s.fx, q.z - s.fz); if (d < bd && d < 120) { bd = d; b = q; } } return b; };   // a bench inside the Plaza (south of the stop)
+  const pulse = id => { document.querySelectorAll('#cozy .czPulse').forEach(e => { if (e.id !== id) e.classList.remove('czPulse'); }); const e = id && $(id); if (e) e.classList.add('czPulse'); };
+  function leg() { const at = D1.stopAt(px, pz, 4.5), home = D1.homeStop(), here = whereNow();
+    if (!done('plaza')) { if (at && at.id !== 'plaza') return { k: 'stop', hint: 'Tap Travel to go to the Plaza.', btn: 'czAct', teach: 'travel' }; const s = home || stopById('plaza'); return { k: 'walk', hint: 'Drag here to walk.', to: [s.fx, s.fz], key: 'stop:' + s.id, teach: 'walk', stick: 1 }; }
+    if (!done('bench')) { T1.bench = T1.bench || benchFor(); const b = T1.bench; if (!b) return null; if (Math.hypot(b.x - px, b.z - pz) < 3.6) return { k: 'sit', hint: 'Tap Sit.', btn: 'czAct', ring: [b.x, b.z] };
+      if (Math.hypot(b.x - px, b.z - pz) > 400) return farLeg('the Plaza', 'plaza'); return { k: 'bench', hint: 'Find a bench.', ring: [b.x, b.z], to: [b.x, b.z], key: 'bench' }; }
+    if (!done('hello')) { if (!T1.tagsT) { if (!npcPool.some(d => !d.hidden)) return { k: 'hello', hint: 'Say hi. Wave, or try an emote.', btn: 'czEmo' }; T1.tagsT = performance.now(); const tg = $('czTags'); if (tg) { tg.classList.add('glow'); setTimeout(() => tg.classList.remove('glow'), 3000); } }
+      const nearP = nearPerson(), wait = performance.now() - T1.tagsT; if (wait < 2500 && !nearP) return { k: 'tags', hint: 'Everyone here is a real follower.' };
+      if (!nearP && wait < 8000) return { k: 'tags', hint: 'Everyone here is a real follower.' }; return { k: 'hello', hint: 'Say hi. Wave, or try an emote.', btn: 'czEmo' }; }
+    if (!done('bridge')) { if (riverSide(px) === 'e' && !D1.onDeck()) return { k: 'river', hint: "Let's see the river. Follow the road east.", to: [535, 0], key: 'bridgeE' };
+      if (Math.hypot(px - 405, pz) > 650) return farLeg('the Plaza', 'plaza'); return { k: 'river', hint: "Let's see the river. Follow the road east.", to: [548, 0], key: 'bridge', run: 1 }; }
+    if (!done('beach')) { if (pz < -690) return { k: 'sand', hint: 'Walk down to the sand.', to: [px, COAST.beach0 - 6], key: 'sand' };
+      if (at && at.id !== 'beach') return { k: 'stop2', hint: 'Tap Travel to go to the Beach.', btn: 'czAct' }; const s = nearStop(px, pz, riverSide(px)) || nearStop(px, pz); return { k: 'east', hint: 'Travel to the beach from that stop.', to: [s.fx, s.fz], key: 'stop:' + s.id }; }
+    if (!done('home')) { const d = D1.door(); if (d && Math.hypot(d.x - px, d.z - pz) < 3.2) return { k: 'door', hint: 'Tap Go inside.', btn: 'czAct', ring: [d.x, d.z] };
+      if (d && Math.hypot(d.x - px, d.z - pz) < 120) return { k: 'door', hint: 'Almost home.', ring: [d.x, d.z], to: [d.x, d.z], key: 'door' };
+      return { k: 'menu', hint: 'Time to go home. Open the menu and pick My home.', btn: 'czMe', teach: 'menu' }; }
+    return null; }
+  const farLeg = (t, id) => { const s = nearStop(px, pz); return s && Math.hypot(s.fx - px, s.fz - pz) < 5 ? { k: 'stop', hint: 'Tap Travel to go to ' + t + '.', btn: 'czAct' } : { k: 'far', hint: 'Walk to the stop and travel to ' + t + '.', to: [s.fx, s.fz], key: 'stop:' + s.id }; };
+  function tourTick() { if (!T1.on || !meHome) return; if (CAMH.on || (M() && M().on) || (window.VFRONT && VFRONT.on)) return;
+    if (TD.list.every(done)) { tourEnd(); return; }
+    const L = leg(); if (!L) { clearRoute(); ring.visible = false; return; }
+    if (L.to) setRoute(L.to[0], L.to[1], L.key + ':' + Math.round(L.to[0]) + ',' + Math.round(L.to[1])); else clearRoute();
+    const off = drawArrows(); if (off > 30 && AR.path && L.to) { AR.key = ''; }   // strayed from the line: find a new way next time
+    if (L.ring) showRing(L.ring[0], L.ring[1]); else ring.visible = false;
+    const st0 = $('czStick'); if (st0) st0.classList.toggle('czGlow', !!L.stick && !T1.taught.walkDone);
+    if (L.stick && Math.hypot(px - T1.lx, pz - T1.lz) > 3) T1.taught.walkDone = 1;
+    // the button to use pulses (each control taught once: the menu only for the trip home, the emote button for the hello)
+    pulse(L.btn === 'czAct' ? '' : L.btn || (L.run && T1.runHint ? 'czRun' : ''));
+    const key = L.k + '|' + L.hint;
+    if (L.run && !T1.taught.run && !running && Math.abs(pz) < 6 && px > 70 && px < 380) { T1.taught.run = 1; T1.runHint = 1; M() && M().hint('Tap to run.', true); setTimeout(() => { T1.runHint = 0; }, 7000); T1.hinted = key; }   // on the straight road to the bridge (the run button is a toggle: tap, not hold)
+    if (running) T1.runHint = 0;
+    if (key !== T1.hinted) { T1.hinted = key; T1.still = 0; if (M()) M().hint(L.hint, true); T1.hint = L.hint; }
+    // stood still 20 s: say it again and pulse the pointer; wandered off: keep it on her face with the "!"
+    if (Math.hypot(px - T1.lx, pz - T1.lz) < 0.5) { T1.still += 0.25; if (T1.still >= 20) { T1.still = 0; M() && M().hint(L.hint, true); ring.scale.setScalar(2.2); setTimeout(() => ring.scale.setScalar(1.5), 600); } } else { T1.still = 0; T1.lx = px; T1.lz = pz; }
+    if (L.to && off > 40 && M() && !M().fresh) M().later(L.hint);
+    if (ring.visible) ring.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 200); }
+  function tourEnd() { T1.on = false; clearRoute(); ring.visible = false; pulse(''); const s = $('czStick'); if (s) s.classList.remove('czGlow'); if (M()) M().clear(); }
+  setInterval(() => { try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
+  setInterval(() => { if (T1.on && AR.pts.length) drawArrows(); }, 60);   // the arrows follow you smoothly (one instanced mesh)
+  D1.skip = () => { sv({ skip: 1 }); tourEnd(); };
+  D1.menuTab = () => T1.on && done('beach') && !done('home') ? 'profile' : null;
+  // first arrival at your gate (Talk 1 of 3): Mira + one slow circle round the house, then the tour starts
+  D1.circle = null;
+  D1.arrive = newbie => { if (!meHome) return false; D1.maybeList(); const s = st(); LS.set('vin_seen0', 1);
+    if (D1.carOk() && s.gift && !s.carSeen) { setTimeout(carReveal, 700); return true; }
+    if (!D1.isNew() || s.skip) return false; if (TD.list.every(done)) return false;
+    if (s.talked) { T1.on = true; T1.hinted = ''; return true; }
+    sv({ talked: 1 }); const h = meHome, t0 = performance.now(), R0 = 24; let ok = false;
+    D1.circle = (cam, dt) => { const t = (performance.now() - t0) / 1000, k = Math.min(1, t / 9), a = Math.atan2(CAM.position.x - h.x, CAM.position.z - h.z);
+      if (!D1.circle.a0) D1.circle.a0 = a; const ang = D1.circle.a0 + k * Math.PI * 2, rr = R0, y = 11 - 2 * Math.sin(k * Math.PI);
+      if (k >= 1) { if (ok) { D1.circle = null; first = false; } return false; } cam.position.set(h.x + Math.sin(ang) * rr, y, h.z + Math.cos(ang) * rr); cam.lookAt(h.x, 3, h.z); return true; };
+    setTimeout(() => { if (!M()) { T1.on = true; return; } M().talk([`Welcome home, @${h.user}. This street is yours.`, "I'm Mira. Let me show you around."], () => { ok = true; T1.on = true; T1.hinted = ''; }, { skip: () => { ok = true; D1.skip(); } }); }, 600);
+    return true; };
+
+  // ---- Go inside (your own front door): back to the living room, "Go home" ticks
+  D1.act = () => { if (driving || sitting || CAMH.on) return null; const at = D1.stopAt(px, pz, 3.8); if (at) { const nx = T1.on && !done('plaza') ? 'to the Plaza' : T1.on && done('bridge') && !done('beach') ? 'to the Beach' : 'Free bus'; return ['travel', 'Travel', nx, at]; }
+    if (meHome && window.VFRONT && VFRONT.home && !bow && !(TD.list.includes('home') && !done('beach'))) { const d = D1.door(); if (d && Math.hypot(d.x - px, d.z - pz) < 3.2) return ['inside', 'Go inside', '', d]; } return null; };
+  D1.doAct = (kind, o) => { if (kind === 'travel') { if (T1.on && !done('plaza') && o.id !== 'plaza') D1.trip(stopById('plaza')); else if (T1.on && !done('beach') && done('bridge') && o.id !== 'beach') D1.trip(stopById('beach')); else D1.openCard(o); return true; }
+    if (kind === 'inside') { if (!TD.list.includes('home') || done('beach')) D1.wentIn = true; checkTasks(); const fd = $('czFade'); fd.classList.add('on'); setTimeout(() => { VFRONT.home(); fd.classList.remove('on'); }, 380); return true; } return false; };
+
+  // ---- the car reveal (Talk 3 of 3): your new car parked at your gate with a yellow bow on the roof
+  let bow = null;
+  function makeBow() { const g = new T.Group(), m = new T.MeshLambertMaterial({ color: lin('#ffc23d') }), m2 = new T.MeshLambertMaterial({ color: lin('#f2a90f') });
+    const loop = new T.TorusGeometry(0.32, 0.09, 8, 18); [-1, 1].forEach(s => { const l = new T.Mesh(loop, m); l.position.set(s * 0.3, 0.28, 0); l.rotation.set(0, Math.PI / 2, s * 0.5); l.scale.set(1, 1, 0.55); g.add(l); });
+    const knot = new T.Mesh(new T.SphereGeometry(0.15, 10, 8), m2); knot.position.y = 0.22; g.add(knot); const band = new T.BoxGeometry(0.16, 0.04, 4.1), band2 = new T.BoxGeometry(1.9, 0.04, 0.16); g.add(new T.Mesh(band, m)); g.add(new T.Mesh(band2, m)); return g; }
+  function carReveal() { if (!makeCar()) { sv({ carSeen: 1 }); return; } const g = D1.gate(); let sp = null; try { driveRoads(); if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } }; sp = nearestRoadSpot(g.x, g.z); } catch (e) {}
+    if (!sp) { sv({ carSeen: 1 }); return; } CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; CAR.v = 0; car.userData.placed = true; car.visible = true; actT = 0; car.position.set(CAR.x, 0.02, CAR.z); car.rotation.y = CAR.a + (car.userData.faceX ? Math.PI / 2 : 0);
+    yaw = Math.atan2(CAR.x - px, CAR.z - pz) + 0.9; first = true;   // the camera turns to the car, from a little to the side (not from inside your house)
+    bow = makeBow(); const bb = new T.Box3().setFromObject(car); bow.position.set(0, (bb.max.y - car.position.y) / car.scale.y + 0.02 / car.scale.y, 0); bow.scale.setScalar(1 / car.scale.x); car.add(bow);
+    D1.applyCar(); setTimeout(() => { if (M()) M().talk(['There she is. Tap Drive to try it.', 'New tasks tomorrow!'], () => sv({ carSeen: 1 })); else sv({ carSeen: 1 }); }, 500); }
+  D1.inCar = () => { if (bow) { bow.parent && bow.parent.remove(bow); bow.traverse(o => { if (o.geometry) o.geometry.dispose(); }); bow = null; sv({ carSeen: 1 }); } };
+  D1.reveal = carReveal;   // test hook
+
+  // ---- the lobby asks: is there a gift, open it, make the story card
+  D1.giftReady = () => !st().gift && (st().giftReady || (TEST && done('home') && (D1.earned || 0) >= 40));
+  D1.openGift = async () => { const se = SESS(); let ok = false; if (se) { try { const r = await capi({ action: 'gift', token: se.token }); ok = !!(r && r.ok); if (r && r.coins != null) coinShow(r.coins); } catch (e) {} }
+    if (ok || TEST || D1.car == null) { sv({ gift: 1, giftReady: 0 }); D1.car = true; D1.applyCar(); return true; } return false; };
+
+  // ---- the lobby gift (Kenney Holiday Kit present, white with a red ribbon) on the rug beside you: pulses until you tap it, pops open, then it is gone (nothing kept)
+  const GF = { m: null, loading: false, t: 0, open: 0, lid: null, s: 1 };
+  const giftLoad = () => { if (GF.m || GF.loading || !window.loadGLB) return; GF.loading = true;
+    loadGLB('kenney/holiday/present-a-cube.glb').then(g => { const m = g.scene; m.traverse(o => { if (o.name === 'lid') GF.lid = o; if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }); });
+      const b = new T.Box3().setFromObject(m), sz = b.getSize(new T.Vector3()); GF.s = 0.66 / Math.max(sz.x, sz.y, sz.z); m.scale.setScalar(GF.s); m.position.set(1.3, 0, 0.6); m.rotation.y = -0.55; GF.m = m; GF.lid0 = GF.lid ? GF.lid.position.y : 0; })
+      .catch(() => {}).then(() => { GF.loading = false; }); };
+  const giftDrop = () => { if (!GF.m) return; if (GF.m.parent) GF.m.parent.remove(GF.m); GF.m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); GF.m = null; GF.lid = null; GF.open = 0; GF.gone = true; };
+  const LBo = CZ.lobby; if (LBo) LBo.onFrame = dt => { const want = LBo.on && !LBo.out && !GF.gone && (D1.giftReady() || GF.open > 0); if (want) giftLoad(); if (!GF.m || !LBo.scene) return;
+    if (want && !GF.m.parent) LBo.scene.add(GF.m); if (!want) { if (GF.m.parent) GF.m.parent.remove(GF.m); return; } GF.t += dt;
+    if (!GF.open) { const k = 1 + 0.06 * Math.sin(GF.t * 4.2); GF.m.scale.set(GF.s * k, GF.s * (2 - k), GF.s * k); GF.m.position.y = 0; return; }   // a gentle pulse: tap me
+    const a = GF.open += dt, e = Math.min(1, a / 0.45), pop = a < 0.18 ? 1 + 0.25 * Math.sin(a / 0.18 * Math.PI) : 1;
+    GF.m.scale.setScalar(GF.s * pop * (a > 1.3 ? Math.max(0, 1 - (a - 1.3) / 0.3) : 1)); if (GF.lid) { GF.lid.position.y = GF.lid0 + e * e * 0.75; GF.lid.rotation.z = e * 0.7; GF.lid.position.x = e * 0.25; }
+    if (a > 1.65) giftDrop(); };
+  D1.giftAt = () => { const L = CZ.lobby; if (!GF.m || !GF.m.parent || !L || !L.vpr || !L.cam) return null; const v = GF.m.getWorldPosition(new T.Vector3()); v.y += 0.33; const t = v.clone(); t.y += 0.45; v.project(L.cam); t.project(L.cam);
+    const [x0, y0, W, H, h] = L.vpr, sx = x0 + (v.x + 1) / 2 * W, sy = h - (y0 + (v.y + 1) / 2 * H), r = Math.max(28, Math.abs((t.y - v.y) / 2 * H) * 1.3); return [Math.round(sx), Math.round(sy), Math.round(r)]; };
+  D1.giftTap = async () => { if (GF.open) return null; GF.open = 0.0001; const ok = await D1.openGift(); if (!ok) { GF.open = 0; return false; } return true; };
+
+  // ---- car keys = the teal starter sedan, slowly turning (24 frames drawn once into a strip, then just flipped through: nothing 3D stays running)
+  D1.carStrip = async (W = 240, H = 150, N = 24) => { if (D1._strip) return D1._strip; const lib = await loadGLB('kenney/cars/sedan.gltf.json'); const c = lib.scene.clone(true), tm = new T.TextureLoader().load('kenney/cars/Textures/colormap-teal.png');
+    tm.flipY = false; tm.encoding = T.sRGBEncoding; await new Promise(r => { const ck = () => tm.image && tm.image.complete ? r() : setTimeout(ck, 40); ck(); setTimeout(r, 3000); });
+    c.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; o.material = new T.MeshLambertMaterial({ map: /body/.test(o.name) ? tm : m0 && m0.map }); });
+    const sc = new T.Scene(), b = new T.Box3().setFromObject(c), sz = b.getSize(new T.Vector3()), k = 3.6 / Math.max(sz.x, sz.z); c.scale.setScalar(k); const ctr = new T.Box3().setFromObject(c).getCenter(new T.Vector3()); c.position.sub(ctr); const piv = new T.Group(); piv.add(c); sc.add(piv);
+    sc.add(new T.HemisphereLight(lin('#fff4e0'), lin('#8a6a4a'), 0.9)); const dl = new T.DirectionalLight(lin('#ffe2b8'), 0.9); dl.position.set(-3, 5, 4); sc.add(dl);
+    const cam = new T.PerspectiveCamera(26, W / H, 0.1, 50); cam.position.set(0, 2.6, 8.4); cam.lookAt(0, -0.1, 0);
+    const rt = new T.WebGLRenderTarget(W * 2, H * 2); rt.texture.encoding = T.sRGBEncoding; const px8 = new Uint8Array(W * 2 * H * 2 * 4), cv = document.createElement('canvas'); cv.width = W * N; cv.height = H; const g = cv.getContext('2d');
+    const t2 = document.createElement('canvas'); t2.width = W * 2; t2.height = H * 2; const g2 = t2.getContext('2d'), id = g2.createImageData(W * 2, H * 2);
+    const pr = R3.getRenderTarget(), ac = R3.autoClear, cc = R3.getClearColor(new T.Color()), ca = R3.getClearAlpha(); R3.setClearColor(0x000000, 0); R3.autoClear = true;
+    for (let i = 0; i < N; i++) { piv.rotation.y = -0.6 + i / N * Math.PI * 2; R3.setRenderTarget(rt); R3.render(sc, cam); R3.readRenderTargetPixels(rt, 0, 0, W * 2, H * 2, px8);
+      for (let y = 0; y < H * 2; y++) id.data.set(px8.subarray((H * 2 - 1 - y) * W * 8, (H * 2 - y) * W * 8), y * W * 8); g2.putImageData(id, 0, 0); g.drawImage(t2, i * W, 0, W, H); }
+    R3.setRenderTarget(pr); R3.autoClear = ac; R3.setClearColor(cc, ca); rt.dispose(); c.traverse(o => { if (o.material) o.material.dispose(); }); tm.dispose();
+    return (D1._strip = { cv, n: N, w: W, h: H }); };
+
+  // ---- the story card: 1080 × 1920, made once when you tap Share (your home by day, you in front, your name and number). Nothing is kept afterwards.
+  D1.story = async () => { const h = meHome; if (!h) return null; const g = D1.gate(h); if (!g) return null; try { await document.fonts.load('700 80px Fredoka'); await document.fonts.load('500 40px Fredoka'); } catch (e) {}
+    const PW = 960, PH2 = 1200, fh = fixedHour, par = me.root.parent, pos = me.root.position.clone(), ry = me.root.rotation.y, vis = me.root.visible, hide = [arrows, ring, gateRing].filter(o => o && o.visible);
+    hide.forEach(o => { o.visible = false; }); fixedHour = 13; applyTime(13); const wasX = px, wasZ = pz; stream(g.x, g.z, true); streamNature(g.x, g.z, true);
+    S3.add(me.root); me.root.visible = true; me.root.position.set(g.x, floorAt(g.x, g.z, GND) + TER.hAt(g.x, g.z), g.z); me.root.rotation.set(0, Math.atan2(g.fx, g.fz), 0); try { me.play('idle'); me.step(0.5); } catch (e) {}
+    const cam = new T.PerspectiveCamera(40, PW / PH2, 0.5, 900), hy = TER.hAt(h.x, h.z); cam.position.set(g.x + g.fx * 12, hy + 1.9, g.z + g.fz * 12); cam.lookAt((h.x + g.x) / 2, hy + 4.4, (h.z + g.z) / 2); cam.updateMatrixWorld(); sky.position.set(cam.position.x, 0, cam.position.z);
+    const rt = new T.WebGLRenderTarget(PW, PH2, { samples: 0 }); rt.texture.encoding = T.sRGBEncoding; const buf = new Uint8Array(PW * PH2 * 4), pr = R3.getRenderTarget(), ac = R3.autoClear;
+    R3.autoClear = true; R3.setRenderTarget(rt); R3.render(S3, cam); R3.readRenderTargetPixels(rt, 0, 0, PW, PH2, buf); R3.setRenderTarget(pr); R3.autoClear = ac; rt.dispose();
+    me.root.position.copy(pos); me.root.rotation.set(0, ry, 0); me.root.visible = vis; if (par) par.add(me.root); hide.forEach(o => { o.visible = true; }); fixedHour = fh; tick(); px = wasX; pz = wasZ;
+    const ph = document.createElement('canvas'); ph.width = PW; ph.height = PH2; const pg = ph.getContext('2d'), id = pg.createImageData(PW, PH2); for (let y = 0; y < PH2; y++) id.data.set(buf.subarray((PH2 - 1 - y) * PW * 4, (PH2 - y) * PW * 4), y * PW * 4); pg.putImageData(id, 0, 0);
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const c = cv.getContext('2d'), F = 'Fredoka, Poppins, system-ui, sans-serif', BR = '#5a3a22';
+    c.fillStyle = '#fbf3e4'; c.fillRect(0, 0, 1080, 1920); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = BR; c.font = `700 124px ${F}`; c.fillText('VINLAND', 540, 196); c.fillStyle = '#9a6b3f'; c.font = `500 40px ${F}`; c.fillText('A country built by its followers', 540, 256);
+    const rr = (x, y, w, hh, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + hh, r); c.arcTo(x + w, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    c.save(); c.shadowColor = 'rgba(90,58,34,.28)'; c.shadowBlur = 40; c.shadowOffsetY = 14; c.fillStyle = '#fff'; rr(46, 300, 988, 1228, 52); c.fill(); c.restore();
+    c.save(); rr(60, 314, PW, PH2, 40); c.clip(); c.drawImage(ph, 60, 314); c.restore();
+    let fs = 84; const name = '@' + h.user; c.font = `700 ${fs}px ${F}`; while (c.measureText(name).width > 960 && fs > 44) { fs -= 4; c.font = `700 ${fs}px ${F}`; }
+    c.fillStyle = BR; c.fillText(name, 540, 1636); c.fillStyle = '#2b9b86'; c.font = `600 52px ${F}`; c.fillText('Citizen Nº ' + (h.cn || h.n || ''), 540, 1712);
+    c.fillStyle = '#9a6b3f'; c.font = `500 44px ${F}`; c.fillText('Find yours: link in bio', 540, 1830);
+    return await new Promise(r => cv.toBlob(b => r(b), 'image/png')); };
+  Object.assign(CZ.front || {}, { giftReady: () => D1.giftReady() && !GF.gone, earned: () => D1.earned, giftAt: () => D1.giftAt(), giftTap: () => D1.giftTap(), carStrip: () => D1.carStrip(), story: () => D1.story(), level: e => D1.level(e) });
+  D1.st = st; D1.sv = sv; D1.TEST = TEST;
+  if (TEST) D1.setEarned((st().e || 0) + 10, false);
+  D1.fillMenu(); try { const gh = $('czGoHome'); if (gh) gh.style.display = 'none'; } catch (e) {}   // My home is the first row of the list now
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
