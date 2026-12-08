@@ -4216,8 +4216,8 @@ var BLD = null;
   if (window.VIN_CITY) STP.push({ id: 'city', t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, ry: Math.PI, side: 'e', far: true });   // the square beside City Hall
   try { const H = FOR.hub; STP.push({ id: 'forest', t: 'Vinland Forest', x: H.x, z: H.z + H.r - 6, ry: 0, side: 'w', far: true }); } catch (e) {}   // Forest Square, where the trail comes in
   try { (RAN.towns || []).forEach(t => { if (/^(Brookhaven|Ashford)$/.test(t.name)) STP.push({ id: t.name === 'Ashford' ? 'ash' : 'brook', t: t.name, x: t.x - 24, z: t.z + 37, ry: 0, side: t.x > 470 ? 'e' : 'w', far: true, own: true }); }); } catch (e) {}   // the town square's own shelter (no second one)
-  STP.push({ id: 'air', t: 'Airport', x: 958, z: 871.2, ry: Math.PI, side: 'e', far: true, yo: 0.5 });   // 8 Dec (Dev): on the terminal pavement beside the main doors (x 972), open side to the drop-off road; lifted onto the pavement (model y 0.3)
-  STP.forEach(s => { const c = Math.sin(s.ry), d = Math.cos(s.ry), f = findFree(s.x + c * 2.4, s.z + d * 2.4); s.fx = f[0]; s.fz = f[1]; });   // where you stand: in front of the open side
+  STP.push({ id: 'air', t: 'Airport', x: 958, z: 872.1, sd: 1.6, ry: Math.PI, side: 'e', far: true, yo: 0.5 });   // 8 Dec (Dev): on the terminal pavement beside the main doors (x 972), open side to the drop-off road; lifted onto the pavement (model y 0.3)
+  STP.forEach(s => { const c = Math.sin(s.ry), d = Math.cos(s.ry), f = findFree(s.x + c * (s.sd || 2.4), s.z + d * (s.sd || 2.4)); s.fx = f[0]; s.fz = f[1]; });   // where you stand: in front of the open side
   D1.district = (x, z) => { const s = nearStop(x, z); return s ? (s.id === 'plaza' ? 'Central' : s.t) : null; };   // 8 Dec (Dev): the pill names the district you are in (the 11 travel districts; the Plaza's is Central)
   const stopById = id => STP.find(s => s.id === id), riverSide = x => x > 470 ? 'e' : 'w';
   const nearStop = (x, z, side) => { let b = null, bd = 1e9; for (const s of STP) { if (side && s.side !== side) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return b; };
