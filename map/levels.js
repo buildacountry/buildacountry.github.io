@@ -8,25 +8,26 @@
   const levelOf = xp => { let n = 1; while (xpOf(n + 1) <= (+xp || 0)) n++; return n; };
   // 9 Dec (Dev): ONE table: the level each feature opens at, and whether it is built yet. When a feature ships, switch its built to true:
   // players who already passed that level then get a one-time "… is open!" card. Not built yet → "Coming soon" and no "Show me".
+  // 9 Dec (Dev): built = a player can really use it IN THE GAME today. When unsure: not built.
   const FEATURES = {
     car:          { lv: 2,  built: true },
-    shopVisits:   { lv: 2,  built: true },
+    shopVisits:   { lv: 2,  built: false },
     stamps:       { lv: 2,  built: true },
-    jobCentre:    { lv: 3,  built: true },
-    knockVisit:   { lv: 4,  built: true },
-    friendsLobby: { lv: 4,  built: true },
+    jobCentre:    { lv: 3,  built: false },
+    knockVisit:   { lv: 4,  built: false },
+    friendsLobby: { lv: 4,  built: false },
     farmer:       { lv: 5,  built: false },
     busDriver:    { lv: 5,  built: false },
     missionSwap:  { lv: 5,  built: false },
     racing:       { lv: 6,  built: false },
-    secondPlot:   { lv: 7,  built: true },
-    hostParty:    { lv: 8,  built: true },
+    secondPlot:   { lv: 7,  built: false },
+    hostParty:    { lv: 8,  built: false },
     specialJobs:  { lv: 10, built: false }
   };
   const UNLOCKS = {}; for (const k in FEATURES) UNLOCKS[k] = FEATURES[k].lv;   // (the server, social/index.ts, has the same levels)
-  const builtLv = n => Object.values(FEATURES).filter(f => f.lv === n).every(f => f.built);   // a level counts as built when everything it opens is built
+  const builtLv = n => Object.values(FEATURES).some(f => f.lv === n && f.built);   // a level counts as built when something it opens really works (Level 2: car and stamps)
   // what each level brings, in words (profile card "Next" + "Coming up", level-up card)
-  const NAME = { 2: 'Your car, shop visits and stamps', 3: 'The Job Centre', 4: 'Knock and visit friends', 5: 'Farmer and Bus Driver jobs', 6: 'Racing missions and Sports Cups', 7: 'A second plot', 8: 'Host a party', 10: 'Special jobs' };
+  const NAME = { 2: 'Your car and stamps', 3: 'The Job Centre', 4: 'Knock and visit friends', 5: 'Farmer and Bus Driver jobs', 6: 'Racing missions and Sports Cups', 7: 'A second plot', 8: 'Host a party', 10: 'Special jobs' };
   const LINE = { 2: 'Your car is ready', 3: 'The Job Centre is open', 4: 'Knock and visit friends is open', 5: 'Farmer and Bus Driver jobs are open', 6: 'Racing missions and Sports Cups are open', 7: 'You can get a second plot', 8: 'You can host a party', 10: 'Special jobs are open' };
   const ICON = { 2: 'car', 3: 'job', 4: 'knock', 5: 'farm', 6: 'race', 7: 'plot', 8: 'party', 10: 'star' };
   const P = { car: 'M5 15h14l-1.6-5.2A2 2 0 0 0 15.5 8.4h-7a2 2 0 0 0-1.9 1.4L5 15zM5 15v3h3v-1.5h8V18h3v-3M7.5 13h.01M16.5 13h.01',
