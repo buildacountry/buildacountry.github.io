@@ -116,6 +116,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
   <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div></section>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
+{ const L = document.getElementById('labels'); if (L) L.remove(); }   /* 9 Dec (Dev: lag): the map's ~8,000 name tags are never shown in the game: off the page, so the browser stops laying them out */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
 if (!/[?&](fps|debug)\b/.test(location.search)) $('czFps').style.display = 'none';   // 4 Dec: the fps line is for us (?fps), not for players
 const LTIPS = ['Every home here belongs to a real follower of @buildacountry.', 'On a phone, tap anywhere on the ground to walk there.', 'Walk up to a bench and the big button turns into Sit.', 'Wave to citizens. Some of them wave back.', 'Comment HOME on our latest reel to get your own home.', 'Free buses go everywhere: open the menu.'];
@@ -3086,9 +3087,9 @@ function occUpdate(cam, hx, hy, hz, fy, dt, off) {
 CZ.occDbg = () => { const c = CAM.position, L = []; for (const k of new Set([tkey(c.x, c.z), tkey(px, pz)])) occTile(k).forEach(o => { const b = o.b, dd = Math.hypot(Math.max(b[0] - c.x, 0, c.x - b[2]), Math.max(b[4] - c.y, 0, c.y - b[5]), Math.max(b[1] - c.z, 0, c.z - b[3])); L.push([+dd.toFixed(1), o.id, b.map(v => +v.toFixed(1))]); }); L.sort((a, b) => a[0] - b[0]); return { cam: [c.x, c.y, c.z].map(v => +v.toFixed(1)), me: [px, pz].map(v => +v.toFixed(1)), n: L.length, near: L.slice(0, 6), pl: (tilePlaces.get(tkey(c.x, c.z)) || []).length, ch: (chunks.get(tkey(c.x, c.z)) || []).length }; };
 CZ.occ = () => ({ fading: [...OBX.fade.entries()].map(([id, f]) => [id, +f.a.toFixed(2), f.b.map(v => +v.toFixed(1))]) });
 function frame() { if (hidden) return; requestAnimationFrame(frame);
-  if (CZ.pan && CZ.pan.on) { if (CZ.pan.solo && CZ.lobby && CZ.lobby.on) { const n = performance.now(); if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; } CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 8 Dec: the lobby's own screens keep your room behind */   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
+  if (CZ.pan && CZ.pan.on) { if (CZ.pan.solo && CZ.lobby && CZ.lobby.on) { const n = performance.now(); if (n - FC.t < CZ.lobby.gap()) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; } CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 8 Dec: the lobby's own screens keep your room behind */   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
   const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
-    if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < 33) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
+    if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < CZ.lobby.gap()) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
     if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
     if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
   const dt = Math.min(clock.getDelta(), FRN ? 0.12 : 0.05);
@@ -4133,6 +4134,11 @@ var BLD = null;
     LB.vpr = [cx - VW / 2, (h - cy) - fy * VH, VW, VH, h];   /* 8 Dec: where the room's 3D view is (the gift's tap area is worked out from it) */
     vp(cx - VW / 2, (h - cy) - fy * VH, VW, VH); R3.clearDepth(); R3.render(LBX, LBC); vp(0, 0, w, h); R3.autoClear = ac; };
   LB.scene = LBX; LB.cam = LBC;
+  // 9 Dec (Dev: "the lobby lags so much"): the room redraws 15 times a second while you just stand there (breathing is slow),
+  // 30 while something happens (a wave or stretch, a tap, walking out, the gift). On phones the room draws at 1x sharpness while it is up.
+  LB.busyT = 0; LB.poke = () => { LB.busyT = performance.now() + 1500; }; addEventListener('pointerdown', () => { if (LB.on) LB.poke(); }, true);
+  LB.gap = () => (LB.out || LBA.act || performance.now() < LB.busyT || (LB.onFrame && LB.anim)) ? 33 : 66;
+  LB.pr = () => { if (!PH) return; const want = LB.on ? 1 : null; if (want && R3.getPixelRatio() !== 1) { LB.pr0 = LB.pr0 || R3.getPixelRatio(); R3.setPixelRatio(1); } else if (!want && LB.pr0) { R3.setPixelRatio(LB.pr0); LB.pr0 = 0; } };
   // a living idle (8 Dec, Dev): arms relaxed, breathing, weight shift, a look around now and then, every 10-15 s a little something (wave, stretch, nod); tap = wave
   const LBA = { t: 0, next: 6 + Math.random() * 4, act: '', at: 0, look: 0, lookT: 3, bones: null };
   const lbBones = () => { if (LBA.bones && LBA.bones.root === me.root) return LBA.bones; const b = { root: me.root }; me.root.traverse(o => { if (o.isBone) b[o.name] = o; }); return LBA.bones = b; };
@@ -4153,12 +4159,12 @@ var BLD = null;
       else if (LBA.act === 'stretch') { if (ar) ar.rotation.z -= e * 2.5; if (al) al.rotation.z += e * 2.5; if (to) to.scale.y *= 1 + 0.05 * e; }
       if (a >= LBA.dur()) LBA.act = ''; } }
   LBA.dur = () => LBA.act === 'wave' ? 1.6 : LBA.act === 'stretch' ? 1.8 : 1.2;
-  LB.frame = dt => { if (!LB.ok) return; lbIn(); if (me.root.parent !== LBX) return; lbDress(true); lbRest(); me.step(dt);
+  LB.frame = dt => { if (!LB.ok) return; LB.pr(); lbIn(); if (me.root.parent !== LBX) return; lbDress(true); lbRest(); me.step(dt);
     if (LB.out) { LB.out += dt; me.root.rotation.y += (Math.PI / 2 - me.root.rotation.y) * Math.min(1, dt * 8); if (LB.out > 0.2) { me.play('walk'); LB.ox += dt * 3.2; me.root.position.x = LB.ox; } }   // PLAY: you walk off to the right, out of the room
     else { me.root.rotation.y = LB.rot; if (me.cur !== 'idle' && !(me.busy > 0)) me.play('idle'); lbLife(dt); }
     blob.position.x = me.root.position.x; if (LB.onFrame) LB.onFrame(dt); LB.draw(null); };
   LB.set = (src, rug, at) => { lbLoad(src); if (rug) LB.rug = rug; LB.at = at || 'mid'; if (!LB.on) { LB.on = true; LB.out = 0; LB.ox = 0; LB.rot = 0.6; FC.on = false; } };
-  LB.off = () => { if (!LB.on) return; LB.on = false; LB.out = 0; LB.ox = 0; lbOut(); me.play('idle'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); };
+  LB.off = () => { if (!LB.on) return; LB.on = false; LB.pr(); LB.out = 0; LB.ox = 0; lbOut(); me.play('idle'); R3.setScissorTest(false); R3.getSize(SZ); R3.setViewport(0, 0, SZ.x, SZ.y); };
   // 7 Dec (Dev, "A, one page"): what the front screens (front.js) ask of the game
   const fhome = () => meHome ? { user: meHome.user, n: meHome.n, area: meHome.area || meHome.addr || '', x: meHome.x, z: meHome.z } : null;
   CZ.front = {
