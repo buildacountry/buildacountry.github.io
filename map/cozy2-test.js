@@ -555,8 +555,9 @@ function stream(px, pz, all) { const w = STRM ? STRM.list : wanted(px, pz), need
     if (want === 2 && !STRM && streamN % 3) break;   // and at most one every 3 frames, so walking doesn't stutter (everything nearer is already done: the list is nearest first)
     if (have) dropTile(k); buildTile(k, want); n++; if (STRM ? performance.now() - t0 > STRM.ms : (!all || all === 1) && n >= 1) break; }
   if (STRM) return n;   // up in the 3D view nothing is dropped here (CZ.v3 keeps the count down)
+  const KEEP = CZ.v3 && CZ.v3.keep;   // 8 Dec: squares built early for the 3D view (while the big map is open) stay
   for (const k of [...tiles.keys()]) { const g = tiles.get(k); if (FARV && g) g.visible = need.has(k);   // squares past the haze stay ready but are not drawn
-    if (need.has(k)) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } return n; }
+    if (need.has(k) || (KEEP && KEEP.has(k))) continue; const kx = kX(k), kz = kZ(k); const dx = Math.max(kx * TILE - px, 0, px - kx * TILE - TILE), dz = Math.max(kz * TILE - pz, 0, pz - kz * TILE - TILE); if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } return n; }
 
 // ---------- 4b. nature on free land (Dev, 27 Nov) ----------
 // Small things (flowers, grass tufts, bushes, rocks, lighter grass patches) on free grass, never on a road, a plaza, a garden
@@ -1096,7 +1097,7 @@ function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, ,
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
-      wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } } }
+      wavedNear = true; if (CZ.waved && o.name) CZ.waved(o.name); if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } } }
   actT = 0; }
 $('czAct').onclick = doAct;
 // --- car button (section 6e does the driving)
@@ -2486,7 +2487,7 @@ const SFX = (() => { const AC = window.AudioContext || window.webkitAudioContext
     eng.g.gain.setTargetAtTime(eg, t, 0.15); eng.o1.frequency.setTargetAtTime(38 + sp * 5.5, t, 0.12); eng.o2.frequency.setTargetAtTime(19 + sp * 2.75, t, 0.12); eng.fl.frequency.setTargetAtTime(220 + sp * 45, t, 0.15);
     if (driving && CAR_ON && sp > 3 && (ambT -= dt) <= 0) { ambT = 0.18; hiss(t, { f: 1100, q: 0.6, a: 0.06, peak: Math.min(0.05, sp * 0.003), dec: 0.2, wet: 0 }); } }
   function set(v) { on = v; LS.set('vin_snd', v ? 1 : 0); if (v) { start(); if (ac) ac.resume(); } else if (ac) ac.suspend(); }
-  return { build, fell, mow, thud, no, hit, splash, tick, set, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
+  return { build, fell, mow, thud, no, hit, splash, tick, set, quiet: q => { if (!ac) return; if (q) ac.suspend(); else if (on) ac.resume(); }, on: () => on, surf, dbg: () => ({ ac: ac ? ac.state : 'none', on, under: surf(px, pz), steps: STEPS_ON, n: Object.values(SAMP).map(a => a.length).join('') }) };
 })();
 CZ.sfx = (k, a, b, c, d) => { if (k === 'dbg') return SFX.dbg(); try { if (k === 'build') SFX.build(a, b); else if (k === 'fell') SFX.fell(a); else if (k === 'mow') SFX.mow(a); else if (k === 'thud') SFX.thud(); else if (k === 'hit') SFX.hit(a, b, c, d); else if (k === 'splash') SFX.splash(a, b, c); else if (k === 'no') SFX.no(); } catch (e) {} };
 { const box = document.createElement('div'); box.id = 'czSnd'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Sound');
@@ -3118,7 +3119,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
       const tl = sitting || jumpT > 0 || WK.v < 0.5 ? 0 : Math.max(-0.13, Math.min(0.13, -turn * WK.v * 0.012)), tp = sitting || WK.v < 0.3 ? 0 : Math.max(-0.06, Math.min(0.09, acc * 0.004 + WK.v * 0.009)); const tpS = sw > 1.1 ? (WK.v > 0.3 ? 0.5 : 0.12) : tp;   // swimming: lie forward in the water
       WK.lean += (tl - WK.lean) * Math.min(1, dt * 7); WK.tilt += (tpS - WK.tilt) * Math.min(1, dt * 4); me.root.rotation.order = 'YXZ'; me.root.rotation.z = WK.lean; me.root.rotation.x = WK.tilt;
       if (WK.sq > 0 && WK.base) { WK.sq = Math.max(0, WK.sq - dt * 3.2); const e = Math.sin(WK.sq * Math.PI) * WK.sq, B = WK.base; me.root.scale.set(B.x * (1 + 0.09 * e), B.y * (1 - 0.17 * e), B.z * (1 + 0.09 * e)); if (WK.sq === 0) me.root.scale.copy(B); } } }
-  if (V3on()) CZ.v3.stream(); else { stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt); }   // 8 Dec: up in the 3D view the world builds round where you look, animals wait
+  if (V3on()) CZ.v3.stream(); else { stream(px, pz, false); streamNature(px, pz, false); FOR.stream(px, pz, false); FOR.step(dt); RAN.stream(px, pz, false); RAN.step(dt); if (CZ.v3 && CZ.v3.pre) CZ.v3.preStep(); }   // 8 Dec: up in the 3D view the world builds round where you look, animals wait
   if (BLD) BLD.step(dt);
   const DC = DR.on ? dreamCam() : null, MC = TER.mapCam(), cyaw = DC ? DC.yaw : yaw; let cpit = DC ? DC.pitch : MC ? MC.pit : pitch; const cx = DC ? DC.x : px, cz = DC ? DC.z : pz;
   WV.w += ((WV.on && !driving ? 1 : 0) - WV.w) * Math.min(1, dt * 2.2); if (!DC && !MC && WV.w > 0.001) cpit += WV.w * Math.max(0, 0.7 - cpit);   // the work view: higher, looking down on the job
@@ -3755,7 +3756,7 @@ var BLD = null;
   emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving) return; if (sitting) standUp(); const k = b.dataset.e; emoted = true;   /* 8 Dec: on a bench an emote stands you up first (Mira asks for one right after you sit) */
     if (k === 'no') { me.once('emote-no'); return; } me.once('emote-yes'); if (k !== 'wave') return;
     const o = nearPerson(); if (!o) return; const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
-    wavedNear = true; if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } });
+    wavedNear = true; if (CZ.waved && o.name) CZ.waved(o.name); if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } });
   R3.domElement.addEventListener('pointerdown', () => emoShow(false));
   const bd = document.createElement('b'); bd.className = 'czBadge'; bd.hidden = true; $('czMe').appendChild(bd);
   const q = (e, s) => e.querySelector(s), set = (e, v) => { if (e.textContent !== v) e.textContent = v; }, wd = (e, f) => { const v = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (e.style.width !== v) e.style.width = v; };
@@ -3953,7 +3954,9 @@ var BLD = null;
 #czMapBig { position: fixed; inset: 0; z-index: 55; display: none; background: rgba(43,36,32,.45); font-family: 'Fredoka', 'Poppins', system-ui, sans-serif; } #czMapBig.on { display: block; }
 #czMapBig .fr { position: absolute; inset: calc(12px + var(--t, 0px)) calc(12px + var(--r, 0px)) calc(12px + var(--b, 0px)) calc(12px + var(--l, 0px)); border-radius: 26px; overflow: hidden; background: #dde6c4; box-shadow: 0 6px 0 #e6d5b8, 0 0 0 4px #fff8ec; touch-action: none; }
 #czMapBig canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
-#czMapBig .hd { position: absolute; left: 14px; top: 12px; padding: 8px 14px; border-radius: 16px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 700 17px var(--FR, 'Fredoka'); } #czMapBig .hd small { display: block; font: 500 11.5px 'Fredoka', sans-serif; color: #9a7b5f; }
+#czMapBig .tb { position: absolute; left: 14px; top: 12px; display: flex; align-items: center; gap: 8px; z-index: 2; }
+#czMapBig .s3 { all: unset; box-sizing: border-box; height: 48px; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 24px; background: var(--tl, #2e9c8a); box-shadow: inset 0 -4px 0 var(--tlD, #1f7466), 0 3px 0 #e6d5b8; color: #fff; font: 600 16px var(--FR, 'Fredoka'); cursor: pointer; } #czMapBig .s3 svg { width: 22px; height: 22px; }
+#czMapBig .hd { position: static; padding: 8px 14px; border-radius: 16px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 700 17px var(--FR, 'Fredoka'); } #czMapBig .hd small { display: block; font: 500 11.5px 'Fredoka', sans-serif; color: #9a7b5f; }
 #czMapBig .x, #czMapBig .zb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff8ec; color: #5a3e2b; box-shadow: 0 3px 0 #e6d5b8; display: grid; place-items: center; cursor: pointer; }
 #czMapBig .x { right: 12px; top: 12px; } #czMapBig .zb.in { right: 12px; bottom: 66px; } #czMapBig .zb.out { right: 12px; bottom: 14px; } #czMapBig svg { width: 22px; height: 22px; }
 #czMapBig .pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 6px; border: 0; border-radius: 99px; background: #fff8ec; box-shadow: 0 3px 0 #e6d5b8; color: #5a3e2b; font: 600 12px 'Fredoka', sans-serif; white-space: nowrap; cursor: pointer; }
@@ -4051,7 +4054,7 @@ var BLD = null;
   // ---- the big map: the same drawing as the minimap, north up, drag to move, pinch or scroll to zoom, bus stops to tap ----
   const BIG = CZ.big = { on: false, x: 0, z: 0, R: 260 };
   const big = document.createElement('div'); big.id = 'czMapBig'; big.innerHTML = `<div class="fr"><canvas></canvas><div class="pins"></div><div class="you">${'<svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#FFC446" stroke="#5a3e2b" stroke-width="1.6" stroke-linejoin="round"/></svg>'}</div>
-    <div class="hd">Map of Vinland<small>Tap a stop to take the free bus</small></div><button class="x" type="button" aria-label="Close map">${SV('M6 6l12 12M18 6L6 18')}</button><button class="zb in" type="button" aria-label="Zoom in">${SV('M12 5v14M5 12h14')}</button><button class="zb out" type="button" aria-label="Zoom out">${SV('M5 12h14')}</button></div>`;
+    <div class="tb"><div class="hd">Map of Vinland<small>Tap a stop to take the free bus</small></div><button class="s3" type="button">${SV('M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9')}See in 3D</button></div><button class="x" type="button" aria-label="Close map">${SV('M6 6l12 12M18 6L6 18')}</button><button class="zb in" type="button" aria-label="Zoom in">${SV('M12 5v14M5 12h14')}</button><button class="zb out" type="button" aria-label="Zoom out">${SV('M5 12h14')}</button></div>`;
   root.appendChild(big); const bc = big.querySelector('canvas'), bg = bc.getContext('2d'), pinsEl = big.querySelector('.pins'), youEl = big.querySelector('.you'), BYAW = Math.PI;
   const busI = SV('M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 20v-3M17 20v-3M8 15h.01M16 15h.01'), homeI = SV('M4 11l8-6 8 6v9H4zM10 20v-5h4v5'), siteI = SV('M3.5 6.5h17v11h-17zM3.5 12h17M9 6.5V12M15 12v5.5');
   function bigPins() { pinsEl.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome, x: meHome.x, z: meHome.z, cls: 'home', ic: homeI }] : []).concat((CZ.day1 ? CZ.day1.stops : STOPS).map(s => Object.assign({ cls: '', ic: busI }, s)));
@@ -4551,26 +4554,61 @@ var BLD = null;
   D1.fillMenu(); try { const gh = $('czGoHome'); if (gh) gh.style.display = 'none'; } catch (e) {}   // My home is the first row of the list now
 })();
 
-// ================= 8 Dec (Dev): SEE IN 3D. The camera flies up out of the game, the same world seen from above, and back down to your exact spot =================
-// Nothing new is loaded: the game's own squares are built round where you look (simple far-view squares, a little every frame, mostly during the 1.5 s
-// flight up), the pale countryside turns meadow green, and the far edge fades into the sky's colour. Walkers, animals and the nearby-nature pass wait.
+// ================= 8 Dec (Dev): SEE IN 3D. From the big map the camera flies up out of the game: the same world seen from above, and Back flies down to your exact spot =================
+// Nothing new is loaded. The game's own squares are built round where you look (simple far-view squares, a little every frame): most of them while the big map
+// is open (CZ.v3.pre), the rest during the 1.5 s flight. The pale countryside turns meadow green and the far edge fades into the sky's colour. Walkers, animals,
+// the nearby-nature pass and the sound wait while you are up. Labels "@handle · Nº 1234" (max 40, nearest first, never overlapping) show when you are low enough.
 (() => {
-  const V3 = CZ.v3 = { on: false, ph: '', tx: 0, tz: 0, H: 200, yaw: 0, pit: 1.05, HMAX: 200, HMIN: 40, DUR: 1.5, vx: 0, vz: 0, mv: [0, 0], built: 0 };
+  const V3 = CZ.v3 = { on: false, ph: '', tx: 0, tz: 0, H: 200, yaw: 0, pit: 1.05, HMAX: 200, HMIN: 40, LABH: 125, DUR: 1.5, vx: 0, vz: 0, mv: [0, 0], far: 300, pre: false, keep: null, stop: null, hl: null };
+  const FOUND = /^(_mrdevsingh|padhalikhajaatt)$/i, numOf = h => h.cn || h.n, live = h => h && h.status === 'active' && h.user && !FOUND.test(h.user);
   const css = document.createElement('style'); css.textContent = `
 #cozy.v3 > :not(canvas):not(#czV3):not(#czFade) { visibility: hidden !important; }
-#czV3 { position: absolute; inset: 0; z-index: 8; display: none; touch-action: none; } #cozy.v3 #czV3 { display: block; }
-#czV3 .bk { all: unset; position: absolute; left: calc(var(--e, 16px) + var(--sl, 0px)); top: calc(var(--e, 16px) + var(--st, 0px)); zoom: var(--uiz, 1); height: 44px; padding: 0 16px 0 10px; display: flex; align-items: center; gap: 4px; box-sizing: border-box;
-  border-radius: 22px; background: var(--cz, #fffaf0); box-shadow: 0 4px 0 var(--czE, #e6d5b8), 0 10px 22px rgba(40,20,10,.2); color: var(--br, #5a3a22); font: 600 16px var(--FR, Fredoka, sans-serif); cursor: pointer; }
-#czV3 .bk svg { width: 22px; height: 22px; } #czV3.fly .bk { opacity: 0; pointer-events: none; } #czV3 .bk { transition: opacity .25s; }`;
+#czV3 { position: absolute; inset: 0; z-index: 8; display: none; touch-action: none; font-family: var(--FR); color: var(--br); } #cozy.v3 #czV3 { display: block; }
+#czV3 .v3lay { position: absolute; left: 0; top: 0; width: 0; height: 0; zoom: var(--uiz, 1); pointer-events: none; }
+#czV3 .v3top { position: absolute; inset: 0; zoom: var(--uiz, 1); pointer-events: none; transition: opacity .25s; } #czV3.v3fly .v3top, #czV3.v3fly .v3lay { opacity: 0; } #czV3 .v3lay { transition: opacity .25s; }
+#czV3 .v3bk { all: unset; pointer-events: auto; position: absolute; left: calc(16px + var(--sl, 0px)); top: calc(16px + var(--st, 0px)); height: 44px; padding: 0 16px 0 10px; display: flex; align-items: center; gap: 4px; box-sizing: border-box;
+  border-radius: 22px; background: var(--cz); box-shadow: 0 4px 0 var(--czE), 0 10px 22px rgba(40,20,10,.2); font: 600 16px var(--FR); cursor: pointer; } #czV3 .v3bk svg { width: 22px; height: 22px; }
+#czV3 .v3sb { all: unset; pointer-events: auto; position: absolute; left: 50%; top: calc(16px + var(--st, 0px)); transform: translateX(-50%); width: 320px; height: 44px; box-sizing: border-box; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 8px;
+  border-radius: 22px; background: var(--cz); box-shadow: 0 4px 0 var(--czE), 0 10px 22px rgba(40,20,10,.2); font: 500 16px var(--FR); color: var(--br2); cursor: text; } #czV3 .v3sb svg { width: 22px; height: 22px; flex: none; color: var(--br); }
+#czV3 .v3sb input { all: unset; flex: 1; min-width: 0; font: 500 16px var(--FR); color: var(--br); } #czV3 .v3sb input::placeholder { color: var(--br2); }
+#czV3 .v3sb .v3cl { all: unset; display: none; width: 28px; height: 28px; border-radius: 14px; place-items: center; background: rgba(90,62,43,.1); cursor: pointer; } #czV3 .v3sb .v3cl svg { width: 18px; height: 18px; } #czV3 .v3sb.v3has .v3cl { display: grid; }
+#czV3 .v3rs { pointer-events: auto; position: absolute; left: 50%; top: calc(68px + var(--st, 0px)); transform: translateX(-50%); width: 320px; max-height: calc((100vh - 84px) / var(--uiz, 1)); overflow-y: auto; box-sizing: border-box; padding: 4px 0 8px;
+  border-radius: 18px; background: var(--cz); box-shadow: 0 4px 0 var(--czE), 0 10px 22px rgba(40,20,10,.2); display: none; overscroll-behavior: contain; } #czV3 .v3rs.v3on { display: block; }
+#czV3 .v3rs b, #vsrch .l b { display: block; padding: 0 16px; margin-top: 8px; height: 24px; line-height: 24px; font: 600 12px var(--FR, Fredoka, sans-serif); letter-spacing: .06em; color: #9a7b5f; text-transform: uppercase; }
+#czV3 .v3rs button, #vsrch .l button { all: unset; display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; height: 44px; padding: 0 16px; font: 500 16px var(--FR, Fredoka, sans-serif); color: #5a3e2b; cursor: pointer; white-space: nowrap; }
+#czV3 .v3rs button span, #vsrch .l button span { overflow: hidden; text-overflow: ellipsis; } #czV3 .v3rs button i, #vsrch .l button i { font-style: normal; color: #9a7b5f; margin-left: auto; flex: none; }
+#czV3 .v3rs button:active, #vsrch .l button:active { background: #f3e6cc; }
+#czV3 .v3tg { position: absolute; left: 0; top: 0; height: 26px; padding: 0 8px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; border-radius: 13px; background: var(--cz); box-shadow: 0 2px 0 var(--czE);
+  font: 500 13.5px var(--FR); white-space: nowrap; will-change: transform; } #czV3 .v3tg.v3hl { background: var(--tl); color: #fff; box-shadow: 0 2px 0 var(--tlD); }
+#czV3 .v3pn { all: unset; position: absolute; left: 0; top: 0; height: 28px; padding: 0 12px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; border-radius: 14px; font: 600 14px var(--FR); white-space: nowrap; will-change: transform; }
+#czV3 .v3pn:after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
+#czV3 .v3pn.v3you { background: var(--tl); color: #fff; border-color: var(--tl); box-shadow: 0 2px 0 var(--tlD); } #czV3 .v3pn.v3home { background: var(--yl); color: var(--br); border-color: var(--yl); box-shadow: 0 2px 0 var(--ylD); }
+#czV3 .v3pn svg { width: 18px; height: 18px; }
+#czV3 .v3bus { all: unset; pointer-events: auto; position: absolute; left: 0; top: 0; width: 32px; height: 32px; margin: -16px 0 0 -16px; display: grid; place-items: center; border-radius: 16px; background: var(--cz); box-shadow: 0 2px 0 var(--czE); color: var(--tl); cursor: pointer; will-change: transform; }
+#czV3 .v3bus svg { width: 20px; height: 20px; } #czV3 .v3bus:before { content: ''; position: absolute; inset: -6px; }
+#czV3 .v3tg .v3st { display: grid; width: 16px; height: 16px; } #czV3 .v3tg .v3st svg { width: 16px; height: 16px; }
+#czV3 .v3sup { position: absolute; left: 0; top: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px; display: grid; place-items: center; border-radius: 14px; background: var(--cz); box-shadow: 0 2px 0 var(--czE); will-change: transform; } #czV3 .v3sup svg { width: 18px; height: 18px; }
+#czV3 .v3card { pointer-events: auto; position: absolute; left: 50%; bottom: calc(16px + var(--sb, 0px)); transform: translateX(-50%); width: 320px; box-sizing: border-box; padding: 16px; border-radius: 22px; background: var(--cz); box-shadow: 0 5px 0 var(--czE), 0 14px 30px rgba(40,20,10,.22); display: none; }
+#czV3 .v3card.v3on { display: block; } #czV3 .v3card p { margin: 0; font: 600 18px var(--FR); } #czV3 .v3card small { display: block; margin-top: 4px; font: 500 14px var(--FR); color: var(--br2); }
+#czV3 .v3card .v3row { display: flex; gap: 8px; margin-top: 16px; } #czV3 .v3card .v3row button { all: unset; flex: 1; height: 44px; border-radius: 22px; display: grid; place-items: center; font: 600 16px var(--FR); cursor: pointer; }
+#czV3 .v3card .v3row button.v3go { background: var(--tl); color: #fff; box-shadow: inset 0 -4px 0 var(--tlD); } #czV3 .v3card .v3row button.v3no { background: rgba(90,62,43,.08); }`;
   document.head.appendChild(css);
+  const SVi = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const IC = { back: SVi('M15 5l-7 7 7 7'), find: SVi('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4'), x: SVi('M6 6l12 12M18 6L6 18'), bus: SVi('M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11M5 13h14M8 17v2M16 17v2M8 9.5h.01M16 9.5h.01M7 7h10'),
+    home: SVi('M4 11l8-7 8 7M6 10v10h12V10'), you: SVi('M12 4a3 3 0 1 0 0 6a3 3 0 0 0 0-6z M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6'),
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#FFC446" stroke="#c98a14" stroke-width="1.4" stroke-linejoin="round"/></svg>' };
   const ui = document.createElement('div'); ui.id = 'czV3';
-  ui.innerHTML = `<button class="bk" aria-label="Back to the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>`;
+  ui.innerHTML = `<div class="v3lay"></div><div class="v3top"><button class="v3bk" type="button" aria-label="Back to the game">${IC.back}Back</button>
+<label class="v3sb">${IC.find}<input placeholder="Search a citizen" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button class="v3cl" type="button" aria-label="Clear">${IC.x}</button></label><div class="v3rs"></div>
+<div class="v3card"><p></p><small></small><div class="v3row"><button class="v3no" type="button">Not now</button><button class="v3go" type="button">Take the bus</button></div></div></div>`;
   root.appendChild(ui);
+  const lay = ui.querySelector('.v3lay'), sb = ui.querySelector('.v3sb'), qi = sb.querySelector('input'), rs = ui.querySelector('.v3rs'), card = ui.querySelector('.v3card');
   const VC = new T.PerspectiveCamera(), V = new T.Vector3(), W = new T.Vector3(), from = { p: new T.Vector3(), l: new T.Vector3() }, back = { p: new T.Vector3(), l: new T.Vector3() }, cur = { p: new T.Vector3(), l: new T.Vector3() };
   const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   const place = (c, tx, tz, H, yaw, pit) => { const off = H / Math.tan(pit); c.position.set(tx - Math.sin(yaw) * off, H, tz - Math.cos(yaw) * off); c.lookAt(tx, 0, tz); };
-  const BX = (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; homes.forEach(h => { x0 = Math.min(x0, h.x); x1 = Math.max(x1, h.x); z0 = Math.min(z0, h.z); z1 = Math.max(z1, h.z); }); return [x0 - 150, z0 - 150, x1 + 150, z1 + 150]; })();   // the camera looks only where people live (and a little round it)
-  // the far edge: how deep (along the view) the top of the screen reaches the ground; the haze ends there and only squares nearer than that are built
+  const BX = (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; homes.forEach(h => { x0 = Math.min(x0, h.x); x1 = Math.max(x1, h.x); z0 = Math.min(z0, h.z); z1 = Math.max(z1, h.z); }); return [x0 - 150, z0 - 150, x1 + 150, z1 + 150]; })();   // you look only where people live (and a little round it)
+  const GRID = new Map(); homes.forEach(h => { if (!live(h)) return; const k = tkey(h.x, h.z); (GRID.get(k) || GRID.set(k, []).get(k)).push(h); });   // homes by map square, for the labels
+  // the far edge: how deep (along the view) the top of the screen reaches the ground. The haze ends there, and only squares nearer than that are built.
   const edge = (tx, tz, H, yaw) => { VC.fov = CAM.fov; VC.aspect = CAM.aspect; VC.near = 1; VC.far = 3000; VC.updateProjectionMatrix(); place(VC, tx, tz, H, yaw, V3.pit); VC.updateMatrixWorld();
     V.set(0, 1, 0.5).unproject(VC).sub(VC.position).normalize(); const t = V.y < -0.02 ? -VC.position.y / V.y : H * 5; W.copy(VC.position).addScaledVector(V, t); VC.getWorldDirection(V); return W.sub(VC.position).dot(V); };
   const foot = (tx, tz, H, yaw, far) => { place(VC, tx, tz, H, yaw, V3.pit); VC.updateMatrixWorld(); const inv = VC.matrixWorldInverse, out = new Map(), R = far * 1.6, step = TILE / 3;
@@ -4578,45 +4616,134 @@ var BLD = null;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { let ok = false;
       for (let a = 0; a <= 3 && !ok; a++) for (let b = 0; b <= 3 && !ok; b++) { const x = i * TILE + a * step, z = j * TILE + b * step; V.set(x, 0, z).applyMatrix4(inv); const dep = -V.z; if (dep < 1 || dep > far + 20) continue;
         W.set(x, 0, z).project(VC); if (Math.abs(W.x) < 1.15 && Math.abs(W.y) < 1.2) ok = true; }
-      if (ok) { const k = kOf(i, j); out.set(k, Math.hypot((i + 0.5) * TILE - tx, (j + 0.5) * TILE - tz)); } }
+      if (ok) out.set(kOf(i, j), Math.hypot((i + 0.5) * TILE - tx, (j + 0.5) * TILE - tz)); }
     return out; };
-  const want = () => { const far = V3.far, m = foot(V3.tx, V3.tz, V3.H, V3.yaw, far);   // what is on screen, plus a look ahead in the direction you pan
-    if (Math.hypot(V3.vx, V3.vz) > 2) foot(V3.tx + V3.vx * 0.8, V3.tz + V3.vz * 0.8, V3.H, V3.yaw, far).forEach((d, k) => { if (!m.has(k)) m.set(k, d + 40); });
+  const want = () => { const m = foot(V3.tx, V3.tz, V3.H, V3.yaw, V3.far);   // what is on screen, plus a look ahead in the direction you pan
+    if (Math.hypot(V3.vx, V3.vz) > 2) foot(V3.tx + V3.vx * 0.8, V3.tz + V3.vz * 0.8, V3.H, V3.yaw, V3.far).forEach((d, k) => { if (!m.has(k)) m.set(k, d + 40); });
     return [...m.entries()].sort((a, b) => a[1] - b[1]); };
-  V3.stream = () => { if (!STRM) return; STRM.list = want(); STRM.ms = V3.ph === 'up' ? 9 : 4; const n0 = tiles.size; stream(V3.tx, V3.tz, false); V3.built += tiles.size - n0;
-    FOR.stream(V3.tx, V3.tz, false); RAN.stream(V3.tx, V3.tz, false);
-    if (tiles.size > 110) { const keep = new Set(STRM.list.map(a => a[0])); for (const k of [...tiles.keys()]) { if (keep.has(k)) continue; const dx = (kX(k) + 0.5) * TILE - px, dz = (kZ(k) + 0.5) * TILE - pz; if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } } };   // never more than ~110 squares
-  const haze = () => { const sk = typeof skyU !== 'undefined' ? skyU : null; return sk ? sk.mid.value.clone().lerp(sk.bot.value, 0.3) : new T.Color(0xb6d8ef); };
-  let fog0 = null;
+  const trim = keep => { if (tiles.size <= 110) return; for (const k of [...tiles.keys()]) { if (keep.has(k)) continue; const dx = (kX(k) + 0.5) * TILE - px, dz = (kZ(k) + 0.5) * TILE - pz; if (Math.hypot(dx, dz) > FAR + 140) { if (tiles.get(k)) dropTile(k); else tiles.delete(k); } } };   // never more than ~110 squares
+  // while the big map is open: build the view's squares already (the world is behind the map, a small hitch there is not seen)
+  V3.preStart = () => { V3.pre = true; clearTimeout(V3.preT); V3.far = edge(px, pz, V3.HMAX, yaw); const m = foot(px, pz, V3.HMAX, yaw, V3.far); V3.preList = [...m.entries()].sort((a, b) => a[1] - b[1]); V3.keep = new Set(m.keys()); };
+  V3.preStep = () => { if (!V3.pre || !V3.preList) return; if (!(CZ.big && CZ.big.on)) { V3.pre = false; V3.preT = setTimeout(() => { if (!V3.on) V3.keep = null; }, 15000); return; }
+    STRM = { list: V3.preList, ms: 6 }; try { stream(px, pz, false); } finally { STRM = null; } };
+  V3.stream = () => { if (!STRM) return; STRM.list = want(); STRM.ms = V3.ph === 'up' ? 9 : 4; stream(V3.tx, V3.tz, false); FOR.stream(V3.tx, V3.tz, false); RAN.stream(V3.tx, V3.tz, false); trim(new Set(STRM.list.map(a => a[0]))); };
+  const haze = () => (typeof skyU !== 'undefined' ? skyU.mid.value.clone().lerp(skyU.bot.value, 0.3) : new T.Color(0xb6d8ef));   // the sky's own colour (day, sunset or night)
+  let fog0 = null, popOk = false;
   V3.open = () => { if (V3.on) return; if (CZ.big && CZ.big.on && CZ.big.close) CZ.big.close(); try { closeMenu(); } catch (e) {}
-    V3.on = true; V3.ph = 'up'; V3.t0 = performance.now(); V3.tx = px; V3.tz = pz; V3.yaw = yaw; V3.H = V3.HMAX; V3.vx = V3.vz = 0; V3.built = 0;
+    V3.on = true; V3.ph = 'up'; V3.t0 = performance.now(); V3.tx = px; V3.tz = pz; V3.yaw = yaw; V3.H = V3.HMAX; V3.vx = V3.vz = 0; V3.mv = [0, 0]; V3.stop = null; V3.hl = null; V3.pre = false; clearTimeout(V3.preT);
     from.p.copy(CAM.position); CAM.getWorldDirection(V); from.l.copy(CAM.position).addScaledVector(V, CAM.position.distanceTo(me.root.position)); back.p.copy(from.p); back.l.copy(from.l);
     fog0 = [S3.fog.near, S3.fog.far, CAM.far, S3.fog.color.clone()]; V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); STRM = { list: [], ms: 9 };
-    root.classList.add('v3'); ui.classList.add('fly'); };
-  V3.close = (stop) => { if (!V3.on || V3.ph === 'down') return; V3.ph = 'down'; V3.t0 = performance.now(); from.p.copy(CAM.position); from.l.copy(cur.l); V3.stop = stop || null; ui.classList.add('fly'); };
-  const done = () => { V3.on = false; V3.ph = ''; STRM = null; CZ.uMeadow.value = 0; if (fog0) { S3.fog.near = fog0[0]; S3.fog.far = fog0[1]; CAM.far = fog0[2]; CAM.updateProjectionMatrix(); } S3.fog.color.copy(fog0[3]); root.classList.remove('v3'); ui.classList.remove('fly'); first = false;
-    stream(px, pz, true); if (V3.stop && CZ.day1 && CZ.day1.trip) CZ.day1.trip(V3.stop); };
+    root.classList.add('v3'); ui.classList.add('v3fly'); closeFind(); card.classList.remove('v3on'); try { SFX.quiet(true); } catch (e) {}
+    try { history.pushState({ v3: 1 }, ''); popOk = true; } catch (e) { popOk = false; } };   // Android's back button / gesture comes back here (it flies you down)
+  V3.close = stop => { if (!V3.on || V3.ph === 'down') return; if (V3.ph === 'up') { V3.after = stop || 'back'; return; }
+    V3.ph = 'down'; V3.t0 = performance.now(); from.p.copy(CAM.position); from.l.copy(cur.l); V3.stop = stop || null; ui.classList.add('v3fly'); closeFind(); card.classList.remove('v3on');
+    if (stop) { place(VC, stop.fx, stop.fz, 34, V3.yaw, 0.9); back.p.copy(VC.position); back.l.set(stop.fx, 1.5, stop.fz); }   // the bus: down towards the stop, then the usual bus fade lands you
+    if (popOk && history.state && history.state.v3) { popOk = false; try { history.back(); } catch (e) {} } };
+  addEventListener('popstate', () => { if (!V3.on) return; popOk = false; V3.close(); });
+  const done = () => { const stop = V3.stop; V3.on = false; V3.ph = ''; STRM = null; V3.keep = null; V3.hl = null; hlRing.visible = false; CZ.uMeadow.value = 0;
+    if (fog0) { S3.fog.near = fog0[0]; S3.fog.far = fog0[1]; CAM.far = fog0[2]; CAM.updateProjectionMatrix(); S3.fog.color.copy(fog0[3]); } root.classList.remove('v3'); ui.classList.remove('v3fly'); lay.textContent = ''; POOL.length = 0; PINS = null; try { SFX.quiet(false); } catch (e) {}
+    stream(px, pz, true); if (stop && CZ.day1 && CZ.day1.trip) CZ.day1.trip(stop); };
+  // a citizen's home found by search: the camera glides there and the home gets a ring and its label in teal
+  const hlRing = new T.Mesh(new T.RingGeometry(7, 9, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2e9c8a, transparent: true, opacity: 0.9, depthWrite: false, fog: false })); hlRing.visible = false; hlRing.renderOrder = 5; S3.add(hlRing);
+  const glide = { on: false };
+  V3.goTo = (x, z, H, h) => { glide.on = true; glide.t0 = performance.now(); glide.a = [V3.tx, V3.tz, V3.H]; glide.b = [Math.max(BX[0], Math.min(BX[2], x)), Math.max(BX[1], Math.min(BX[3], z)), H]; V3.mv = [0, 0];
+    V3.hl = h || null; hlRing.visible = !!h; if (h) hlRing.position.set(h.x, (CZ.terrain && CZ.terrain.hAt ? CZ.terrain.hAt(h.x, h.z) : 0) + 0.4, h.z); };
   V3.cam = (cam, dt) => { const n = performance.now(), k = Math.min(1, (n - V3.t0) / 1000 / V3.DUR), e = ease(k);
-    if (V3.ph === 'view') { const L = Math.hypot(V3.mv[0], V3.mv[1]), cap = V3.H * 1.2 * dt, f = L > cap ? cap / L : 1, mx = V3.mv[0] * f, mz = V3.mv[1] * f; V3.mv[0] -= mx; V3.mv[1] -= mz;   // pan speed cap: the squares ahead are always built in time
+    if (V3.ph === 'view') {
+      if (glide.on) { const g = Math.min(1, (n - glide.t0) / 1200), ge = ease(g); V3.tx = glide.a[0] + (glide.b[0] - glide.a[0]) * ge; V3.tz = glide.a[1] + (glide.b[1] - glide.a[1]) * ge; V3.H = glide.a[2] + (glide.b[2] - glide.a[2]) * ge; V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); if (g >= 1) glide.on = false; }
+      const L = Math.hypot(V3.mv[0], V3.mv[1]), cap = V3.H * 1.2 * dt, f = L > cap ? cap / L : 1, mx = V3.mv[0] * f, mz = V3.mv[1] * f; V3.mv[0] -= mx; V3.mv[1] -= mz;   // pan speed cap: the squares ahead are always built in time
       V3.vx += (mx / Math.max(dt, 1e-3) - V3.vx) * Math.min(1, dt * 6); V3.vz += (mz / Math.max(dt, 1e-3) - V3.vz) * Math.min(1, dt * 6);
-      V3.tx = Math.max(BX[0], Math.min(BX[2], V3.tx + mx)); V3.tz = Math.max(BX[1], Math.min(BX[3], V3.tz + mz)); V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); }
+      if (mx || mz) { V3.tx = Math.max(BX[0], Math.min(BX[2], V3.tx + mx)); V3.tz = Math.max(BX[1], Math.min(BX[3], V3.tz + mz)); V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); } }
     place(VC, V3.tx, V3.tz, V3.H, V3.yaw, V3.pit); const fogF = V3.far * 1.02, fogN = V3.far * 0.62;
     if (V3.ph === 'up' || V3.ph === 'down') { const a = V3.ph === 'up' ? e : 1 - e;   // a: 0 = in the game, 1 = up
       if (V3.ph === 'up') { cur.p.copy(from.p).lerp(VC.position, e); cur.l.copy(from.l).lerp(V.set(V3.tx, 0, V3.tz), e); } else { cur.p.copy(from.p).lerp(back.p, e); cur.l.copy(from.l).lerp(back.l, e); }
-      cur.p.y += Math.sin(k * Math.PI) * (V3.ph === 'up' ? 0 : 6);
       S3.fog.near = fog0[0] + (fogN - fog0[0]) * a; S3.fog.far = fog0[1] + (fogF - fog0[1]) * a; S3.fog.color.copy(fog0[3]).lerp(haze(), a); CZ.uMeadow.value = a; CAM.far = Math.max(fog0[2], fogF + 60); CAM.updateProjectionMatrix();
-      if (k >= 1) { if (V3.ph === 'up') { V3.ph = 'view'; ui.classList.remove('fly'); } else return done(); } }
+      if (k >= 1) { if (V3.ph === 'up') { V3.ph = 'view'; ui.classList.remove('v3fly'); if (V3.after) { const s = V3.after; V3.after = null; V3.close(s === 'back' ? null : s); } } else { cam.position.copy(back.p); cam.lookAt(back.l); return done(); } } }
     else { cur.p.copy(VC.position); cur.l.set(V3.tx, 0, V3.tz); S3.fog.near = fogN; S3.fog.far = fogF; S3.fog.color.copy(haze()); CZ.uMeadow.value = 1; }
-    cam.position.copy(cur.p); cam.lookAt(cur.l); };
-  // touch: one finger pans, two fingers pinch (height) and turn
+    cam.position.copy(cur.p); cam.lookAt(cur.l); cam.updateMatrixWorld();
+    if (hlRing.visible) hlRing.material.opacity = 0.55 + 0.35 * Math.sin(n / 220);
+    if (V3.ph === 'view') tags(cam); };
+  // ---- pins and labels (screen positions; the layer has the UI zoom, so positions are divided by it) ----
+  const POOL = []; let PINS = null, tagT = 0, lastKey = '';
+  const MC = document.createElement('canvas').getContext('2d'); const wOf = t => { MC.font = '500 13.5px Fredoka, Poppins, sans-serif'; return MC.measureText(t).width + 16; };
+  const WC = new Map(); const tagW = t => WC.get(t) || (WC.set(t, wOf(t)), WC.get(t));
+  const mkPins = () => { lay.textContent = ''; POOL.length = 0; const P = { you: document.createElement('div'), home: document.createElement('div'), bus: [], sup: [] };
+    P.you.className = 'v3pn v3you'; P.you.innerHTML = IC.you + 'You'; P.home.className = 'v3pn v3home'; P.home.innerHTML = IC.home + 'Home'; lay.append(P.home, P.you);
+    ((CZ.day1 && CZ.day1.stops) || []).forEach(s => { const b = document.createElement('button'); b.className = 'v3bus'; b.type = 'button'; b.innerHTML = IC.bus; b.setAttribute('aria-label', 'Bus stop: ' + s.t); b.onclick = () => askBus(s); lay.appendChild(b); P.bus.push([b, s]); });
+    homes.forEach(h => { if (!live(h) || !h.gold || !h.villa) return; const d = document.createElement('div'); d.className = 'v3sup'; d.innerHTML = IC.star; d.title = 'Supporter'; lay.appendChild(d); P.sup.push([d, h]); });   // supporters' villas and mansions
+    for (let i = 0; i < 40; i++) { const t = document.createElement('div'); t.className = 'v3tg'; t.style.display = 'none'; lay.appendChild(t); POOL.push(t); }
+    return P; };
+  const scr = (x, y, z, cam) => { V.set(x, y, z).project(cam); if (V.z > 1 || V.z < -1) return null; return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; };
+  const put = (el, p, z) => { if (!p) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${(p[0] / z).toFixed(1)}px,${(p[1] / z).toFixed(1)}px)`; };
+  function tags(cam) { if (!PINS) PINS = mkPins(); const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1, n = performance.now();
+    const key = [V3.tx | 0, V3.tz | 0, V3.H | 0, (V3.yaw * 100) | 0, px | 0, pz | 0, V3.hl ? V3.hl.user : ''].join(); if (key === lastKey && n - tagT < 500) return; lastKey = key; tagT = n;
+    const used = [...ui.querySelectorAll('.v3bk, .v3sb, .v3card.v3on')].map(e => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.right + 6, b.bottom + 10]; }), hit = r => used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]), inScr = p => p && p[0] > -40 && p[0] < innerWidth + 40 && p[1] > 60 && p[1] < innerHeight + 20;
+    const pin = (el, x, y, z3, w, hgt) => { const p = scr(x, y, z3, cam); if (!inScr(p)) { put(el, null, z); return null; } const q = [Math.max(4, Math.min(innerWidth - 4 - w * z, p[0] - w * z / 2)), p[1] - (hgt + 6) * z];   // kept fully on screen
+      for (let i = 0; i < 3 && hit([q[0], q[1], q[0] + w * z, q[1] + hgt * z]); i++) q[1] -= (hgt + 4) * z;   // You and Home never overlap: the second one stacks above
+      put(el, q, z); used.push([q[0] - 2, q[1] - 2, q[0] + w * z + 2, q[1] + hgt * z + 2]); return q; };
+    pin(PINS.you, px, 2.2, pz, 64, 28); if (meHome) pin(PINS.home, meHome.x, 8, meHome.z, 76, 28); else put(PINS.home, null, z);
+    PINS.bus.forEach(([b, s]) => { const p = scr(s.x, 3, s.z, cam); if (!inScr(p)) return put(b, null, z); put(b, p, z); used.push([p[0] - 18 * z, p[1] - 18 * z, p[0] + 18 * z, p[1] + 18 * z]); });
+    const labOn = (V3.H <= V3.LABH || V3.hl) && !rs.classList.contains('v3on');   // labels off while the search list is open (no clutter)
+    PINS.sup.forEach(([d, h]) => { if (labOn) return put(d, null, z); const p = scr(h.x, 13, h.z, cam); if (!inScr(p)) return put(d, null, z); put(d, p, z); used.push([p[0] - 15 * z, p[1] - 15 * z, p[0] + 15 * z, p[1] + 15 * z]); });
+    // home labels: only when low enough, only homes on screen, nearest first, never overlapping (max 40)
+    const C = []; if (labOn) { const ks = STRM ? STRM.list.map(a => a[0]) : [];
+      for (const k of ks) for (const h of GRID.get(k) || []) { if (meHome && h === meHome) continue; const p = scr(h.x, 8, h.z, cam); if (!inScr(p)) continue; C.push([h, p, cam.position.distanceToSquared(V.set(h.x, 8, h.z))]); }
+      C.sort((a, b) => a[2] - b[2]); if (V3.hl) { const i = C.findIndex(c => c[0] === V3.hl); if (i > 0) C.unshift(C.splice(i, 1)[0]); } }
+    let u = 0; for (const [h, p] of C) { if (u >= 40) break; const t = '@' + h.user + ' · Nº ' + numOf(h), sp = !!(h.gold && h.villa), w = tagW(t) + (sp ? 20 : 0), r = [p[0] - w * z / 2, p[1] - 32 * z, p[0] + w * z / 2, p[1] - 6 * z];
+      if (r[0] < 4 || r[2] > innerWidth - 4 || hit(r)) continue; used.push(r); const el = POOL[u++]; if (el._t !== t + sp) { el._t = t + sp; el.innerHTML = ''; if (sp) el.insertAdjacentHTML('beforeend', '<span class="v3st" title="Supporter">' + IC.star + '</span>'); el.appendChild(document.createTextNode(t)); } el.classList.toggle('v3hl', h === V3.hl); put(el, [r[0], r[1]], z); }
+    for (; u < 40; u++) POOL[u].style.display = 'none'; }
+  // ---- bus stops ----
+  function askBus(s) { closeFind(); lastKey = ''; card.querySelector('p').textContent = 'Take the free bus here?'; card.querySelector('small').textContent = s.t; card.classList.add('v3on'); card._s = s; }
+  card.querySelector('.v3no').onclick = () => card.classList.remove('v3on');
+  card.querySelector('.v3go').onclick = () => { const s = card._s; card.classList.remove('v3on'); if (s) V3.close(s); };
+  // ---- search: in the game when the phone is sideways; in the outer page when the phone is upright (the game frame is turned 90°, so the keyboard lines up there) ----
+  const WV = () => { const d = new Date().toDateString(), v = LS.get('vin_waved'); return v && v.d === d ? v : { d, list: [] }; };
+  CZ.waved = u => { const v = WV(); u = String(u).replace(/^@/, ''); if (!v.list.includes(u)) { v.list.unshift(u); v.list.length = Math.min(v.list.length, 12); LS.set('vin_waved', v); } };
+  const byUser = new Map(); homes.forEach(h => { if (live(h)) byUser.set(h.user.toLowerCase(), h); });
+  const quick = () => { const out = []; if (meHome) out.push(['My home', meHome, 'Home']);
+    try { [...((window.VSOC && VSOC.friends) || [])].slice(0, 5).forEach(u => { const h = byUser.get(String(u).toLowerCase()); if (h) out.push(['@' + h.user, h, 'Friend']); }); } catch (e) {}
+    WV().list.slice(0, 5).forEach(u => { const h = byUser.get(u.toLowerCase()); if (h && !out.some(o => o[1] === h)) out.push(['@' + h.user, h, 'Waved today']); }); return out; };
+  const find = q => { q = q.trim().toLowerCase().replace(/^@/, ''); if (!q) return []; const a = [], b = []; for (const [u, h] of byUser) { const i = u.indexOf(q); if (i === 0) a.push(h); else if (i > 0) b.push(h); if (a.length >= 8) break; } return a.concat(b).slice(0, 8); };
+  const fill = (box, q, mk) => { box.textContent = ''; const head = t => { const e = mk('b'); e.textContent = t; box.appendChild(e); };
+    const row = (t, h, tag) => { const e = mk('button'); e.type = 'button'; const sp = mk('span'); sp.textContent = t; e.appendChild(sp); const i = mk('i'); i.textContent = tag; e.appendChild(i); e.onclick = () => pick(h); box.appendChild(e); };
+    if (!q.trim()) { const Q = quick(); head(Q.length ? 'Quick find' : 'Type a name'); Q.forEach(([t, h, tag]) => row(t, h, tag)); return; }
+    const R = find(q); head(R.length ? 'Citizens' : 'No citizen called "' + q.trim() + '"'); R.forEach(h => row('@' + h.user, h, 'Nº ' + numOf(h))); };
+  function pick(h) { closeFind(); if (!h) return; V3.goTo(h.x, h.z, 70, h); }
+  const P0 = window.parent, turned = () => { try { return P0 !== window && !!P0.__vinShell && P0.innerHeight > P0.innerWidth; } catch (e) { return false; } };
+  let outer = null;
+  function closeFind() { lastKey = ''; rs.classList.remove('v3on'); sb.classList.remove('v3has'); qi.value = ''; try { qi.blur(); } catch (e) {} if (outer) outer(); }
+  function openOuter() { const D = P0.document, mk = t => D.createElement(t); P0.__vinHold = true;   // the turned frame stays still while the keyboard is up
+    const st = mk('style'); st.textContent = `#vsrch{position:fixed;inset:0;z-index:9;background:rgba(43,36,32,.35);font-family:Fredoka,Poppins,system-ui,sans-serif}
+#vsrch .bx{position:absolute;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top,0px));border-radius:22px;background:#fff8ec;box-shadow:0 4px 0 #e6d5b8,0 10px 22px rgba(40,20,10,.2);overflow:hidden}
+#vsrch .v3row{display:flex;align-items:center;height:48px;padding:0 8px 0 16px;gap:8px}#vsrch input{all:unset;flex:1;min-width:0;font:500 16px Fredoka,Poppins,sans-serif;color:#5a3e2b}#vsrch input::placeholder{color:#9a7b5f}
+#vsrch .x{all:unset;height:36px;padding:0 12px;border-radius:18px;background:#f3e6cc;font:600 14px Fredoka,sans-serif;color:#5a3e2b}#vsrch .l{max-height:40vh;overflow-y:auto;border-top:1px solid #eadcc2;padding-bottom:8px}
+#vsrch .l b{display:block;padding:0 16px;margin-top:8px;height:24px;line-height:24px;font:600 12px Fredoka,sans-serif;letter-spacing:.06em;color:#9a7b5f;text-transform:uppercase}
+#vsrch .l button{all:unset;display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;height:44px;padding:0 16px;font:500 16px Fredoka,Poppins,sans-serif;color:#5a3e2b;white-space:nowrap}#vsrch .l button span{overflow:hidden;text-overflow:ellipsis}#vsrch .l button i{font-style:normal;color:#9a7b5f;margin-left:auto;flex:none}#vsrch .l button:active{background:#f3e6cc}`;   /* the outer page has none of the game's styles */
+    const w = mk('div'); w.id = 'vsrch'; w.innerHTML = '<div class="bx"><div class="v3row"><input placeholder="Search a citizen" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button class="x" type="button">Close</button></div><div class="l"></div></div>';
+    D.head.appendChild(st); D.body.appendChild(w); const i = w.querySelector('input'), l = w.querySelector('.l');
+    outer = () => { outer = null; w.remove(); st.remove(); P0.__vinHold = false; setTimeout(() => { try { P0.dispatchEvent(new Event('resize')); } catch (e) {} }, 300); };   // after the keyboard has gone, the frame fits again
+    w.querySelector('.x').onclick = () => outer && outer(); w.addEventListener('click', e => { if (e.target === w && outer) outer(); });
+    i.oninput = () => fill(l, i.value, mk); fill(l, '', mk); i.focus(); }
+  let lastTap = 0; const tapFind = e => { if (V3.ph !== 'view') return; const n = Date.now(); if (n - lastTap < 600) return; lastTap = n; card.classList.remove('v3on'); lastKey = '';
+    if (turned()) { if (e.cancelable) e.preventDefault(); openOuter(); } else { qi.focus(); rs.classList.add('v3on'); fill(rs, qi.value, t => document.createElement(t)); } };
+  sb.addEventListener('touchend', e => { if (e.target.closest('.v3cl')) return; tapFind(e); }); sb.addEventListener('click', e => { if (e.target.closest('.v3cl')) return; tapFind(e); });   // caught on touch and on click (Dev's phone: a click alone was lost)
+  qi.addEventListener('focus', () => { if (turned()) { qi.blur(); return; } rs.classList.add('v3on'); lastKey = ''; fill(rs, qi.value, t => document.createElement(t)); });
+  qi.addEventListener('input', () => { sb.classList.toggle('v3has', !!qi.value); fill(rs, qi.value, t => document.createElement(t)); });
+  qi.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = find(qi.value); if (r[0]) pick(r[0]); } if (e.key === 'Escape') closeFind(); });
+  sb.querySelector('.v3cl').onclick = e => { e.preventDefault(); qi.value = ''; sb.classList.remove('v3has'); fill(rs, '', t => document.createElement(t)); qi.focus(); };
+  // ---- touch: one finger pans, two fingers pinch (height) and turn ----
   const P = new Map(); let last = null;
   const two = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; };
-  ui.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; ui.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = P.size === 2 ? two() : null; });
+  ui.addEventListener('pointerdown', e => { if (e.target.closest('button, label, .v3rs, .v3card')) return; if (rs.classList.contains('v3on')) closeFind(); card.classList.remove('v3on'); glide.on = false;
+    try { ui.setPointerCapture(e.pointerId); } catch (er) {} P.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = P.size === 2 ? two() : null; });
   ui.addEventListener('pointermove', e => { const q = P.get(e.pointerId); if (!q || V3.ph !== 'view') return; const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
     if (P.size === 1) { const s = V3.H / innerHeight * 1.6, fx = Math.sin(V3.yaw), fz = Math.cos(V3.yaw), rx = -Math.cos(V3.yaw), rz = Math.sin(V3.yaw); V3.mv[0] += -rx * dx * s + fx * dy * s; V3.mv[1] += -rz * dx * s + fz * dy * s; }
     else if (P.size === 2 && last) { const t = two(); V3.H = Math.max(V3.HMIN, Math.min(V3.HMAX, V3.H * last.d / Math.max(20, t.d))); let da = t.a - last.a; da = Math.atan2(Math.sin(da), Math.cos(da)); V3.yaw -= da; last = t; V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); } });
   const up = e => { P.delete(e.pointerId); last = P.size === 2 ? two() : null; }; ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up);
   ui.addEventListener('wheel', e => { if (V3.ph !== 'view') return; e.preventDefault(); V3.H = Math.max(V3.HMIN, Math.min(V3.HMAX, V3.H * (e.deltaY > 0 ? 1.1 : 0.9))); V3.far = edge(V3.tx, V3.tz, V3.H, V3.yaw); }, { passive: false });
-  ui.querySelector('.bk').onclick = () => V3.close();
+  ui.querySelector('.v3bk').onclick = () => V3.close();
+  // ---- the entry: the big map's "See in 3D" (opening the big map starts building the view) ----
+  const bigEl = document.getElementById('czMapBig'), s3 = bigEl && bigEl.querySelector('.s3'); if (s3) s3.onclick = e => { e.stopPropagation(); V3.open(); };
+  if (CZ.big && CZ.big.open) { const o = CZ.big.open; CZ.big.open = (...a) => { const r = o(...a); try { V3.preStart(); } catch (e) {} return r; }; }
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
