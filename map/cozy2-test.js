@@ -3315,7 +3315,9 @@ async function apLoad() { AP.busy = true;
       const P = new Float32Array(n * 3), C = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, x = dv.getInt16(o, true) * Q, y = dv.getInt16(o + 2, true) * Q, z = dv.getInt16(o + 4, true) * Q, q = co + v * 4;
         P[i * 3] = AP.x + x * c + z * sn; P[i * 3 + 1] = y0 + y; P[i * 3 + 2] = AP.z - x * sn + z * c; C[i * 3] = dv.getUint8(q) / 255; C[i * 3 + 1] = dv.getUint8(q + 1) / 255; C[i * 3 + 2] = dv.getUint8(q + 2) / 255; }
-      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.setAttribute('color', new T.BufferAttribute(C, 3)); geo.computeVertexNormals();
+      let k = 0; for (let t = 0; t < n; t += 3) { const cx = (P[t * 3] + P[t * 3 + 3] + P[t * 3 + 6]) / 3, cy = (P[t * 3 + 1] + P[t * 3 + 4] + P[t * 3 + 7]) / 3 - y0, cz = (P[t * 3 + 2] + P[t * 3 + 5] + P[t * 3 + 8]) / 3;
+        if (cx > 957.5 && cx < 962.5 && cz > 860.5 && cz < 863.5 && cy > 0.5 && cy < 2.6) continue; if (k !== t) { P.copyWithin(k * 3, t * 3, t * 3 + 9); C.copyWithin(k * 3, t * 3, t * 3 + 9); } k += 3; }   // 9 Dec (Dev): no parked car on the kerb right in front of the Airport bus stop (it filled the arrival view)
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(P.subarray(0, k * 3), 3)); geo.setAttribute('color', new T.BufferAttribute(C.subarray(0, k * 3), 3)); geo.computeVertexNormals();
       const m = new T.Mesh(geo, MAT[J.materials[pr.material].name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !PH && J.materials[pr.material].name === 'vin_main'; m.matrixAutoUpdate = false; g.add(m); });
     S3.add(g); AP.mesh = g; } catch (e) { console.warn('cozy: airport', e); } AP.busy = false; }
 setInterval(() => { const d = Math.hypot(px - AP.x, pz - AP.z); if (!AP.mesh && !AP.busy && d < 1100) apLoad(); if (AP.mesh) AP.mesh.visible = d < 1600; }, 1000);
@@ -4216,7 +4218,7 @@ var BLD = null;
   if (window.VIN_CITY) STP.push({ id: 'city', t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, ry: Math.PI, side: 'e', far: true });   // the square beside City Hall
   try { const H = FOR.hub; STP.push({ id: 'forest', t: 'Vinland Forest', x: H.x, z: H.z + H.r - 6, ry: 0, side: 'w', far: true }); } catch (e) {}   // Forest Square, where the trail comes in
   try { (RAN.towns || []).forEach(t => { if (/^(Brookhaven|Ashford)$/.test(t.name)) STP.push({ id: t.name === 'Ashford' ? 'ash' : 'brook', t: t.name, x: t.x - 24, z: t.z + 37, ry: 0, side: t.x > 470 ? 'e' : 'w', far: true, own: true }); }); } catch (e) {}   // the town square's own shelter (no second one)
-  STP.push({ id: 'air', t: 'Airport', x: 958, z: 872.1, sd: 1.6, ry: Math.PI, side: 'e', far: true, yo: 0.5 });   // 8 Dec (Dev): on the terminal pavement beside the main doors (x 972), open side to the drop-off road; lifted onto the pavement (model y 0.3)
+  STP.push({ id: 'air', t: 'Airport', x: 958, z: 872.1, sd: 1.6, ry: Math.PI, side: 'e', far: true, yo: 0.5, cy: 0.5 });   // 9 Dec (Dev): cy = the arrival camera's direction: from the west, through the gap in the canopy columns (straight on, it looked through the column row at x 957/960)   // 8 Dec (Dev): on the terminal pavement beside the main doors (x 972), open side to the drop-off road; lifted onto the pavement (model y 0.3)
   STP.forEach(s => { const c = Math.sin(s.ry), d = Math.cos(s.ry), f = findFree(s.x + c * (s.sd || 2.4), s.z + d * (s.sd || 2.4)); s.fx = f[0]; s.fz = f[1]; });   // where you stand: in front of the open side
   D1.district = (x, z) => { const s = nearStop(x, z); return s ? (s.id === 'plaza' ? 'Central' : s.t) : null; };   // 8 Dec (Dev): the pill names the district you are in (the 11 travel districts; the Plaza's is Central)
   const stopById = id => STP.find(s => s.id === id), riverSide = x => x > 470 ? 'e' : 'w';
@@ -4273,7 +4275,7 @@ var BLD = null;
   let tripBusy = false; D1.lastTrip = null;
   const land = (dest) => { if (driving) leaveCar(); if (sitting) standUp(); let x, z, face;
     if (dest.home) { const g = D1.gate(); x = g.x; z = g.z; face = Math.atan2(-g.fx, -g.fz); } else { x = dest.fx; z = dest.fz; face = dest.ry; }
-    px = x; pz = z; footY = floorAt(px, pz, GND); me.root.rotation.y = face; WK.a = face; WK.v = 0; yaw = dest.home ? face : face + Math.PI; PT.goal = null;
+    px = x; pz = z; footY = floorAt(px, pz, GND); me.root.rotation.y = face; WK.a = face; WK.v = 0; yaw = dest.home ? face : dest.cy != null ? dest.cy : face + Math.PI; PT.goal = null;
     stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = ''; first = true; };
   const arrived = dest => { D1.lastTrip = { id: dest.home ? 'home' : dest.id, t: performance.now() }; if (!dest.home && dest.id === 'plaza') D1.plazaTrip = true; if (dest.home) D1.homeTrip = true; checkTasks(); if (D1.onTrip) D1.onTrip(dest); };
   D1.trip = (dest, opt) => { if (tripBusy || !dest) return; if (dest.home && !meHome) return; closeMenu(); closeCard();
