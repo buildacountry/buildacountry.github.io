@@ -115,7 +115,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
   <section data-p="set"><h3>Time of day</h3>
   <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div></section>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
-if (!window.VLEVELS) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'levels.js?v=9dec'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });   /* 9 Dec (Dev, STEP 1): the level + unlock table, shared with the lobby */
+if (!window.VLEVELS) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'levels.js?v=9decc'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });   /* 9 Dec (Dev, STEP 1): the level + unlock table, shared with the lobby */
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
 { const L = document.getElementById('labels'); if (L) L.remove(); }   /* 9 Dec (Dev: lag): the map's ~8,000 name tags are never shown in the game: off the page, so the browser stops laying them out */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
@@ -4381,7 +4381,7 @@ var BLD = null;
     if (bar) bar.style.width = (s.p * 100).toFixed(1) + '%';
     if (el) { el.textContent = s.n; if (live && LVL.shown && s.n > LVL.shown) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
     if (live && LVL.shown && s.n > LVL.shown && CZ.levelUp) CZ.levelUp(LVL.shown, s.n);
-    LVL.shown = s.n; D1.lvFloor(s.n); };
+    LVL.shown = s.n; D1.lvFloor(s.n); if (CZ.lvSeen) CZ.lvSeen(Math.max(s.n, LVL.floor)); };
 
   // ---- the car: Day 1 players have none until the gift. null = the server did not say (old server): never take a car away.
   D1.car = null; D1.carOk = () => TEST ? !!st().gift : D1.car !== false;
@@ -4643,11 +4643,13 @@ var BLD = null;
 #czLvUp { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(43,36,32,.38); } #czLvUp[hidden] { display: none; }
 #czLvUp .lu { position: relative; zoom: var(--uiz, 1); width: 300px; box-sizing: border-box; padding: 24px 16px 12px; border-radius: 24px; background: var(--cz); box-shadow: 0 6px 0 var(--czE), 0 18px 40px rgba(40,20,10,.28); text-align: center; color: var(--br); font-family: var(--FR); }
 #czLvUp .bd { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: #2b9b86; color: #fff; display: grid; place-items: center; font: 700 26px var(--FR); box-shadow: 0 0 0 4px #d9efe9; }
-#czLvUp h3 { margin: 0 0 12px; font: 700 22px var(--FR); }
-#czLvUp .ul { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+#czLvUp h3 { margin: 0 0 12px; font: 700 22px var(--FR); } #czLvUp .ul[hidden] + .go { margin-top: 16px; }
+#czLvUp .ul[hidden] { display: none; } #czLvUp .ul { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 #czLvUp .ur { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: #f6ead3; text-align: left; }
 #czLvUp .ur .ic { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #d9efe9; color: #2b9b86; display: grid; place-items: center; } #czLvUp .ur .ic svg { width: 22px; height: 22px; }
 #czLvUp .ur b { display: block; font: 600 14px var(--FR); } #czLvUp .ur small { display: block; font: 500 12px var(--FR); color: var(--br2); }
+#czLvUp .ur small.soon { display: inline-block; margin-top: 2px; height: 20px; line-height: 20px; padding: 0 8px; border-radius: 10px; background: #fbe3b4; color: #8a5a12; font-weight: 600; }   /* 9 Dec (Dev): not built yet */
+#czLvUp .bd svg { width: 30px; height: 30px; }
 #czLvUp .go { all: unset; box-sizing: border-box; display: block; width: 100%; height: 44px; line-height: 44px; border-radius: 22px; background: #2b9b86; box-shadow: inset 0 -4px 0 #1f7466; color: #fff; font: 600 16px var(--FR); cursor: pointer; }
 #czLvUp .lt { all: unset; display: inline-block; margin-top: 8px; padding: 4px 8px; font: 500 13px var(--FR); color: var(--br2); text-decoration: underline; cursor: pointer; }
 #czLvUp .cf { position: absolute; width: 7px; height: 11px; border-radius: 2px; pointer-events: none; transform: rotate(var(--r)); animation: czCf 2.4s ease-in-out infinite alternate; }
@@ -4662,29 +4664,39 @@ var BLD = null;
   const busy = () => driving || (CZ.mira && CZ.mira.on) || (typeof CINE !== 'undefined' && CINE.on) || (window.VFRONT && VFRONT.on) || (CZ.pan && CZ.pan.on) || (CZ.lobby && CZ.lobby.on)
     || (typeof WV !== 'undefined' && WV.on) || (typeof BLD !== 'undefined' && BLD && BLD.carry > 0) || (CZ.day1 && CZ.day1.flying && CZ.day1.flying()) || root.classList.contains('cine') || !!showing;
   CZ.lvBusy = busy;
-  const rowsFor = (a, b) => { const out = []; for (let n = a + 1; n <= b; n++) { if (n === 2) continue; out.push({ n, icon: L.ICON[n] || 'star', name: L.NAME[n] || 'Level ' + n, line: L.LINE[n] || 'Keep playing: more is coming' }); } return out; };
+  const rowsFor = (a, b) => { const out = []; for (let n = a + 1; n <= b; n++) { if (n === 2) continue; out.push({ n, icon: L.ICON[n] || 'star', name: L.NAME[n] || 'Level ' + n, line: L.LINE[n] || 'Keep playing: more is coming', built: L.built(n) }); } return out; };
   CZ.levelUp = (from, to) => { const rows = rowsFor(from, to); if (!rows.length) return; Q.push({ to, rows }); pump(); };   // Level 2 alone (the Day 1 gift): nothing here
   function pump() { if (showing || !Q.length) return; if (busy()) { if (!qT) qT = setInterval(pump, 1000); return; } clearInterval(qT); qT = 0;
-    const j = Q.splice(0).reduce((a, b) => ({ to: Math.max(a.to, b.to), rows: a.rows.concat(b.rows) }));   // everything waiting: one card
+    if (Q[0].open) { show(Q.shift()); return; }   // an "… is open!" card goes on its own
+    const lv = Q.filter(q => !q.open); Q.splice(0, Q.length, ...Q.filter(q => q.open));
+    const j = lv.reduce((a, b) => ({ to: Math.max(a.to, b.to), rows: a.rows.concat(b.rows) }));   // every level waiting: one card
     show(j); }
+  // 9 Dec (Dev): a level passed while its feature was not built is remembered here (this phone); the day it ships you get "… is open!" once
+  CZ.lvSeen = n => { const soon = LS.get('vin_lvsoon') || [], left = [];
+    for (const l of soon) { if (l <= n && L.built(l)) Q.push({ open: true, to: l, rows: [{ n: l, icon: L.ICON[l] || 'star', name: L.NAME[l], line: L.LINE[l], built: true }] }); else left.push(l); }
+    for (const l of [...new Set(Object.values(L.UNLOCKS))]) if (l <= n && l > 2 && !L.built(l) && !left.includes(l)) left.push(l);
+    if (left.join() !== soon.join()) LS.set('vin_lvsoon', left); if (Q.some(q => q.open)) pump(); };
   function show(j) { showing = j; const n = j.to;
-    card.innerHTML = `<div class="lu" role="dialog" aria-label="Level ${n}"><div class="bd">${n}</div><h3>Level ${n}!</h3><div class="ul">${j.rows.map(r => `<div class="ur"><span class="ic">${L.svg(r.icon)}</span><span><b>${r.n === n || j.rows.length === 1 ? r.name : 'Level ' + r.n + ' · ' + r.name}</b><small>Unlocked</small></span></div>`).join('')}</div><button class="go" type="button">Show me</button><button class="lt" type="button">Later</button></div>`;
+    const anyBuilt = j.rows.some(r => r.built), r0 = j.rows[0];   // 9 Dec (Dev): nothing built yet → "Coming soon" and one button, "Got it"
+    card.innerHTML = `<div class="lu" role="dialog" aria-label="${j.open ? esc(r0.line) : 'Level ' + n}">${j.open ? `<div class="bd">${L.svg(r0.icon)}</div><h3>${esc(r0.line)}!</h3>` : `<div class="bd">${n}</div><h3>Level ${n}!</h3>`}<div class="ul"${j.open ? ' hidden' : ''}>${j.rows.map(r => `<div class="ur"><span class="ic">${L.svg(r.icon)}</span><span><b>${r.n === n || j.rows.length === 1 ? esc(r.name) : 'Level ' + r.n + ' · ' + esc(r.name)}</b>${j.open ? '<small>Now open</small>' : r.built ? '<small>Unlocked</small>' : '<small class="soon">Coming soon</small>'}</span></div>`).join('')}</div>${anyBuilt ? '<button class="go" type="button">Show me</button><button class="lt" type="button">Later</button>' : '<button class="go" type="button">Got it</button>'}</div>`;
     const lu = card.querySelector('.lu'), C = ['#FFC446', '#2b9b86', '#ff8fb1'];   // a little confetti round the top of the card (only while it is open)
     [[34, 18], [70, 44], [96, 12], [204, 14], [232, 46], [266, 20], [52, 74], [250, 78]].forEach(([x, y], k) => { const c = document.createElement('i'); c.className = 'cf'; c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.background = C[k % 3]; c.style.setProperty('--r', ((k * 47) % 90 - 45) + 'deg'); c.style.animationDelay = (-k * 0.3).toFixed(1) + 's'; lu.appendChild(c); });   // a few pieces round the top, clear of the text
     card.hidden = false; try { [0, 140, 280].forEach((d, k) => setTimeout(() => SFX.build && SFX.build(0, 1 + k), d)); } catch (e) {}
-    card.querySelector('.lt').onclick = close; card.querySelector('.go').onclick = () => { close(); showMe(j); }; card.onclick = e => { if (e.target === card) close(); }; }
+    const lt = card.querySelector('.lt'); if (lt) lt.onclick = close; card.querySelector('.go').onclick = () => { close(); if (anyBuilt) showMe(j); else gotIt(j); }; card.onclick = e => { if (e.target === card) close(); }; }
+  function gotIt(j) { const big = j.rows.filter(r => BIG[r.n] && !r.built).pop(); if (big && CZ.mira && CZ.mira.talk) CZ.mira.talk([big.n === 3 ? 'The Job Centre opens soon. Keep exploring!' : "New jobs are coming soon. You're ready for them!"], () => {}); }   // Levels 3, 5 and 10 while their places are not built (9 Dec, Dev)
   function close() { card.hidden = true; card.innerHTML = ''; showing = null; setTimeout(pump, 300); }
   // Show me: the Job Centre gets the arrows; other things open your profile card (their places are not built yet). Big levels: Mira says it.
-  function showMe(j) { const top = j.rows[j.rows.length - 1], say = { 3: ['The Job Centre is open!', 'Follow the arrows. Pick a job and get paid in Vera.'], 5: ['New jobs are open: Farmer and Bus Driver.', 'Have a look at the Job Centre.'], 10: ['Level 10! Special jobs are open.', 'You are one of Vinland’s best citizens now.'] };
+  function showMe(j) { const B = j.rows.filter(r => r.built), top = B[B.length - 1], say = { 3: ['The Job Centre is open!', 'Follow the arrows. Pick a job and get paid in Vera.'], 5: ['New jobs are open: Farmer and Bus Driver.', 'Have a look at the Job Centre.'], 10: ['Level 10! Special jobs are open.', 'You are one of Vinland’s best citizens now.'] };
     const go = () => { if (top.n === 3 && CZ.jobCentre && CZ.day1 && CZ.day1.guideTo) CZ.day1.guideTo(CZ.jobCentre.x, CZ.jobCentre.z); else { const c = $('czCit'); if (c) c.click(); } };
-    const big = j.rows.find(r => BIG[r.n]); if (big && CZ.mira && CZ.mira.talk) CZ.mira.talk(say[big.n], go); else go(); }
+    const big = B.find(r => BIG[r.n]); if (big && CZ.mira && CZ.mira.talk) CZ.mira.talk(say[big.n], go); else go(); }
   // ---- locked chips: a feature you can see but not use yet. "Opens at Level N"; tap → Mira's hint.
   const LOCKS = CZ.locks = [];
-  CZ.addLock = (o) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'czLock'; b.hidden = true; b.innerHTML = L.svg('lock') + 'Opens at Level ' + o.lv; b.onclick = e => { e.stopPropagation(); if (CZ.mira && CZ.mira.hint) CZ.mira.hint(o.hint || 'Reach Level ' + o.lv + ' first.'); }; root.appendChild(b); LOCKS.push(Object.assign({ el: b, on: false }, o)); };
+  CZ.addLock = (o) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'czLock'; b.hidden = true; b.innerHTML = L.svg('lock') + 'Opens at Level ' + o.lv; b.onclick = e => { e.stopPropagation(); const ob = LOCKS.find(x => x.el === b); if (CZ.mira && CZ.mira.hint) CZ.mira.hint(ob && ob.soon ? (o.soonHint || 'Opening soon. Keep exploring!') : (o.hint || 'Reach Level ' + o.lv + ' first.')); }; root.appendChild(b); LOCKS.push(Object.assign({ el: b, on: false }, o)); };
   const V = new T.Vector3(); let lockT = 0, TR0 = { t: 0, b: 0 };
   const topRow = () => { const n = performance.now(); if (n - TR0.t > 1000) { TR0.t = n; TR0.b = ['czCit', 'czPurse', 'czMe'].map(id => document.getElementById(id)).filter(e => e && e.offsetParent).reduce((b, e) => Math.max(b, e.getBoundingClientRect().bottom), 0); } return TR0.b; };   // the bottom of the top HUD row (pill, coins, menu); the round map in the corner is kept clear by onHud
   function lockTick() { const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1, lv = CZ.lvl ? Math.max(CZ.lvl.shown, CZ.lvl.floor) : 1; let near = false;
-    for (const o of LOCKS) { const d = Math.hypot(o.x - px, o.z - pz), want = d < 45 && lv < o.lv && !driving; if (want) near = true;
+    for (const o of LOCKS) { const soon = lv >= o.lv && !(L.FEATURES[o.key] && L.FEATURES[o.key].built), d = Math.hypot(o.x - px, o.z - pz), want = d < 45 && (lv < o.lv || soon) && !driving; if (want) near = true;
+      if (want && o.soon !== soon) { o.soon = soon; o.w = 0; o.el.innerHTML = L.svg('lock') + (soon ? 'Opening soon' : 'Opens at Level ' + o.lv); }   // 9 Dec (Dev): your level is there but the place is not built yet
       if (!want) { o.el.hidden = true; continue; } V.set(o.x, o.y || 3, o.z).project(CAM); if (V.z > 1 || Math.abs(V.x) > 0.95 || Math.abs(V.y) > 0.95) { o.el.hidden = true; continue; }   // the door is off screen: no chip
       // 9 Dec (Dev): pinned to the building, just above the door (its bottom on the door top), fixed size. Never in the top HUD row, never on any HUD piece: hidden instead.
       const x = (V.x + 1) / 2 * innerWidth, y = (1 - V.y) / 2 * innerHeight, w = (o.w || 130) * z, h = 30 * z;
@@ -4694,7 +4706,7 @@ var BLD = null;
   // the Job Centre (Level 3). 9 Dec: Dev picks the building (A: the empty corner building on Citizens' Plaza, B: the Library); A until then.
   // 9 Dec (Dev picked A): the corner building with the green awning on Citizens' Plaza. Door at x −52.5 under the awning (shop front z 61.6); the arrows end just outside it.
   CZ.jobCentre = { x: -52.5, z: 64 };
-  CZ.addLock({ key: 'jobCentre', lv: L.UNLOCKS.jobCentre, x: -52.5, z: 62.4, y: 0.8, hint: 'Reach Level 3 to get a job here. Missions help!' });
+  CZ.addLock({ key: 'jobCentre', lv: L.UNLOCKS.jobCentre, x: -52.5, z: 62.4, y: 0.8, hint: 'Reach Level 3 to get a job here. Missions help!', soonHint: 'The Job Centre opens soon. Keep exploring!' });
   // its sign: "JOB CENTRE", cream letters on teal, standing on the awning (awning x −56.5…−43.5, top 2.6 m), readable from across the plaza
   { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 168; const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
     const draw = () => { const c = cv.getContext('2d'); c.clearRect(0, 0, 1024, 168); c.fillStyle = '#fff4dc'; c.beginPath(); c.roundRect ? c.roundRect(0, 0, 1024, 168, 28) : c.rect(0, 0, 1024, 168); c.fill();

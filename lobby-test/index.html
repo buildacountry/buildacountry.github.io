@@ -311,6 +311,7 @@ html.cpm,html.cpm body{background:transparent!important}html.cpm .app,html.cpm #
 .cpxp small{font:500 12px 'Fredoka',sans-serif;color:#9a7b5f;white-space:nowrap}.cpxp .b{display:block;height:8px;border-radius:4px;background:#ecdcbf;overflow:hidden}.cpxp .b i{display:block;height:100%;border-radius:4px;background:#2b9b86;transition:width .6s ease}
 .cpnx{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cpnx .ic{flex:none;width:36px;height:36px;border-radius:10px;background:#d9efe9;color:#2b9b86;display:grid;place-items:center}.cpnx .ic svg{width:22px;height:22px}
 .cpnx .t{flex:1;min-width:0}.cpnx small{display:block;font:500 12px 'Fredoka',sans-serif;color:#9a7b5f}.cpnx b{display:block;font:600 14px/1.25 'Fredoka',sans-serif;color:#5a3e2b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpnx small .soon{display:inline-block;margin-left:4px;height:18px;line-height:18px;padding:0 6px;border-radius:9px;background:#fbe3b4;color:#8a5a12;font:600 11px 'Fredoka',sans-serif;font-style:normal;vertical-align:1px}/* 9 Dec (Dev): not built yet */
 .cpnx .ch{flex:none;height:24px;padding:0 8px;border-radius:12px;background:#2b9b86;color:#fff;font:600 12px/24px 'Fredoka',sans-serif}
 .cpcu{margin-bottom:12px}.cpcu small{display:block;font:500 12px 'Fredoka',sans-serif;color:#9a7b5f;margin-bottom:4px}.cpcu p{margin:0;font:500 13px/1.5 'Fredoka',sans-serif;color:#5a3e2b}.cprow>*{flex:1}
 /* Profile */
@@ -452,7 +453,7 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
   <p id="ppnote" hidden style="font-size:12.5px;color:#cfc3a0;text-align:center;margin:-4px 0 12px;max-width:min(92vw,380px)"></p>
   <div class="row"><button class="push g" data-a="pp-share" id="ppshare">Share passport</button><button class="push sm" data-a="pp-close" style="min-height:48px;flex:0 0 104px;background:transparent;color:var(--goldlt)">Close</button></div>
 </div>
-<script src="map/levels.js?v=9dec"></script>
+<script src="map/levels.js?v=9decc"></script>
 <script src="vinland-static.js"></script>
 <script>
 (() => {
@@ -1178,7 +1179,7 @@ const CP_PH = {
     if (v === 'card') { const L = window.VLEVELS, nx = L && L.next(lv.n), up = L ? L.after(lv.n, 2) : [];   /* 9 Dec (Dev, STEP 1 mockup): who you are, your level, what opens next */
       body = `<div class="cpme"><span class="av"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt=""></span><span class="t"><b>@${esc(h.user)}</b><small>Citizen Nº ${num(h.cn || h.n)} · ${esc(homeLine(h))}</small></span></div>
       <div class="cpxp"><div class="r"><span class="l"><i>${lv.n}</i>Level ${lv.n}</span><small>${lv.left.toLocaleString('en-IN')} more to Level ${lv.n + 1}</small></div><span class="b"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></span></div>
-      ${nx ? `<div class="cpnx"><span class="ic">${L.svg(nx.icon)}</span><span class="t"><small>Next unlock</small><b>${esc(nx.name)}</b></span><span class="ch">Level ${nx.n}</span></div>` : ''}
+      ${nx ? `<div class="cpnx"><span class="ic">${L.svg(nx.icon)}</span><span class="t"><small>Next unlock${nx.built === false ? ' <em class="soon">Coming soon</em>' : ''}</small><b>${esc(nx.name)}</b></span><span class="ch">Level ${nx.n}</span></div>` : ''}
       ${up.length ? `<div class="cpcu"><small>Coming up</small>${up.map(u => `<p>Level ${u.n} · ${esc(u.name)}</p>`).join('')}</div>` : ''}`;
       body += `
       <div class="cprow"><button class="cpbtn c" data-a="share-home" data-u="${esc(h.user)}">${cpI('share')}Share</button><button class="cpbtn y${CPM && cpLS('vin_d1home') === 1 ? ' cppulse' : ''}" data-a="cp-home">${cpI('home')}My home</button>${CPM ? `<button class="cpbtn c" data-a="cp-bus">${cpI('car')}Free bus</button>` : ''}</div>`; }   /* 8 Dec (Dev): yellow only for the one main action (My home); it pulses during Day 1's go-home step */
