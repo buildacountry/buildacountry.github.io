@@ -453,7 +453,7 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
   <p id="ppnote" hidden style="font-size:12.5px;color:#cfc3a0;text-align:center;margin:-4px 0 12px;max-width:min(92vw,380px)"></p>
   <div class="row"><button class="push g" data-a="pp-share" id="ppshare">Share passport</button><button class="push sm" data-a="pp-close" style="min-height:48px;flex:0 0 104px;background:transparent;color:var(--goldlt)">Close</button></div>
 </div>
-<script src="map/levels.js?v=9decc"></script>
+<script src="map/levels.js?v=9decd"></script>
 <script src="vinland-static.js"></script>
 <script>
 (() => {
@@ -642,7 +642,7 @@ const PS = { theme: 'birthday', day: 0, hour: -1, open: 'all', err: '' };
 async function socLoad() {
   const se = readSession();
   try { const r = await socApi(se ? { action: 'state', token: se.token } : { action: 'public' });
-    if (r && r.ok) { if (se && !SH.ready) shopLoad(); SOC.ready = true; SOC.parties = r.parties || []; SOC.knocks = r.knocks || []; SOC.friends = new Set(r.friends || []); SOC.knocked = new Set(r.knockedToday || []); SOC.left = r.left === undefined ? 20 : r.left; SOC.mine = r.mine || null; SOC.stamps = r.stamps || []; }
+    if (r && r.ok) { if (se && !SH.ready) shopLoad(); SOC.ready = true; SOC.parties = r.parties || []; SOC.knocks = r.knocks || []; SOC.parcels = r.parcels || []; SOC.friends = new Set(r.friends || []); SOC.knocked = new Set(r.knockedToday || []); SOC.left = r.left === undefined ? 20 : r.left; SOC.mine = r.mine || null; SOC.stamps = r.stamps || []; }
     else if (r && r.error === 'no session') { SOC.knocks = []; SOC.friends = new Set(); SOC.mine = null; SOC.stamps = []; const p = await socApi({ action: 'public' }); if (p && p.ok) SOC.parties = p.parties || []; }
   } catch (e) {}
   if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true);
@@ -718,7 +718,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', today: 'Today’s tasks done', streak: '7 days in a row 🔥', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
 const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
-  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; SH.level = r.level || SH.level; SH.earned = r.earned != null ? r.earned : r.lines ? Math.max(0, r.lines.filter(l => l.n > 0).reduce((a, l) => a + l.n, 0)) : 0; } } catch (e) {}
+  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; SH.level = r.level || SH.level; SH.job = r.job || null; SH.earned = r.earned != null ? r.earned : r.lines ? Math.max(0, r.lines.filter(l => l.n > 0).reduce((a, l) => a + l.n, 0)) : 0; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
 const savedLook = h => { const k = h.user.toLowerCase(), l = k === session() ? (SH.ready ? SH.look : null) : SOC.looks && SOC.looks[k]; return l && Object.keys(l).length ? l : null; };
 // the citizen as a small flat drawing (the lobby has no 3D): same choices as the 3D kit person
@@ -807,7 +807,7 @@ async function look3dMount() { lookPrewarm(true); await lookWarm;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       if (!window.loadGLB) await loadJS('map/kenney/glb.js');
       if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
-      if (!window.VinAcc) await loadJS('map/kenney/acc.js?v=7dec').catch(() => {});
+      if (!window.VinAcc) await loadJS('map/kenney/acc.js?v=9dec').catch(() => {});
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266); r.outputEncoding = THREE.sRGBEncoding;
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6e8', '#8a7a60', 0.9)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.9); sun.position.set(2, 5, 6); sc.add(sun);
       const cam = new THREE.PerspectiveCamera(26, 210 / 266, 0.01, 100);
@@ -985,6 +985,8 @@ const P = {
     if (RQ.mailView !== 'chat') { const last = RQ.asks[0], prev = last ? (last.reply || 'You: ' + last.text) : 'Ask us anything. We answer here.';
       return `<div class="mast"><b>Mail</b><span class="sub">Private. Only you can read this.</span></div><div class="doc lob">
         <button class="mrow" data-a="mail-chat"><span class="vface">V</span><span class="mt"><b>Vinland <span class="tag pv">Private</span></b><small>${esc(prev)}</small></span>${RQ.unseen ? '<i class="dot"></i>' : ''}</button>
+        ${(SOC.parcels || []).map(g => { const f = (g.from || []).map(u => '@' + u), who = f.length <= 1 ? f[0] || 'a driver' : f.slice(0, -1).join(', ') + ' and ' + f[f.length - 1], dd = new Date(g.day + 'T12:00:00'), td = new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);   /* 9 Dec (STEP 4): one mail a day for parcels you received */
+          return `<div class="mrow"><span class="mf">📦</span><span class="mt"><b>${g.n} parcel${g.n === 1 ? '' : 's'} arrived ${g.day === td ? 'today' : 'on ' + esc(dd.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</b><small>From ${esc(who)}</small></span></div>`; }).join('')}
         ${SOC.knocks.map(k => `<div class="mrow"><span class="mf">🚪</span><span class="mt"><b>@${esc(k.from)} knocked</b><small>${k.friend ? 'Your friend' : nbs.has(k.from) ? 'Your neighbour' : 'A citizen'} · ${esc(new Date(k.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span>${SOC.ask === 'block:' + k.from ? `<button class="push sm" data-a="block" data-u="${esc(k.from)}">Block</button>` : `<button class="push g sm" data-a="knock" data-u="${esc(k.from)}">Knock back</button>`}</div>`).join('')}
         ${!SOC.knocks.length ? `<div class="mrow"><span class="mf">🚪</span><span class="mt"><b>No knocks yet</b><small>Knock on a neighbour's door in the game 👋</small></span></div>` : ''}</div>
         <button class="bigb" data-a="mail-chat">✉️ Message Vinland</button>`; }
@@ -1177,7 +1179,7 @@ const CP_PH = {
     const seg = `<div class="cpseg sm">${[['card', 'Me'], ['stamps', 'Stamps ' + sts.length], ['friends', 'Friends ' + fr.length], ['act', 'Activity']].map(x => `<button class="${v === x[0] ? 'on' : ''}" data-a="cp-pv" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
     let body = '';
     if (v === 'card') { const L = window.VLEVELS, nx = L && L.next(lv.n), up = L ? L.after(lv.n, 2) : [];   /* 9 Dec (Dev, STEP 1 mockup): who you are, your level, what opens next */
-      body = `<div class="cpme"><span class="av"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt=""></span><span class="t"><b>@${esc(h.user)}</b><small>Citizen Nº ${num(h.cn || h.n)} · ${esc(homeLine(h))}</small></span></div>
+      body = `<div class="cpme"><span class="av"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt=""></span><span class="t"><b>@${esc(h.user)}</b><small>${SH.job && SH.job.job === 'driver' ? 'Delivery Driver · ' + esc(SH.job.rank) + ' · Nº ' + num(h.cn || h.n) : 'Citizen Nº ' + num(h.cn || h.n) + ' · ' + esc(homeLine(h))}</small></span></div>
       <div class="cpxp"><div class="r"><span class="l"><i>${lv.n}</i>Level ${lv.n}</span><small>${lv.left.toLocaleString('en-IN')} more to Level ${lv.n + 1}</small></div><span class="b"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></span></div>
       ${nx ? `<div class="cpnx"><span class="ic">${L.svg(nx.icon)}</span><span class="t"><small>Next unlock${nx.built === false ? ' <em class="soon">Coming soon</em>' : ''}</small><b>${esc(nx.name)}</b></span><span class="ch">Level ${nx.n}</span></div>` : ''}
       ${up.length ? `<div class="cpcu"><small>Coming up</small>${up.map(u => `<p>Level ${u.n} · ${esc(u.name)}</p>`).join('')}</div>` : ''}`;
