@@ -90,10 +90,11 @@ const css = document.createElement('style'); css.textContent = `
 #czLoad small { display: block; font: 600 13px Fredoka, Poppins, sans-serif; opacity: .7; } #czLoad .lt { margin-top: 10px; min-height: 2.8em; padding: 10px 12px; border-radius: 14px; background: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.4; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { #czLoad { transition: none; } }`;
 document.head.appendChild(css);
+const VI = window.VICONS;   // 9 Dec (Dev): every game icon lives in map/icons.js (one file to swap for branding)
 const root = document.createElement('div'); root.id = 'cozy';
 const SVG = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const IC = { jump: SVG('M12 19V6M6.5 11.5L12 6l5.5 5.5M7 21h10'), menu: SVG('M5 7h14M5 12h14M5 17h14'), run: SVG('M14 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M6 20l3.5-5 3 2.5V22M9.5 15l1.5-6.5 4 3.5h3.5M11 8.5L7 10l-2 3'), car: SVG('M3 16v-4l2.2-5h13.6l2.2 5v4zM3 16v2.5h3V16M18 16v2.5h3V16M6.5 12.5h.01M17.5 12.5h.01'),
-  walk: SVG('M11 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M9 21l2.5-6 2.5 2v4M11.5 15l1-6 3 3h3M12.5 9L9 10.5 7.5 14'), cam: SVG('M4 8h3l2-3h6l2 3h3v11H4zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0'), home: SVG('M4 11l8-6 8 6v9H4zM10 20v-5h4v5') };
+const IC = { jump: SVG(VI.hud.jump), menu: SVG(VI.hud.menu), run: SVG(VI.hud.run), car: SVG(VI.hud.car),
+  walk: SVG(VI.hud.walk), cam: SVG(VI.hud.cam), home: SVG(VI.hud.home) };
 root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="true">🏡</div><b>Life in Vinland</b><span class="ls">A country built by its followers</span></div><div class="lc lbx"><div class="lb"><i id="czLb"></i></div><small id="czLt">Unpacking the country…</small><div class="lt" id="czLtip"></div></div></div>
 <button class="pill" id="czMe" type="button" aria-label="Menu"><span class="av">${IC.menu}</span><span id="czMeName">Find your home</span><kbd>M</kbd></button>
 <div class="pill" id="czClock"><span id="czIco">☀️</span><span id="czCt">…</span></div>
@@ -115,7 +116,7 @@ root.innerHTML = `<div id="czLoad"><div class="lc"><div class="lh" aria-hidden="
   <section data-p="set"><h3>Time of day</h3>
   <div id="czTimes" role="group" aria-label="Time of day"><button type="button" data-h="live" aria-pressed="true">Live</button><button type="button" data-h="12" aria-pressed="false">Noon</button><button type="button" data-h="17.4" aria-pressed="false">Sunset</button><button type="button" data-h="21" aria-pressed="false">Night</button></div></section>
 </div></div><div id="czFade"></div><div id="czFlash"></div>`;
-if (!window.VLEVELS) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'levels.js?v=9decd'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });   /* 9 Dec (Dev, STEP 1): the level + unlock table, shared with the lobby */
+if (!window.VLEVELS) await new Promise(ok => { const sc = document.createElement('script'); sc.src = 'levels.js?v=9dece'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });   /* 9 Dec (Dev, STEP 1): the level + unlock table, shared with the lobby */
 document.body.appendChild(root); { const cv = document.getElementById('czCover'); if (cv) cv.remove(); } /* 28 Nov: one loading screen only */
 { const L = document.getElementById('labels'); if (L) L.remove(); }   /* 9 Dec (Dev: lag): the map's ~8,000 name tags are never shown in the game: off the page, so the browser stops laying them out */
 const $ = id => document.getElementById(id), lt0 = $('czLt');
@@ -1115,8 +1116,7 @@ function pickAct() { const ja = CZ.jobs && CZ.jobs.act(); if (ja) return ja;   /
   const o = nearPerson(); if (o) return ['wave', 'Wave', '@' + o.name, o]; return ['jump', '', '']; }
 function showAct() { const k = act[0] + act[2]; if (k === actK) return; actK = k; $('czAct').classList.toggle('none', act[0] === 'none'); $('czAct').classList.toggle('jump', act[0] === 'jump'); { const kb = $('czAct').querySelector('kbd'); if (kb) kb.textContent = act[0] === 'jump' ? '␣' : 'E'; } $('czActL').textContent = act[1]; $('czActS').textContent = act[2]; $('czAct').setAttribute('aria-label', act[0] === 'none' ? 'Jump' : (act[1] + ' ' + act[2]).trim()); $('czActI').innerHTML = actIcon(act[0]); }
 // 8 Dec (Dev): a small icon above the action's label
-const AIC = { wave: 'M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7 6 6 0 0 1-5.2-3L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 12',
-  car: 'M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2M19 16v2M7.5 13.5h.01M16.5 13.5h.01', sit: 'M6 20v-6h12v6M8 14V5h8v9M6 17h12', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', bag: 'M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0', home: 'M4 11l8-7 8 7M6 10v10h12V10', bus: 'M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11M5 13h14M8 17v2M16 17v2M8 9.5h.01M16 9.5h.01M7 7h10', star: 'M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z', case: 'M4 8h16v11H4zM9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16', truck: 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18.5h.01M18 18.5h.01' };
+const AIC = VI.act;
 const actIcon = k => { const d = /^(wave)$/.test(k) ? AIC.wave : /^(drive|out)$/.test(k) ? AIC.car : /^(sit|stand)$/.test(k) ? AIC.sit : /^b/.test(k) ? AIC.box : /^shop$/.test(k) ? AIC.bag : /^(deliver|van)$/.test(k) ? AIC.box : k === 'job' ? AIC.case : k === 'depot' ? AIC.truck : /(claim|have|edit|who|wait|inside)$/.test(k) ? AIC.home : k === 'travel' ? AIC.bus : AIC.star;
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; };
 function sitDown(b) { sitting = b; const sy = b.big ? SITY.big : b.sy, fw = b.big ? SITY.fw : b.fw; px = b.x + Math.sin(b.ry) * fw; pz = b.z + Math.cos(b.ry) * fw; sitting.y = sy; me.root.rotation.y = b.ry; me.busy = 0; me.play('sit'); }
@@ -4110,10 +4110,10 @@ var BLD = null;
   { let tries = 0; const iv = setInterval(() => { if (++tries > 30) clearInterval(iv); const u = meU(); if (u && window.VLOOKS && window.VLOOKS[u]) { clearInterval(iv); myDress(); refreshPeople(); } }, 2000); }
   // ---- the big map: the same drawing as the minimap, north up, drag to move, pinch or scroll to zoom, bus stops to tap ----
   const BIG = CZ.big = { on: false, x: 0, z: 0, R: 260 };
-  const big = document.createElement('div'); big.id = 'czMapBig'; big.innerHTML = `<div class="fr"><canvas></canvas><div class="pins"></div><div class="you">${'<svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#FFC446" stroke="#5a3e2b" stroke-width="1.6" stroke-linejoin="round"/></svg>'}</div>
-    <div class="tb"><div class="hd">Map of Vinland<small>Tap a stop to take the free bus</small></div><button class="s3" type="button">${SV('M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9')}See the 3D map</button></div><button class="x" type="button" aria-label="Close map">${SV('M6 6l12 12M18 6L6 18')}</button><button class="zb in" type="button" aria-label="Zoom in">${SV('M12 5v14M5 12h14')}</button><button class="zb out" type="button" aria-label="Zoom out">${SV('M5 12h14')}</button></div>`;
+  const big = document.createElement('div'); big.id = 'czMapBig'; big.innerHTML = `<div class="fr"><canvas></canvas><div class="pins"></div><div class="you">${VI.raw.you}</div>
+    <div class="tb"><div class="hd">Map of Vinland<small>Tap a stop to take the free bus</small></div><button class="s3" type="button">${SV(VI.map.cube)}See the 3D map</button></div><button class="x" type="button" aria-label="Close map">${SV(VI.map.close)}</button><button class="zb in" type="button" aria-label="Zoom in">${SV(VI.map.plus)}</button><button class="zb out" type="button" aria-label="Zoom out">${SV(VI.map.minus)}</button></div>`;
   root.appendChild(big); const bc = big.querySelector('canvas'), bg = bc.getContext('2d'), pinsEl = big.querySelector('.pins'), youEl = big.querySelector('.you'), BYAW = Math.PI;
-  const busI = SV('M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 20v-3M17 20v-3M8 15h.01M16 15h.01'), homeI = SV('M4 11l8-6 8 6v9H4zM10 20v-5h4v5'), siteI = SV('M3.5 6.5h17v11h-17zM3.5 12h17M9 6.5V12M15 12v5.5');
+  const busI = SV(VI.map.bus), homeI = SV(VI.map.home), siteI = SV(VI.map.site);
   function bigPins() { pinsEl.textContent = ''; const list = (meHome ? [{ t: 'My home', home: meHome, x: meHome.x, z: meHome.z, cls: 'home', ic: homeI }] : []).concat((CZ.day1 ? CZ.day1.stops : STOPS).map(s => Object.assign({ cls: '', ic: busI }, s)));
     if (BLD && !BLD.done) list.push({ t: 'Post Office site', x: BLD.P.x, z: BLD.P.z, cls: 'site', ic: siteI, go: () => BLD.go && BLD.go() });
     list.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pin ' + s.cls; b.innerHTML = `<i>${s.ic}</i><span class="pl">${s.t}</span>`; b.dataset.x = s.x; b.dataset.z = s.z; b.dataset.t = s.t;
@@ -4292,7 +4292,7 @@ var BLD = null;
 #czCit .lv.pop { animation: czLvP .9s cubic-bezier(.3,1.6,.5,1); } @keyframes czLvP { 0% { transform: scale(1); } 40% { transform: scale(1.7); background: #ffc23d; } 100% { transform: scale(1); } }`;
   document.head.appendChild(css);
   const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const ICB = SV('M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11M5 13h14M8 17v2M16 17v2M8 9.5h.01M16 9.5h.01M7 7h10'), ICH = SV('M4 11l8-7 8 7M6 10v10h12V10'), ICK = SV('M15 5l-7 7 7 7');
+  const ICB = SV(VI.travel.bus), ICH = SV(VI.travel.home), ICK = SV(VI.travel.back);
 
   // ---- the stops: one per district (Dev, 8 Dec). Shelters face the road (ry: the open side's direction, 0 = +z).
   // Dev 8 Dec (approved as drawn, with one fix): the Plaza stop sits on the main road along the plaza's NORTH edge (z 184), not inside its square paths.
@@ -4350,7 +4350,7 @@ var BLD = null;
   let flushing = false; const busFlush = async () => { const se = SESS(); if (flushing || !se) return; flushing = true;
     try { let q = LS.get('vin_busq') || []; while (q.length) { const x = q[0]; let r = null; try { r = await capi({ action: 'bus', token: se.token, dest: x.dest, tour: x.tour, late: true }); } catch (e) {} if (!r || (!r.ok && r.error !== 'bad place')) break; if (r.ok) D1.busSet(r.left); q = q.slice(1); LS.set('vin_busq', q); } } finally { flushing = false; } };
   addEventListener('online', () => busFlush()); setTimeout(busFlush, 4000); D1.busFlush = busFlush;
-  const ICL = SV('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z'), ICC = SV('M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5M7.5 13.5h.01M16.5 13.5h.01');
+  const ICL = SV(VI.travel.lock), ICC = SV(VI.travel.car);
   const chip = () => { const n = D1.busLeft(); return `<span class="ch${n ? '' : ' out'}">${n} trip${n === 1 ? '' : 's'} left today</span>`; };
   function homeBtn(onPick) { const b = document.createElement('button'); b.type = 'button'; b.className = 'me'; b.innerHTML = `<i>${ICH}</i><span>My home</span><small class="fr">Always free</small>`; b.onclick = e => { e.stopPropagation(); onPick({ home: true }); }; return b; }
   function fillList(box, here, onPick) { box.textContent = ''; box.classList.add('czTl'); const out = D1.busLeft() <= 0 && !(T1 && T1.on);
@@ -4805,11 +4805,11 @@ var BLD = null;
   const jobOpen = () => lvNow() >= L.UNLOCKS.jobCentre && L.FEATURES.jobCentre.built;
   const isDriver = () => !!(CZ.job && CZ.job.job === 'driver');
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const I = { van: 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 18.5a1.5 1.5 0 1 0 0-.01M18 18.5a1.5 1.5 0 1 0 0-.01', bag: 'M5 8h14l-1.5 12h-11zM9 8V6a3 3 0 0 1 6 0v2', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', back: 'M15 5l-7 7 7 7', box: 'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10', clock: 'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2', x: 'M6 6l12 12M18 6L6 18' };
-  const CAP = '<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><path d="M3 10a8 6 0 0116 0z" fill="#2b9b86"/><path d="M1 10h20" stroke="#217a69" stroke-width="2.4" stroke-linecap="round"/></svg>';
-  const COIN = '<svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#ffc23d"/><path d="M10.5 10l4.5 10 4.5-10" fill="none" stroke="#b5791a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const GIFT = '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect x="6" y="16" width="28" height="18" rx="3" fill="#e07a5f"/><rect x="4" y="10" width="32" height="8" rx="3" fill="#ef9a7e"/><rect x="17" y="10" width="6" height="24" fill="#ffc23d"/></svg>';
-  const BADGE = '<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M4 21h22v3H4z" fill="#b5791a"/><path d="M6 20c0-7 4-11 9-11s9 4 9 11z" fill="#2b9b86"/><circle cx="15" cy="13" r="2.5" fill="#ffc23d"/></svg>';
+  const I = VI.jobs;
+  const CAP = VI.raw.cap;
+  const COIN = VI.raw.coin;
+  const GIFT = VI.raw.gift;
+  const BADGE = VI.raw.badge;
   const css = document.createElement('style'); css.textContent = `
 .czJ { position: absolute; z-index: 9; zoom: var(--uiz, 1); font-family: var(--FR, Fredoka, sans-serif); color: #5a3e2b; box-sizing: border-box; }
 .czJ[hidden], .czJdim[hidden] { display: none; }
