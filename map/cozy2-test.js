@@ -5142,11 +5142,11 @@ var BLD = null;
   const streakLine = n => { const f = n > 0 ? ((n - 1) % 7) + 1 : 0, left = 7 - f; return left ? `Day ${n} streak · ${left} more day${left === 1 ? '' : 's'} for +100` : `Day ${n} streak · +100 streak bonus!`; };
   let bT = 0, bBusy = false;
   function bonusTalk() { clearTimeout(bT); if (!DM.all || DM.bonus.got) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || (CZ.jobs && CZ.jobs.sh && CZ.jobs.sh.on)) { bT = setTimeout(bonusTalk, 2500); return; }
-    const s = DM.streak + 1;
+    const s = DM.streak;   /* the normal play streak (server streakOf): the same number as everywhere else */
     m.talk(["All 3 missions done! You've earned today's bonus."], null, { box: `<div class="dmg">${GIFT}<span>Bonus gift</span></div><div class="dms">${dots(s)}<span>${streakLine(s)}</span></div>`,
       btns: [{ t: 'Open gift', cls: 'yel', stay: async x => { if (bBusy) return; bBusy = true; const r = await post({ action: 'mission_bonus' }); bBusy = false;
         if (!r || !r.ok) { toast('The gift did not open. Try again.'); return; } apply(r); DM.bonus.got = true; coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); if (r.level) D1.lvFloor(r.level);
-        const g = x.querySelector('.dmg'); g.innerHTML = `${COINI}<span class="am">+${(r.got || 0) + (r.streak_bonus || 0)} Vera added</span>`; x.querySelector('.dms').innerHTML = `${dots(r.streak)}<span>${streakLine(r.streak)}</span>`;
+        const g = x.querySelector('.dmg'); g.innerHTML = `${COINI}<span class="am">+${r.got || 0} Vera added</span>`; x.querySelector('.dms').innerHTML = `${dots(r.streak)}<span>${streakLine(r.streak)}</span>`;
         try { SFX.coin && SFX.coin(); } catch (e) {} m.btns = [{ t: 'See you tomorrow', cls: 'go' }]; x.querySelector('.tbb').innerHTML = m.btnsHTML(m.btns); } }] }); }
   function intro() { if (LS.get('vin_dm_intro') || !showable() || !DM.list.length) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || root.classList.contains('talking')) { setTimeout(intro, 2000); return; }
     LS.set('vin_dm_intro', day()); VTe('missions_intro_seen', null, 'missions_intro_seen'); const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
