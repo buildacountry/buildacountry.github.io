@@ -1142,7 +1142,7 @@ function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.
     g.fillStyle = 'rgba(251,246,236,.94)'; g.beginPath(); g.roundRect ? g.roundRect(bx, by, tw + pad * 2, fs * 1.8, fs * 0.9) : g.rect(bx, by, tw + pad * 2, fs * 1.8); g.fill(); g.fillStyle = '#2B2420'; g.textBaseline = 'middle'; g.fillText(txt, bx + pad, by + fs * 0.92);
     const fl = $('czFlash'); fl.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.remove('on')));
     cv.toBlob(bl => { if (!bl) return; const file = typeof File === 'function' ? new File([bl], 'vinland.jpg', { type: 'image/jpeg' }) : null;
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
+      VTe('share_card_made', { k: 'photo' }); if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).then(() => VTe('share_card_shared', { k: 'photo' })).catch(() => {});
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'vinland.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Photo saved'); } }, 'image/jpeg', 0.9);
     photoTaken = true; } catch (e) { toast('Could not take a photo here'); } }
 $('czPhoto').onclick = photo;
@@ -1152,7 +1152,8 @@ let menuTab = 'me'; function menuShow(t) { menuTab = t; }   /* 4 Dec (Dev OK'd):
 function openMenu(focus) { menuShow(focus ? 'go' : menuTab); menuEl.hidden = false; $('czFindMsg').textContent = ''; for (const k in keys) keys[k] = false; if (focus) setTimeout(() => $('czFindI').focus(), 60); else $('czMenuX').focus(); }
 const closeMenu = () => { menuEl.hidden = true; $('czFindI').blur(); };
 $('czMe').onclick = () => openMenu(!meName); $('czMenuX').onclick = closeMenu; menuEl.addEventListener('pointerdown', e => { if (e.target === menuEl) closeMenu(); });
-function busTo(x, z, label, then) { closeMenu(); if (driving) leaveCar(); if (sitting) standUp(); const fd = $('czFade'); fd.classList.add('on');
+function VTe(n, p, k) { try { if (window.VT) (k ? VT.once(n, p, k) : VT.ev(n, p)); } catch (e) {} }   // 9 Dec (Dev, STEP 2): analytics (map/vtrack.js), test game only
+function busTo(x, z, label, then) { VTe('travel', { f: where || '', t: String(label || '') }); closeMenu(); if (driving) leaveCar(); if (sitting) standUp(); const fd = $('czFade'); fd.classList.add('on');
   setTimeout(() => { const f = findFree(x, z); px = f[0]; pz = f[1]; footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); first = true; mapK = '';
     setTimeout(() => { fd.classList.remove('on'); toast(label); if (then) then(); }, 120); }, RM ? 0 : 360); }
 const roadNear = (x, z) => { let best = [x, z], bd = 1e9; for (const r of MDX.roads) { const qx = Math.max(r[2] - r[0] / 2, Math.min(r[2] + r[0] / 2, x)), qz = Math.max(r[3] - r[1] / 2, Math.min(r[3] + r[1] / 2, z)), d = Math.hypot(qx - x, qz - z); if (d < bd) { bd = d; best = [qx, qz]; } } return best; };
@@ -4366,7 +4367,7 @@ var BLD = null;
   D1.onDeck = () => !driving && px > 395 && px < 545 && decked(px, pz) && footY > GND + 0.35;   // on the bridge deck on foot (a swimmer under it is down in the water)
   const BR = { on: false, from: '' };
   D1.bridgeTick = () => { if (D1.onDeck()) { if (!BR.on) { BR.on = true; BR.from = px < 470 ? 'w' : 'e'; } if ((BR.from === 'w' && px > 515) || (BR.from === 'e' && px < 425)) D1.crossed = true; } else BR.on = false; return !!D1.crossed; };
-  D1.pay = id => { const se = SESS(), fake = () => { if (!TEST) return; const e = (st().e || 0) + 5; sv({ e }); CO.today = (CO.today || 0) + 5; coinShow((CO.n || 0) + 5, true); D1.setEarned(D1.simE(), true); };   // &day1 test link with no server: count it here
+  D1.pay = id => { VTe('task_done', { id }, 'task:' + id); const se = SESS(), fake = () => { if (!TEST) return; const e = (st().e || 0) + 5; sv({ e }); CO.today = (CO.today || 0) + 5; coinShow((CO.n || 0) + 5, true); D1.setEarned(D1.simE(), true); };   // &day1 test link with no server: count it here
     if (!se) return fake(); capi({ action: 'task', id, token: se.token }).then(r => { if (!r || !r.ok) return fake(); if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, !!r.got);   // the purse's own coin pop (coins fly in, +N today)
       if (r.level) D1.lvFloor(Math.min(r.level, LVL.shown || r.level)); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); }).catch(fake); };
   const pop = n => { const p = $('czPurse'); if (!p || p.hidden) return; const r = p.getBoundingClientRect(), R = root.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
@@ -4380,7 +4381,7 @@ var BLD = null;
   D1.setEarned = (e, live) => { LVL.xp = +e || 0; const s = lvState(LVL.xp), el = document.querySelector('#czCit .lv'), bar = document.querySelector('#czCit .xpb i'); D1.earned = e;
     if (bar) bar.style.width = (s.p * 100).toFixed(1) + '%';
     if (el) { el.textContent = s.n; if (live && LVL.shown && s.n > LVL.shown) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
-    if (live && LVL.shown && s.n > LVL.shown && CZ.levelUp) CZ.levelUp(LVL.shown, s.n);
+    if (live && LVL.shown && s.n > LVL.shown) { VTe('level_up', { k: s.n }, 'lv' + s.n); if (CZ.levelUp) CZ.levelUp(LVL.shown, s.n); }
     LVL.shown = s.n; D1.lvFloor(s.n); if (CZ.lvSeen) CZ.lvSeen(Math.max(s.n, LVL.floor)); };
 
   // ---- the car: Day 1 players have none until the gift. null = the server did not say (old server): never take a car away.
@@ -4448,7 +4449,8 @@ var BLD = null;
     return null; }
   const farLeg = (t, id) => { const s = nearStop(px, pz); return s && Math.hypot(s.fx - px, s.fz - pz) < 5 ? { k: 'stop', hint: 'Tap Travel to go to ' + t + '.', btn: 'czAct' } : { k: 'far', hint: 'Walk to the stop and travel to ' + t + '.', to: [s.fx, s.fz], key: 'stop:' + s.id }; };
   function tourTick() { if (!T1.on || !meHome) return; if (CAMH.on || (M() && M().on) || (window.VFRONT && VFRONT.on)) return;
-    if (TD.list.every(done)) { tourEnd(); return; }
+    if (TD.list.every(done)) { VTe('day1_done', null, 'day1_done'); tourEnd(); return; }
+    { const i = ORDER.findIndex(id => !done(id)); if (i >= 0) VTe('tour_step', { k: i + 1, id: ORDER[i] }, 'tour' + (i + 1)); }   // the step you are on (1 = Plaza … 6 = home)
     const L = leg(); if (!L) { clearRoute(); ring.visible = false; return; }
     if (L.to) setRoute(L.to[0], L.to[1], L.key + ':' + Math.round(L.to[0]) + ',' + Math.round(L.to[1])); else clearRoute();
     const off = drawArrows(); if (off > 30 && AR.path && L.to) { AR.key = ''; }   // strayed from the line: find a new way next time
@@ -4471,7 +4473,7 @@ var BLD = null;
   const guideTick = () => { const g = D1.guide; if (!g || T1.on) return; if (Math.hypot(px - g.x, pz - g.z) < 5) { D1.guide = null; clearRoute(); ring.visible = false; return; } setRoute(g.x, g.z, 'guide'); drawArrows(); showRing(g.x, g.z); };
   setInterval(() => { try { guideTick(); } catch (e) {} try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
   setInterval(() => { if (T1.on && AR.pts.length) drawArrows(); }, 60);   // the arrows follow you smoothly (one instanced mesh)
-  D1.skip = () => { sv({ skip: 1 }); tourEnd(); };
+  D1.skip = () => { VTe('skip_tour', { k: ORDER.findIndex(id => !done(id)) + 1 }, 'skip_tour'); sv({ skip: 1 }); tourEnd(); };
   D1.menuTab = () => { const on = T1.on && done('beach') && !done('home') && !D1.homeTrip; LS.set('vin_d1home', on ? 1 : 0); return on ? 'profile' : null; };   // the panel's My home pulses while this is the Day 1 step
   // first arrival at your gate (Talk 1 of 3): Mira + one slow circle round the house, then the tour starts
   D1.circle = null;
@@ -4502,7 +4504,7 @@ var BLD = null;
     if (!R || bd > 20) return null; const [w, d, rx, rz] = R, alongX = w >= d, half = (alongX ? d : w) / 2, inset = CAR.W / 2 + 0.45, sg = alongX ? Math.sign(g.z - rz) || 1 : Math.sign(g.x - rx) || 1;   // the road's long side nearest your gate: park just inside its edge, pointing along it, a step along from you (not on top of you)
     const off = CAR.L / 2 + 1.1, x = alongX ? Math.max(rx - w / 2 + CAR.L, Math.min(rx + w / 2 - CAR.L, g.x + off)) : rx + sg * (half - inset), z = alongX ? rz + sg * (half - inset) : Math.max(rz - d / 2 + CAR.L, Math.min(rz + d / 2 - CAR.L, g.z + off)), a = alongX ? (sg > 0 ? -Math.PI / 2 : Math.PI / 2) : (sg > 0 ? 0 : Math.PI);
     return [x, z, a]; }
-  function carReveal() { if (!makeCar()) { sv({ carSeen: 1 }); return; } const g = D1.gate(); let sp = null; try { driveRoads(); if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } }; sp = kerbSpot(g) || nearestRoadSpot(g.x, g.z); } catch (e) {}
+  function carReveal() { VTe('car_seen', null, 'car_seen'); if (!makeCar()) { sv({ carSeen: 1 }); return; } const g = D1.gate(); let sp = null; try { driveRoads(); if (!DRV.car) DRV.car = { userData: { W: CAR.W, L: CAR.L } }; sp = kerbSpot(g) || nearestRoadSpot(g.x, g.z); } catch (e) {}
     if (!sp) { sv({ carSeen: 1 }); return; } CAR.x = sp[0]; CAR.z = sp[1]; CAR.a = sp[2]; CAR.v = 0; car.userData.placed = true; car.visible = true; actT = 0; car.position.set(CAR.x, 0.02, CAR.z); car.rotation.y = CAR.a + (car.userData.faceX ? Math.PI / 2 : 0);
     yaw = Math.atan2(CAR.x - px, CAR.z - pz) + 0.9; first = true;   // the camera turns to the car, from a little to the side (not from inside your house)
     bow = makeBow(); const bb = new T.Box3().setFromObject(car); bow.position.set(0, (bb.max.y - car.position.y) / car.scale.y + 0.02 / car.scale.y, 0); bow.scale.setScalar(1 / car.scale.x); car.add(bow);
@@ -4512,7 +4514,7 @@ var BLD = null;
 
   // ---- the lobby asks: is there a gift, open it, make the story card
   D1.giftReady = () => !st().gift && (st().giftReady || (TEST && done('home') && (D1.earned || 0) >= 40));
-  D1.openGift = async () => { const se = SESS(); let ok = false; if (se) { try { const r = await capi({ action: 'gift', token: se.token }); ok = !!(r && r.ok); if (ok) { if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); } } catch (e) {} }
+  D1.openGift = async () => { const se = SESS(); let ok = false; if (se) { try { const r = await capi({ action: 'gift', token: se.token }); ok = !!(r && r.ok); if (ok) { VTe('gift_opened', null, 'gift_opened'); if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); } } catch (e) {} }
     if (!ok && TEST && !st().gift) { CO.today = (CO.today || 0) + 50; coinShow((CO.n || 0) + 50, true); }   // &day1 with no server: the First Day stamp +50 counted here
     if (ok || TEST || D1.car == null) { sv({ gift: 1, giftReady: 0 }); if (!ok && TEST) D1.setEarned(D1.simE(), true); D1.car = true; D1.applyCar(); return true; } return false; };
 
@@ -4628,6 +4630,7 @@ var BLD = null;
     const L = document.createElement('div'); L.id = 'czLoad'; L.style.opacity = 0;
     L.innerHTML = '<div class="lc"><b>Life in Vinland</b><span class="ls">A country built by its followers</span></div><div class="lc lbx"><div class="lb"><i style="width:55%"></i></div><small>Flying to the map…</small></div>';
     L.style.position = 'fixed'; L.style.zIndex = 2147483000; document.body.appendChild(L); requestAnimationFrame(() => { L.style.opacity = 1; });   // on the page itself (the HUD layer is scaled)
+    VTe('map3d_opened'); try { window.VT && VT.flush(); } catch (er) {}
     const map = '/map/?view=3d&from=game' + (meName ? '&home=' + encodeURIComponent(meName) : '') + '&at=' + px.toFixed(1) + ',' + pz.toFixed(1);
     setTimeout(() => { try { T.location.href = map; } catch (er) { location.href = map; } }, 300); };
   addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('#czLoad').forEach(x => { x.style.opacity = 0; setTimeout(() => x.remove(), 450); }); });   // back from the map at once (the phone kept the game)

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Vinland · stats</title>
+<!-- STEP 2 (9 Dec, Dev): the founder's stats page. Not linked anywhere. Only the login in STATS_ADMIN (social/index.ts) gets numbers;
+     everyone else gets an empty page. Numbers come from stat_report() in automation/supabase/analytics.sql (studio repo). -->
+<style>
+:root { --bg: #f7f0e3; --card: #fffaf0; --br: #4a3222; --mut: #8a6f58; --tl: #2b9b86; --tlS: #d9eee9; --red: #c2492f; --line: #ecdcbf; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--br); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+h1 { margin: 4px 0 12px; font-size: 22px; } h1 small { font-size: 13px; font-weight: 500; color: var(--mut); margin-left: 6px; }
+h2 { margin: 0 0 4px; font-size: 17px; } .sub { margin: 0 0 12px; color: var(--mut); font-size: 13px; }
+.card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 0 var(--line); }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.seg { display: flex; background: #eadfca; border-radius: 12px; padding: 3px; }
+.seg button { all: unset; cursor: pointer; padding: 0 12px; height: 32px; line-height: 32px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--br); }
+.seg button.on { background: var(--tl); color: #fff; }
+.sw { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; cursor: pointer; user-select: none; margin-left: auto; }
+.sw i { width: 40px; height: 24px; border-radius: 12px; background: #d6c8ae; position: relative; transition: background .2s; }
+.sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .2s; }
+.sw.on i { background: var(--tl); } .sw.on i::after { left: 19px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.chips button { all: unset; cursor: pointer; height: 30px; line-height: 30px; padding: 0 12px; border-radius: 15px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 600; }
+.chips button.on { background: var(--br); color: #fff; box-shadow: none; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.tile { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: 0 2px 0 var(--line); }
+.tile b { display: block; font-size: 22px; } .tile small { color: var(--mut); font-size: 12px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.row .nm { font-weight: 600; font-size: 14px; } .row .n { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.row .tr { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .row .tr i { display: block; height: 100%; background: var(--tl); border-radius: 4px; }
+.row .lost { grid-column: 1 / -1; font-size: 12px; color: var(--mut); } .row .lost.big { color: var(--red); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+th { white-space: nowrap; text-align: right; font-size: 12px; color: var(--mut); font-weight: 600; padding: 4px 0 6px; } th:first-child, td:first-child { text-align: left; } td:first-child { white-space: normal; padding-right: 8px; } th + th, td + td { padding-left: 12px; }
+td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px solid var(--line); } td small { color: var(--mut); font-size: 11px; margin-left: 3px; }
+.err { padding: 8px 0; border-top: 1px solid var(--line); } .err:first-of-type { border-top: 0; }
+.err b { display: block; font-size: 14px; word-break: break-word; } .err small { color: var(--mut); font-size: 12px; }
+.note { color: var(--mut); font-size: 12px; margin: 8px 0 0; }
+.empty { text-align: center; padding: 64px 16px; color: var(--mut); }
+.dim { opacity: .45; }
+</style>
+</head>
+<body>
+<main id="app"><p class="empty">Loading…</p></main>
+<script>
+(() => {
+  const URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
+  const S = { range: '7', hide: true, src: '*', data: null, busy: false };
+  try { const o = JSON.parse(localStorage.getItem('vin_stats') || '{}'); if (o.range) S.range = o.range; if (o.hide === false) S.hide = false; } catch (e) {}
+  const save = () => { try { localStorage.setItem('vin_stats', JSON.stringify({ range: S.range, hide: S.hide })); } catch (e) {} };
+  const sess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = n => n == null ? '–' : Number(n).toLocaleString('en-IN');
+  const pct = (a, b) => b ? Math.round(a / b * 100) : null;
+  const sec = ms => ms == null ? '–' : (ms / 1000).toFixed(1) + ' s';
+  const mins = s => s == null ? '–' : s < 90 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
+  const day = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const FUN = ['Tapped PLAY on the title', 'Saw the DM code', 'Verified (code DM’d)', 'Picked a citizen', 'Reached the lobby', 'Tapped PLAY in the lobby', 'Finished Day 1', 'Opened the gift'];
+  const TOUR = ['Plaza', 'Bench', 'Say hi', 'Bridge', 'Beach', 'Home'];
+  const LOADS = [['load_title', 'Page open → title screen'], ['load_lobby', 'Page open → lobby (already logged in)'], ['load_play', 'Lobby PLAY → walking']];
+
+  async function load() { const se = sess(); if (!se) { app.innerHTML = '<p class="empty">Log in to the game on this phone first.</p>'; return; }
+    S.busy = true; draw();
+    try { const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, range: S.range, hide: S.hide }) }).then(r => r.json());
+      if (!r || !r.ok) { app.innerHTML = '<p class="empty">Nothing here.</p>'; S.busy = false; return; } S.data = r; }
+    catch (e) { S.err = 'Could not load. Pull down to try again.'; }
+    S.busy = false; draw(); }
+
+  function draw() { const d = S.data;
+    const head = `<h1>Vinland stats<small>${d ? 'today ' + esc(day(d.today)) : ''}</small></h1>
+      <div class="bar"><div class="seg">${[['7', '7 days'], ['30', '30 days'], ['all', 'All']].map(([k, t]) => `<button data-r="${k}" class="${S.range === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label class="sw ${S.hide ? 'on' : ''}" id="hide"><i></i>Hide testers</label></div>`;
+    if (!d) { app.innerHTML = head + `<p class="empty">${S.err ? esc(S.err) : 'Loading…'}</p>`; wire(); return; }
+    const srcs = Object.keys(d.funnel || {}).filter(k => k !== '*').sort((a, b) => (d.funnel[b].people || 0) - (d.funnel[a].people || 0));
+    if (S.src !== '*' && !srcs.includes(S.src)) S.src = '*';
+    const f = (d.funnel || {})[S.src] || { people: 0, steps: [] }, st = f.steps || [], top = st[0] || 0;
+    const funnel = st.map((n, i) => { const prev = i ? st[i - 1] : f.people, lost = prev ? 100 - pct(n, prev) : 0;
+      return `<div class="row"><span class="nm">${FUN[i]}</span><span class="n">${fmt(n)} <small style="color:var(--mut);font-weight:500">${top ? pct(n, top) + '%' : ''}</small></span><span class="tr"><i style="width:${top ? Math.max(1, n / top * 100) : 0}%"></i></span>${i ? `<span class="lost${lost >= 25 ? ' big' : ''}">${lost > 0 ? lost + '% lost here' : 'no one lost'}</span>` : ''}</div>`; }).join('');
+    const t = d.tour || { steps: [] }, t0 = (t.steps || [])[0] || 0;
+    const tour = (t.steps || []).map((n, i) => `<div class="row"><span class="nm">${i + 1}. ${TOUR[i]}</span><span class="n">${fmt(n)}</span><span class="tr"><i style="width:${t0 ? Math.max(1, n / t0 * 100) : 0}%"></i></span>${i && t.steps[i - 1] ? `<span class="lost${100 - pct(n, t.steps[i - 1]) >= 20 ? ' big' : ''}">${100 - pct(n, t.steps[i - 1])}% stopped before this step</span>` : ''}</div>`).join('');
+    const rp = (a, b) => b ? `${pct(a, b)}%<small>${fmt(a)}/${fmt(b)}</small>` : '–';
+    const rs = Object.entries(d.ret_src || {}).sort((a, b) => b[1].n1 - a[1].n1);
+    const retSrc = `<table><tr><th>Source</th><th>Day 1</th><th>Day 7</th></tr>${rs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${rp(v.r1, v.n1)}</td><td>${rp(v.r7, v.n7)}</td></tr>`).join('')}</table>`;
+    const retDay = `<table><tr><th>First day</th><th>New</th><th>Day 1</th><th>Day 7</th><th>Day 30</th></tr>${(d.ret_days || []).slice(0, 31).map(r => `<tr><td>${esc(day(r.d))}</td><td>${fmt(r.n)}</td>${['r1', 'r7', 'r30'].map(k => `<td class="${r[k] == null ? 'dim' : ''}">${r[k] == null ? '–' : pct(r[k], r.n) + '%'}</td>`).join('')}</tr>`).join('')}</table>`;
+    const loads = `<table><tr><th></th><th>Median</th><th>Slowest 10%</th></tr>${LOADS.map(([k, n]) => { const v = (d.loads || {})[k]; return `<tr><td>${n}<small>${v ? fmt(v.n) : '0'}</small></td><td>${v ? sec(v.med) : '–'}</td><td>${v ? sec(v.p90) : '–'}</td></tr>`; }).join('')}</table>`;
+    const errs = (d.errors || []).length ? d.errors.map(e => `<div class="err"><b>${esc(e.m)}</b><small>${esc(e.f || '?')}:${esc(e.l || '?')} · ${fmt(e.n)}× · last ${esc(new Date(e.last).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></div>`).join('') : '<p class="note">No errors. 🎉</p>';
+    app.innerHTML = head + `
+      <div class="tiles"><div class="tile"><b>${fmt(d.people)}</b><small>new players</small></div><div class="tile"><b>${fmt(d.sessions)}</b><small>visits</small></div><div class="tile"><b>${mins(d.session_med_s)}</b><small>typical visit</small></div></div>
+      <div class="chips">${['*'].concat(srcs).map(k => `<button data-s="${esc(k)}" class="${S.src === k ? 'on' : ''}">${k === '*' ? 'All sources' : esc(k)} ${fmt((d.funnel[k] || {}).people)}</button>`).join('')}</div>
+      <section class="card"><h2>Funnel</h2><p class="sub">New players whose first visit is in this range${S.src !== '*' ? ', from <b>' + esc(S.src) + '</b>' : ''}: ${fmt(f.people)}. Players who were already logged in skip the code steps.</p>${funnel}</section>
+      <section class="card"><h2>Day 1 tour</h2><p class="sub">How many reached each step. Skipped the tour: ${fmt(t.skip)} · finished: ${fmt(t.done)}</p>${tour}</section>
+      <section class="card"><h2>Coming back</h2><p class="sub">Played again exactly 1 / 7 / 30 days after their first day (India time). “–” = too early to know.</p>${retSrc}<p class="note"></p>${retDay}</section>
+      <section class="card"><h2>Loading</h2><p class="sub">Small number = how many loads were measured.</p>${loads}</section>
+      <section class="card"><h2>Top errors</h2>${errs}</section>
+      <p class="note">Raw events are kept 120 days${d.raw_from ? ' (oldest now: ' + esc(day(String(d.raw_from).slice(0, 10))) + ')' : ''}: loading and errors cover that window; the funnel, tour and return numbers are kept for good.</p>`;
+    wire(); }
+
+  function wire() {
+    app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { if (S.range === b.dataset.r) return; S.range = b.dataset.r; save(); S.data = null; load(); });
+    const h = document.getElementById('hide'); if (h) h.onclick = e => { e.preventDefault(); S.hide = !S.hide; save(); S.data = null; load(); };
+    app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.src = b.dataset.s; draw(); });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
