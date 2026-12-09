@@ -309,6 +309,7 @@ html.cpm,html.cpm body{background:transparent!important}html.cpm .app,html.cpm #
 .cpxp{background:#f6ead3;border-radius:14px;padding:12px;margin-bottom:12px}.cpxp .r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cpxp .l{display:flex;align-items:center;gap:8px;font:700 15px 'Fredoka',sans-serif;color:#5a3e2b}.cpxp .l i{width:22px;height:22px;border-radius:50%;background:#2b9b86;color:#fff;font:700 12px/22px 'Fredoka',sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff8ec}
 .cpxp small{font:500 12px 'Fredoka',sans-serif;color:#9a7b5f;white-space:nowrap}.cpxp .b{display:block;height:8px;border-radius:4px;background:#ecdcbf;overflow:hidden}.cpxp .b i{display:block;height:100%;border-radius:4px;background:#2b9b86;transition:width .6s ease}
+.cpwk{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;margin-bottom:12px;border-radius:14px;background:#fff0c9;cursor:pointer;font-family:'Fredoka',sans-serif}.cpwk svg{flex:none;width:22px;height:22px;color:#b5791a}.cpwk>span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.cpwk b{font-size:14.5px;font-weight:600}.cpwk small{font-size:12px;color:#8a6d55}.cpwk i{display:flex;gap:4px}.cpwk em{width:8px;height:8px;border-radius:4px;background:#ecdcbf}.cpwk em.d{background:#2b9b86}.cpwk em.t{background:#ffc23d}
 .cpnx{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cpnx .ic{flex:none;width:36px;height:36px;border-radius:10px;background:#d9efe9;color:#2b9b86;display:grid;place-items:center}.cpnx .ic svg{width:22px;height:22px}
 .cpnx .t{flex:1;min-width:0}.cpnx small{display:block;font:500 12px 'Fredoka',sans-serif;color:#9a7b5f}.cpnx b{display:block;font:600 14px/1.25 'Fredoka',sans-serif;color:#5a3e2b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cpnx small .soon{display:inline-block;margin-left:4px;height:18px;line-height:18px;padding:0 6px;border-radius:9px;background:#fbe3b4;color:#8a5a12;font:600 11px 'Fredoka',sans-serif;font-style:normal;vertical-align:1px}/* 9 Dec (Dev): not built yet */
@@ -453,7 +454,7 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
   <p id="ppnote" hidden style="font-size:12.5px;color:#cfc3a0;text-align:center;margin:-4px 0 12px;max-width:min(92vw,380px)"></p>
   <div class="row"><button class="push g" data-a="pp-share" id="ppshare">Share passport</button><button class="push sm" data-a="pp-close" style="min-height:48px;flex:0 0 104px;background:transparent;color:var(--goldlt)">Close</button></div>
 </div>
-<script src="map/icons.js?v=9decm"></script>
+<script src="map/icons.js?v=10dec"></script>
 <script src="map/levels.js?v=9dece"></script>
 <script src="vinland-static.js"></script>
 <script>
@@ -629,6 +630,7 @@ function stampsOf(h) { const out = [], when = dayDate(h.joined).toUpperCase();
     if (x.kind === 'host') out.push({ k: 'host' + x.at, top: 'HOSTED A PARTY', mid: [th.split(' ')[0], 'HOST'], bot: d, col: '#7a3f8c' });
     else if (x.kind === 'driver' || x.kind === 'driver10') out.push({ k: x.kind, top: 'ON THE ROAD', mid: x.kind === 'driver' ? ['FIRST', 'TRIP'] : ['10', 'TRIPS'], bot: d, col: '#3f5866' });
     else if (x.kind === 'firstday') out.push({ k: 'firstday', top: 'LIFE IN VINLAND', mid: ['FIRST', 'DAY'], bot: d, col: '#2b9b86' });   // 8 Dec (Dev): opened the Day 1 gift
+    else if (x.kind === 'firstweek') out.push({ k: 'firstweek', top: 'LIFE IN VINLAND', mid: ['FIRST', 'WEEK'], bot: d, col: '#b5791a' });   // 10 Dec (STEP 6): the 7th day played
     else if (x.kind === 'treasure') out.push({ k: 'tr' + x.at, top: 'TREASURE HUNT', mid: ['FOUND', 'FIRST'], bot: d, col: '#b8860b' });
     else if (x.kind === 'guest') { const hh = byUser.get(x.host); out.push({ k: 'guest' + x.at, top: 'PARTY GUEST', mid: ['AT', hh ? (hh.villa ? 'VILLA ' + hh.villa : '№ ' + hh.n) : 'A PARTY'], bot: d, col: '#2f6a52' }); } });
   return out; }
@@ -1082,13 +1084,16 @@ const CPI = window.VICONS.panel;
 const cpI = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CPI[n]}"/></svg>`;
 const CPT = (CPL ? [['home', 'Home']] : []).concat([['profile', 'Profile'], ['look', 'My Look'], ['town', 'Town'], ['mail', 'Mail'], ['wallet', 'Wallet'], ['settings', 'Settings']]);
 const CPHATS = () => window.VinAcc ? VinAcc.HATS : [], CPEXTRAS = () => window.VinAcc ? VinAcc.EXTRAS : [];   // 7 Dec (Dev): empty until real Kenney hats/extras exist
+// 10 Dec (STEP 6): "Your first week · Day N of 7" on the profile card (in the game only). The game keeps vin_week up to date; gone after Day 7.
+function cpWeekRow() { if (!CPM) return ''; let w = null; try { w = JSON.parse(localStorage.getItem('vin_week') || 'null'); } catch (e) {} if (!w || !w.on || !(w.n >= 2)) return '';
+  return `<button class="cpwk" data-a="cp-week">${cpI('week')}<span><b>Your first week</b><small>Day ${Math.min(7, w.n)} of 7</small></span><i>${Array.from({ length: 7 }, (_, i) => `<em class="${i + 1 === Math.min(7, w.n) ? 't' : i + 1 < Math.min(7, w.n) ? 'd' : ''}"></em>`).join('')}</i></button>`; }
 const cpPost = m => { if (CPM) try { parent.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} };
 const cpEl = document.createElement('div'); cpEl.id = 'cp'; cpEl.hidden = true; if (!CPL) { cpEl.setAttribute('role', 'dialog'); cpEl.setAttribute('aria-modal', 'true'); } cpEl.setAttribute('aria-label', 'Citizen panel'); document.body.appendChild(cpEl);
 const cpLS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const cpSet = () => { if (CPM && CP.ctx && CP.ctx.set) return CP.ctx.set; if (!CP.lset) CP.lset = { snd: cpLS('vin_snd') !== 0, amb: cpLS('vin_amb') !== 0, gfx: cpLS('vin_gfx') || 'auto', tag: cpLS('vin_hidetag') === 1 || (SH.look || {}).tag === 'hide' }; return CP.lset; };
 const cpDraftBad = () => { const d = SH.draft || {}, bad = []; if (d.hat && d.hat !== 'none' && !SH.owned.has('hat:' + d.hat)) bad.push('hat:' + d.hat); if (d.acc && d.acc !== 'none' && !SH.owned.has('acc:' + d.acc)) bad.push('acc:' + d.acc); return bad; };
 const cpSells = id => SH.owned.has(id) || SH.prices[id] !== undefined;
-function cpOpen(tab) { tab = CPT.some(t => t[0] === tab) ? tab : 'profile';
+function cpOpen(tab) { tab = CPT.some(t => t[0] === tab) ? tab : 'profile'; try { const pv = localStorage.getItem('vin_cp_pv'); if (pv && tab === 'profile') { CP.pv = pv; localStorage.removeItem('vin_cp_pv'); } } catch (e) {}   /* 10 Dec (STEP 6): Day 6 "Show me" opens Stamps */
   if (!CPM && !CPL && (tab === 'town' || tab === 'mail')) { cpClose(); setTab(tab === 'town' ? 'ideas' : 'mail'); return; }   // the lobby already has these as its own tabs
   const was = CP.on && CP.tab; CP.on = true; CP.tab = tab; CP.ask = ''; if (tab === 'look' && was !== 'look') { SH.draft = Object.assign({}, SH.look); if (!CHARS.includes(SH.draft.char)) SH.draft.char = myChar(SH.look); }
   if (!SH.ready && readSession()) shopLoad(); cpEl.hidden = false; if (!CPM) document.body.style.overflow = 'hidden'; cpRender(); cpPost({ t: 'tab', tab }); }
@@ -1177,7 +1182,7 @@ const CP_PH = {
       body = `<div class="cpme"><span class="av"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt=""></span><span class="t"><b>@${esc(h.user)}</b><small>${SH.job && SH.job.job === 'driver' ? 'Delivery Driver · ' + esc(SH.job.rank) + ' · Nº ' + num(h.cn || h.n) : 'Citizen Nº ' + num(h.cn || h.n) + ' · ' + esc(homeLine(h))}</small></span></div>
       <div class="cpxp"><div class="r"><span class="l"><i>${lv.n}</i>Level ${lv.n}</span><small>${lv.left.toLocaleString('en-IN')} more to Level ${lv.n + 1}</small></div><span class="b"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></span></div>
       ${nx ? `<div class="cpnx"><span class="ic">${L.svg(nx.icon)}</span><span class="t"><small>Next unlock${nx.built === false ? ' <em class="soon">Coming soon</em>' : ''}</small><b>${esc(nx.name)}</b></span><span class="ch">Level ${nx.n}</span></div>` : ''}
-      ${up.length ? `<div class="cpcu"><small>Coming up</small>${up.map(u => `<p>Level ${u.n} · ${esc(u.name)}</p>`).join('')}</div>` : ''}`;
+      ${up.length ? `<div class="cpcu"><small>Coming up</small>${up.map(u => `<p>Level ${u.n} · ${esc(u.name)}</p>`).join('')}</div>` : ''}${cpWeekRow()}`;
       body += `
       <div class="cprow"><button class="cpbtn c" data-a="share-home" data-u="${esc(h.user)}">${cpI('share')}Share</button><button class="cpbtn y${CPM && cpLS('vin_d1home') === 1 ? ' cppulse' : ''}" data-a="cp-home">${cpI('home')}My home</button>${CPM ? `<button class="cpbtn c" data-a="cp-bus">${cpI('car')}Free bus</button>` : ''}</div>`; }   /* 8 Dec (Dev): yellow only for the one main action (My home); it pulses during Day 1's go-home step */
     else if (v === 'stamps') body = `<div class="cpst">${Array.from({ length: Math.max(8, sts.length) }, (_, i) => sts[i] ? `<span>${stampSVG(sts[i], 'cq' + i, [-8, 6, -4, 8, -6][i % 5])}</span>` : `<span class="lk">${cpI('lock')}</span>`).join('')}</div>`;
@@ -1248,7 +1253,8 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
   else if (a === 'cp-dn') cpToggle('dn', v);
   else if (a === 'cp-ui') cpToggle('ui', v);
   else if (a === 'cp-find') cpPost({ t: 'menu' });
-  else if (a === 'cp-bus') cpPost({ t: 'bus' });   // 8 Dec (Dev): the game's one travel list (same card as at a stop)
+  else if (a === 'cp-bus') cpPost({ t: 'bus' });
+  else if (a === 'cp-week') cpPost({ t: 'week' });   // 10 Dec (STEP 6): the game opens the strip   // 8 Dec (Dev): the game's one travel list (same card as at a stop)
   else if (a === 'cp-help') { RQ.mailView = 'chat'; if (CPM || CPL) cpOpen('mail'); else { cpClose(); setTab('mail'); } }
   else if (a === 'cp-out') { cpPost({ t: 'logout' }); if (!CPM) { cpClose(); logout(); if (CPL) cpOpen('home'); } }
   else if (CPM && (a === 'go-map' || a === 'play')) { e.preventDefault(); if (a === 'go-map' || a === 'play') cpPost({ t: 'close' }); }   // links that would leave the game: stay in the game
