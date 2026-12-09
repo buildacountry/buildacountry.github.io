@@ -29,7 +29,7 @@ window.VICONS = {
   missions: { tick: 'M5 12.5l4.5 4.5L19 7.5', chev: 'M9 6l6 6-6 6', lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 15v2', close: 'M6 6l12 12M18 6L6 18' },
   // New citizen week: day tiles, Mira's day intros, tomorrow teaser, Day 7 card (10 Dec, STEP 6)
   week: { arrive: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5', missions: 'M6 21V4M6 4h11l-2.5 4L17 12H6', job: 'M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M4 7h16v12H4zM4 12h16M11 12v2h2v-2',
-    map: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9', plot: 'M4 18l4-12h8l4 12zM10 6l-1 12M14 6l1 12M5.5 12h13', passport: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 9a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M10 15h5',
+    map: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9', plot: 'M3 20h18M5 20v-5h14v5M9 15v5M15 15v5M12 15V4l6 2.5-6 2.5', passport: 'M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M10 9a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M10 15h5',
     week: 'M12 3.5l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.8l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z', stamp: 'M8 3h8l-2 6h-4zM12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12 13v3l2 1',
     flame: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5 1 1 1.5 2 1.5 3.5C11.5 8 11 5.5 12 3z', tick: 'M5 12.5l4.5 4.5L19 7.5', close: 'M6 6l12 12M18 6L6 18' },
   // Title screen and lobby (inner SVG markup, 24 x 24)
