@@ -1086,7 +1086,7 @@ const setFold = f => { todayEl.classList.toggle('fold', f); root.classList.toggl
 let foldT = 0, foldAt = null; setFold(true);
 $('czTodayH').onclick = () => { const f = !todayEl.classList.contains('fold'); setFold(f); clearTimeout(foldT); foldAt = null; if (!f) { foldAt = [px, pz]; foldT = setTimeout(() => { setFold(true); foldAt = null; }, 5000); } };
 setInterval(() => { if (foldAt && Math.hypot(px - foldAt[0], pz - foldAt[1]) > 0.4) { clearTimeout(foldT); foldAt = null; setFold(true); } }, 150);
-function checkTasks() { for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id); if (CZ.day1) CZ.day1.pay(id);   /* 8 Dec: +5 Vera per task (server) */
+function checkTasks() { if (CZ.dm && CZ.dm.shown) return;   /* 9 Dec (STEP 5): the daily missions replace these after Day 1 */ for (const id of TD.list) { if (TD.done.includes(id) || !TASKS[id] || !TASKS[id][1]()) continue; TD.done.push(id); LS.set('vin_today', TD); renderTasks(id); if (CZ.day1) CZ.day1.pay(id);   /* 8 Dec: +5 Vera per task (server) */
   if (TD.done.length === TD.list.length) { if (window.__czToday) window.__czToday(); else toast('All done for today! New tasks tomorrow 🌙'); } else toast('✓ ' + TASKS[id][0]); break; } }
 // --- you and the menu name: the home you found for yourself (saved on this phone, no login yet)
 let meName = SESS() ? String(SESS().user).toLowerCase() : null, meHome = null; LS.set('vin_me', meName);   /* 1 Dec: typed names only visit; your own home needs the login */
@@ -1148,7 +1148,7 @@ function photo() { try { R3.render(S3, CAM); const src = R3.domElement, w = src.
     cv.toBlob(bl => { if (!bl) return; const file = typeof File === 'function' ? new File([bl], 'vinland.jpg', { type: 'image/jpeg' }) : null;
       VTe('share_card_made', { k: 'photo' }); if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).then(() => VTe('share_card_shared', { k: 'photo' })).catch(() => {});
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'vinland.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Photo saved'); } }, 'image/jpeg', 0.9);
-    photoTaken = true; } catch (e) { toast('Could not take a photo here'); } }
+    photoTaken = true; if (CZ.onPhoto) CZ.onPhoto(); } catch (e) { toast('Could not take a photo here'); } }
 $('czPhoto').onclick = photo;
 // --- menu: find a home, free bus, time of day
 const menuEl = $('czMenu'); let menuFor = '';
@@ -3434,6 +3434,7 @@ const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return type
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
   CO.streak = r.streak || 0; CO.done = !!r.today_done; if (r.earned_today != null) CO.today = r.earned_today; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
   try { if (CZ.day1) CZ.day1.fromWallet(r); } catch (e) {}   // 8 Dec: car unlocked? gift waiting? Vera earned (level)
+  playDay();
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
   const owned = r.owned || [], seen = LS.get('vin_cown'), L = r.look || {}, inUse = id => { const [k, x] = id.split(':'); return L[k] === x; };
@@ -3451,6 +3452,15 @@ async function coinToday() { const se = SESS();
 function coinDone(r) { coinRain(r.bonus ? 26 : 14); const tot = r.got + (r.bonus || 0), left = 7 - (CO.streak % 7 || 7);
   coCard({ icon: r.bonus ? '🎁' : '🎉', h: (r.bonus ? '7 days in a row! ' : 'Today done! ') + '+' + tot + ' 🪙', p: r.bonus ? 'A whole week of Vinland. Here’s a bonus. Spend it on your home!' : CO.streak > 1 ? '🔥 ' + CO.streak + ' days in a row. ' + (left ? left + ' more for a +100 bonus.' : '') : 'Come back tomorrow for new tasks and start a streak. 7 days in a row = +100.',
     body: streakDots(CO.streak) + coBtn('czCoShop', '🛍️ Spend it at the Mall') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); }
+// 9 Dec (Dev, Step 5): the play streak. Opening the game (logged in) counts the day, every day, for everyone: one quiet 'today' call.
+// The server keys it by the day, so it can never pay twice; every 7th day in a row it pays +100. Checked again every 10 min (a new day while playing).
+let playBusy = false;
+async function playDay() { const se = SESS(), day = new Date().toISOString().slice(0, 10); if (!se || playBusy || LS.get('vin_playday') === day) return; playBusy = true; let r = null;
+  try { r = await capi({ action: 'today', token: se.token }); } catch (e) {} playBusy = false; if (!r || !r.ok) return;
+  LS.set('vin_playday', day); CO.done = true; CO.streak = r.streak || 0; if (r.coins != null) coinShow(r.coins, !!r.bonus);
+  if (r.bonus) whenFree(() => { coinRain(26); toast(r.streak + ' days in a row! +' + r.bonus + ' Vera'); });
+  if (CZ.dm && CZ.dm.refresh) CZ.dm.refresh(500); }
+setInterval(playDay, 600e3);
 window.__czToday = coinToday;
 setInterval(() => { if (SESS() && CO.n == null) coinLoad(); }, 8000); setTimeout(coinLoad, 2500);
 if (/[?&]dbg\b/.test(location.search)) setTimeout(() => toast('coins check: ' + (SESS() ? 'logged in as @' + SESS().user : 'not logged in') + ' · server: ' + (CO.last || CO.err || 'no answer yet') + ' · ' + (CO.n == null ? 'no coins' : CO.n + ' coins')), 15000);   // ?dbg: what the coin pill sees
@@ -3800,7 +3810,7 @@ var BLD = null;
   const emoM = el(`<div id="czEmoM" hidden role="menu"><button type="button" data-e="wave"><span>${ic('wave')}Wave</span></button><button type="button" data-e="yes"><span>${ic('yes')}Yes</span></button><button type="button" data-e="no"><span>${ic('no')}No</span></button></div>`);
   const emoShow = on => { emoM.hidden = !on; emoB.setAttribute('aria-expanded', on); emoB.setAttribute('aria-pressed', on); };
   emoB.onclick = e => { e.stopPropagation(); emoShow(emoM.hidden); };
-  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving) return; if (sitting) standUp(); const k = b.dataset.e; emoted = true;   /* 8 Dec: on a bench an emote stands you up first (Mira asks for one right after you sit) */
+  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving) return; if (sitting) standUp(); const k = b.dataset.e; emoted = true; if (CZ.onEmote) CZ.onEmote(k);   /* 8 Dec: on a bench an emote stands you up first (Mira asks for one right after you sit) */
     if (k === 'no') { me.once('emote-no'); return; } me.once('emote-yes'); if (k !== 'wave') return;
     const o = nearPerson(); if (!o) return; const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
     wavedNear = true; if (CZ.waved && o.name) CZ.waved(o.name); if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } });
@@ -3935,7 +3945,7 @@ var BLD = null;
 #czTalk .tb { width: max-content !important; max-width: calc(45vw / var(--uiz, 1)) !important; padding: var(--g2) !important; } #czTalk .tt { position: relative; min-height: 0 !important; } #czTalk .tt .gh { visibility: hidden; } #czTalk .tt .ty { position: absolute; left: 0; top: 0; right: 0; }
 #czTalk .tc { margin-top: var(--g) !important; }
 #czTalk.btns .tc { display: none; } #czTalk .tbx { position: relative; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } #czTalk .tbx .cp { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f6ead3; font: 400 13px var(--FR); } #czTalk .tbx .cp strong { font-weight: 600; }
-#czTalk .tbb { display: flex; align-items: center; gap: 14px; } #czTalk .tbb .go { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); cursor: pointer; } #czTalk .tbb .lk { min-width: 44px; height: 44px; padding: 0 12px; border: 0; background: none; color: #8a6d55 !important; opacity: 1 !important; font: 500 14px var(--FR); text-decoration: underline; cursor: pointer; }
+#czTalk .tbb { display: flex; align-items: center; gap: 14px; } #czTalk .tbb .go { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); cursor: pointer; } #czTalk .tbb .yel { height: 44px; padding: 0 28px; border: 0; border-radius: 22px; background: #ffc23d; box-shadow: 0 3px 0 #e0a21f; color: #5a3e2b; font: 700 15px var(--FR); cursor: pointer; } #czTalk .tbb .nt { font: 400 13px var(--FR); color: #8a6d55; } #czTalk .tbb .lk { min-width: 44px; height: 44px; padding: 0 12px; border: 0; background: none; color: #8a6d55 !important; opacity: 1 !important; font: 500 14px var(--FR); text-decoration: underline; cursor: pointer; }
 #czTalk .tc, #czTalk .sk { font-size: calc(13.5px / min(1, var(--uiz, 1))) !important; }   /* 8 Dec (Dev): at least 13 px on screen at every UI size (the bubble is zoomed with the UI) */
 /* the hidden layout check: &grid */
 #czLGrid { position: absolute; inset: 0; z-index: 9; pointer-events: none; } #czLGrid i { position: absolute; background: rgba(232,60,120,.5); } #czLGrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }`; document.head.appendChild(css);
@@ -3972,15 +3982,16 @@ var BLD = null;
   function show() { const tt = talk.querySelector('.tt'); full = lines[li]; let n = 0; tt.innerHTML = '<span class="gh"></span><span class="ty"></span>'; tt.firstChild.textContent = full; const ty = tt.lastChild; talk.classList.remove('ready'); clearInterval(typing);   // the bubble is sized to the whole line at once, then it types
     typing = setInterval(() => { n++; ty.textContent = full.slice(0, n); if (n % 3 === 1 && full[n - 1] !== ' ') blip(); if (n >= full.length) { clearInterval(typing); typing = 0; talk.classList.add('ready'); } }, 32); }
   let skipCb = null;   // 8 Dec (Dev): a small "Skip tour" link under the first talk
+  M.btnsHTML = (bs, note) => bs.map((b, i) => `<button type="button" data-i="${i}" class="${b.cls || (b.link ? 'lk' : 'go')}">${b.t}</button>`).join('') + (note ? `<span class="nt">${note}</span>` : '');   /* 9 Dec (STEP 5): yellow buttons and a small note (missions) */
   M.talk = (ls, cb, opt) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hintOff();
     { const tb = talk.querySelector('.tb'); let x = tb.querySelector('.tbx'); if (x) x.remove(); M.btns = opt && opt.btns || null; talk.classList.toggle('btns', !!M.btns);   // 9 Dec (STEP 4): a box and buttons under her line (Hired)
-      if (opt && (opt.box || opt.btns)) { x = document.createElement('div'); x.className = 'tbx'; x.innerHTML = (opt.box || '') + (opt.btns ? '<div class="tbb">' + opt.btns.map((b, i) => `<button type="button" data-i="${i}" class="${b.link ? 'lk' : 'go'}">${b.t}</button>`).join('') + '</div>' : ''); tb.appendChild(x); } }
+      if (opt && (opt.box || opt.btns)) { x = document.createElement('div'); x.className = 'tbx'; x.innerHTML = (opt.box || '') + (opt.btns ? '<div class="tbb">' + M.btnsHTML(opt.btns, opt.note) + '</div>' : ''); tb.appendChild(x); } }
     skipCb = opt && opt.skip || null; { let sk = talk.querySelector('.sk'); if (skipCb && !sk) { sk = document.createElement('button'); sk.type = 'button'; sk.className = 'sk'; sk.textContent = 'Skip tour'; talk.querySelector('.tb').appendChild(sk); } if (sk) sk.hidden = !skipCb; }
     talk.hidden = false; root.classList.add('talking'); const mb = talk.querySelector('.mb'); mb.style.animation = 'none'; void mb.offsetWidth; mb.style.animation = ''; hold(); setTimeout(show, 300); };
   talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation();
     if (skipCb && e.target.closest && e.target.closest('.sk')) { clearInterval(typing); typing = 0; M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const f = skipCb; skipCb = null; done = null; setTimeout(f, 50); return; }
     if (typing) { clearInterval(typing); typing = 0; talk.querySelector('.tt .ty').textContent = full; talk.classList.add('ready'); return; }
-    if (M.btns && li >= lines.length - 1) { const bt = e.target.closest && e.target.closest('.tbb button'); if (!bt) return; const f = M.btns[+bt.dataset.i]; M.btns = null; M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); done = null; if (f && f.cb) setTimeout(f.cb, 120); return; }   // with buttons: only a button closes it
+    if (M.btns && li >= lines.length - 1) { const bt = e.target.closest && e.target.closest('.tbb button'); if (!bt) return; const f = M.btns[+bt.dataset.i]; if (f && f.stay) { f.stay(talk.querySelector('.tbx')); return; }   /* 9 Dec (STEP 5): a button that changes the box and keeps her talking (Open gift) */ M.btns = null; M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); done = null; if (f && f.cb) setTimeout(f.cb, 120); return; }   // with buttons: only a button closes it
     if (++li < lines.length) { show(); return; } M.on = false; cancelAnimationFrame(holdT); talk.hidden = true; root.classList.remove('talking'); const d = done; done = null; if (d) setTimeout(d, 150); });
   ['click', 'pointerup'].forEach(t => talk.addEventListener(t, e => e.stopPropagation()));
   // 8 Dec (Dev): sprint, car, emote, camera sit on an even arc round the pie's visual centre, 180° (left) to 270° (top), 30° apart.
@@ -4305,6 +4316,8 @@ var BLD = null;
   STP.push({ id: 'air', t: 'Airport', x: 958, z: 872.1, sd: 1.6, ry: Math.PI, side: 'e', far: true, yo: 0.5 });   // 8 Dec (Dev): on the terminal pavement beside the main doors (x 972), open side to the drop-off road; lifted onto the pavement (model y 0.3)
   STP.forEach(s => { const c = Math.sin(s.ry), d = Math.cos(s.ry), f = findFree(s.x + c * (s.sd || 2.4), s.z + d * (s.sd || 2.4)); s.fx = f[0]; s.fz = f[1]; });   // where you stand: in front of the open side
   D1.district = (x, z) => { const s = nearStop(x, z); return s ? (s.id === 'plaza' ? 'Central' : s.t) : null; };   // 8 Dec (Dev): the pill names the district you are in (the 11 travel districts; the Plaza's is Central)
+  D1.districtId = (x, z) => { const s = nearStop(x, z); return s ? s.id : null; };   /* 9 Dec (STEP 5): the travel district's stop id */
+  D1.stopById = id => STP.find(s => s.id === id);
   const stopById = id => STP.find(s => s.id === id), riverSide = x => x > 470 ? 'e' : 'w';
   const nearStop = (x, z, side) => { let b = null, bd = 1e9; for (const s of STP) { if (side && s.side !== side) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return b; };
   D1.homeStop = () => meHome ? nearStop(meHome.x, meHome.z, riverSide(meHome.x)) || nearStop(meHome.x, meHome.z) : null;   // from the live home position (the sheet), same river side first
@@ -4580,7 +4593,7 @@ var BLD = null;
 
   // ---- the lobby asks: is there a gift, open it, make the story card
   D1.giftReady = () => !st().gift && (st().giftReady || (TEST && done('home') && (D1.earned || 0) >= 40));
-  D1.openGift = async () => { const se = SESS(); let ok = false; if (se) { try { const r = await capi({ action: 'gift', token: se.token }); ok = !!(r && r.ok); if (ok) { VTe('gift_opened', null, 'gift_opened'); if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); } } catch (e) {} }
+  D1.openGift = async () => { const se = SESS(); let ok = false; if (se) { try { const r = await capi({ action: 'gift', token: se.token }); ok = !!(r && r.ok); if (ok) { VTe('gift_opened', null, 'gift_opened'); LS.set('vin_giftday', new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10));   /* STEP 5: the daily missions start the next day */ if (r.earned_today != null) CO.today = r.earned_today; if (r.coins != null) coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); } } catch (e) {} }
     if (!ok && TEST && !st().gift) { CO.today = (CO.today || 0) + 50; coinShow((CO.n || 0) + 50, true); }   // &day1 with no server: the First Day stamp +50 counted here
     if (ok || TEST || D1.car == null) { sv({ gift: 1, giftReady: 0 }); if (!ok && TEST) D1.setEarned(D1.simE(), true); D1.car = true; D1.applyCar(); return true; } return false; };
 
@@ -4904,6 +4917,7 @@ var BLD = null;
 
   // ---- the depot ----
   let pick = 'drive';
+  J.toDepot = m => { if (m) pick = m; if (SH.on) return false; if (atDepot()) openDepot(); else toDepot(); return true; };   /* 9 Dec (STEP 5): a Work mission's Go */
   function openDepot() { if (!isDriver()) return; hideAll(); freeze(); const j = CZ.job, v = j.van, vMin = v ? Math.max(0, Math.ceil((Date.parse(v.ready_at) - Date.now()) / 60000)) : 0; if (v) pick = 'drive';
     depot.innerHTML = `<div class="hd"><span><h2 class="tl">Start a shift</h2><span class="sb">Delivery Driver · ${j.rank}</span></span><button type="button" class="bk" aria-label="Close">${SVG(I.x)}</button></div>
       <div class="gr"><button type="button" class="op${pick === 'drive' ? ' on' : ''}" data-m="drive"><span class="ic1">${SVG(I.van)}</span><b>Drive it yourself</b><span class="p">${j.rate.drive} Vera a parcel + speed bonus</span><span class="s">Load, drive, deliver</span></button>
@@ -4918,6 +4932,7 @@ var BLD = null;
   function homesNear(x, z, n, skip) { const me = String(meName || '').toLowerCase(), out = [], cand = [];
     for (const h of homes) { if (!h.user || h.status !== 'active') continue; const u = h.user.toLowerCase(); if (u === me || FOUNDERS.includes(u) || (skip && skip.has(u))) continue; const d = Math.hypot(h.x - x, h.z - z); if (d >= 150 && d <= 400) cand.push(h); }
     for (let i = cand.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [cand[i], cand[k]] = [cand[k], cand[i]]; }
+    if (J.want && SH.on && n === 1) { const w = J.want; cand.sort((a, b) => (D1.districtId(b.x, b.z) === w) - (D1.districtId(a.x, a.z) === w)); }   /* 9 Dec (STEP 5): "Deliver a parcel in Riverside": homes there first */
     for (const h of cand) { if (out.length >= n) break; const g = D1.gate(h); if (!g) continue; const d = Math.round(Math.hypot(g.x - x, g.z - z)); if (d < 130 || d > 430) continue; out.push({ u: h.user, x: g.x, z: g.z, d }); }
     return out; }
   const SH = J.sh = { on: false };
@@ -4926,7 +4941,7 @@ var BLD = null;
   function startShift() { Object.assign(SH, { on: true, t0: Date.now(), n: 0, vera: 0, bonus: 0, p: null, busy: false }); J.on = true; VTe('shift_start', { m: 'drive' }); const td = $('czToday'); if (td) td.style.visibility = 'hidden'; drawChip(); next(); }
   async function next() { if (!SH.on) return; const skip = new Set(SH.p ? [SH.p.u.toLowerCase()] : []), h = homesNear(px, pz, 1, skip)[0];
     if (!h) { toast('No homes in reach here. Drive somewhere else and try again.'); return; }
-    const r = await post({ action: 'parcel_next', to: h.u, d: h.d }); if (!SH.on) return;
+    const r = await post({ action: 'parcel_next', to: h.u, d: h.d, district: D1.districtId(h.x, h.z) }); if (!SH.on) return;
     if (!r || !r.ok) { toast(r && r.error === 'bad home' ? 'That home could not take a parcel. Trying another…' : 'The depot did not answer. Trying again…'); setTimeout(next, 2500); return; }
     SH.p = Object.assign(h, { id: r.id, t: Date.now(), where: (D1.district && D1.district(h.x, h.z)) || 'Vinland' }); SH.unpaid = !!r.unpaid; D1.guideTo(h.x, h.z, true); drawObj(); drawChip(); }
   function drawObj() { const p = SH.p; if (!SH.on || !p) { if (!obj.hidden) obj.hidden = true; return; } const d = Math.round(Math.hypot(p.x - px, p.z - pz));   /* 9 Dec (perf): built once per parcel; then only the distance, when it changes */
@@ -4942,7 +4957,7 @@ var BLD = null;
   async function deliver() { if (SH.busy || !SH.p) return; SH.busy = true; const p = SH.p, r = await post({ action: 'parcel_done', id: p.id }); SH.busy = false; if (!SH.on) return;
     if (!r || !r.ok) { toast('That delivery did not go through. Try again.'); return; }
     if (!r.too_fast) { SH.n++; SH.vera += (r.pay || 0) + (r.bonus || 0); SH.bonus += r.bonus || 0; SH.unpaid = !!r.unpaid; const t = today(); if (!t.to.includes(p.u)) t.to.push(p.u); LS.set('vin_jtoday', t);
-      fromServer(r); popUp(r.pay ? '+' + r.pay : 'Delivered'); try { SFX.coin && SFX.coin(); } catch (e) {} VTe('parcel_done', { m: 'drive', p: r.pay || 0 }); }
+      fromServer(r); if (CZ.dm) CZ.dm.refresh(1200); popUp(r.pay ? '+' + r.pay : 'Delivered'); try { SFX.coin && SFX.coin(); } catch (e) {} VTe('parcel_done', { m: 'drive', p: r.pay || 0 }); }
     SH.p = null; D1.guideOff(); drawChip(); if (r.promoted) promo(r); next(); }
   function popUp(t) { pop.textContent = t; pop.hidden = false; pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go'); clearTimeout(pop.t); pop.t = setTimeout(() => { pop.hidden = true; }, 1200); }
   function endShift() { if (!SH.on) return; SH.on = false; J.on = false; D1.guideOff(); obj.hidden = true; chip.hidden = true; const td = $('czToday'); if (td) td.style.visibility = '';
@@ -4960,7 +4975,7 @@ var BLD = null;
     const r = await post({ action: 'van_send', to: list.map(h => [h.u, h.d]) }); if (!r || !r.ok) { toast(r && r.msg ? r.msg : 'The van could not leave. Try again.'); return; }
     CZ.job.van = { ready_at: r.van.ready_at }; VTe('van_send', { n: list.length }); toast('The van is out with 5 parcels. Back in 10 minutes.'); }
   async function collectVan() { const r = await post({ action: 'van_collect' }); if (!r || !r.ok) { toast(r && r.error === 'not ready' ? 'The van is not back yet.' : 'Nothing to collect.'); return; }
-    CZ.job.van = null; fromServer(r); popUp(r.pay ? '+' + r.pay : 'Collected'); VTe('van_collect', { n: r.parcels || 0, p: r.pay || 0 }); if (r.promoted) promo(r); }
+    CZ.job.van = null; fromServer(r); if (CZ.dm) CZ.dm.refresh(1200); popUp(r.pay ? '+' + r.pay : 'Collected'); VTe('van_collect', { n: r.parcels || 0, p: r.pay || 0 }); if (r.promoted) promo(r); }
   const vanReady = () => isDriver() && CZ.job.van && Date.parse(CZ.job.van.ready_at) <= Date.now();
 
   // ---- promotion ----
@@ -4985,4 +5000,169 @@ var BLD = null;
   J.board = openBoard; J.depot = openDepot; J.start = startShift; J.end = endShift; J.promo = promo; J.hired = hired; J.DEP = DEP; J.deliver = deliver;
 })();
 
+// ---- STEP 5 (9 Dec, Dev): DAILY MISSIONS. 3 a day (Work or Drive / Explore / Social), the same for everyone, from the day after the Day 1 gift.
+// The server picks them and pays them (+15 each, +30 for all 3, +100 every 7 days in a row). This file only shows them, points the way (Go)
+// and reports the ones only the game can see (drive, bench, photo, wave, emote, visit). Work and bus missions the server checks itself.
+// Not the old driving missions of the public map (table `missions`): those are separate and unchanged.
+(() => {
+  const D1 = CZ.day1, VM = window.VICONS.missions, GIFT = window.VICONS.raw.gift, COINI = window.VICONS.raw.coin;
+  if (!D1) return;
+  const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const FOUND = ['_mrdevsingh', 'padhalikhajaatt'];
+  const DM = CZ.dm = { on: false, list: [], all: false, bonus: {}, streak: 0, got: false };
+  const day = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
+  const loc = () => { const o = LS.get('vin_dm'); return o && o.d === day() ? o : { d: day(), wave: [], km: 0 }; };
+  const save = o => LS.set('vin_dm', o);
+  const post = b => { const se = SESS(); if (!se) return Promise.resolve(null); return capi(Object.assign({ token: se.token }, b)).catch(() => null); };
+  const lv = () => Math.max(CZ.lvl ? CZ.lvl.shown : 1, CZ.lvl ? CZ.lvl.floor : 1);
+  const M = () => CZ.mira;
+  const css = document.createElement('style'); css.textContent = `
+#cozy #czToday.dm { padding: 0 !important; width: auto !important; background: none !important; box-shadow: none !important; }
+#czToday.dm > :not(#czDMT), #czToday:not(.dm) > #czDMT { display: none !important; }
+#czDMT { all: unset; box-sizing: border-box; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 22px; background: #fff8ec; box-shadow: 0 3px 0 #e2d1b1; color: #5a3e2b; font-family: var(--FR, Fredoka, sans-serif); cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+#czDMT b { font-size: 14px; font-weight: 600; } #czDMT .dt { display: flex; gap: 4px; } #czDMT .dt i { width: 10px; height: 10px; border-radius: 5px; background: #ecdcbf; display: block; } #czDMT .dt i.on { background: #2b9b86; }
+#czDMT .n { font-size: 13px; color: #8a6d55; } #czDMT svg { width: 12px; height: 12px; color: #8a6d55; } #czDMT:active { transform: translateY(2px); box-shadow: none; }
+#czDMC { left: 50%; top: calc(64px + var(--t, 0px));   /* below the top HUD row: the Vera pill stays clear (Dev, Step 4 cards) */ transform: translateX(-50%); width: 520px; padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; background: #faf5ea; border-radius: 24px; box-shadow: 0 4px 0 #e2d1b1, 0 14px 30px rgba(40,20,10,.22); }
+#czDMdim { background: rgba(70,46,26,.42); }
+#czDMC .hd { display: flex; align-items: center; gap: 10px; } #czDMC .hd > span { display: flex; flex-direction: column; flex: 1; line-height: 1.2; } #czDMC .hd b { font-size: 19px; font-weight: 700; } #czDMC .hd small { font-size: 12px; font-weight: 400; color: #8a6d55; }
+#czDMC .sw { height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 10px; border: 0; border-radius: 14px; background: #f1e6d2; color: #8a6d55; font-size: 12px; position: relative; } #czDMC .sw::before { content: ''; position: absolute; inset: -8px -2px; } #czDMC .sw svg { width: 12px; height: 12px; }
+#czDMC .x { width: 36px; height: 36px; border: 0; border-radius: 18px; background: #f1e6d2; color: #5a3e2b; display: grid; place-items: center; padding: 0; position: relative; } #czDMC .x::before { content: ''; position: absolute; inset: -4px; } #czDMC .x svg { width: 14px; height: 14px; }
+#czDMC .rw { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 #ecdcbf; } #czDMC .rw.ok { background: #eef6f1; box-shadow: none; }
+#czDMC .kd { width: 52px; height: 32px; flex: none; border-radius: 16px; background: #e3f1ec; color: #1d6e5f; font-size: 11px; font-weight: 700; display: grid; place-items: center; } #czDMC .rw.ok .kd { background: #2b9b86; color: #fff; } #czDMC .kd svg { width: 18px; height: 18px; }
+#czDMC .mi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } #czDMC .mi b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#czDMC .pg { display: flex; align-items: center; gap: 8px; } #czDMC .pg div { flex: 1; height: 6px; border-radius: 3px; background: #ecdcbf; overflow: hidden; } #czDMC .pg i { display: block; height: 6px; border-radius: 3px; background: #2b9b86; transition: width .5s; } #czDMC .pg span { font-size: 12px; color: #8a6d55; width: 56px; flex: none; }
+#czDMC .why { font-size: 12px; font-weight: 600; color: #a4532a; white-space: nowrap; }
+#czDMC .v { width: 30px; text-align: right; font-size: 13px; font-weight: 700; color: #b5791a; flex: none; }
+#czDMC .go { height: 36px; min-width: 52px; padding: 0 14px; border: 2px solid #2b9b86; border-radius: 18px; background: #fff8ec; color: #1d6e5f; font-size: 13px; font-weight: 600; flex: none; position: relative; } #czDMC .go::before { content: ''; position: absolute; inset: -6px -2px; }
+#czDMC .dn { width: 52px; text-align: center; font-size: 12px; font-weight: 600; color: #1d6e5f; flex: none; }
+#czDMC .gf { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; background: #fff0c9; min-height: 40px; } #czDMC .gf > svg { width: 34px; height: 34px; flex: none; } #czDMC .gf span { flex: 1; font-size: 14px; font-weight: 600; } #czDMC .gf .am { flex: none; font-size: 13px; font-weight: 700; color: #b5791a; }
+#czDMC .gf .yel { height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; }
+#czDMP { left: 50%; top: calc(64px + var(--t, 0px));   /* under the top HUD row: clear of the Vera pill and the delivery pill */ transform: translate(-50%, -8px); display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 24px; background: #fff8ec; box-shadow: 0 4px 0 #e2d1b1; white-space: nowrap; pointer-events: none; z-index: 7; opacity: 0; transition: opacity .25s, transform .25s; }
+#czDMP.on { opacity: 1; transform: translate(-50%, 0); }
+#czDMP .ck { width: 36px; height: 36px; border-radius: 18px; background: #2b9b86; color: #fff; display: grid; place-items: center; } #czDMP .ck svg { width: 18px; height: 18px; }
+#czDMP > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.2; } #czDMP small { font-size: 12px; font-weight: 600; color: #2b9b86; letter-spacing: .3px; } #czDMP b { font-size: 15px; font-weight: 600; } #czDMP .am { font-size: 17px; font-weight: 700; color: #b5791a; }
+#czTalk .tbx .dmg { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: #fff0c9; } #czTalk .tbx .dmg svg { width: 40px; height: 40px; flex: none; } #czTalk .tbx .dmg span { font: 600 15px var(--FR); } #czTalk .tbx .dmg .am { font: 700 16px var(--FR); color: #b5791a; }
+#czTalk .tbx .dms { display: flex; align-items: center; gap: 8px; font: 400 13px var(--FR); color: #1d6e5f; } #czTalk .tbx .dms .dt { display: flex; gap: 4px; } #czTalk .tbx .dms i { width: 12px; height: 12px; border-radius: 6px; background: #ecdcbf; display: block; } #czTalk .tbx .dms i.on { background: #2b9b86; }
+#czTalk .tbx .dml { display: flex; flex-direction: column; gap: 6px; } #czTalk .tbx .dml div { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #f6ead3; font: 400 13px var(--FR); }
+#czTalk .tbx .dml .k { width: 52px; font-weight: 600; color: #1d6e5f; flex: none; } #czTalk .tbx .dml .t { flex: 1; min-width: 0; } #czTalk .tbx .dml .a { font-weight: 700; color: #b5791a; }`;
+  document.head.appendChild(css);
+  const mk = (id, cls) => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.addEventListener('pointerdown', ev => ev.stopPropagation()); root.appendChild(e); return e; };
+  const dim = mk('czDMdim', 'czJdim'), card = mk('czDMC', 'czJ cd'), pop = mk('czDMP', 'czJ');
+  pop.hidden = false;
+  const today = $('czToday'), trk = document.createElement('button'); trk.type = 'button'; trk.id = 'czDMT'; trk.setAttribute('aria-label', "Today's missions"); today.appendChild(trk);
+  trk.addEventListener('pointerdown', e => e.stopPropagation()); trk.onclick = e => { e.stopPropagation(); openCard(); };
+  const nDone = () => DM.list.filter(m => m.done).length;
+  function drawTrk() { const k = DM.list.map(m => m.done ? 1 : 0).join(''); if (trk.dataset.k === k) return; trk.dataset.k = k;
+    trk.innerHTML = `<b>Missions</b><span class="dt">${DM.list.map((m, i) => `<i class="${i < nDone() ? 'on' : ''}"></i>`).join('')}</span><span class="n">${nDone()}/${DM.list.length}</span>${SVG(VM.chev)}`; }
+  const showable = () => DM.on && LS.get('vin_giftday') !== day();   // the day the Day 1 gift is opened stays Day 1 ("New tasks tomorrow!")
+  function setOn() { const on = showable(); DM.shown = on; today.classList.toggle('dm', on); if (on) drawTrk(); else if (!card.hidden) closeCard(); }
+
+  // ---- progress + Go ----
+  const L = () => loc();
+  const prog = m => { if (m.done) return [m.n, m.n]; if (m.id === 's_wave3') return [Math.min(m.n, L().wave.length), m.n]; if (m.id === 'd_2km') return [Math.min(m.n, Math.floor(L().km * 10) / 10), m.n]; return [Math.min(m.have || 0, m.n), m.n]; };
+  const why = {};   // id → the one line shown when Go cannot work right now
+  const stop = id => D1.stopById && D1.stopById(id);
+  const benchIn = id => { let b = null, bd = 1e9; for (const q of benches) { if (D1.districtId(q.x, q.z) !== id) continue; const d = Math.hypot(q.x - px, q.z - pz); if (d < bd) { bd = d; b = q; } } return b; };
+  let BRZ = null; const bridgeNear = () => { if (!BRZ) { BRZ = []; for (let z = -900; z <= 1000; z += 3) if (decked(470, z) && !(BRZ.length && z - BRZ[BRZ.length - 1] < 30)) BRZ.push(z); }
+    let best = null; for (const z of BRZ) if (!best || Math.abs(z - pz) < Math.abs(best - pz)) best = z; return best == null ? null : { x: px < 470 ? 410 : 530, z: best }; };
+  const mkt = () => { const m = MKT.find(q => q.t === 'Market'); return m ? { x: m.x, z: m.z } : null; };
+  const mallAt = () => MALL ? { x: MALL[1] + MALL[3] / 2, z: MALL[2] + MALL[4] / 2 } : null;
+  const nearMall = () => MALL && px > MALL[1] - 30 && px < MALL[1] + MALL[3] + 30 && pz > MALL[2] - 30 && pz < MALL[2] + MALL[4] + 30;
+  const guide = (p, t) => { closeCard(); if (p) D1.guideTo(p.x, p.z); if (t) toast(t); };
+  function go(m) { VTe('mission_go', { id: m.id, slot: m.slot }); const J = CZ.jobs || {}, car = D1.carOk(), noBus = D1.busLeft() <= 0, nm = (m.t.split(' in ')[1] || '').trim();
+    switch (m.id) {
+      case 'w_parcels5': case 'w_parcels10': case 'w_speed': case 'w_district':
+        if (m.id === 'w_district') J.want = m.arg;
+        if (J.sh && J.sh.on) { closeCard(); toast(m.id === 'w_district' ? `Drive towards ${nm}: your next parcels go there first.` : m.id === 'w_speed' ? 'Deliver fast: beat the time for a bonus.' : 'Keep delivering: every parcel counts.'); return; }
+        closeCard(); if (J.toDepot) J.toDepot('drive'); return;
+      case 'w_van': { const v = CZ.job && CZ.job.van; if (v && Date.parse(v.ready_at) > Date.now()) return say(m, 'Your van is out. Collect it when it is back.'); closeCard(); if (J.toDepot) J.toDepot('van'); return; }
+      case 'd_beach': case 'd_mall': case 'd_bridge': case 'd_2km': { if (!car) return say(m, 'Your car comes with the Day 1 gift.');
+        const tip = driving ? 'Follow the arrows.' : 'Tap the car button, then follow the arrows.';
+        if (m.id === 'd_2km') { closeCard(); toast(driving ? 'Drive anywhere: 2 km to go.' : 'Tap the car button and drive anywhere.'); return; }
+        const p = m.id === 'd_beach' ? stop('beach') : m.id === 'd_mall' ? mallAt() : bridgeNear(); if (!p) return say(m, 'That place is not on the map yet.'); return guide(p, tip); }
+      case 'e_bus': { const s = stop(m.arg); if (!s) return say(m, 'That stop is not on the map yet.'); if (noBus) return say(m, car ? 'No bus trips left today. Try driving there!' : 'No bus trips left today. Try walking there!'); closeCard(); D1.trip(s); return; }
+      case 'e_bench': { const b = benchIn(m.arg); if (!b) return say(m, 'No bench there right now. Try again later.'); return guide(b, 'Follow the arrows to a bench, then tap Sit.'); }
+      case 'e_photo_beach': return guide(stop('beach'), 'Follow the arrows to the sand, then tap the camera.');
+      case 'e_market': return guide(mkt(), 'Follow the arrows to the Market.');
+      case 's_emote_plaza': return guide(stop('plaza'), "Go to Citizens' Plaza, then tap the smile button.");
+      case 's_wave3': closeCard(); toast('Walk up to a citizen and tap Wave.'); return;
+      case 's_photo_friend': closeCard(); toast('Stand next to a citizen and tap the camera.'); return;
+      case 's_visit': if (noBus) return say(m, "No bus trips left today. Walk to a neighbour's door!"); closeCard(); try { showWelcome('visit'); } catch (e) { toast("Menu, then Visit a home."); } return;
+    }
+    closeCard(); }
+  function say(m, t) { why[m.id] = t; drawCard(); }
+
+  // ---- the card ----
+  function drawCard() { const n = nDone(), lk = lv() < 5;
+    const rows = DM.list.map((m, i) => { const [h, N] = prog(m), pct = Math.round(h / N * 100), pt = m.id === 'd_2km' ? (Number.isInteger(h) ? h : h.toFixed(1)) + '/' + N + ' km' : h + '/' + N;
+      return `<div class="rw${m.done ? ' ok' : ''}"><span class="kd">${m.done ? SVG(VM.tick) : m.kind}</span><span class="mi"><b></b>${!m.done && why[m.id] ? `<span class="why"></span>` : `<span class="pg"><div><i style="width:${pct}%"></i></div><span>${pt}</span></span>`}</span><span class="v">+${m.pay || 15}</span>${m.done ? '<span class="dn">Done</span>' : `<button type="button" class="go" data-i="${i}">Go</button>`}</div>`; }).join('');
+    const ready = DM.all && !DM.bonus.got;
+    card.innerHTML = `<div class="hd"><span><b>Today's missions</b><small>New missions at midnight · ${n}/${DM.list.length} done</small></span><button type="button" class="sw">${SVG(VM.lock)}${lk ? 'Swap · Level 5' : 'Swap · Soon'}</button><button type="button" class="x" aria-label="Close">${SVG(VM.close)}</button></div>${rows}
+      <div class="gf">${GIFT}<span>${DM.bonus.got ? 'Bonus gift opened' : ready ? 'Your bonus gift is ready' : 'Finish all 3 for a bonus gift'}</span>${ready ? '<button type="button" class="yel og">Open gift</button>' : `<span class="am">+${DM.bonus.pay || 30}</span>`}</div>`;
+    card.querySelectorAll('.mi b').forEach((b, i) => { b.textContent = DM.list[i].t; }); card.querySelectorAll('.why').forEach(w => { const i = [...card.querySelectorAll('.rw')].indexOf(w.closest('.rw')); w.textContent = why[DM.list[i].id]; });
+    card.querySelector('.x').onclick = closeCard; card.querySelector('.sw').onclick = () => toast(lk ? 'You can swap a mission from Level 5.' : 'Swapping missions is coming soon.');
+    card.querySelectorAll('.go').forEach(b => b.onclick = () => go(DM.list[+b.dataset.i])); const og = card.querySelector('.og'); if (og) og.onclick = () => { closeCard(); bonusTalk(); }; }
+  function openCard() { if (!DM.on) return; for (const k in keys) keys[k] = false; Object.keys(why).forEach(k => delete why[k]); drawCard(); card.hidden = false; dim.hidden = false; refresh(0); }
+  function closeCard() { card.hidden = true; dim.hidden = true; }
+  dim.onclick = closeCard;
+
+  // ---- talking to the server ----
+  let first = true;
+  function apply(r) { if (!r || !r.ok) return; if (!r.on) { DM.on = false; setOn(); return; }
+    const before = new Map(DM.list.map(m => [m.id, m.done])), wasAll = DM.all; DM.on = true; DM.list = r.list || []; DM.all = !!r.all; DM.bonus = r.bonus || {}; DM.streak = +r.streak || 0; DM.day = r.day;
+    if (r.coins != null && (r.got || [...DM.list].some(m => m.done && before.get(m.id) === false))) { coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); if (r.level) D1.lvFloor(r.level); }
+    setOn(); if (!card.hidden) drawCard();
+    if (!first && showable()) DM.list.forEach(m => { if (m.done && before.get(m.id) === false) { VTe('mission_done', { id: m.id, slot: m.slot }); donePop(m); } });
+    if (showable() && DM.all && !wasAll && !DM.bonus.got && !first) { VTe('missions_all_done', null); setTimeout(bonusTalk, 2800); }
+    first = false; }
+  let rT = 0; function refresh(ms) { clearTimeout(rT); rT = setTimeout(async () => { if (!SESS()) return; apply(await post({ action: 'daily_missions' })); }, ms || 0); }
+  DM.refresh = refresh;
+  setTimeout(() => refresh(0), 2500);
+  setInterval(() => { if (document.hidden || !DM.on) return; if (DM.list.some(m => !m.done && m.check === 'server')) refresh(0); }, 120e3);   // the server-checked ones (parcels, bus) also come back at once after a delivery or a trip
+  { const prev = D1.onTrip; D1.onTrip = d => { if (prev) prev(d); if (DM.on) refresh(1500); }; }
+
+  // ---- the game's own checks ----
+  const sent = new Set(); let slowT = 0;
+  async function report(m) { if (sent.has(m.id) || m.done || Date.now() < slowT) return; sent.add(m.id); const r = await post({ action: 'mission_report', id: m.id });
+    if (r && r.ok) { apply(r); return; } if (r && r.error === 'slow') { slowT = Date.now() + (r.retry || 20) * 1000; sent.delete(m.id); return; } setTimeout(() => sent.delete(m.id), 30e3); }
+  const open = id => DM.on && showable() && DM.list.find(m => m.id === id && !m.done);
+  CZ.onPhoto = () => { let m = open('e_photo_beach'); if (m && (where === 'Vinland Beach' || pz < COAST.beach0 + 12)) report(m); m = open('s_photo_friend'); if (m && nearPerson()) report(m); };
+  CZ.onEmote = () => { const m = open('s_emote_plaza'); if (m && where === "Citizens' Plaza") report(m); };
+  { const prev = CZ.waved; CZ.waved = name => { if (prev) prev(name); const m = open('s_wave3'); if (!m) return; const o = L(), u = String(name).toLowerCase(); if (!o.wave.includes(u)) { o.wave.push(u); save(o); if (!card.hidden) drawCard(); } if (o.wave.length >= m.n) report(m); }; }
+  let lx = null, lz = null, side = null;
+  setInterval(() => { if (!DM.on || !showable()) return;
+    const me = String(meName || '').toLowerCase();
+    if (driving) { const m = open('d_2km'); if (m && lx != null) { const d = Math.hypot(px - lx, pz - lz); if (d > 0.3 && d < 40) { const o = L(); o.km += d / 1000; save(o); if (o.km >= m.n) report(m); } } lx = px; lz = pz;
+      const s = px < 425 ? 'w' : px > 515 ? 'e' : null; if (s && side && s !== side) { const b = open('d_bridge'); if (b) report(b); } if (s) side = s;
+      { const m2 = open('d_beach'), b = stop('beach'); if (m2 && b && Math.hypot(b.x - px, b.z - pz) < 60) report(m2); }
+      { const m2 = open('d_mall'); if (m2 && nearMall()) report(m2); } } else { lx = lz = null; side = null; }
+    { const m = open('e_bench'); if (m && sitting && D1.districtId(sitting.x, sitting.z) === m.arg) report(m); }
+    { const m = open('e_market'); if (m && where === 'Market') report(m); }
+    { const m = open('e_bus'), s = m && stop(m.arg); if (s && Math.hypot(s.x - px, s.z - pz) < 25) report(m); }   // there by car or on foot also counts (Dev: "Try driving there!")
+    { const m = open('s_visit'); if (m && !driving) for (const h of homes) { if (!h.user || h.status !== 'active' || Math.abs(h.x - px) > 16 || Math.abs(h.z - pz) > 16) continue; const u = h.user.toLowerCase(); if (u === me || FOUND.includes(u)) continue;
+        const g = D1.gate(h); if (Math.hypot(h.x - px, h.z - pz) < 10 || (g && Math.hypot(g.x - px, g.z - pz) < 4)) { report(m); break; } } }
+    if (!card.hidden && DM.list.some(m => m.id === 'd_2km' && !m.done) && driving) drawCard(); }, 500);
+
+  // ---- mission done, all done, the first day ----
+  const popQ = []; let popOn = false;
+  function donePop(m) { popQ.push(m); if (!popOn) nextPop(); }
+  function nextPop() { const m = popQ.shift(); if (!m) { popOn = false; return; } popOn = true; pop.innerHTML = `<span class="ck">${SVG(VM.tick)}</span><span><small>MISSION DONE</small><b></b></span><span class="am">+${m.pay || 15}</span>`; pop.querySelector('b').textContent = m.t;
+    pop.classList.add('on'); try { SFX.coin && SFX.coin(); } catch (e) {} setTimeout(() => { pop.classList.remove('on'); setTimeout(nextPop, 300); }, 2400); }
+  const dots = n => { const f = n > 0 ? ((n - 1) % 7) + 1 : 0; return `<span class="dt">${[...Array(7)].map((_, i) => `<i class="${i < f ? 'on' : ''}"></i>`).join('')}</span>`; };
+  const streakLine = n => { const f = n > 0 ? ((n - 1) % 7) + 1 : 0, left = 7 - f; return left ? `Day ${n} streak · ${left} more day${left === 1 ? '' : 's'} for +100` : `Day ${n} streak · +100 streak bonus!`; };
+  let bT = 0, bBusy = false;
+  function bonusTalk() { clearTimeout(bT); if (!DM.all || DM.bonus.got) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || (CZ.jobs && CZ.jobs.sh && CZ.jobs.sh.on)) { bT = setTimeout(bonusTalk, 2500); return; }
+    const s = DM.streak;   /* the normal play streak (server streakOf): the same number as everywhere else */
+    m.talk(["All 3 missions done! You've earned today's bonus."], null, { box: `<div class="dmg">${GIFT}<span>Bonus gift</span></div><div class="dms">${dots(s)}<span>${streakLine(s)}</span></div>`,
+      btns: [{ t: 'Open gift', cls: 'yel', stay: async x => { if (bBusy) return; bBusy = true; const r = await post({ action: 'mission_bonus' }); bBusy = false;
+        if (!r || !r.ok) { toast('The gift did not open. Try again.'); return; } apply(r); DM.bonus.got = true; coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); if (r.level) D1.lvFloor(r.level);
+        const g = x.querySelector('.dmg'); g.innerHTML = `${COINI}<span class="am">+${r.got || 0} Vera added</span>`; x.querySelector('.dms').innerHTML = `${dots(r.streak)}<span>${streakLine(r.streak)}</span>`;
+        try { SFX.coin && SFX.coin(); } catch (e) {} m.btns = [{ t: 'See you tomorrow', cls: 'go' }]; x.querySelector('.tbb').innerHTML = m.btnsHTML(m.btns); } }] }); }
+  function intro() { if (LS.get('vin_dm_intro') || !showable() || !DM.list.length) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || root.classList.contains('talking')) { setTimeout(intro, 2000); return; }
+    LS.set('vin_dm_intro', day()); VTe('missions_intro_seen', null, 'missions_intro_seen'); const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    m.talk(['From today you get 3 missions a day. Finish all 3 for a bonus gift!'], null, { box: `<div class="dml">${DM.list.map(q => `<div><span class="k">${q.kind}</span><span class="t">${e(q.t)}</span><span class="a">+${q.pay || 15}</span></div>`).join('')}</div>`,
+      btns: [{ t: "Let's go", cls: 'go' }], note: 'Find them under your name, top left' }); }
+  setInterval(() => { if (DM.on && showable() && !LS.get('vin_dm_intro')) intro(); }, 3000);
+  DM.open = openCard; DM.close = closeCard; DM.pop = donePop; DM.bonusTalk = bonusTalk; DM.apply = apply;
+})();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
