@@ -13,7 +13,7 @@
     car:          { lv: 2,  built: true },
     shopVisits:   { lv: 2,  built: false },
     stamps:       { lv: 2,  built: true },
-    jobCentre:    { lv: 3,  built: false },
+    jobCentre:    { lv: 3,  built: true },    // 9 Dec (STEP 4): the job board + Delivery Driver
     knockVisit:   { lv: 4,  built: false },
     friendsLobby: { lv: 4,  built: false },
     farmer:       { lv: 5,  built: false },

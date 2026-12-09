@@ -47,7 +47,8 @@
   // put a look's hat and extra on a citizen; '' / 'none' / unknown = nothing. Safe to call again (replaces).
   function apply(root, look, mat) { if (!root || !window.THREE) return; clear(root); look = look || {}; const col = HATC[(look.hatColor | 0) % HATC.length] || HATC[0];
     const put = (boneName, make) => { const bone = boneOf(root, boneName), box = bone && partBox(root, boneName); if (!box) return; const f = frame(box), s = span(box, f), g = make(s); f.add(g); bone.add(f); root.userData.vacc.push(f); };
-    if (HATS.includes(look.hat)) put('head', s => hat(look.hat, s, mat, col));
+    if (look.job === 'driver') put('head', s => hat('cap', s, mat, '#2b9b86'));   // 9 Dec (Dev, STEP 4): the Delivery Driver's cap, the work uniform: everyone sees it (it takes the hat's place)
+    else if (HATS.includes(look.hat)) put('head', s => hat(look.hat, s, mat, col));
     if (look.acc === 'glasses' || look.acc === 'sunglasses') put('head', s => face(look.acc, s, mat));
     if (look.acc === 'backpack' || look.acc === 'scarf') put('torso', s => body(look.acc, s, mat, look.acc === 'scarf' ? HATC[((look.hatColor | 0) + 1) % HATC.length] : col)); }
   window.VinAcc = { HATS, EXTRAS, HATC, apply, clear };
