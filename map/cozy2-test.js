@@ -4957,7 +4957,7 @@ var BLD = null;
   async function deliver() { if (SH.busy || !SH.p) return; SH.busy = true; const p = SH.p, r = await post({ action: 'parcel_done', id: p.id }); SH.busy = false; if (!SH.on) return;
     if (!r || !r.ok) { toast('That delivery did not go through. Try again.'); return; }
     if (!r.too_fast) { SH.n++; SH.vera += (r.pay || 0) + (r.bonus || 0); SH.bonus += r.bonus || 0; SH.unpaid = !!r.unpaid; const t = today(); if (!t.to.includes(p.u)) t.to.push(p.u); LS.set('vin_jtoday', t);
-      fromServer(r); if (CZ.dm) CZ.dm.refresh(1200); popUp(r.pay ? '+' + r.pay : 'Delivered'); try { SFX.coin && SFX.coin(); } catch (e) {} VTe('parcel_done', { m: 'drive', p: r.pay || 0 }); }
+      fromServer(r); if (CZ.dm) CZ.dm.after('work'); popUp(r.pay ? '+' + r.pay : 'Delivered'); try { SFX.coin && SFX.coin(); } catch (e) {} VTe('parcel_done', { m: 'drive', p: r.pay || 0 }); }
     SH.p = null; D1.guideOff(); drawChip(); if (r.promoted) promo(r); next(); }
   function popUp(t) { pop.textContent = t; pop.hidden = false; pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go'); clearTimeout(pop.t); pop.t = setTimeout(() => { pop.hidden = true; }, 1200); }
   function endShift() { if (!SH.on) return; SH.on = false; J.on = false; D1.guideOff(); obj.hidden = true; chip.hidden = true; const td = $('czToday'); if (td) td.style.visibility = '';
@@ -4975,7 +4975,7 @@ var BLD = null;
     const r = await post({ action: 'van_send', to: list.map(h => [h.u, h.d]) }); if (!r || !r.ok) { toast(r && r.msg ? r.msg : 'The van could not leave. Try again.'); return; }
     CZ.job.van = { ready_at: r.van.ready_at }; VTe('van_send', { n: list.length }); toast('The van is out with 5 parcels. Back in 10 minutes.'); }
   async function collectVan() { const r = await post({ action: 'van_collect' }); if (!r || !r.ok) { toast(r && r.error === 'not ready' ? 'The van is not back yet.' : 'Nothing to collect.'); return; }
-    CZ.job.van = null; fromServer(r); if (CZ.dm) CZ.dm.refresh(1200); popUp(r.pay ? '+' + r.pay : 'Collected'); VTe('van_collect', { n: r.parcels || 0, p: r.pay || 0 }); if (r.promoted) promo(r); }
+    CZ.job.van = null; fromServer(r); if (CZ.dm) CZ.dm.after('work'); popUp(r.pay ? '+' + r.pay : 'Collected'); VTe('van_collect', { n: r.parcels || 0, p: r.pay || 0 }); if (r.promoted) promo(r); }
   const vanReady = () => isDriver() && CZ.job.van && Date.parse(CZ.job.van.ready_at) <= Date.now();
 
   // ---- promotion ----
@@ -5009,9 +5009,10 @@ var BLD = null;
   if (!D1) return;
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const FOUND = ['_mrdevsingh', 'padhalikhajaatt'];
+  let KM0 = null;
   const DM = CZ.dm = { on: false, list: [], all: false, bonus: {}, streak: 0, got: false };
   const day = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
-  const loc = () => { const o = LS.get('vin_dm'); return o && o.d === day() ? o : { d: day(), wave: [], km: 0 }; };
+  const loc = () => { if (KM0 && KM0.d === day()) return KM0; const o = LS.get('vin_dm'); KM0 = o && o.d === day() ? o : { d: day(), wave: [], km: 0 }; return KM0; };   /* read from the phone once a day, then from memory */
   const save = o => LS.set('vin_dm', o);
   const post = b => { const se = SESS(); if (!se) return Promise.resolve(null); return capi(Object.assign({ token: se.token }, b)).catch(() => null); };
   const lv = () => Math.max(CZ.lvl ? CZ.lvl.shown : 1, CZ.lvl ? CZ.lvl.floor : 1);
@@ -5102,7 +5103,7 @@ var BLD = null;
     card.querySelectorAll('.mi b').forEach((b, i) => { b.textContent = DM.list[i].t; }); card.querySelectorAll('.why').forEach(w => { const i = [...card.querySelectorAll('.rw')].indexOf(w.closest('.rw')); w.textContent = why[DM.list[i].id]; });
     card.querySelector('.x').onclick = closeCard; card.querySelector('.sw').onclick = () => toast(lk ? 'You can swap a mission from Level 5.' : 'Swapping missions is coming soon.');
     card.querySelectorAll('.go').forEach(b => b.onclick = () => go(DM.list[+b.dataset.i])); const og = card.querySelector('.og'); if (og) og.onclick = () => { closeCard(); bonusTalk(); }; }
-  function openCard() { if (!DM.on) return; for (const k in keys) keys[k] = false; Object.keys(why).forEach(k => delete why[k]); drawCard(); card.hidden = false; dim.hidden = false; refresh(0); }
+  function openCard() { if (!DM.on) return; for (const k in keys) keys[k] = false; Object.keys(why).forEach(k => delete why[k]); drawCard(); card.hidden = false; dim.hidden = false; }
   function closeCard() { card.hidden = true; dim.hidden = true; }
   dim.onclick = closeCard;
 
@@ -5118,21 +5119,27 @@ var BLD = null;
   let rT = 0; function refresh(ms) { clearTimeout(rT); rT = setTimeout(async () => { if (!SESS()) return; apply(await post({ action: 'daily_missions' })); }, ms || 0); }
   DM.refresh = refresh;
   setTimeout(() => refresh(0), 2500);
-  setInterval(() => { if (document.hidden || !DM.on) return; if (DM.list.some(m => !m.done && m.check === 'server')) refresh(0); }, 120e3);   // the server-checked ones (parcels, bus) also come back at once after a delivery or a trip
-  { const prev = D1.onTrip; D1.onTrip = d => { if (prev) prev(d); if (DM.on) refresh(1500); }; }
+  /* 9 Dec (perf, Dev): no polling. daily_missions only on entry, after a report, after a delivery / bus trip while a mission still needs it, and once at midnight */
+  DM.after = k => { if (DM.on && DM.list.some(m => !m.done && (k === 'work' ? m.slot === 'work' : m.id === 'e_bus'))) refresh(1200); };
+  { let d0 = day(); setInterval(() => { const d = day(); if (d !== d0) { d0 = d; refresh(Math.random() * 30e3); } }, 60e3); }   /* midnight (India): new missions; spread over 30 s */
+  { const prev = D1.onTrip; D1.onTrip = d => { if (prev) prev(d); DM.after('bus'); }; }
 
   // ---- the game's own checks ----
-  const sent = new Set(); let slowT = 0;
-  async function report(m) { if (sent.has(m.id) || m.done || Date.now() < slowT) return; sent.add(m.id); const r = await post({ action: 'mission_report', id: m.id });
-    if (r && r.ok) { apply(r); return; } if (r && r.error === 'slow') { slowT = Date.now() + (r.retry || 20) * 1000; sent.delete(m.id); return; } setTimeout(() => sent.delete(m.id), 30e3); }
+  const sent = new Set();
+  const tries = {}; let nextOk = 0;
+  async function report(m) { if (sent.has(m.id) || m.done) return; sent.add(m.id); tries[m.id] = (tries[m.id] || 0) + 1; const r = await post({ action: 'mission_report', id: m.id });
+    if (r && r.ok) { apply(r); return; }
+    if (tries[m.id] > 1) return;   /* one retry only (then it waits for the next visit) */
+    const now = Date.now(), wait = r && r.error === 'slow' ? Math.max((r.retry || 20) * 1000, nextOk - now) : 30e3; if (r && r.error === 'slow') nextOk = now + wait + 21e3;   /* two 'slow' ones in a row queue 21 s apart */
+    setTimeout(() => { sent.delete(m.id); const q = DM.list.find(x => x.id === m.id); if (q && !q.done) report(q); }, wait); }   /* 'slow' (one every 20 s): once, after the wait. The game already saw it done, so it is sent again without checking */
   const open = id => DM.on && showable() && DM.list.find(m => m.id === id && !m.done);
   CZ.onPhoto = () => { let m = open('e_photo_beach'); if (m && (where === 'Vinland Beach' || pz < COAST.beach0 + 12)) report(m); m = open('s_photo_friend'); if (m && nearPerson()) report(m); };
   CZ.onEmote = () => { const m = open('s_emote_plaza'); if (m && where === "Citizens' Plaza") report(m); };
   { const prev = CZ.waved; CZ.waved = name => { if (prev) prev(name); const m = open('s_wave3'); if (!m) return; const o = L(), u = String(name).toLowerCase(); if (!o.wave.includes(u)) { o.wave.push(u); save(o); if (!card.hidden) drawCard(); } if (o.wave.length >= m.n) report(m); }; }
-  let lx = null, lz = null, side = null;
+  let lx = null, lz = null, side = null, KM = null, kmT = 0, kmShown = '';   /* 9 Dec (perf): the drive distance lives in memory, saved every 5 s */
   setInterval(() => { if (!DM.on || !showable()) return;
     const me = String(meName || '').toLowerCase();
-    if (driving) { const m = open('d_2km'); if (m && lx != null) { const d = Math.hypot(px - lx, pz - lz); if (d > 0.3 && d < 40) { const o = L(); o.km += d / 1000; save(o); if (o.km >= m.n) report(m); } } lx = px; lz = pz;
+    if (driving) { const m = open('d_2km'); if (m && lx != null) { const d = Math.hypot(px - lx, pz - lz); if (d > 0.3 && d < 40) { KM = KM || L(); KM.km += d / 1000; if (Date.now() - kmT > 5000 || KM.km >= m.n) { save(KM); kmT = Date.now(); } if (KM.km >= m.n) report(m); } } lx = px; lz = pz;
       const s = px < 425 ? 'w' : px > 515 ? 'e' : null; if (s && side && s !== side) { const b = open('d_bridge'); if (b) report(b); } if (s) side = s;
       { const m2 = open('d_beach'), b = stop('beach'); if (m2 && b && Math.hypot(b.x - px, b.z - pz) < 60) report(m2); }
       { const m2 = open('d_mall'); if (m2 && nearMall()) report(m2); } } else { lx = lz = null; side = null; }
@@ -5141,7 +5148,7 @@ var BLD = null;
     { const m = open('e_bus'), s = m && stop(m.arg); if (s && Math.hypot(s.x - px, s.z - pz) < 25) report(m); }   // there by car or on foot also counts (Dev: "Try driving there!")
     { const m = open('s_visit'); if (m && !driving) for (const h of homes) { if (!h.user || h.status !== 'active' || Math.abs(h.x - px) > 16 || Math.abs(h.z - pz) > 16) continue; const u = h.user.toLowerCase(); if (u === me || FOUND.includes(u)) continue;
         const g = D1.gate(h); if (Math.hypot(h.x - px, h.z - pz) < 10 || (g && Math.hypot(g.x - px, g.z - pz) < 4)) { report(m); break; } } }
-    if (!card.hidden && DM.list.some(m => m.id === 'd_2km' && !m.done) && driving) drawCard(); }, 500);
+    if (!card.hidden && driving && KM) { const k = (Math.floor(KM.km * 10) / 10).toFixed(1); if (k !== kmShown) { kmShown = k; drawCard(); } } }, 500);   /* only when the shown number changes */
 
   // ---- mission done, all done, the first day ----
   const popQ = []; let popOn = false;
@@ -5158,11 +5165,11 @@ var BLD = null;
         if (!r || !r.ok) { toast('The gift did not open. Try again.'); return; } apply(r); DM.bonus.got = true; coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); if (r.level) D1.lvFloor(r.level);
         const g = x.querySelector('.dmg'); g.innerHTML = `${COINI}<span class="am">+${r.got || 0} Vera added</span>`; x.querySelector('.dms').innerHTML = `${dots(r.streak)}<span>${streakLine(r.streak)}</span>`;
         try { SFX.coin && SFX.coin(); } catch (e) {} m.btns = [{ t: 'See you tomorrow', cls: 'go' }]; x.querySelector('.tbb').innerHTML = m.btnsHTML(m.btns); } }] }); }
-  function intro() { if (LS.get('vin_dm_intro') || !showable() || !DM.list.length) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || root.classList.contains('talking')) { setTimeout(intro, 2000); return; }
+  function intro() { if (LS.get('vin_dm_intro') || !showable() || !DM.list.length) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || root.classList.contains('talking')) return;   /* tried again by the one 3 s timer below (no extra timers) */
     LS.set('vin_dm_intro', day()); VTe('missions_intro_seen', null, 'missions_intro_seen'); const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     m.talk(['From today you get 3 missions a day. Finish all 3 for a bonus gift!'], null, { box: `<div class="dml">${DM.list.map(q => `<div><span class="k">${q.kind}</span><span class="t">${e(q.t)}</span><span class="a">+${q.pay || 15}</span></div>`).join('')}</div>`,
       btns: [{ t: "Let's go", cls: 'go' }], note: 'Find them under your name, top left' }); }
-  setInterval(() => { if (DM.on && showable() && !LS.get('vin_dm_intro')) intro(); }, 3000);
+  { let seen = !!LS.get('vin_dm_intro'); const it = setInterval(() => { if (seen || LS.get('vin_dm_intro')) { seen = true; clearInterval(it); return; } if (DM.on && showable()) intro(); }, 3000); }
   DM.open = openCard; DM.close = closeCard; DM.pop = donePop; DM.bonusTalk = bonusTalk; DM.apply = apply;
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
