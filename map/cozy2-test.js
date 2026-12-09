@@ -4274,7 +4274,7 @@ var BLD = null;
   // Dev 8 Dec (approved as drawn, with one fix): the Plaza stop sits on the main road along the plaza's NORTH edge (z 184), not inside its square paths.
   const STP = D1.stops = [
     { id: 'plaza', t: "Citizens' Plaza", x: -12, z: 179.6, ry: 0, side: 'w' }, { id: 'sw', t: 'Suburb West', x: -628, z: 885, ry: 0, side: 'w' }, { id: 'se', t: 'Suburb East', x: 14, z: 885, ry: 0, side: 'w' },
-    { id: 'garden', t: 'Garden District', x: -624, z: -122, ry: Math.PI, side: 'w' }, { id: 'river', t: 'Riverside', x: 562, z: -8, ry: -Math.PI / 2, side: 'e' }, { id: 'beach', t: 'Vinland Beach', x: -182, z: -751, ry: Math.PI, side: 'w' }];
+    { id: 'garden', t: 'Garden District', x: -624, z: -122, ry: Math.PI, side: 'w' }, { id: 'river', t: 'Riverside', x: 562, z: -8, ry: -Math.PI / 2, side: 'e' }, { id: 'beach', t: 'Vinland Beach', x: -196, z: -751, ry: Math.PI, side: 'w' }];   // 9 Dec (Dev OK): was x −182, on the mouth of the side road; 14 m west on the same pavement
   if (window.VIN_CITY) STP.push({ id: 'city', t: 'New City', x: VIN_CITY.cx - 8, z: VIN_CITY.cz + 42, ry: Math.PI, side: 'e', far: true });   // the square beside City Hall
   try { const H = FOR.hub; STP.push({ id: 'forest', t: 'Vinland Forest', x: H.x, z: H.z + H.r - 6, ry: 0, side: 'w', far: true }); } catch (e) {}   // Forest Square, where the trail comes in
   try { (RAN.towns || []).forEach(t => { if (/^(Brookhaven|Ashford)$/.test(t.name)) STP.push({ id: t.name === 'Ashford' ? 'ash' : 'brook', t: t.name, x: t.x - 24, z: t.z + 37, ry: 0, side: t.x > 470 ? 'e' : 'w', far: true, own: true }); }); } catch (e) {}   // the town square's own shelter (no second one)
@@ -4296,7 +4296,8 @@ var BLD = null;
     for (const s of STP) if (!s.far && s.x >= ox && s.x < ox + TILE && s.z >= oz && s.z < oz + TILE) { let p = PCS.get(s.id); if (!p) { const L = {}; try { putShelter((b, ...a) => { (L[b] = L[b] || []).push(a); }, s); } catch (e) {}
         p = Object.keys(L).map(b => { const T9 = L[b], P = new Float32Array(T9.length * 9), C = new Uint8Array(T9.length * 9); T9.forEach((a, i) => { P.set(a.slice(0, 9), i * 9); C.set(a.slice(9, 18), i * 9); }); return { b: +b, P, C }; }); if (p.length) PCS.set(s.id, p); }
       out.push(...p); } return out; };
-  for (const s of STP) if (!s.far) { const k = tkey(s.x, s.z); if (tiles.get(k)) { dropTile(k); } }   // squares already built before this ran: rebuilt with the shelter on the next stream
+  for (const s of STP) if (!s.far) { const k = tkey(s.x, s.z); if (tiles.get(k)) { dropTile(k); } }
+  setTimeout(() => { try { STP.forEach(s => { const c = Math.cos(s.ry), sn = Math.sin(s.ry); let on = 0; for (let lx = -2.2; lx <= 2.2; lx += 0.55) for (const lz of [-0.8, 0, 0.8]) if (carOn(s.x + lx * c + lz * sn, s.z - lx * sn + lz * c)) on++; if (on) console.warn('bus stop on a road:', s.id, on + '/27'); }); } catch (e) {} }, 8000);   // 9 Dec (Dev): a shelter must never stand on a road   // squares already built before this ran: rebuilt with the shelter on the next stream
   const farMesh = new Map();
   const farTick = () => { for (const s of STP) { if (!s.far || s.own) continue; const near = Math.hypot(s.x - px, s.z - pz) < 260; let m = farMesh.get(s.id);
       if (near && !m && shelterTris()) { const L = {}; putShelter((b, ...a) => { (L[b] = L[b] || []).push(a); }, s);
