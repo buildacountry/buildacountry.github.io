@@ -1153,6 +1153,8 @@ function openMenu(focus) { menuShow(focus ? 'go' : menuTab); menuEl.hidden = fal
 const closeMenu = () => { menuEl.hidden = true; $('czFindI').blur(); };
 $('czMe').onclick = () => openMenu(!meName); $('czMenuX').onclick = closeMenu; menuEl.addEventListener('pointerdown', e => { if (e.target === menuEl) closeMenu(); });
 function VTe(n, p, k) { try { if (window.VT) (k ? VT.once(n, p, k) : VT.ev(n, p)); } catch (e) {} }   // 9 Dec (Dev, STEP 2): analytics (map/vtrack.js), test game only
+// 9 Dec (Dev, STEP 3): visiting a home by name and the Shop's ride to the Mall count as 1 free-bus trip (same 5 a day, same chip, same "no trips" card)
+function busPay(id, go) { const D = CZ.day1; if (!D || !D.busGo) return go(); D.busGo(id, go); }
 function busTo(x, z, label, then) { VTe('travel', { f: where || '', t: String(label || '') }); closeMenu(); if (driving) leaveCar(); if (sitting) standUp(); const fd = $('czFade'); fd.classList.add('on');
   setTimeout(() => { const f = findFree(x, z); px = f[0]; pz = f[1]; footY = floorAt(px, pz, GND); stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); first = true; mapK = '';
     setTimeout(() => { fd.classList.remove('on'); toast(label); if (then) then(); }, 120); }, RM ? 0 : 360); }
@@ -1167,7 +1169,7 @@ $('czFind').onsubmit = e => { e.preventDefault(); const raw = $('czFindI').value
   if (!raw) { msg.textContent = 'Type an Instagram name, like your own.'; return; }
   if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet. Follow @buildacountry and comment HOME to get yours.'; return; }
   const mine = meHome === h; $('czFindI').value = '';   /* 1 Dec: a typed name is a visit; only the login makes a home yours */
-  busTo(h.x, h.z + 9, mine ? 'Welcome home, @' + h.user : "This is @" + h.user + "'s home", () => { visitedHome = true; if (!mine && !SESS()) setTimeout(() => toast('Is this you? Log in from the menu to make it yours'), 2800); }); };
+  const goV = () => busTo(h.x, h.z + 9, mine ? 'Welcome home, @' + h.user : "This is @" + h.user + "'s home", () => { visitedHome = true; if (!mine && !SESS()) setTimeout(() => toast('Is this you? Log in from the menu to make it yours'), 2800); }); if (mine) goV(); else busPay('visit', goV); };
 showMe();
 // --- keys on laptops: E action, C car, P photo, M menu, Esc closes
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') closeMenu(); return; } if (e.repeat || (window.VFRONT && VFRONT.on)) return; const k = e.key.toLowerCase();
@@ -3294,7 +3296,7 @@ function showWelcome(m) { welMode = m || welMode; $('czWelC').innerHTML = welHTM
   const f = $('czWelF'); if (f) { f.onsubmit = e => { e.preventDefault(); const raw = $('czWelI').value.trim().replace(/^@/, ''), h = homeOf(raw), msg = $('czWelM');
       if (!raw) { msg.textContent = 'Type an Instagram name, like @yourname.'; return; }
       if (!h) { msg.textContent = 'No home for @' + raw.slice(0, 30) + ' yet.'; return; }
-      welEl.hidden = true; $('czWelI').blur(); busTo(h.x, h.z + 9, "This is @" + h.user + "'s home", () => { visitedHome = true; }); };
+      welEl.hidden = true; $('czWelI').blur(); const goV = () => busTo(h.x, h.z + 9, "This is @" + h.user + "'s home", () => { visitedHome = true; }); if (h === meHome) goV(); else busPay('visit', goV); };
     setTimeout(() => { if (!TOUCH) $('czWelI').focus(); }, 300); } }
 async function clNew() { LG.st = 'getting'; showWelcome('login');
   try { const r = await lapi({ action: 'code_new' }); if (!r || !r.ok) throw 0; Object.assign(LG, { code: r.code, poll: r.poll, exp: new Date(r.expires).getTime(), st: 'wait' }); clSave(); } catch (e) { LG.st = 'error'; }
@@ -3481,7 +3483,7 @@ const shopEl = document.createElement('div'); shopEl.id = 'czShop'; shopEl.hidde
 shopEl.addEventListener('pointerdown', e => { if (e.target === shopEl) shopClose(); });
 const MALL = MDX.places.find(q => q[0] === 'Mall');
 function nearMall() { try { if (!MALL) return false; } catch (e) { return false; } const m = 12; return px > MALL[1] - m && px < MALL[1] + MALL[3] + m && pz > MALL[2] - m && pz < MALL[2] + MALL[4] + m; }
-function goMall() { if (!MALL) return shopOpen(); const p = roadNear(MALL[1] + MALL[3] / 2, MALL[2] + MALL[4] / 2); busTo(p[0], p[1], 'Free bus: Mall', () => setTimeout(() => toast('Tap 🛍️ Shop to open it'), 1200)); }
+function goMall() { if (!MALL) return shopOpen(); const p = roadNear(MALL[1] + MALL[3] / 2, MALL[2] + MALL[4] / 2); busPay('mall', () => busTo(p[0], p[1], 'Free bus: Mall', () => setTimeout(() => toast('Tap 🛍️ Shop to open it'), 1200))); }
 const myHouse = () => meHome && !meHome.flat && !meHome.villa;
 async function shopLoad() { const se = SESS(); if (!se) { SH_set('out'); return; } SH_set('load'); let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) {}
   if (!r || !r.ok) { SH_set('err'); return; } SHOP.coins = r.coins || 0; SHOP.owned = new Set(r.owned || []); SHOP.look = r.look || {}; SHOP.prices = r.prices || {}; coinShow(SHOP.coins); SH_set('ok'); }
@@ -4332,12 +4334,17 @@ var BLD = null;
   const busAsk = (dest, tour) => { const se = SESS();
     if (!se) { if (tour) return Promise.resolve(true); const n = guestN(); if (n >= BUS.max) return Promise.resolve(false); LS.set('vin_bus', { d: busDay(), n: n + 1 }); return Promise.resolve(true); }   // not logged in: counted on this phone
     const t = new Promise(r => setTimeout(() => r(null), 5000));
-    return Promise.race([capi({ action: 'bus', token: se.token, dest: dest.id, tour }), t]).then(r => { if (r && r.ok) { D1.busSet(r.left); return true; } if (r && r.error === 'limit') { D1.busSet(0); return false; } return true; }, () => true); };   // no answer: the trip goes (never stuck)
+    const late = () => { const q = LS.get('vin_busq') || []; if (q.length < 20) q.push({ dest: dest.id, tour: !!tour, at: Date.now() }); LS.set('vin_busq', q); if (!tour) D1.busSet(D1.busLeft() - 1); return true; };
+    return Promise.race([capi({ action: 'bus', token: se.token, dest: dest.id, tour }), t]).then(r => { if (!r) return late(); if (r.ok) { D1.busSet(r.left); busFlush(); return true; } if (r.error === 'limit') { D1.busSet(0); return false; } return true; }, late); };   // no answer in 5 s: the trip goes, counted here, sent when the connection is back (9 Dec, Dev)
+  let flushing = false; const busFlush = async () => { const se = SESS(); if (flushing || !se) return; flushing = true;
+    try { let q = LS.get('vin_busq') || []; while (q.length) { const x = q[0]; let r = null; try { r = await capi({ action: 'bus', token: se.token, dest: x.dest, tour: x.tour, late: true }); } catch (e) {} if (!r || (!r.ok && r.error !== 'bad place')) break; if (r.ok) D1.busSet(r.left); q = q.slice(1); LS.set('vin_busq', q); } } finally { flushing = false; } };
+  addEventListener('online', () => busFlush()); setTimeout(busFlush, 4000); D1.busFlush = busFlush;
   const ICL = SV('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z'), ICC = SV('M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5M7.5 13.5h.01M16.5 13.5h.01');
   const chip = () => { const n = D1.busLeft(); return `<span class="ch${n ? '' : ' out'}">${n} trip${n === 1 ? '' : 's'} left today</span>`; };
   function homeBtn(onPick) { const b = document.createElement('button'); b.type = 'button'; b.className = 'me'; b.innerHTML = `<i>${ICH}</i><span>My home</span><small class="fr">Always free</small>`; b.onclick = e => { e.stopPropagation(); onPick({ home: true }); }; return b; }
   function fillList(box, here, onPick) { box.textContent = ''; box.classList.add('czTl'); const out = D1.busLeft() <= 0 && !(T1 && T1.on);
-    STP.forEach(st => { const b = document.createElement('button'); b.type = 'button'; const isHere = here && st.id === here.id;
+    const list = STP.slice(); if (MALL) { const p = roadNear(MALL[1] + MALL[3] / 2, MALL[2] + MALL[4] / 2), i = list.findIndex(x => x.id === 'plaza') + 1; list.splice(i, 0, { id: 'mall', t: 'Mall', fx: p[0], fz: p[1], ry: 0, x: p[0], z: p[1] }); }   // 9 Dec (Dev): the Mall from any stop, 1 trip
+    list.forEach(st => { const b = document.createElement('button'); b.type = 'button'; const isHere = here && st.id === here.id;
       b.innerHTML = `<i>${out && !isHere ? ICL : ICB}</i><span></span>${isHere ? '' : out ? '<small>Tomorrow</small>' : '<small class="tr">1 trip</small>'}`; b.querySelector('span').textContent = st.t; if (isHere) b.querySelector('span').insertAdjacentHTML('beforeend', '<em>You are here</em>');   /* under the name: long names never get cut */
       if (isHere) b.disabled = true; else if (out) b.className = 'lk';
       b.onclick = e => { e.stopPropagation(); if (out) { closeCard(); closeMenu(); D1.guideTo(st.fx, st.fz); toast('Follow the arrows to ' + st.t); return; } onPick({ s: st }); }; box.appendChild(b); }); }
@@ -4365,6 +4372,7 @@ var BLD = null;
   D1.fillMenu = () => { const box = $('czBus'); if (!box) return; box.textContent = ''; const pin = document.createElement('div'), L = document.createElement('div'); pin.className = 'czTl'; box.append(pin, L);
     render(null, pin, L, D1.stopAt(px, pz, 6), r => { closeMenu(); D1.trip(r.home ? { home: true } : r.s); }); };
   const limitHit = () => { VTe('trip_limit_hit', null, 'trip_limit_hit'); D1.openCard(); };
+  D1.busGo = (id, go) => { if (tripBusy) return; if (D1.busLeft() <= 0) { closeMenu(); limitHit(); return; } tripBusy = true; busAsk({ id }, false).then(ok => { tripBusy = false; if (!ok) { closeMenu(); limitHit(); return; } go(); }); };
   D1.closeCard = closeCard;
 
   // ---- your gate (the pavement between your home and its street), the same spot the lobby uses
