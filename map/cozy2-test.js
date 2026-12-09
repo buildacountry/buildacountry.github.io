@@ -4254,6 +4254,17 @@ var BLD = null;
 .czTl button i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #e7f3ef; color: #2b9b86; font-style: normal; } .czTl button i svg { width: 17px; height: 17px; }
 .czTl button.me i { background: #fff0c9; color: #c98a1a; } .czTl button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .czTl button small { font: 500 12px var(--FR, Fredoka, sans-serif); opacity: .65; }
 .czTl button:active { transform: translateY(2px); box-shadow: none; } .czTl button[disabled] { opacity: .5; cursor: default; }
+/* 9 Dec (Dev, STEP 3): free bus limits: trips chip, row labels, the "leave from bus stops" / "no more trips" box */
+#czTrav .th b { white-space: nowrap; } #czTrav .czPin:has(+ .czTl[hidden]), #czTrav .czPin .czBx:last-child { margin-bottom: 0; } #czBus .czBx .go { background: #2b9b86 !important; color: #fff !important; box-shadow: 0 3px 0 #1f7666 !important; border-radius: 12px !important; min-height: 44px; } #czTrav .czTl[hidden] { display: none; } .czTl button span em { display: block; margin-top: 1px; font: 500 12px var(--FR, Fredoka, sans-serif); font-style: normal; opacity: .8; } #czTrav .czTl:not(.czPin) { scrollbar-width: none; } #czTrav .czTl::-webkit-scrollbar { display: none; }
+#czTrav .th .ch { margin-left: auto; flex: none; height: 24px; line-height: 24px; padding: 0 10px; border-radius: 12px; background: #e3f1ec; color: #2b9b86; font: 600 12px var(--FR, Fredoka, sans-serif); white-space: nowrap; }
+#czTrav .th .ch.out { background: #fbe3d6; color: #a4532a; }
+.czTl button small.fr { color: #2b9b86; opacity: 1; font-weight: 600; } .czTl button small.tr { color: #b08a68; opacity: 1; }
+.czTl button.lk { opacity: .55; } .czTl button.lk i { background: #efe6d6; color: #8a6f58; }
+.czBx { flex: none; display: flex; flex-direction: column; gap: var(--g); margin-bottom: var(--g); padding: var(--g2); border-radius: 14px; background: #f6ead3; }
+.czBx .r { display: flex; align-items: center; gap: var(--g2); } .czBx .r i { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fff; color: #2b9b86; } .czBx .r i svg { width: 20px; height: 20px; }
+.czBx b { display: block; font: 600 14px/1.25 var(--FR, Fredoka, sans-serif); } .czBx small { display: block; margin-top: 2px; font: 500 12px var(--FR, Fredoka, sans-serif); color: var(--br2, #8a6f58); }
+.czBx .go { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 12px; background: #2b9b86; color: #fff; font: 700 15px var(--FR, Fredoka, sans-serif); cursor: pointer; box-shadow: 0 3px 0 #1f7666; }
+.czBx .go svg { width: 20px; height: 20px; } .czBx .go:active { transform: translateY(2px); box-shadow: none; }
 #czMenu #czBus { display: flex !important; flex-direction: column; gap: var(--g, 8px); }
 @keyframes czGlw { 50% { box-shadow: 0 0 0 10px rgba(255,194,61,.45), 0 0 26px 10px rgba(255,194,61,.55); } }
 #czStick.czGlow { opacity: 1 !important; animation: czGlw 1.3s ease-in-out infinite; }
@@ -4310,18 +4321,49 @@ var BLD = null;
       for (let lx = -2.2; lx <= 2.2; lx += WG.s * 0.5) for (const lz of [-0.8, -0.65]) { const x = s.x + lx * c + lz * sn, z = s.z - lx * sn + lz * c, i = Math.floor((x - WG.x0) / WG.s), j = Math.floor((z - WG.z0) / WG.s); if (i >= 0 && j >= 0 && i < WG.w && j < WG.h) G2[j * WG.w + i] = 1; } }); } catch (e) {}
 
   // ---- one travel list (the stop's card and Menu → Free bus show exactly the same rows)
-  const rows = here => (meHome ? [{ home: true, t: 'My home' }] : []).concat(STP.map(s => ({ s, t: s.t })));
-  function fillList(box, here, onPick) { box.textContent = ''; box.classList.add('czTl');
-    rows(here).forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = r.home ? 'me' : ''; const isHere = r.s && here && r.s.id === here.id;
-      b.innerHTML = `<i>${r.home ? ICH : ICB}</i><span></span>${isHere ? '<small>You are here</small>' : ''}`; b.querySelector('span').textContent = r.t; if (isHere) b.disabled = true;
-      b.onclick = e => { e.stopPropagation(); onPick(r); }; box.appendChild(b); }); }
+  // 9 Dec (Dev, STEP 3): My home is always free from anywhere. Other districts: only from a bus stop, 5 free trips a day (new at 00:00 India time);
+  // the server counts them ('bus' action). Day 1 tour trips do not count. Away from a stop: only My home + the way to the nearest stop.
+  const BUS = D1.bus = { max: 5, left: null, d: '' };
+  const busDay = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
+  const guestN = () => { const o = LS.get('vin_bus') || {}; return o.d === busDay() ? o.n || 0 : 0; };
+  D1.busLeft = () => SESS() ? (BUS.left == null || BUS.d !== busDay() ? BUS.max : BUS.left) : Math.max(0, BUS.max - guestN());
+  D1.busSet = n => { if (n == null) return; BUS.left = Math.max(0, +n); BUS.d = busDay(); };
+  const busAsk = (dest, tour) => { const se = SESS();
+    if (!se) { if (tour) return Promise.resolve(true); const n = guestN(); if (n >= BUS.max) return Promise.resolve(false); LS.set('vin_bus', { d: busDay(), n: n + 1 }); return Promise.resolve(true); }   // not logged in: counted on this phone
+    const t = new Promise(r => setTimeout(() => r(null), 5000));
+    return Promise.race([capi({ action: 'bus', token: se.token, dest: dest.id, tour }), t]).then(r => { if (r && r.ok) { D1.busSet(r.left); return true; } if (r && r.error === 'limit') { D1.busSet(0); return false; } return true; }, () => true); };   // no answer: the trip goes (never stuck)
+  const ICL = SV('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z'), ICC = SV('M5 16l1.5-5h11L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5M7.5 13.5h.01M16.5 13.5h.01');
+  const chip = () => { const n = D1.busLeft(); return `<span class="ch${n ? '' : ' out'}">${n} trip${n === 1 ? '' : 's'} left today</span>`; };
+  function homeBtn(onPick) { const b = document.createElement('button'); b.type = 'button'; b.className = 'me'; b.innerHTML = `<i>${ICH}</i><span>My home</span><small class="fr">Always free</small>`; b.onclick = e => { e.stopPropagation(); onPick({ home: true }); }; return b; }
+  function fillList(box, here, onPick) { box.textContent = ''; box.classList.add('czTl'); const out = D1.busLeft() <= 0 && !(T1 && T1.on);
+    STP.forEach(st => { const b = document.createElement('button'); b.type = 'button'; const isHere = here && st.id === here.id;
+      b.innerHTML = `<i>${out && !isHere ? ICL : ICB}</i><span></span>${isHere ? '' : out ? '<small>Tomorrow</small>' : '<small class="tr">1 trip</small>'}`; b.querySelector('span').textContent = st.t; if (isHere) b.querySelector('span').insertAdjacentHTML('beforeend', '<em>You are here</em>');   /* under the name: long names never get cut */
+      if (isHere) b.disabled = true; else if (out) b.className = 'lk';
+      b.onclick = e => { e.stopPropagation(); if (out) { closeCard(); closeMenu(); D1.guideTo(st.fx, st.fz); toast('Follow the arrows to ' + st.t); return; } onPick({ s: st }); }; box.appendChild(b); }); }
+  // the box: away from a stop (the way to the nearest one), or no trips left (your car, or walk)
+  function boxEl(kind, near) { const bx = document.createElement('div'); bx.className = 'czBx';
+    if (kind === 'away') { const d = Math.round(Math.hypot(near.fx - px, near.fz - pz)); bx.innerHTML = `<div class="r"><i>${ICB}</i><div><b>Other districts leave from bus stops</b><small></small></div></div><button type="button" class="go">Show the way</button>`;
+      bx.querySelector('small').textContent = 'Nearest stop: ' + near.t + ' · ' + d + ' m'; bx.querySelector('.go').onclick = e => { e.stopPropagation(); closeCard(); closeMenu(); D1.guideTo(near.fx, near.fz); }; }
+    else { const car = D1.carOk(); bx.innerHTML = `<div class="r"><div><b>No more free trips today.</b><small>New trips tomorrow morning. Drive your car or walk!</small></div></div><button type="button" class="go">${car ? ICC + 'Call my car' : 'Walk there'}</button>`;
+      bx.querySelector('.go').onclick = e => { e.stopPropagation(); if (car) { closeCard(); closeMenu(); callCar(); } else { const sm = bx.querySelector('small'); sm.textContent = 'Tap a place below and follow the arrows.'; } }; }
+    return bx; }
   const card = document.createElement('div'); card.id = 'czTrav'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Free bus');
   card.innerHTML = `<div class="th"><button type="button" class="bk" aria-label="Back">${ICK}</button><b>Free bus</b></div><div class="czPin czTl"></div><div class="czTl"></div>`; root.appendChild(card);
   const closeCard = () => { card.hidden = true; }; card.querySelector('.bk').onclick = e => { e.stopPropagation(); closeCard(); };
   card.addEventListener('pointerdown', e => e.stopPropagation());
-  D1.openCard = here => { const L = card.querySelector('.czTl:not(.czPin)'), pin = card.querySelector('.czPin'); fillList(L, here, r => { closeCard(); D1.trip(r.home ? { home: true } : r.s); }); pin.textContent = ''; const me0 = L.querySelector('button.me'); if (me0) pin.appendChild(me0);
+  // one renderer for the stop's card and the menu: here = the stop you stand at (null = away from stops)
+  function render(head, pin, L, here, onPick) { if (head) { const o = head.querySelector('.ch'); if (o) o.remove(); head.insertAdjacentHTML('beforeend', chip()); }
+    pin.textContent = ''; const tour = T1 && T1.on, out = D1.busLeft() <= 0 && !tour;
+    if (meHome) pin.appendChild(homeBtn(onPick));
+    if (!here && !tour) { const n = nearStop(px, pz); L.textContent = ''; L.hidden = true; if (n) pin.appendChild(boxEl('away', n)); return; }
+    if (out) pin.insertBefore(boxEl('out'), pin.firstChild);
+    L.hidden = false; fillList(L, here, onPick); }
+  D1.openCard = here => { here = here || D1.stopAt(px, pz, 6); card.atStop = !!here; /* opened at a stop: it closes when you walk away */ const L = card.querySelector('.czTl:not(.czPin)'), pin = card.querySelector('.czPin');
+    render(card.querySelector('.th'), pin, L, here, r => { closeCard(); D1.trip(r.home ? { home: true } : r.s); });
     card.hidden = false; L.scrollTop = 0; const more = () => L.classList.toggle('czFadeB', L.scrollTop + L.clientHeight < L.scrollHeight - 4); L.onscroll = more; requestAnimationFrame(more); for (const k in keys) keys[k] = false; };
-  D1.fillMenu = () => { const box = $('czBus'); if (box) fillList(box, null, r => { closeMenu(); D1.trip(r.home ? { home: true } : r.s); }); };
+  D1.fillMenu = () => { const box = $('czBus'); if (!box) return; box.textContent = ''; const pin = document.createElement('div'), L = document.createElement('div'); pin.className = 'czTl'; box.append(pin, L);
+    render(null, pin, L, D1.stopAt(px, pz, 6), r => { closeMenu(); D1.trip(r.home ? { home: true } : r.s); }); };
+  const limitHit = () => { VTe('trip_limit_hit', null, 'trip_limit_hit'); D1.openCard(); };
   D1.closeCard = closeCard;
 
   // ---- your gate (the pavement between your home and its street), the same spot the lobby uses
@@ -4339,6 +4381,9 @@ var BLD = null;
     stream(px, pz, true); streamNature(px, pz, true); FOR.stream(px, pz, true); RAN.stream(px, pz, true); refreshPeople(); mapK = ''; first = true; };
   const arrived = dest => { D1.lastTrip = { id: dest.home ? 'home' : dest.id, t: performance.now() }; if (!dest.home && dest.id === 'plaza') D1.plazaTrip = true; if (dest.home) D1.homeTrip = true; checkTasks(); if (D1.onTrip) D1.onTrip(dest); };
   D1.trip = (dest, opt) => { if (tripBusy || !dest) return; if (dest.home && !meHome) return; closeMenu(); closeCard();
+    if (!dest.home && !(opt && opt.ok)) { const tour = !!(T1 && T1.on); if (!tour && D1.busLeft() <= 0) { limitHit(); return; }   // 9 Dec (Dev, STEP 3): the server says yes first
+      tripBusy = true; const fd = $('czFade'), fly1 = !LS.get('vin_trip1'); if (!fly1) { fd.style.transition = 'opacity .36s'; fd.classList.add('on'); }
+      busAsk(dest, tour).then(ok => { tripBusy = false; if (!ok) { fd.classList.remove('on'); limitHit(); return; } D1.trip(dest, Object.assign({}, opt, { ok: 1 })); }); return; }
     if (!LS.get('vin_trip1')) { LS.set('vin_trip1', 1); return fly(dest); }
     tripBusy = true; const fd = $('czFade'); fd.style.transition = 'opacity .36s'; fd.classList.add('on');
     setTimeout(() => { CZ.noDraw = true; land(dest); requestAnimationFrame(() => requestAnimationFrame(() => { CZ.noDraw = false; requestAnimationFrame(() => { fd.classList.remove('on'); tripBusy = false; toast('Free bus: ' + (dest.home ? 'My home' : dest.t)); arrived(dest); }); })); }, RM ? 0 : 360); };
@@ -4387,7 +4432,7 @@ var BLD = null;
   // ---- the car: Day 1 players have none until the gift. null = the server did not say (old server): never take a car away.
   D1.car = null; D1.carOk = () => TEST ? !!st().gift : D1.car !== false;
   D1.applyCar = () => { const ok = D1.carOk(); driveBtn.hidden = !ok; if (CZ.placeArc) CZ.placeArc(); };
-  D1.fromWallet = r => { if (!r) return; if (r.level) D1.lvFloor(r.level);   /* 9 Dec: the server's level (never down) */ if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
+  D1.fromWallet = r => { if (!r) return; if (r.bus_left != null && D1.busSet) D1.busSet(r.bus_left); if (r.level) D1.lvFloor(r.level);   /* 9 Dec: the server's level (never down) */ if (r.car_unlocked != null) D1.car = !!r.car_unlocked; if (r.gift) sv({ giftReady: 1 }); const e = r.vera_earned != null ? r.vera_earned : r.earned; if (e != null) D1.setEarned(e, false); D1.applyCar(); D1.maybeList(); };
   D1.isNew = () => TEST ? !st().done : D1.car === false || (D1.car == null && !LS.get('vin_seen0'));
   D1.maybeList = () => { };   // set below (today's list)
   D1.applyCar();
@@ -4471,7 +4516,7 @@ var BLD = null;
   // 9 Dec (Dev, STEP 1): "Show me" on the level-up card: the same ground arrows to any place (the Job Centre), gone when you get there
   D1.guide = null; D1.guideTo = (x, z) => { D1.guide = { x, z }; AR.key = ''; };
   const guideTick = () => { const g = D1.guide; if (!g || T1.on) return; if (Math.hypot(px - g.x, pz - g.z) < 5) { D1.guide = null; clearRoute(); ring.visible = false; return; } setRoute(g.x, g.z, 'guide'); drawArrows(); showRing(g.x, g.z); };
-  setInterval(() => { try { guideTick(); } catch (e) {} try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
+  setInterval(() => { try { guideTick(); } catch (e) {} try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && card.atStop && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
   setInterval(() => { if (T1.on && AR.pts.length) drawArrows(); }, 60);   // the arrows follow you smoothly (one instanced mesh)
   D1.skip = () => { VTe('skip_tour', { k: ORDER.findIndex(id => !done(id)) + 1 }, 'skip_tour'); sv({ skip: 1 }); tourEnd(); };
   D1.menuTab = () => { const on = T1.on && done('beach') && !done('home') && !D1.homeTrip; LS.set('vin_d1home', on ? 1 : 0); return on ? 'profile' : null; };   // the panel's My home pulses while this is the Day 1 step
