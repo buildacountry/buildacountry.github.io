@@ -25,8 +25,10 @@
   // the box seen in the character frame: x/y/z ranges
   function span(box, g) { const T = THREE, inv = new T.Matrix4().copy(g.matrix).invert(), b = new T.Box3(), c = box.b, v = new T.Vector3();
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? c.max.x : c.min.x, i & 2 ? c.max.y : c.min.y, i & 4 ? c.max.z : c.min.z).applyMatrix4(inv); b.expandByPoint(v); } return b; }
-  function bx(par, mat, w, h, d, x, y, z) { const T = THREE, m = new THREE.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; }
-  function cyl(par, mat, r0, r1, h, x, y, z, seg) { const T = THREE, m = new T.Mesh(new T.CylinderGeometry(r0, r1, h, seg || 16), mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; }
+  const GEO = new Map(), geo = (k, f) => GEO.get(k) || GEO.set(k, f()).get(k);   // 9 Dec (perf): one shared shape per size: every driver's cap (and every hat of the same size) uses the same geometry
+  const r3 = v => Math.round(v * 1000) / 1000;
+  function bx(par, mat, w, h, d, x, y, z) { const T = THREE; w = r3(w); h = r3(h); d = r3(d); const m = new THREE.Mesh(geo('b' + w + ',' + h + ',' + d, () => new T.BoxGeometry(w, h, d)), mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; }
+  function cyl(par, mat, r0, r1, h, x, y, z, seg) { const T = THREE; r0 = r3(r0); r1 = r3(r1); h = r3(h); const m = new T.Mesh(geo('c' + r0 + ',' + r1 + ',' + h + ',' + (seg || 16), () => new T.CylinderGeometry(r0, r1, h, seg || 16)), mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; }
   function hat(kind, s, mat, col) { const T = THREE, g = new T.Group(), W = s.max.x - s.min.x, H = s.max.y - s.min.y, D = s.max.z - s.min.z, cx = (s.max.x + s.min.x) / 2, cz = (s.max.z + s.min.z) / 2;
     const C = mat(col), dark = mat('#2b2420'), lite = mat('#fff8ec'), gold = mat('#c9a24a'), yb = s.min.y + H * 0.56, top = s.max.y + H * 0.04, ch = top - yb;   // crown from the hairline to just over the top of the hair
     if (kind === 'cap') { bx(g, C, W * 1.04, ch * 0.7, D * 1.04, cx, yb + ch * 0.35, cz); bx(g, C, W * 0.9, ch * 0.32, D * 0.9, cx, yb + ch * 0.84, cz); bx(g, C, W * 0.86, H * 0.05, D * 0.42, cx, yb + H * 0.02, s.max.z + D * 0.2); bx(g, lite, W * 0.16, H * 0.06, W * 0.16, cx, top + H * 0.02, cz); }
@@ -43,7 +45,7 @@
     if (kind === 'scarf') { const C = mat(col); bx(g, C, W * 1.02, H * 0.16, D * 1.1, cx, s.max.y - H * 0.06, cz); bx(g, C, W * 0.2, H * 0.5, D * 0.12, cx + W * 0.2, s.max.y - H * 0.34, s.max.z + D * 0.06); }
     return g; }
   function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c + (k < 0 ? c * k : (255 - c) * k)))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(c => c.toString(16).padStart(2, '0')).join(''); }
-  function clear(root) { (root.userData.vacc || []).forEach(o => { if (o.parent) o.parent.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }); root.userData.vacc = []; }
+  function clear(root) { (root.userData.vacc || []).forEach(o => { if (o.parent) o.parent.remove(o); }); /* 9 Dec: shapes are shared now, so they are kept (never disposed) */ root.userData.vacc = []; }
   // put a look's hat and extra on a citizen; '' / 'none' / unknown = nothing. Safe to call again (replaces).
   function apply(root, look, mat) { if (!root || !window.THREE) return; clear(root); look = look || {}; const col = HATC[(look.hatColor | 0) % HATC.length] || HATC[0];
     const put = (boneName, make) => { const bone = boneOf(root, boneName), box = bone && partBox(root, boneName); if (!box) return; const f = frame(box), s = span(box, f), g = make(s); f.add(g); bone.add(f); root.userData.vacc.push(f); };

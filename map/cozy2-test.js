@@ -521,9 +521,10 @@ function buildTile(k, lod) {
 const tilesExtra = new Map();
 // nature is small, so it is only built close to you (the haze hides it further away)
 const NVIEW = PHONE ? 95 : 140, natTiles = new Map(), natOcc = new Map();
-function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE; let tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1); let M = ready && CZ.topMask ? CZ.topMask(ox, oz) : null;   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
-  const sc = M ? natScore(ox, oz, M) : 0; if (M && sc < 0.35) M = null;   // almost no green where the map says green: the ground's picture had not loaded yet
-  const tr = (natTry.get(k) || 0) + 1; natTry.set(k, tr); if (tr <= 4) natCheck.set(k, [performance.now() + (M ? 2500 : 900), sc]); else natCheck.delete(k);   // look again soon: big painted pieces of the next squares may still be coming in
+function buildNature(k, M0) { if (!ground.has(k)) return; const ox = kX(k) * TILE, oz = kZ(k) * TILE; let tris = []; const tl = tiles.get(k), ready = tiles.has(k) && (!tl || tl.userData.lod <= 1), kept = natKeep.get(k);
+  let M = kept || M0 || (ready && CZ.topMask ? CZ.topMask(ox, oz) : null);   /* 9 Dec (perf, Dev: lag on shifts): a square's finished photo is kept, so driving back past it reads nothing from the GPU */   // 29 Nov eve: a photo from above, so no tree or flower lands on a car park or a painted path
+  const sc = kept ? 1 : M ? natScore(ox, oz, M) : 0; if (M && sc < 0.35) M = null;   // almost no green where the map says green: the ground's picture had not loaded yet
+  if (!kept) { const tr = (natTry.get(k) || 0) + 1; natTry.set(k, tr); if (tr <= 4) natCheck.set(k, [performance.now() + (M ? 2500 : 900), sc, M]); else { natCheck.delete(k); if (M) keepMask(k, M); } }   // look again soon: big painted pieces of the next squares may still be coming in
   CZ.natMask = M; OCCREC = []; if (CZ.nature) CZ.nature(k, ox, oz, (...a) => tris.push(a)); CZ.natMask = null; natOcc.set(k, OCCREC); OCCREC = null; if (!tris.length) { natTiles.set(k, null); return; }
   if (CZ.apMask) { tris = tris.filter(a => !CZ.apMask((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3)); if (!tris.length) { natTiles.set(k, null); return; } }   // 6 Dec: nothing grows on the airport
   const TH = CZ.terrain && CZ.terrain.sq.size ? CZ.terrain : null; if (TH) tris = tris.filter(a => TH.wDepth((a[1] + a[4] + a[7]) / 3, (a[3] + a[6] + a[9]) / 3) < 0.05);   // 30 Nov: nothing grows in a lake
@@ -534,12 +535,13 @@ function buildNature(k) { if (!ground.has(k)) return; const ox = kX(k) * TILE, o
     for (let j = 0; j < 3; j++) { const d = (t * 3 + j) * 3; P[d] = Math.round((a[1 + j * 3] - ox) * 100); P[d + 1] = Math.round(a[2 + j * 3] * 100); P[d + 2] = Math.round((a[3 + j * 3] - oz) * 100); N[d] = NA.x * 127; N[d + 1] = NA.y * 127; N[d + 2] = NA.z * 127; C[d] = a[10]; C[d + 1] = a[11]; C[d + 2] = a[12]; } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3, true)); g.computeBoundingSphere();
   const m = new T.Mesh(g, (CZ.natMat && CZ.natMat(k)) || (MS.wind || (MS.wind = windify(MAT({ vertexColors: true }))))); m.position.set(ox, 0, oz); m.scale.setScalar(0.01); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); S3.add(m); natTiles.set(k, m); }
-const natCheck = new Map(), natTry = new Map(); let natRetryT = 0;
+const natCheck = new Map(), natTry = new Map(), natKeep = new Map(); let natRetryT = 0;
+const keepMask = (k, M) => { natKeep.delete(k); natKeep.set(k, M); if (natKeep.size > 80) natKeep.delete(natKeep.keys().next().value); };   // up to 80 squares (~1.7 MB)
 function natScore(ox, oz, M) { let a = 0, b = 0; for (let i = 2; i < TILE; i += 4) for (let j = 2; j < TILE; j += 4) if (CZ.greenAt(ox + i, oz + j)) { a++; if (M(ox + i, oz + j)) b++; } return a > 20 ? b / a : 1; }
 function streamNature(px, pz, all) { let n = 0; const now = performance.now(); if (now > natRetryT) for (const [k, [t, sc]] of natCheck) { if (!natTiles.has(k)) { natCheck.delete(k); natTry.delete(k); continue; } if (now < t) continue;
     natRetryT = now + 400; const tl = tiles.get(k), ox = kX(k) * TILE, oz = kZ(k) * TILE; if (!(tiles.has(k) && (!tl || tl.userData.lod <= 1))) { natCheck.set(k, [now + 900, sc]); break; }
-    const s2 = natScore(ox, oz, CZ.topMask(ox, oz)); if (Math.abs(s2 - sc) < 0.015) { natCheck.delete(k); natTry.delete(k); break; }   // same photo as before: done
-    const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k); break; } const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
+    const M2 = CZ.topMask(ox, oz), s2 = natScore(ox, oz, M2); if (Math.abs(s2 - sc) < 0.015) { natCheck.delete(k); natTry.delete(k); if (s2 >= 0.35) keepMask(k, M2); break; }   // same photo as before: done (and kept)
+    const m = natTiles.get(k); if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); buildNature(k, M2); break; }   /* the new photo is used as it is: no second read-back */ const r = Math.ceil(NVIEW / TILE) + 1, cx = Math.floor(px / TILE), cz = Math.floor(pz / TILE), need = new Set();
   for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const x0 = (cx + i) * TILE, z0 = (cz + j) * TILE, d = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)); if (d > NVIEW) continue; const k = kOf(cx + i, cz + j); need.add(k); if (!natTiles.has(k) && (all === 1 ? d < 30 && n++ < 1 : all ? d < 30 : n++ < 1)) buildNature(k); }   /* 7 Dec (load time): at the start only the squares right round you; the rest come one a frame */
   for (const [k, m] of natTiles) { if (need.has(k)) continue; const d = Math.hypot(Math.max(kX(k) * TILE - px, 0, px - kX(k) * TILE - TILE), Math.max(kZ(k) * TILE - pz, 0, pz - kZ(k) * TILE - TILE)); if (d > NVIEW + 90) { if (m) { S3.remove(m); m.geometry.dispose(); } natTiles.delete(k); } } return n; }
 const texGround = new Map();
@@ -2631,9 +2633,9 @@ const GRASS = (() => { const R = PHONE ? 24 : 32, CELL = 6, DENS = PHONE ? 2.0 :
     reset: () => { cells.clear(); cx0 = 1e9; }, n: () => mesh.count, max: MAXN, mesh, tris: () => mesh.count * BL * 2, rt, pix, green }; })();
 // 29 Nov eve: the same 'photo from above' for the small nature (trees, bushes, flowers) when a square is built, so none land on a car park
 // or a painted path either (Dev's phone showed a tree and flowers on the beach car park). 1 px = 1 m over the whole 128 m square.
-CZ.topMask = (() => { const MS = TILE + 16, rt = new T.WebGLRenderTarget(MS, MS); rt.texture.encoding = T.sRGBEncoding; const pix = new Uint8Array(MS * MS * 4), out = new Uint8Array(MS * MS);   // 8 m spare on each side: a grove may spill over the edge
+CZ.topMask = (() => { const MS = TILE + 16, rt = new T.WebGLRenderTarget(MS, MS); rt.texture.encoding = T.sRGBEncoding; const pix = new Uint8Array(MS * MS * 4);   // 8 m spare on each side: a grove may spill over the edge
   const ocam = new T.OrthographicCamera(-MS / 2, MS / 2, MS / 2, -MS / 2, 1, 30); ocam.up.set(0, 0, -1);
-  return (ox, oz) => { const x = ox + TILE / 2, z = oz + TILE / 2, x0 = x - MS / 2, z0 = z - MS / 2; ocam.position.set(x, 1.5, z); ocam.lookAt(x, 0, z); ocam.updateMatrixWorld();
+  return (ox, oz) => { const out = new Uint8Array(MS * MS), x = ox + TILE / 2, z = oz + TILE / 2, x0 = x - MS / 2, z0 = z - MS / 2; ocam.position.set(x, 1.5, z);   /* 9 Dec (perf): its own buffer, so a finished mask can be kept */ ocam.lookAt(x, 0, z); ocam.updateMatrixWorld();
     const au = R3.shadowMap.autoUpdate, prev = R3.getRenderTarget(), gv = CZ.grass && CZ.grass.mesh ? CZ.grass.mesh.visible : null; R3.shadowMap.autoUpdate = false; if (gv != null) CZ.grass.mesh.visible = false;
     R3.setRenderTarget(rt); R3.clear(); R3.render(S3, ocam); R3.readRenderTargetPixels(rt, 0, 0, MS, MS, pix); R3.setRenderTarget(prev); R3.shadowMap.autoUpdate = au; if (gv != null) CZ.grass.mesh.visible = gv;
     for (let p = 0; p < MS * MS; p++) { const r = pix[p * 4], g = pix[p * 4 + 1], b = pix[p * 4 + 2]; out[p] = (g > r * 1.06 && g > b * 1.2 && g > 30) ? 1 : 0; }   // sRGB: green ground, under any daylight
@@ -3123,6 +3125,7 @@ CZ.occDbg = () => { const c = CAM.position, L = []; for (const k of new Set([tke
 CZ.occ = () => ({ fading: [...OBX.fade.entries()].map(([id, f]) => [id, +f.a.toFixed(2), f.b.map(v => +v.toFixed(1))]) });
 function frame() { if (hidden) return; requestAnimationFrame(frame);
   if (CZ.pan && CZ.pan.on) { if (CZ.pan.solo && CZ.lobby && CZ.lobby.on) { const n = performance.now(); if (n - FC.t < CZ.lobby.gap()) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; } CZ.pan.frame(Math.min(clock.getDelta(), 0.05)); return; }   /* 8 Dec: the lobby's own screens keep your room behind */   /* 7 Dec: the citizen panel is open: the world sleeps (6n) */
+  if (CZ.jobs && CZ.jobs.card()) { const n = performance.now(); if (n - FC.t < 95) return; FC.t = n; }   /* 9 Dec (perf): a job card is open over a dark backdrop: the world behind draws at ~10 fps */
   const FRN = !!(window.VFRONT && VFRONT.on); if (FRN) { qT0 = 0; qF = 0; const n = performance.now();   /* slow frames here must not lower the graphics quality */
     if (CZ.lobby && CZ.lobby.on) { if (n - FC.t < CZ.lobby.gap()) return; FC.t = n; CZ.lobby.frame(Math.min(clock.getDelta(), 0.1)); return; }   /* 8 Dec (Dev): the lobby is your living room: only you are drawn, the world waits */
     if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
@@ -4103,7 +4106,7 @@ var BLD = null;
   // ---- my hats and extras, as soon as both the shared file and my saved look are here ----
   function myDress() { const j = CZ.job && CZ.job.job, l = Object.assign({}, savedLook(), j ? { job: j } : {}); if (window.VinAcc && (l.hat || l.acc || l.job)) VinAcc.apply(me.root, l, accMat); }
   CZ.myDress = () => { try { myDress(); } catch (e) {} };
-  if (!window.VinAcc) { const sc = document.createElement('script'); sc.src = 'kenney/acc.js?v=9dec'; sc.onload = () => { myDress(); refreshPeople(); }; document.head.appendChild(sc); } else myDress();
+  if (!window.VinAcc) { const sc = document.createElement('script'); sc.src = 'kenney/acc.js?v=9decb'; sc.onload = () => { myDress(); refreshPeople(); }; document.head.appendChild(sc); } else myDress();
   { let tries = 0; const iv = setInterval(() => { if (++tries > 30) clearInterval(iv); const u = meU(); if (u && window.VLOOKS && window.VLOOKS[u]) { clearInterval(iv); myDress(); refreshPeople(); } }, 2000); }
   // ---- the big map: the same drawing as the minimap, north up, drag to move, pinch or scroll to zoom, bus stops to tap ----
   const BIG = CZ.big = { on: false, x: 0, z: 0, R: 260 };
@@ -4486,7 +4489,7 @@ var BLD = null;
     const t = performance.now() / 1000; let n = 0; for (let i = bi + 1; i < AR.pts.length && n < ARN; i++) { const p = AR.pts[i]; if (Math.hypot(p[0] - px, p[1] - pz) > 55) break;
       const bob = 0.5 + 0.5 * Math.sin(t * 4 - i * 0.6); AP.set(p[0], floorAt(p[0], p[1], footY) + TER.hAt(p[0], p[1]) + 0.08 + 0.05 * bob, p[1]); AQ.setFromAxisAngle(UP, p[2]); AS.setScalar(0.9 + 0.12 * bob); AM.compose(AP, AQ, AS); arrows.setMatrixAt(n++, AM); }
     arrows.count = n; arrows.instanceMatrix.needsUpdate = true; return bd; }
-  const showRing = (x, z) => { ring.visible = true; ring.position.set(x, floorAt(x, z, GND) + 0.1 + TER.hAt(x, z), z); };
+  const showRing = (x, z) => { ring.visible = true; if (ring.userData.x === x && ring.userData.z === z) return; ring.userData.x = x; ring.userData.z = z; ring.position.set(x, floorAt(x, z, GND) + 0.1 + TER.hAt(x, z), z); };   /* 9 Dec (perf): moved only when its spot changes */
 
   // which leg are we on: the first task not done (tour order), then where you are
   const ORDER = ['plaza', 'bench', 'hello', 'bridge', 'beach', 'home'];
@@ -4533,7 +4536,7 @@ var BLD = null;
   // 9 Dec (Dev, STEP 1): "Show me" on the level-up card: the same ground arrows to any place (the Job Centre), gone when you get there
   D1.guide = null; D1.guideTo = (x, z, keep) => { D1.guide = { x, z, keep: !!keep }; AR.key = ''; };   // keep (9 Dec, deliveries): the ring stays at the door when you get there
   D1.guideOff = () => { D1.guide = null; clearRoute(); ring.visible = false; };
-  const guideTick = () => { const g = D1.guide; if (!g || T1.on) return; if (Math.hypot(px - g.x, pz - g.z) < 5) { if (g.keep) { clearRoute(); showRing(g.x, g.z); return; } D1.guide = null; clearRoute(); ring.visible = false; return; } setRoute(g.x, g.z, 'guide'); drawArrows(); showRing(g.x, g.z); };
+  const guideTick = () => { const g = D1.guide; if (!g || T1.on) return; if (Math.hypot(px - g.x, pz - g.z) < 5) { if (g.keep) { if (arrows.count) arrows.count = 0; showRing(g.x, g.z); return; }   /* 9 Dec (perf): the route is kept (no new search when you step back out) */ D1.guide = null; clearRoute(); ring.visible = false; return; } setRoute(g.x, g.z, 'guide'); drawArrows(); showRing(g.x, g.z); };
   setInterval(() => { try { guideTick(); } catch (e) {} try { tourTick(); } catch (e) { console.warn('day1', e); } if (!card.hidden && card.atStop && !D1.stopAt(px, pz, 6)) closeCard(); }, 250);   // the stop's card closes once you walk away
   setInterval(() => { if (T1.on && AR.pts.length) drawArrows(); }, 60);   // the arrows follow you smoothly (one instanced mesh)
   D1.skip = () => { VTe('skip_tour', { k: ORDER.findIndex(id => !done(id)) + 1 }, 'skip_tour'); sv({ skip: 1 }); tourEnd(); };
@@ -4926,9 +4929,11 @@ var BLD = null;
     const r = await post({ action: 'parcel_next', to: h.u, d: h.d }); if (!SH.on) return;
     if (!r || !r.ok) { toast(r && r.error === 'bad home' ? 'That home could not take a parcel. Trying another…' : 'The depot did not answer. Trying again…'); setTimeout(next, 2500); return; }
     SH.p = Object.assign(h, { id: r.id, t: Date.now(), where: (D1.district && D1.district(h.x, h.z)) || 'Vinland' }); SH.unpaid = !!r.unpaid; D1.guideTo(h.x, h.z, true); drawObj(); drawChip(); }
-  function drawObj() { const p = SH.p; if (!SH.on || !p) { obj.hidden = true; return; } const d = Math.round(Math.hypot(p.x - px, p.z - pz));
-    obj.innerHTML = `<span class="ic">${SVG(I.box)}</span><span><b></b><small></small></span>`; obj.querySelector('b').textContent = 'Deliver to @' + p.u; obj.querySelector('small').textContent = p.where + ' · ' + (d < 1000 ? d + ' m' : (d / 1000).toFixed(1) + ' km'); obj.hidden = false; }
-  function drawChip() { if (!SH.on) { chip.hidden = true; return; } const j = CZ.job || {}, nx = j.next, lo = RNK[j.rank] || 0, left = nx ? Math.max(0, nx.at - j.n) : 0, pct = nx ? Math.min(100, Math.round((j.n - lo) / (nx.at - lo) * 100)) : 100;
+  function drawObj() { const p = SH.p; if (!SH.on || !p) { if (!obj.hidden) obj.hidden = true; return; } const d = Math.round(Math.hypot(p.x - px, p.z - pz));   /* 9 Dec (perf): built once per parcel; then only the distance, when it changes */
+    if (obj.dataset.id !== String(p.id)) { obj.dataset.id = p.id; obj.innerHTML = `<span class="ic">${SVG(I.box)}</span><span><b></b><small></small></span>`; obj.querySelector('b').textContent = 'Deliver to @' + p.u; obj.sm = obj.querySelector('small'); }
+    const t = p.where + ' · ' + (d < 1000 ? d + ' m' : (d / 1000).toFixed(1) + ' km'); if (obj.sm.textContent !== t) obj.sm.textContent = t; if (obj.hidden) obj.hidden = false; }
+  function drawChip() { if (!SH.on) { chip.hidden = true; chip.dataset.k = ''; return; } const j = CZ.job || {}, nx = j.next, lo = RNK[j.rank] || 0, left = nx ? Math.max(0, nx.at - j.n) : 0, pct = nx ? Math.min(100, Math.round((j.n - lo) / (nx.at - lo) * 100)) : 100;
+    const ck = [SH.n, SH.vera, SH.unpaid, j.n, j.rank].join('|'); if (chip.dataset.k === ck && !chip.hidden) return; chip.dataset.k = ck;   /* 9 Dec (perf): redrawn only when a number changed */
     chip.innerHTML = `<div class="r1"><span>ON SHIFT</span><button type="button" class="end">End shift</button></div><span class="r2">${SH.n} parcel${SH.n === 1 ? '' : 's'} · +${SH.vera} Vera</span><span class="up">${SH.unpaid ? 'Unpaid (daily limit)' : ''}</span>
       <div class="tr"><i style="width:${pct}%"></i></div><small>${nx ? nx.rank + ' in ' + left + ' parcel' + (left === 1 ? '' : 's') : 'Top rank: Manager'}</small>`;
     chip.hidden = false; chip.querySelector('.end').onclick = endShift; }
@@ -4976,6 +4981,7 @@ var BLD = null;
     if (isDriver() && atDepot() && !SH.on) return vanReady() ? ['van', 'Collect', 'the van'] : ['depot', 'Depot', 'Start a shift'];
     return null; };
   J.doAct = kind => { if (kind === 'deliver') { deliver(); return true; } if (kind === 'job') { openBoard(); return true; } if (kind === 'depot') { openDepot(); return true; } if (kind === 'van') { collectVan(); return true; } return false; };
+  J.card = () => !(board.hidden && depot.hidden && sum.hidden && pro.hidden);
   J.board = openBoard; J.depot = openDepot; J.start = startShift; J.end = endShift; J.promo = promo; J.hired = hired; J.DEP = DEP; J.deliver = deliver;
 })();
 
