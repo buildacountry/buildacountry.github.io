@@ -3434,6 +3434,7 @@ const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return type
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
   CO.streak = r.streak || 0; CO.done = !!r.today_done; if (r.earned_today != null) CO.today = r.earned_today; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
   try { if (CZ.day1) CZ.day1.fromWallet(r); } catch (e) {}   // 8 Dec: car unlocked? gift waiting? Vera earned (level)
+  playDay();
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
   const owned = r.owned || [], seen = LS.get('vin_cown'), L = r.look || {}, inUse = id => { const [k, x] = id.split(':'); return L[k] === x; };
@@ -3451,6 +3452,15 @@ async function coinToday() { const se = SESS();
 function coinDone(r) { coinRain(r.bonus ? 26 : 14); const tot = r.got + (r.bonus || 0), left = 7 - (CO.streak % 7 || 7);
   coCard({ icon: r.bonus ? '🎁' : '🎉', h: (r.bonus ? '7 days in a row! ' : 'Today done! ') + '+' + tot + ' 🪙', p: r.bonus ? 'A whole week of Vinland. Here’s a bonus. Spend it on your home!' : CO.streak > 1 ? '🔥 ' + CO.streak + ' days in a row. ' + (left ? left + ' more for a +100 bonus.' : '') : 'Come back tomorrow for new tasks and start a streak. 7 days in a row = +100.',
     body: streakDots(CO.streak) + coBtn('czCoShop', '🛍️ Spend it at the Mall') + `<div class="wl">${coLk('czWelX', 'See you tomorrow 🌙')}</div>` }); }
+// 9 Dec (Dev, Step 5): the play streak. Opening the game (logged in) counts the day, every day, for everyone: one quiet 'today' call.
+// The server keys it by the day, so it can never pay twice; every 7th day in a row it pays +100. Checked again every 10 min (a new day while playing).
+let playBusy = false;
+async function playDay() { const se = SESS(), day = new Date().toISOString().slice(0, 10); if (!se || playBusy || LS.get('vin_playday') === day) return; playBusy = true; let r = null;
+  try { r = await capi({ action: 'today', token: se.token }); } catch (e) {} playBusy = false; if (!r || !r.ok) return;
+  LS.set('vin_playday', day); CO.done = true; CO.streak = r.streak || 0; if (r.coins != null) coinShow(r.coins, !!r.bonus);
+  if (r.bonus) whenFree(() => { coinRain(26); toast(r.streak + ' days in a row! +' + r.bonus + ' Vera'); });
+  if (CZ.dm && CZ.dm.refresh) CZ.dm.refresh(500); }
+setInterval(playDay, 600e3);
 window.__czToday = coinToday;
 setInterval(() => { if (SESS() && CO.n == null) coinLoad(); }, 8000); setTimeout(coinLoad, 2500);
 if (/[?&]dbg\b/.test(location.search)) setTimeout(() => toast('coins check: ' + (SESS() ? 'logged in as @' + SESS().user : 'not logged in') + ' · server: ' + (CO.last || CO.err || 'no answer yet') + ' · ' + (CO.n == null ? 'no coins' : CO.n + ' coins')), 15000);   // ?dbg: what the coin pill sees
