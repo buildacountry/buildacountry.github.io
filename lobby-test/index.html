@@ -807,7 +807,7 @@ async function look3dMount() { lookPrewarm(true); await lookWarm;
       if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       if (!window.loadGLB) await loadJS('map/kenney/glb.js');
       if (!window.VinCitizen) await loadJS('map/kenney/citizen.js?v=4dec');
-      if (!window.VinAcc) await loadJS('map/kenney/acc.js?v=9dec').catch(() => {});
+      if (!window.VinAcc) await loadJS('map/kenney/acc.js?v=9decb').catch(() => {});
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(210, 266); r.outputEncoding = THREE.sRGBEncoding;
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6e8', '#8a7a60', 0.9)); const sun = new THREE.DirectionalLight('#ffe8c8', 0.9); sun.position.set(2, 5, 6); sc.add(sun);
       const cam = new THREE.PerspectiveCamera(26, 210 / 266, 0.01, 100);
