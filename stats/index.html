@@ -42,6 +42,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 .note { color: var(--mut); font-size: 12px; margin: 8px 0 0; }
 .empty { text-align: center; padding: 64px 16px; color: var(--mut); }
 .dim { opacity: .45; }
+.rn{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ecdcbf}.rn span{flex:1;display:flex;flex-direction:column}.rn small{color:#8a6d55}.rn button{height:44px;padding:0 16px;border:0;border-radius:22px;background:#f1e6d2;font:inherit;font-weight:600;color:#a4532a}
 </style>
 </head>
 <body>
@@ -97,10 +98,14 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
       <section class="card"><h2>Coming back</h2><p class="sub">Played again exactly 1 / 7 / 30 days after their first day (India time). “–” = too early to know.</p>${retSrc}<p class="note"></p>${retDay}</section>
       <section class="card"><h2>Loading</h2><p class="sub">Small number = how many loads were measured.</p>${loads}</section>
       <section class="card"><h2>Top errors</h2>${errs}</section>
+      <section class="card"><h2>Reported shop names</h2><p class="sub">Names citizens reported. Reset = back to "@owner's Type", and the owner can't rename for 7 days.</p>${(d.reported_names || []).length ? (d.reported_names || []).map(n => `<div class="rn"><span><b>${esc(n.name)}</b><small>@${esc(n.owner)} · spot ${n.spot} · ${n.reports} report${n.reports === 1 ? '' : 's'}</small></span><button data-rn="${esc(n.owner + ':' + n.spot)}">Reset name</button></div>`).join('') : '<p class="empty">No reported names.</p>'}</section>
       <p class="note">Raw events are kept 120 days${d.raw_from ? ' (oldest now: ' + esc(day(String(d.raw_from).slice(0, 10))) + ')' : ''}: loading and errors cover that window; the funnel, tour and return numbers are kept for good.</p>`;
     wire(); }
 
   function wire() {
+    app.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => { const se = sess(); if (!se || !confirm('Reset this shop name?')) return; b.disabled = true;   /* 10 Dec: shop names */
+      const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, reset_name: b.dataset.rn }) }).then(x => x.json()).catch(() => null);
+      if (r && r.ok) { S.data = null; load(); } else b.disabled = false; });
     app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { if (S.range === b.dataset.r) return; S.range = b.dataset.r; save(); S.data = null; load(); });
     const h = document.getElementById('hide'); if (h) h.onclick = e => { e.preventDefault(); S.hide = !S.hide; save(); S.data = null; load(); };
     app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.src = b.dataset.s; draw(); });
