@@ -3932,7 +3932,7 @@ var BLD = null;
 #czTalk .tb { width: max-content !important; max-width: calc(45vw / var(--uiz, 1)) !important; padding: var(--g2) !important; } #czTalk .tt { position: relative; min-height: 0 !important; } #czTalk .tt .gh { visibility: hidden; } #czTalk .tt .ty { position: absolute; left: 0; top: 0; right: 0; }
 #czTalk .tc { margin-top: var(--g) !important; }
 #czTalk.btns .tc { display: none; } #czTalk .tbx { position: relative; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } #czTalk .tbx .cp { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f6ead3; font: 400 13px var(--FR); } #czTalk .tbx .cp strong { font-weight: 600; }
-#czTalk .tbb { display: flex; align-items: center; gap: 14px; } #czTalk .tbb .go { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); cursor: pointer; } #czTalk .tbb .lk { height: 44px; border: 0; background: none; color: #8a6d55; font: 400 13px var(--FR); text-decoration: underline; cursor: pointer; }
+#czTalk .tbb { display: flex; align-items: center; gap: 14px; } #czTalk .tbb .go { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); cursor: pointer; } #czTalk .tbb .lk { min-width: 44px; height: 44px; padding: 0 12px; border: 0; background: none; color: #8a6d55 !important; opacity: 1 !important; font: 500 14px var(--FR); text-decoration: underline; cursor: pointer; }
 #czTalk .tc, #czTalk .sk { font-size: calc(13.5px / min(1, var(--uiz, 1))) !important; }   /* 8 Dec (Dev): at least 13 px on screen at every UI size (the bubble is zoomed with the UI) */
 /* the hidden layout check: &grid */
 #czLGrid { position: absolute; inset: 0; z-index: 9; pointer-events: none; } #czLGrid i { position: absolute; background: rgba(232,60,120,.5); } #czLGrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }`; document.head.appendChild(css);
@@ -4808,9 +4808,9 @@ var BLD = null;
   const GIFT = '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect x="6" y="16" width="28" height="18" rx="3" fill="#e07a5f"/><rect x="4" y="10" width="32" height="8" rx="3" fill="#ef9a7e"/><rect x="17" y="10" width="6" height="24" fill="#ffc23d"/></svg>';
   const BADGE = '<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M4 21h22v3H4z" fill="#b5791a"/><path d="M6 20c0-7 4-11 9-11s9 4 9 11z" fill="#2b9b86"/><circle cx="15" cy="13" r="2.5" fill="#ffc23d"/></svg>';
   const css = document.createElement('style'); css.textContent = `
-.czJ { position: absolute; z-index: 7; zoom: var(--uiz, 1); font-family: var(--FR, Fredoka, sans-serif); color: #5a3e2b; box-sizing: border-box; }
+.czJ { position: absolute; z-index: 9; zoom: var(--uiz, 1); font-family: var(--FR, Fredoka, sans-serif); color: #5a3e2b; box-sizing: border-box; }
 .czJ[hidden], .czJdim[hidden] { display: none; }
-.czJdim { position: absolute; inset: 0; z-index: 7; background: rgba(70,46,26,.30); }
+.czJdim { position: absolute; inset: 0; z-index: 8;   /* over the HUD too, like the mockup */ background: rgba(90,62,43,.34); }
 .czJ.cd { background: #fff8ec; border-radius: 22px; box-shadow: 0 4px 0 #e2d1b1, 0 14px 30px rgba(40,20,10,.22); }
 .czJ button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .czJ .bk { flex: none; width: 36px; height: 36px; border: 0; border-radius: 18px; background: #f2e6d0; color: #5a3e2b; display: grid; place-items: center; padding: 0; } .czJ .bk svg { width: 16px; height: 16px; }
@@ -4852,7 +4852,7 @@ var BLD = null;
 #czJPop { left: 50%; top: 40%; transform: translate(-50%, 0); font-size: 22px; font-weight: 700; color: #b5791a; text-shadow: 0 2px 0 #fff8ec; pointer-events: none; z-index: 6; opacity: 0; }
 #czJPop.go { animation: czJPop 1.1s ease-out; } @keyframes czJPop { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -30px); } }
 /* summary + promotion */
-#czJSum, #czJPro { left: 50%; top: calc(var(--e, 16px) + var(--st, 0px)); transform: translateX(-50%); padding: 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: #faf5ea; border-radius: 24px; box-shadow: 0 4px 0 #e2d1b1, 0 14px 30px rgba(40,20,10,.22); }
+#czJSum, #czJPro { left: 50%; top: calc(64px + var(--t, 0px));   /* 9 Dec (Dev): below the top HUD row, so the Vera pill stays clear */ transform: translateX(-50%); padding: 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; background: #faf5ea; border-radius: 24px; box-shadow: 0 4px 0 #e2d1b1, 0 14px 30px rgba(40,20,10,.22); }
 #czJSum { width: 440px; } #czJPro { width: 460px; }
 .czJ .ttl { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; } .czJ .ttl b { font-size: 22px; font-weight: 700; } .czJ .ttl span { font-size: 13px; color: #8a6d55; }
 #czJSum .st { display: flex; gap: 8px; width: 100%; } #czJSum .st div { flex: 1; padding: 8px; border-radius: 14px; background: #f6ead3; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -4946,7 +4946,7 @@ var BLD = null;
     sum.innerHTML = `<div class="ttl"><b>Shift done!</b><span>Delivery Driver · ${j.rank} · ${mins} min</span></div>
       <div class="st"><div><b>${SH.n}</b><span>Parcels</span></div><div><b class="v">+${SH.vera - SH.bonus}</b><span>Vera</span></div><div><b class="v">+${SH.bonus}</b><span>Speed bonus</span></div></div>
       ${nx ? `<div class="nx"><div class="rw"><b>Next rank: ${nx.rank}</b><span class="mu">${j.n} / ${nx.at} parcels</span></div><div class="tr"><i style="width:${Math.min(100, Math.round((j.n - lo) / (nx.at - lo) * 100))}%"></i></div></div>` : ''}
-      ${ppl ? `<span class="ci">${ppl} citizen${ppl === 1 ? '' : 's'} got their parcels from you today</span>` : ''}
+      ${ppl ? `<span class="ci">${ppl === 1 ? '1 citizen got their parcel' : ppl + ' citizens got their parcels'} from you today</span>` : ''}
       <div class="bt"><button type="button" class="teal kw">Keep working</button><button type="button" class="lnk dn">Done for now</button></div>`;
     sum.hidden = false; sum.querySelector('.kw').onclick = () => { hideAll(); startShift(); }; sum.querySelector('.dn').onclick = () => hideAll(); }
 
