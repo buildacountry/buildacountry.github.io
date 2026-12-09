@@ -5267,7 +5267,7 @@ var BLD = null;
       go: () => { const b = document.querySelector('#czMapBig .s3'); if (b) b.click(); } },
     5: { line: 'Claim your own piece of Vinland. Free for every citizen until we reach 10,000 followers.', hint: [VW.plot, 'Walk up to a free plot and tap Claim.'], main: 'Show me',
       mine: { line: 'You already have a plot! Want to visit it?', main: 'Visit it' },
-      go: () => { const f = freePlot(); if (f) { const s = f.sign || [f.x, f.z]; D1.guideTo(s[0], s[1]); toast('Follow the arrows to your plot.'); return; } const p = plotNear(); if (p) { D1.guideTo(p.x, p.z); toast('Follow the arrows to a free plot.'); } else toast('No free plot near you right now.'); } },
+      go: () => { const f = freePlot(); if (f) { const s = f.sign || [f.x, f.z]; D1.guideTo(s[0], s[1]); toast('Follow the arrows to your plot.'); return; } const p = plotNear(); if (p) { D1.guideTo(p.x, p.z); toast('Follow the arrows to a free plot.'); if (Math.hypot(p.x - px, p.z - pz) > 300 && M() && M().hint) setTimeout(() => M().hint("It's a long walk. Drive there or take the bus!"), 1200); } else toast('No free plot near you right now.'); } },   /* 10 Dec (Dev): far (forest, ranches) → one line from Mira */
     6: { line: 'Your passport keeps every stamp you collect. See yours, and the next ones to get!', hint: [VW.stamp, ''], main: 'Show me',
       go: () => { try { localStorage.setItem('vin_cp_pv', 'stamps'); } catch (e) {} const c = $('czCit'); if (c) c.click(); } } };
   function intro(n, replay) { const a = ACT[n], m = M(); if (!a || !m || !m.talk) return; if (n === 7) { day7(replay); return; }
