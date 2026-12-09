@@ -3434,6 +3434,7 @@ const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return type
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
   CO.streak = r.streak || 0; CO.done = !!r.today_done; if (r.earned_today != null) CO.today = r.earned_today; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
   try { if (CZ.day1) CZ.day1.fromWallet(r); } catch (e) {}   // 8 Dec: car unlocked? gift waiting? Vera earned (level)
+  try { if (CZ.week) CZ.week.fromWallet(r); } catch (e) {}   /* 10 Dec (STEP 6): the new citizen week */
   playDay();
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
@@ -3945,7 +3946,7 @@ var BLD = null;
 #czTalk .tb { width: max-content !important; max-width: calc(45vw / var(--uiz, 1)) !important; padding: var(--g2) !important; } #czTalk .tt { position: relative; min-height: 0 !important; } #czTalk .tt .gh { visibility: hidden; } #czTalk .tt .ty { position: absolute; left: 0; top: 0; right: 0; }
 #czTalk .tc { margin-top: var(--g) !important; }
 #czTalk.btns .tc { display: none; } #czTalk .tbx { position: relative; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; } #czTalk .tbx .cp { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f6ead3; font: 400 13px var(--FR); } #czTalk .tbx .cp strong { font-weight: 600; }
-#czTalk .tbb { display: flex; align-items: center; gap: 14px; } #czTalk .tbb .go { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); cursor: pointer; } #czTalk .tbb .yel { height: 44px; padding: 0 28px; border: 0; border-radius: 22px; background: #ffc23d; box-shadow: 0 3px 0 #e0a21f; color: #5a3e2b; font: 700 15px var(--FR); cursor: pointer; } #czTalk .tbb .nt { font: 400 13px var(--FR); color: #8a6d55; } #czTalk .tbb .lk { min-width: 44px; height: 44px; padding: 0 12px; border: 0; background: none; color: #8a6d55 !important; opacity: 1 !important; font: 500 14px var(--FR); text-decoration: underline; cursor: pointer; }
+#czTalk .tbb { display: flex; align-items: center; gap: 14px; } #czTalk .tbb .go { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); cursor: pointer; } #czTalk.bdg .tn { display: inline-block; } #czTalk .tbg { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #ffc23d; color: #5a3e2b; font: 700 11px var(--FR); vertical-align: 2px; } #czTalk .tbg[hidden] { display: none; } #czTalk .tbb .yel { height: 44px; padding: 0 28px; border: 0; border-radius: 22px; background: #ffc23d; box-shadow: 0 3px 0 #e0a21f; color: #5a3e2b; font: 700 15px var(--FR); cursor: pointer; } #czTalk .tbb .nt { font: 400 13px var(--FR); color: #8a6d55; } #czTalk .tbb .lk { min-width: 44px; height: 44px; padding: 0 12px; border: 0; background: none; color: #8a6d55 !important; opacity: 1 !important; font: 500 14px var(--FR); text-decoration: underline; cursor: pointer; }
 #czTalk .tc, #czTalk .sk { font-size: calc(13.5px / min(1, var(--uiz, 1))) !important; }   /* 8 Dec (Dev): at least 13 px on screen at every UI size (the bubble is zoomed with the UI) */
 /* the hidden layout check: &grid */
 #czLGrid { position: absolute; inset: 0; z-index: 9; pointer-events: none; } #czLGrid i { position: absolute; background: rgba(232,60,120,.5); } #czLGrid b { position: absolute; border: 1px dashed rgba(232,60,120,.9); }`; document.head.appendChild(css);
@@ -3986,6 +3987,7 @@ var BLD = null;
   M.talk = (ls, cb, opt) => { lines = (Array.isArray(ls) ? ls : [ls]).filter(Boolean); if (!lines.length) { if (cb) cb(); return; } li = 0; done = cb || null; M.on = true; clearTimeout(hT); hintOff();
     { const tb = talk.querySelector('.tb'); let x = tb.querySelector('.tbx'); if (x) x.remove(); M.btns = opt && opt.btns || null; talk.classList.toggle('btns', !!M.btns);   // 9 Dec (STEP 4): a box and buttons under her line (Hired)
       if (opt && (opt.box || opt.btns)) { x = document.createElement('div'); x.className = 'tbx'; x.innerHTML = (opt.box || '') + (opt.btns ? '<div class="tbb">' + M.btnsHTML(opt.btns, opt.note) + '</div>' : ''); tb.appendChild(x); } }
+    { let bg = talk.querySelector('.tbg'); if (opt && opt.badge) { if (!bg) { bg = document.createElement('span'); bg.className = 'tbg'; talk.querySelector('.tn').after(bg); } bg.textContent = opt.badge; bg.hidden = false; } else if (bg) bg.hidden = true; talk.classList.toggle('bdg', !!(opt && opt.badge)); }   /* 10 Dec (STEP 6): "DAY 4" next to her name */
     skipCb = opt && opt.skip || null; { let sk = talk.querySelector('.sk'); if (skipCb && !sk) { sk = document.createElement('button'); sk.type = 'button'; sk.className = 'sk'; sk.textContent = 'Skip tour'; talk.querySelector('.tb').appendChild(sk); } if (sk) sk.hidden = !skipCb; }
     talk.hidden = false; root.classList.add('talking'); const mb = talk.querySelector('.mb'); mb.style.animation = 'none'; void mb.offsetWidth; mb.style.animation = ''; hold(); setTimeout(show, 300); };
   talk.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation();
@@ -4094,6 +4096,7 @@ var BLD = null;
     else if (m.t === 'saved') { const u = meU(); if (u) { window.VLOOKS = window.VLOOKS || {}; window.VLOOKS[u] = Object.assign({}, window.VLOOKS[u] || {}, m.look); } try { if (CHAR_OK(m.look.char)) localStorage.setItem('vin_char', m.look.char); } catch (er) {} PAN.look = null; wearOnMe(Object.assign({}, m.look)); PAN.look = null; if (m.look.car) lookApply(m.look, 'car'); }
     else if (m.t === 'home') { close(); if (meHome) { if (CZ.day1) CZ.day1.trip({ home: true }); else busTo(meHome.x, meHome.z + 9, 'Welcome home, @' + meHome.user); } }
     else if (m.t === 'map') { close(); BIG.open(); }
+    else if (m.t === 'week') { close(); if (CZ.week) setTimeout(() => CZ.week.strip(), 350); }   /* 10 Dec (STEP 6): "Your first week" row on the profile card */
     else if (m.t === 'bus') { close(); if (CZ.day1) CZ.day1.openCard(null); else openMenu(false); }
     else if (m.t === 'menu') { close(); openMenu(true); }
     else if (m.t === 'coins') { if (m.n != null) try { coinShow(m.n); } catch (er) { CO.n = m.n; } }
@@ -4770,6 +4773,7 @@ var BLD = null;
   // Show me: the Job Centre gets the arrows; other things open your profile card (their places are not built yet). Big levels: Mira says it.
   function showMe(j) { const B = j.rows.filter(r => r.built), top = B[B.length - 1], say = { 3: ['The Job Centre is open!', 'Follow the arrows. Pick a job and get paid in Vera.'], 5: ['New jobs are open: Farmer and Bus Driver.', 'Have a look at the Job Centre.'], 10: ['Level 10! Special jobs are open.', 'You are one of Vinland’s best citizens now.'] };
     const go = () => { if (top.n === 3 && CZ.jobCentre && CZ.day1 && CZ.day1.guideTo) CZ.day1.guideTo(CZ.jobCentre.x, CZ.jobCentre.z); else { const c = $('czCit'); if (c) c.click(); } };
+    if (top.n === 3 && CZ.week && CZ.week.jobIntro && CZ.week.jobIntro()) return;   /* 10 Dec (STEP 6): in the first week, Mira's Day 3 intro is the Job Centre's one (not two) */
     const big = B.find(r => BIG[r.n]); if (big && CZ.mira && CZ.mira.talk) CZ.mira.talk(say[big.n], go); else go(); }
   // ---- locked chips: a feature you can see but not use yet. "Opens at Level N"; tap → Mira's hint.
   const LOCKS = CZ.locks = [];
@@ -5164,12 +5168,172 @@ var BLD = null;
       btns: [{ t: 'Open gift', cls: 'yel', stay: async x => { if (bBusy) return; bBusy = true; const r = await post({ action: 'mission_bonus' }); bBusy = false;
         if (!r || !r.ok) { toast('The gift did not open. Try again.'); return; } apply(r); DM.bonus.got = true; coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); if (r.level) D1.lvFloor(r.level);
         const g = x.querySelector('.dmg'); g.innerHTML = `${COINI}<span class="am">+${r.got || 0} Vera added</span>`; x.querySelector('.dms').innerHTML = `${dots(r.streak)}<span>${streakLine(r.streak)}</span>`;
-        try { SFX.coin && SFX.coin(); } catch (e) {} m.btns = [{ t: 'See you tomorrow', cls: 'go' }]; x.querySelector('.tbb').innerHTML = m.btnsHTML(m.btns); } }] }); }
+        try { SFX.coin && SFX.coin(); } catch (e) {} m.btns = [{ t: 'See you tomorrow', cls: 'go', cb: () => { if (CZ.week) setTimeout(() => CZ.week.teaser(), 500); } }]; x.querySelector('.tbb').innerHTML = m.btnsHTML(m.btns); } }] }); }
   function intro() { if (LS.get('vin_dm_intro') || !showable() || !DM.list.length) return; const m = M(); if (!m || !m.talk || m.on || !card.hidden || root.classList.contains('talking')) return;   /* tried again by the one 3 s timer below (no extra timers) */
-    LS.set('vin_dm_intro', day()); VTe('missions_intro_seen', null, 'missions_intro_seen'); const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    LS.set('vin_dm_intro', day()); VTe('missions_intro_seen', null, 'missions_intro_seen'); if (CZ.week) CZ.week.missionsIntro(); const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     m.talk(['From today you get 3 missions a day. Finish all 3 for a bonus gift!'], null, { box: `<div class="dml">${DM.list.map(q => `<div><span class="k">${q.kind}</span><span class="t">${e(q.t)}</span><span class="a">+${q.pay || 15}</span></div>`).join('')}</div>`,
       btns: [{ t: "Let's go", cls: 'go' }], note: 'Find them under your name, top left' }); }
   { let seen = !!LS.get('vin_dm_intro'); const it = setInterval(() => { if (seen || LS.get('vin_dm_intro')) { seen = true; clearInterval(it); return; } if (DM.on && showable()) intro(); }, 3000); }
   DM.open = openCard; DM.close = closeCard; DM.pop = donePop; DM.bonusTalk = bonusTalk; DM.apply = apply;
+})();
+// ---- STEP 6 (10 Dec, Dev): THE NEW CITIZEN WEEK (Days 2 to 7). Each day you play, Mira shows ONE new thing; after the day's missions a teaser says what opens tomorrow.
+// Day N = the Nth different India date you played ('today' or the daily visit), from the server's wallet (played_days): skipping a day never skips content.
+// Each day's intro is shown once (kept on the server as owned 'week:N', replayable from the strip). Players who already had 7+ days: none of this.
+(() => {
+  const D1 = CZ.day1, VW = window.VICONS.week, L = window.VLEVELS; if (!D1 || !VW) return;
+  const SVG = (d, w) => `<svg viewBox="0 0 24 24" width="${w || 24}" height="${w || 24}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const day = () => new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10);
+  const post = b => { const se = SESS(); if (!se) return Promise.resolve(null); return capi(Object.assign({ token: se.token }, b)).catch(() => null); };
+  const lv = () => Math.max(CZ.lvl ? CZ.lvl.shown : 1, CZ.lvl ? CZ.lvl.floor : 1);
+  const M = () => CZ.mira;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const W = CZ.week = { n: 0, seen: [], on: false, sbt: false, stamps: 0 };
+  const INFO = [null,
+    { s: 'Day 1', t: 'Arrive', l: 'The tour, your ID card and your first car.', i: VW.arrive },
+    { s: 'Missions', t: 'Daily missions', l: '3 missions a day, plus a bonus gift for all 3.', i: VW.missions },
+    { s: 'Jobs', t: 'The Job Centre', l: 'Get hired as a Delivery Driver (Level 3).', i: VW.job, tm: 'Get a real job in Vinland and earn Vera for every delivery.' },
+    { s: '3D map', t: 'Vinland from above', l: 'Open the real 3D map and find your home.', i: VW.map, tm: "See every citizen's home on the real 3D map, and find yours." },
+    { s: 'Plot', t: 'Your free plot', l: 'Claim one plot, free until 10,000 followers.', i: VW.plot, tm: 'Claim your own piece of Vinland. Free for every citizen until we reach 10,000 followers.' },
+    { s: 'Passport', t: 'Your passport', l: 'See your stamps and the next ones to collect.', i: VW.passport, tm: 'Every stamp you collect, in one place, and the next ones to get.' },
+    { s: 'Week!', t: 'One week in Vinland', l: 'A First Week stamp and a card to share.', i: VW.week, tm: 'Your First Week stamp and a card to share.' }];
+  const today = () => Math.min(7, W.n);
+  const has = n => W.seen.includes(n);
+
+  const css = document.createElement('style'); css.textContent = `
+#czWkS { left: 50%; top: calc(64px + var(--t, 0px)); transform: translateX(-50%); width: 560px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; background: #faf5ea; border-radius: 24px; box-shadow: 0 4px 0 #e2d1b1, 0 14px 30px rgba(40,20,10,.22); }
+#czWkS .hd { display: flex; align-items: center; gap: 10px; } #czWkS .hd > span { flex: 1; display: flex; flex-direction: column; line-height: 1.2; } #czWkS .hd b { font-size: 19px; font-weight: 700; } #czWkS .hd small { font-size: 12px; font-weight: 400; color: #8a6d55; }
+#czWkS .x, #czWk7 .x { width: 36px; height: 36px; border: 0; border-radius: 18px; background: #f1e6d2; color: #5a3e2b; display: grid; place-items: center; padding: 0; position: relative; flex: none; } #czWkS .x::before { content: ''; position: absolute; inset: -4px; } #czWkS .x svg { width: 14px; height: 14px; }
+#czWkS .tl { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+#czWkS .tl button { height: 60px; border: 3px solid transparent; border-radius: 14px; background: #f1e6d2; color: #8a6d55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-family: var(--FR); }
+#czWkS .tl button.d { background: #2b9b86; color: #fff; } #czWkS .tl button.t { background: #ffc23d; color: #5a3e2b; } #czWkS .tl button.p { border-color: #5a3e2b; }
+#czWkS .tl small { font-size: 11px; font-weight: 600; } #czWkS .tl b { font-size: 12px; font-weight: 600; white-space: nowrap; } #czWkS .tl svg { width: 18px; height: 18px; }
+#czWkS .dt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #f6ead3; } #czWkS .dt > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#czWkS .dt small { font-size: 12px; font-weight: 600; color: #1d6e5f; } #czWkS .dt b { font-size: 16px; font-weight: 600; } #czWkS .dt em { font-style: normal; font-weight: 400; font-size: 13px; color: #8a6d55; }
+#czWkS .rp { height: 40px; padding: 0 16px; border: 2px solid #2b9b86; border-radius: 20px; background: #fff8ec; color: #1d6e5f; font-size: 13px; font-weight: 600; position: relative; flex: none; } #czWkS .rp::before { content: ''; position: absolute; inset: -4px -2px; }
+.czWkY { height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #ffc23d; box-shadow: 0 3px 0 #e0a21f; color: #5a3e2b; font: 700 14px var(--FR); flex: none; cursor: pointer; }
+.czWkG { height: 44px; padding: 0 28px; border: 0; border-radius: 22px; background: #2b9b86; box-shadow: 0 3px 0 #217a69; color: #fff; font: 600 15px var(--FR); flex: none; cursor: pointer; }
+#czWkT { left: 50%; top: calc(72px + var(--t, 0px)); transform: translateX(-50%); width: 420px; padding: 16px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: #faf5ea; border-radius: 24px; box-shadow: 0 4px 0 #e2d1b1, 0 14px 30px rgba(40,20,10,.22); }
+#czWkT > small { font-size: 12px; font-weight: 700; color: #2b9b86; letter-spacing: .5px; } #czWkT .tt { display: flex; align-items: center; gap: 10px; color: #b5791a; } #czWkT .tt b { font-size: 21px; font-weight: 700; color: #5a3e2b; } #czWkT .tt svg { width: 34px; height: 34px; }
+#czWkT p { margin: 0; font-size: 14px; font-weight: 400; color: #8a6d55; line-height: 1.35; } #czWkT .ds { display: flex; gap: 6px; } #czWkT .ds i { width: 12px; height: 12px; border-radius: 6px; background: #ecdcbf; display: block; box-sizing: border-box; } #czWkT .ds i.d { background: #2b9b86; } #czWkT .ds i.t { background: #fff8ec; border: 2px solid #ffc23d; }
+#czWk7 { left: 50%; top: calc(64px + var(--t, 0px));   /* under the top HUD row: the Vera pill stays clear */ transform: translateX(-50%); display: flex; gap: 24px; align-items: flex-start; background: none; box-shadow: none; padding: 0; }
+#czWk7 .sc { width: 168px; height: 298px; box-sizing: border-box; border-radius: 18px; background: #2b9b86; box-shadow: 0 4px 0 #217a69; padding: 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #fff; text-align: center; flex: none; }
+#czWk7 .sc .k { font-size: 11px; font-weight: 600; letter-spacing: .5px; opacity: .9; } #czWk7 .sc .h { font-size: 20px; font-weight: 700; line-height: 1.15; } #czWk7 .sc .av { width: 64px; height: 64px; border-radius: 32px; background: #f7c99b; border: 4px solid #fff8ec; overflow: hidden; flex: none; } #czWk7 .sc .av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; display: block; }
+#czWk7 .sc .u { font-size: 14px; font-weight: 600; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #czWk7 .sc .j { font-size: 12px; font-weight: 400; opacity: .9; } #czWk7 .sc .cs { display: flex; gap: 6px; margin-top: 4px; } #czWk7 .sc .cs span { padding: 4px 8px; border-radius: 10px; background: #fff8ec; color: #1d6e5f; font-size: 11px; font-weight: 600; }
+#czWk7 .sc .f { margin-top: auto; font-size: 11px; font-weight: 400; opacity: .9; }
+#czWk7 .rt { width: 368px; box-sizing: border-box; padding: 16px 20px; border-radius: 24px; background: #faf5ea; box-shadow: 0 4px 0 #e2d1b1; display: flex; flex-direction: column; gap: 12px; }
+#czWk7 .rt .hh { display: flex; flex-direction: column; gap: 2px; } #czWk7 .rt .hh small { font-size: 12px; font-weight: 700; color: #2b9b86; letter-spacing: .5px; } #czWk7 .rt .hh b { font-size: 24px; font-weight: 700; } #czWk7 .rt .hh span { font-size: 13px; font-weight: 400; color: #8a6d55; }
+#czWk7 .rw { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #f6ead3; color: #b5791a; } #czWk7 .rw svg { width: 28px; height: 28px; flex: none; } #czWk7 .rw span { flex: 1; font-size: 14px; font-weight: 600; color: #5a3e2b; } #czWk7 .rw b { font-size: 14px; font-weight: 700; color: #b5791a; } #czWk7 .rw b small { font-size: 12px; font-weight: 600; }
+#czWk7 .bt { display: flex; align-items: center; gap: 14px; } #czWk7 .bt .lt { height: 44px; padding: 0 10px; border: 0; background: none; color: #8a6d55; font: 400 14px var(--FR); cursor: pointer; } #czWk7 .bt .ok { font-size: 14px; font-weight: 600; color: #1d6e5f; flex: 1; }
+#czWkDim { background: rgba(70,46,26,.42); }
+#czTalk .tbx .wkh { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #f6ead3; font: 400 13px var(--FR); color: #5a3e2b; } #czTalk .tbx .wkh svg { width: 22px; height: 22px; flex: none; color: #2b9b86; }
+#czTalk .tbx .wkl { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 12px; background: #f6ead3; font: 400 13px var(--FR); } #czTalk .tbx .wkl .r { display: flex; justify-content: space-between; } #czTalk .tbx .wkl b { font-weight: 600; } #czTalk .tbx .wkl small { color: #8a6d55; font-size: 12px; }
+#czTalk .tbx .wkl .bar { height: 8px; border-radius: 4px; background: #ecdcbf; overflow: hidden; } #czTalk .tbx .wkl .bar i { display: block; height: 8px; border-radius: 4px; background: #2b9b86; }
+#czMap.wkpulse { border-radius: 50%; animation: czWkPulse 1.6s ease-in-out infinite; } @keyframes czWkPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,194,61,.0); } 50% { box-shadow: 0 0 0 8px rgba(255,194,61,.75); } }`;
+  document.head.appendChild(css);
+  const mk = (id, cls) => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.addEventListener('pointerdown', ev => ev.stopPropagation()); root.appendChild(e); return e; };
+  const dim = mk('czWkDim', 'czJdim'), strip = mk('czWkS', 'czJ cd'), tmr = mk('czWkT', 'czJ cd'), w7 = mk('czWk7', 'czJ cd');
+  const closeAll = () => { strip.hidden = tmr.hidden = w7.hidden = true; dim.hidden = true; };
+  dim.onclick = () => { if (!w7.hidden) return; closeAll(); };
+  const freeKeys = () => { for (const k in keys) keys[k] = false; };
+
+  // ---- the server: the wallet says which day it is; the intro of a day is kept once seen ----
+  W.fromWallet = r => { if (!r || r.played_days == null) return; W.n = +r.played_days || 0; W.seen = (r.week_seen || []).map(Number); W.sbt = !!r.streak_bonus_today; W.stamps = +r.stamps_n || 0;
+    W.on = W.n >= 2 && (W.seen.length ? !W.seen.includes(7) : W.n < 7);   // 7+ days before this shipped (nothing seen): no week. A new citizen has seen Day 2 (the missions intro) at least.
+    LS.set('vin_week', { n: W.n, on: W.on, seen: W.seen, d: day() }); soon(3000); };
+  function seen(n) { if (has(n)) return; W.seen.push(n); LS.set('vin_week', { n: W.n, on: W.on && !(n === 7), seen: W.seen, d: day() }); VTe('week_intro_seen', { day: n });
+    post({ action: 'week_seen', n }).then(r => { if (r && r.ok && r.week_seen) W.seen = r.week_seen.map(Number); }); }
+  W.missionsIntro = () => { if (W.on && today() >= 2) seen(2); };   // Day 2's intro IS the missions intro (Step 5): not two
+
+  // ---- what to show now (one thing at a time, when nothing else is on screen) ----
+  let sT = 0; function soon(ms) { clearTimeout(sT); sT = setTimeout(tick, ms || 2500); }
+  const busy = () => (CZ.lvBusy && CZ.lvBusy()) || (M() && M().on) || !strip.hidden || !tmr.hidden || !w7.hidden || (CZ.dm && CZ.dm.open && document.getElementById('czDMC') && !document.getElementById('czDMC').hidden) || root.classList.contains('talking') || (CZ.jobs && CZ.jobs.sh && CZ.jobs.sh.on);
+  function tick() { if (!W.on || !SESS()) return; if (busy()) { soon(3000); return; } const d = today();
+    if (d >= 2 && LS.get('vin_dm_intro')) W.missionsIntro();
+    if (d >= 3 && !has(d) && d !== 3 && d !== 7) { intro(d); return; }
+    if (d === 7 && !has(7)) { if (!has(3) && lv() >= 3) { intro(3); return; } day7(); return; }
+    if (d >= 3 && !has(3)) { if (lv() >= 3) { intro(3); return; } if (d === 3 && LS.get('vin_wk3nl') !== day()) { LS.set('vin_wk3nl', day()); notYet(); return; } }
+    if (CZ.dm && CZ.dm.all && d < 7) teaser(); }
+  W.jobIntro = () => { if (!W.on || today() < 3 || has(3)) return false; intro(3); return true; };   // Level 3 reached during the week: this is the Job Centre's intro
+
+  // ---- Mira's day intros ----
+  const hint = (i, t) => `<div class="wkh">${SVG(i)}<span>${esc(t)}</span></div>`;
+  function plotNear() { let b = null, bd = 1e9; for (const A of [FOR, RAN, typeof NCL !== 'undefined' ? NCL : null]) { if (!A || !A.plots) continue; for (const p of A.plots) { if (p.user || p.held) continue; const s = p.sign || [p.x, p.z], d = Math.hypot(s[0] - px, s[1] - pz); if (d < bd) { bd = d; b = { x: s[0], z: s[1] }; } } } return b; }
+  const ACT = {
+    1: { line: 'Day 1 was your tour: your ID card, your home and your first car.', main: 'Got it', go: () => {} },
+    2: { line: 'Every day you get 3 missions. Finish all 3 for a bonus gift!', hint: [VW.missions, 'Find them under your name, top left.'], main: 'Show me', go: () => { if (CZ.dm && CZ.dm.open) CZ.dm.open(); } },
+    3: { line: 'The Job Centre is open! Get hired as a Delivery Driver and earn Vera.', hint: [VW.job, "It's on Citizens' Plaza, under the green awning."], main: 'Show me', go: () => { if (CZ.jobCentre) D1.guideTo(CZ.jobCentre.x, CZ.jobCentre.z); toast('Follow the arrows to the Job Centre.'); } },
+    4: { line: 'Every home in Vinland belongs to a real citizen. See it all from above, and find yours!', hint: [VW.map, 'Tap the small map, then See the 3D map, any time.'], main: 'Open the 3D map',
+      pre: () => { const m = $('czMap'); if (m) { m.classList.add('wkpulse'); m.addEventListener('click', () => m.classList.remove('wkpulse'), { once: true }); } },   // a soft pulse on the small map for this visit
+      go: () => { const b = document.querySelector('#czMapBig .s3'); if (b) b.click(); } },
+    5: { line: 'Claim your own piece of Vinland. Free for every citizen until we reach 10,000 followers.', hint: [VW.plot, 'Walk up to a free plot and tap Claim.'], main: 'Show me',
+      mine: { line: 'You already have a plot! Want to visit it?', main: 'Visit it' },
+      go: () => { const f = freePlot(); if (f) { const s = f.sign || [f.x, f.z]; D1.guideTo(s[0], s[1]); toast('Follow the arrows to your plot.'); return; } const p = plotNear(); if (p) { D1.guideTo(p.x, p.z); toast('Follow the arrows to a free plot.'); } else toast('No free plot near you right now.'); } },
+    6: { line: 'Your passport keeps every stamp you collect. See yours, and the next ones to get!', hint: [VW.stamp, ''], main: 'Show me',
+      go: () => { try { localStorage.setItem('vin_cp_pv', 'stamps'); } catch (e) {} const c = $('czCit'); if (c) c.click(); } } };
+  function intro(n, replay) { const a = ACT[n], m = M(); if (!a || !m || !m.talk) return; if (n === 7) { day7(replay); return; }
+    const mine = n === 5 && a.mine && freePlot(), line = mine ? a.mine.line : a.line, main = mine ? a.mine.main : a.main;
+    const h = a.hint ? hint(a.hint[0], n === 6 ? `You have ${W.stamps} stamp${W.stamps === 1 ? '' : 's'} so far.` : a.hint[1]) : '';
+    if (a.pre) a.pre(); if (!replay) seen(n); else VTe('week_replay', { day: n });
+    const after = () => { if (!replay) soon(1500); };
+    m.talk([line], null, { badge: 'DAY ' + n, box: mine ? '' : h, btns: n === 1 ? [{ t: main, cls: 'go', cb: after }] : [{ t: main, cls: 'go', cb: () => { a.go(); after(); } }, { t: 'Later', link: true, cb: after }] }); }
+  function notYet() { const m = M(); if (!m || !m.talk) return; const s = L ? L.state(CZ.lvl ? CZ.lvl.xp : 0, lv()) : { n: lv(), p: 0, left: 0 }, toL3 = L ? Math.max(0, L.xpOf(3) - (CZ.lvl ? CZ.lvl.xp : 0)) : 0;
+    m.talk(['Reach Level 3 to open the Job Centre'], null, { badge: 'DAY 3', box: `<div class="wkl"><div class="r"><b>Level ${s.n}</b><small>${toL3.toLocaleString('en-IN')} more to Level 3</small></div><div class="bar"><i style="width:${(s.p * 100).toFixed(0)}%"></i></div><small>Missions are the quickest way there.</small></div>`,
+      btns: [{ t: 'My missions', cls: 'go', cb: () => { if (CZ.dm && CZ.dm.open) CZ.dm.open(); } }, { t: 'Later', link: true, cb: () => soon(1500) }] }); }
+
+  // ---- the first week strip (from the profile card) ----
+  let pick = 0;
+  W.strip = () => { if (!W.on) return; freeKeys(); pick = today(); drawStrip(); strip.hidden = false; dim.hidden = false; VTe('week_strip_open', { day: today() }); };
+  function drawStrip() { const t = today(), x = INFO[pick];
+    const tiles = INFO.slice(1).map((d, i) => { const n = i + 1, done = n < t, cls = (done ? 'd' : n === t ? 't' : '') + (n === pick ? ' p' : '');
+      return `<button type="button" class="${cls}" data-n="${n}" aria-label="Day ${n}: ${esc(d.t)}"><small>DAY ${n}</small>${done ? SVG(VW.tick, 18) : `<b>${esc(d.s)}</b>`}</button>`; }).join('');
+    const tag = pick < t ? `DAY ${pick} · DONE` : pick === t ? 'TODAY' : pick === t + 1 ? 'TOMORROW' : `DAY ${pick} · COMING UP`;
+    const btn = pick < t ? '<button type="button" class="rp">Replay Mira</button>' : pick === t ? '<button type="button" class="czWkY sm">Show me</button>' : '';
+    strip.innerHTML = `<div class="hd"><span><b>Your first week</b><small>Day ${t} of 7 · one new thing every day you play</small></span><button type="button" class="x" aria-label="Close">${SVG(VW.close)}</button></div>
+      <div class="tl">${tiles}</div><div class="dt"><span><small>${tag}</small><b>${esc(x.t)}</b><em>${esc(x.l)}</em></span>${btn}</div>`;
+    strip.querySelector('.x').onclick = closeAll; strip.querySelectorAll('.tl button').forEach(b => b.onclick = () => { pick = +b.dataset.n; drawStrip(); });
+    const rp = strip.querySelector('.rp'); if (rp) rp.onclick = () => { closeAll(); setTimeout(() => intro(pick, true), 200); };
+    const sm = strip.querySelector('.czWkY'); if (sm) sm.onclick = () => { closeAll(); setTimeout(() => { if (pick === 3 && lv() < 3) notYet(); else if (pick === 7) day7(true); else if (has(pick) || pick === 2) { const a = ACT[pick]; if (a.pre) a.pre(); a.go(); } else intro(pick); }, 200); }; }
+
+  // ---- tomorrow teaser: once a day, after the day's 3 missions (or after the intro when they are already done). Not after Day 7. ----
+  W.teaser = () => { const t = today(); if (!W.on || t < 2 || t >= 7 || LS.get('vin_wk_tmr') === day()) return; if (busy()) { setTimeout(W.teaser, 2000); return; } LS.set('vin_wk_tmr', day());
+    const x = INFO[t + 1]; VTe('tomorrow_seen', { day: t + 1 }); freeKeys();
+    tmr.innerHTML = `<small>TOMORROW · DAY ${t + 1}</small><div class="tt">${SVG(x.i)}<b>${esc(x.t)}</b></div><p>${esc(x.tm || x.l)}</p><div class="ds">${[1, 2, 3, 4, 5, 6, 7].map(n => `<i class="${n <= t ? 'd' : n === t + 1 ? 't' : ''}"></i>`).join('')}</div><button type="button" class="czWkG">See you tomorrow</button>`;
+    tmr.querySelector('button').onclick = closeAll; tmr.hidden = false; dim.hidden = false; };
+  const teaser = W.teaser;
+
+  // ---- Day 7: one week in Vinland (the share card on the left, what you got on the right) ----
+  const avSrc = () => { const i = document.querySelector('#czCit .av img'); return i ? i.src : ''; };
+  const jobLine = () => CZ.job && CZ.job.job === 'driver' ? 'Citizen · Delivery Driver' : 'Citizen of Vinland';
+  function day7(replay) { if (!replay) { seen(7); VTe('week_done', null); W.on = false; LS.set('vin_week', { n: W.n, on: false, seen: W.seen, d: day() }); } freeKeys();
+    const u = String(meName || '').replace(/^@/, ''), st = Math.max(1, W.stamps);
+    w7.innerHTML = `<div class="sc" aria-label="Your share card"><span class="k">VINLAND</span><span class="h">One week in Vinland</span><span class="av"><img alt="" src="${esc(avSrc())}"></span><span class="u">@${esc(u)}</span><span class="j">${esc(jobLine())}</span><span class="cs"><span>7 days</span><span>${st} stamp${st === 1 ? '' : 's'}</span></span><span class="f">Your home is waiting · link in bio</span></div>
+      <div class="rt"><div class="hh"><small>DAY 7</small><b>One week in Vinland!</b><span>You're a real citizen now. Thanks for being here.</span></div>
+      <div class="rw">${SVG(VW.stamp, 28)}<span>First Week stamp</span><b>+50 <small>added</small></b></div>${W.sbt ? `<div class="rw">${SVG(VW.flame, 28)}<span>7 days in a row</span><b>+100</b></div>` : ''}
+      <div class="bt"><button type="button" class="czWkY sh">Share to my story</button><button type="button" class="lt">Done</button></div></div>`;
+    const bt = w7.querySelector('.bt'), done = () => { closeAll(); };
+    w7.querySelector('.lt').onclick = done;
+    w7.querySelector('.sh').onclick = async () => { const ok = await share7(u, st); if (!ok) return; bt.innerHTML = '<span class="ok">Card saved. Post it and tag @buildacountry!</span><button type="button" class="czWkG">Done</button>'; bt.querySelector('button').onclick = done; };
+    w7.hidden = false; dim.hidden = false; }
+  // the story picture: 1080 × 1920, the same card, drawn in the browser like the Day 1 card (nothing is uploaded, no links on it)
+  async function share7(u, st) { VTe('week_share', null); let blob = null;
+    try { await document.fonts.load('700 80px Fredoka'); const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px Fredoka, sans-serif`;
+      g.fillStyle = '#2b9b86'; g.fillRect(0, 0, 1080, 1920); g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(120 + i * 110, 1780 - (i % 2) * 60, 90, 0, 7); g.fill(); }
+      g.textAlign = 'center'; g.fillStyle = '#fff'; g.globalAlpha = .9; g.font = F(600, 44); g.fillText('V I N L A N D', 540, 360); g.globalAlpha = 1;
+      g.font = F(700, 112); g.fillText('One week', 540, 520); g.fillText('in Vinland', 540, 640);
+      const img = await new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = avSrc(); });
+      g.save(); g.beginPath(); g.arc(540, 900, 190, 0, 7); g.fillStyle = '#fff8ec'; g.fill(); g.beginPath(); g.arc(540, 900, 170, 0, 7); g.fillStyle = '#f7c99b'; g.fill(); g.clip();
+      if (img) { const s = 340 / Math.min(img.width, img.height); g.drawImage(img, 540 - img.width * s / 2, 900 - 170 - img.height * s * .02, img.width * s, img.height * s); } g.restore();
+      g.fillStyle = '#fff'; g.font = F(600, 64); g.fillText('@' + u, 540, 1200); g.globalAlpha = .9; g.font = F(400, 44); g.fillText(jobLine(), 540, 1270); g.globalAlpha = 1;
+      const chip = (t, x) => { g.font = F(600, 40); const w = g.measureText(t).width + 64; g.fillStyle = '#fff8ec'; g.beginPath(); g.roundRect(x - w / 2, 1340, w, 76, 38); g.fill(); g.fillStyle = '#1d6e5f'; g.fillText(t, x, 1392); };
+      chip('7 days', 400); chip(st + ' stamp' + (st === 1 ? '' : 's'), 680);
+      g.fillStyle = '#fff'; g.globalAlpha = .92; g.font = F(500, 42); g.fillText('Your home is waiting · link in bio', 540, 1600); g.globalAlpha = 1;
+      blob = await new Promise(r => c.toBlob(r, 'image/png')); } catch (e) {}
+    if (!blob) { toast('Could not make the card here'); return false; }
+    const file = typeof File === 'function' ? new File([blob], 'vinland-week.png', { type: 'image/png' }) : null;
+    try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vinland-week.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return true; }
+
+  W.intro = intro; W.day7 = day7; W.notYet = notYet; W.close = closeAll; W.tick = tick; W.share7 = share7;
+  setInterval(() => { if (W.on && SESS()) tick(); }, 20e3);   // light: a few checks every 20 s, only during the first week
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
