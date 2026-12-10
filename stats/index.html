@@ -118,6 +118,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     app.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const x = all.find(y => String(y.id) === b.dataset.done); if (!x) return; x.done = !x.done; drawRp(); const r = await post8({ report_done: x.done, id: x.id }); if (!r || !r.ok) { x.done = !x.done; drawRp(); alert('Could not save. Try again.'); } }); }
 
   // ---- PRE-BETA (10 Dec, Dev): the Beta tab. Sign-ups from /beta/, filters, a Pick tick per person (= the beta list) and the Wave 1 mix.
+  const PLAYN = [['browser', 'In the browser is fine'], ['homescreen', 'Home screen, like an app'], ['phoneapp', 'Download a phone app'], ['pcapp', 'Download a PC app'], ['', 'No answer']];   // 10 Dec (Dev): /beta/ "How would you like to play Vinland?"
   const B = { data: null, busy: false, f: { device: '', country: '', games: '', excited: '', age: '', shop: '', since: '', picked: '', q: '' } };
   const DEVN = { android: 'Android', iphone: 'iPhone', computer: 'Laptop / desktop' }, GAMN = { lot: 'Plays a lot', sometimes: 'Sometimes', rarely: 'Rarely' }, EXN = { home: 'Home', jobs: 'Jobs', shops: 'Shops', friends: 'Friends', driving: 'Driving' };
   const MIX = [['Android phones', s => s.device === 'android', 25, 'eq'], ['iPhones', s => s.device === 'iphone', 10, 'eq'], ['Laptops or desktops', s => s.device === 'computer', 15, 'eq'],
@@ -167,6 +168,9 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
         <table><tr><th>Group</th><th>Target</th><th>Picked</th><th></th></tr>${mix}
         <tr><td>Games: a lot / some / rarely</td><td>mix</td><td><b>${gm.join(' / ')}</b></td><td class="${gmOk ? 'okc' : 'needc'}">${gmOk ? 'Met' : 'At least 5 each'}</td></tr></table>
         ${P.length ? '<button class="cp" id="copyP">Copy picked usernames</button>' : ''}</section>
+      <section class="card"><h2>How they'd like to play</h2><p class="sub">Optional question on the form (added 10 Dec, so earlier sign-ups show as no answer).</p>
+        <table><tr><th>Answer</th><th>All</th><th>Picked</th></tr>${PLAYN.map(([v, t]) => { const n = L.filter(s => (s.play || '') === v).length, np = P.filter(s => (s.play || '') === v).length;
+          return `<tr><td>${esc(t)}</td><td><b>${fmt(n)}</b>${L.length && v ? ` <span class="note">${Math.round(n / L.length * 100)}%</span>` : ''}</td><td>${fmt(np)}</td></tr>`; }).join('')}</table></section>
       <section class="card"><h2>Sign-ups</h2><p class="sub">Age range is private: it is only a filter here and is never shown anywhere, not even in this list.</p>
         <div class="fls">${sel('device', 'Device', [['', 'All'], ['android', 'Android'], ['iphone', 'iPhone'], ['computer', 'Laptop / desktop']])}
           ${sel('country', 'Country', [['', 'All'], ['!India', 'Outside India']].concat(countries.map(c => [c, c])))}
