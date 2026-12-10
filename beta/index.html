@@ -100,10 +100,11 @@ h1 { margin: 14px 0 6px; font-size: 32px; line-height: 1.08; font-weight: 700; c
   const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const COUNTRIES = ['India', 'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia', 'Austria', 'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad', 'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica', 'Côte d’Ivoire', 'Croatia', 'Cuba', 'Cyprus', 'Czechia', 'DR Congo', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece', 'Grenada', 'Guatemala', 'Guinea', 'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hong Kong', 'Hungary', 'Iceland', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kiribati', 'Kosovo', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya', 'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Marshall Islands', 'Mauritania', 'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Palau', 'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Puerto Rico', 'Qatar', 'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines', 'Samoa', 'San Marino', 'São Tomé and Príncipe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia', 'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Timor-Leste', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Türkiye', 'Turkmenistan', 'Tuvalu', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe', 'Other'];
   const DEV = [['android', 'Android phone'], ['iphone', 'iPhone'], ['computer', 'Laptop or desktop']];
+  const PLAY = [['browser', 'In the browser is fine'], ['homescreen', 'I’d add it to my home screen like an app'], ['phoneapp', 'I’d download a phone app'], ['pcapp', 'I’d download a PC app']];   // 10 Dec (Dev): optional
   const GAMES = [['lot', 'A lot'], ['sometimes', 'Sometimes'], ['rarely', 'Rarely']];
   const EXC = [['home', 'Your home'], ['jobs', 'Jobs'], ['shops', 'Shops'], ['friends', 'Friends'], ['driving', 'Driving']];
   const AGE = [['13-17', '13–17'], ['18-24', '18–24'], ['25+', '25+']];
-  const F = { username: '', country: '', city: '', device: '', model: '', games: '', excited: [], age: '' };
+  const F = { username: '', country: '', city: '', device: '', model: '', play: '', games: '', excited: [], age: '' };
   try { Object.assign(F, JSON.parse(ls.get('vin_beta_form') || '{}')); } catch (e) {}   // half-filled answers survive a trip to Instagram and back
   const se0 = session(); if (se0 && !F.username) F.username = se0.user;
   const saveF = () => ls.set('vin_beta_form', JSON.stringify(F));
@@ -125,6 +126,7 @@ h1 { margin: 14px 0 6px; font-size: 32px; line-height: 1.08; font-weight: 700; c
           <div class="in"><input id="ci" name="city" maxlength="40" placeholder="City" aria-label="City" value="${esc(F.city)}"></div></div></div>
         <div class="q"><span class="lb" id="lb-device">What you'll play on</span>${chipRow('device', DEV, false, 'col')}
           <div id="mdl"${F.device && F.device !== 'computer' ? '' : ' hidden'}><label class="sl" for="m">Phone model (optional)</label><div class="in"><input id="m" name="model" maxlength="40" placeholder="Like Redmi 12 or iPhone 13" value="${esc(F.model)}"></div></div></div>
+        <div class="q"><span class="lb" id="lb-play">How would you like to play Vinland?<span class="hint">optional</span></span>${chipRow('play', PLAY, false, 'col')}</div>
         <div class="q"><span class="lb" id="lb-games">How much do you play games?</span>${chipRow('games', GAMES, false, 'full')}</div>
         <div class="q"><span class="lb" id="lb-excited">Most excited about<span class="hint">pick up to 2</span></span>${chipRow('excited', EXC, true)}</div>
         <div class="q"><span class="lb" id="lb-age">Age range</span>${chipRow('age', AGE, false, 'full')}
@@ -163,7 +165,7 @@ h1 { margin: 14px 0 6px; font-size: 32px; line-height: 1.08; font-weight: 700; c
     f.addEventListener('input', keep); f.addEventListener('change', keep);
     f.querySelectorAll('.chip').forEach(b => b.onclick = () => { keep(); const n = b.dataset.n, v = b.dataset.v;
       if (n === 'excited') { const i = F.excited.indexOf(v); if (i >= 0) F.excited.splice(i, 1); else if (F.excited.length >= 2) { const g = b.parentNode; g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); showErr('Pick up to 2. Tap one to take it off.'); return; } else F.excited.push(v); }
-      else F[n] = v;
+      else F[n] = n === 'play' && F.play === v ? '' : v;   /* optional: tap your answer again to take it off */
       saveF(); err = ''; const y = scrollY; draw(); scrollTo(0, y); const nb = view.querySelector(`.chip[data-n="${n}"][data-v="${v}"]`); if (nb) nb.focus({ preventScroll: true }); });
     f.onsubmit = e => { e.preventDefault(); keep(); submit(); };
   }
@@ -175,9 +177,9 @@ h1 { margin: 14px 0 6px; font-size: 32px; line-height: 1.08; font-weight: 700; c
     if (!F.excited.length) return 'Pick 1 or 2 things you’re excited about.'; if (!F.age) return 'Pick your age range.'; return ''; }
   async function submit() { const m = check(); if (m) { showErr(m); return; }
     busy = true; err = ''; draw(); const se = session(), u = F.username.trim().replace(/^@/, '').replace(/\s+/g, '').toLowerCase();
-    let r = null; try { r = await post(SOCIAL, { action: 'beta_signup', username: u, country: F.country, city: F.city.trim(), device: F.device, model: F.device === 'computer' ? '' : F.model.trim(), games: F.games, excited: F.excited, age: F.age, token: se && se.user === u ? se.token : undefined }); } catch (e) {}
+    let r = null; try { r = await post(SOCIAL, { action: 'beta_signup', username: u, country: F.country, city: F.city.trim(), device: F.device, model: F.device === 'computer' ? '' : F.model.trim(), play: F.play || '', games: F.games, excited: F.excited, age: F.age, token: se && se.user === u ? se.token : undefined }); } catch (e) {}
     busy = false;
-    if (r && r.ok) { doneUser = r.user; stage = 'done'; ev('beta_signup', { d: F.device, g: F.games, up: r.updated ? 1 : 0 }); ls.set('vin_beta_done', r.user); draw(); scrollTo(0, 0); return; }
+    if (r && r.ok) { doneUser = r.user; stage = 'done'; ev('beta_signup', { d: F.device, p: F.play || '-', g: F.games, up: r.updated ? 1 : 0 }); ls.set('vin_beta_done', r.user); draw(); scrollTo(0, 0); return; }
     if (r && r.error === 'exists') { F.username = u; stage = 'exists'; CL = null; draw(); scrollTo(0, 0); return; }
     err = (r && r.msg) || 'Could not reach Vinland. Check your internet and try again.'; draw(); const e = document.getElementById('err'); if (e) e.scrollIntoView({ block: 'center' }); }
 
