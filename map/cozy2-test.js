@@ -5478,7 +5478,7 @@ var BLD = null;
   function burst(c) { const n = 36, g = new T.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), dir = [];
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 1.2 - 0.2, cl = new T.Color(COLS[i % COLS.length]); dir.push([Math.cos(a) * Math.cos(e), Math.sin(e) + 0.4, Math.sin(a) * Math.cos(e)]); col.set([cl.r, cl.g, cl.b], i * 3); }
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
-    const m = new T.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, depthWrite: false, fog: false }), p = new T.Points(g, m), s = 1 / (c.root.scale.x || 1); p.scale.setScalar(s); p.frustumCulled = false; c.root.add(p); return { p, g, m, dir, t: 0 }; }
+    const m = new T.PointsMaterial({ size: 0.34, vertexColors: true, transparent: true, depthWrite: false, fog: false }), p = new T.Points(g, m), s = 1 / (c.root.scale.x || 1); p.scale.setScalar(s); p.frustumCulled = false; c.root.add(p); return { p, g, m, dir, t: 0 }; }
   const VEMO = window.VEMO = { list: Object.keys(NAMES), name: k => NAMES[k] || k, has: k => !!NAMES[k],
     play(c, k) { if (!POSE[k]) return; if (c.fx && c.fx.fw) c.fx.fw.forEach(f => { f.p.parent && f.p.parent.remove(f.p); f.g.dispose(); f.m.dispose(); });
       if (c.cur !== 'idle') c.play('idle'); c.fx = { k, t: 0, d: DUR[k], fw: [] }; c.busy = DUR[k]; },
@@ -5486,12 +5486,27 @@ var BLD = null;
       POSE[f.k](c, f.t);
       if (f.k === 'fireworks') { if (f.fw.length === 0 && f.t > 0.25) f.fw.push(burst(c)); if (f.fw.length === 1 && f.t > 0.95) f.fw.push(burst(c));
         for (const x of f.fw) { x.t += dt; const a = x.g.attributes.position.array, r = 0.35 + x.t * 1.9; for (let i = 0; i < x.dir.length; i++) { const d = x.dir[i]; a[i * 3] = d[0] * r; a[i * 3 + 1] = 2.3 + d[1] * r - x.t * x.t * 0.9; a[i * 3 + 2] = d[2] * r; } x.g.attributes.position.needsUpdate = true; x.m.opacity = Math.max(0, 1 - x.t / 1.1); } } },
-    // special looks: the same Kenney citizen in a colour version (your own copy of the material; Rainbow turns slowly through the colours)
-    special(c, k) { const L = { gold: [1.2, 0.95, 0.4, 0.42, 0.27, 0.02], midnight: [0.3, 0.36, 0.82, 0.02, 0.03, 0.14], snow: [0.95, 0.97, 1, 0.3, 0.32, 0.36], rainbow: [1, 1, 1, 0.1, 0.1, 0.1] }[k];
+    // special looks: the same Kenney citizen in a colour version (your own copy of the material; Rainbow = colour bands)
+    special(c, k) { const L = { gold: [1.2, 0.95, 0.4, 0.42, 0.27, 0.02], midnight: [0.3, 0.36, 0.82, 0.02, 0.03, 0.14], snow: [0.95, 0.97, 1, 0.3, 0.32, 0.36], rainbow: [1, 1, 1, 0, 0, 0] }[k];
       if (c.spK === (L ? k : '')) return; c.spK = L ? k : '';
       c.root.traverse(o => { if (!o.isSkinnedMesh) return; if (!o.userData.mat0) o.userData.mat0 = o.material; if (!L) { if (o.material !== o.userData.mat0) { o.material.dispose(); o.material = o.userData.mat0; } return; }
         const m = o.userData.mat0.clone(); m.color.setRGB(L[0], L[1], L[2]); if (m.emissive) m.emissive.setRGB(L[3], L[4], L[5]); if (o.material !== o.userData.mat0) o.material.dispose(); o.material = m; });
-      clearInterval(c.spT); if (k === 'rainbow') { let h = 0; c.spT = setInterval(() => { h = (h + 0.012) % 1; c.root.traverse(o => { if (o.isSkinnedMesh && o.material !== o.userData.mat0) { o.material.color.setHSL(h, 1, 0.62); if (o.material.emissive) o.material.emissive.setHSL(h, 1, 0.16); } }); if (CZ.pan) CZ.pan.dirty = true; }, 100); } } };
+      // 10 Dec (Dev): Rainbow = bands from shoes to hair (red, orange, yellow, green, blue, purple), so it never reads as one colour like Royal Gold.
+      // A colour per vertex from its height, made once per body shape and kept; only your copy of the material uses it. Nothing runs per frame.
+      if (k === 'rainbow') { const ms = [], V = new T.Vector3();
+        c.root.traverse(o => { if (o.isSkinnedMesh && o.material !== o.userData.mat0) ms.push(o); });
+        // a colour per body part from the Kenney bones: purple hair, orange shirt, green sleeves, blue trousers, red shoes; the face keeps its own colour
+        const COL = { hair: '#9b5cff', torso: '#ff7a1a', arm: '#22b85a', leg: '#2a7fff', shoe: '#e8322a', face: '#ffffff' }, CC = {}; for (const n in COL) CC[n] = new T.Color(COL[n]);
+        const part = n => /^head/.test(n) ? 'head' : /^arm/.test(n) ? 'arm' : /^leg/.test(n) ? 'leg' : 'torso';
+        const info = o => { const g = o.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, bs = o.skeleton.bones, out = [];
+          for (let i = 0; i < P.count; i++) { let bi = SI.getX(i), bw = SW.getX(i); if (SW.getY(i) > bw) { bw = SW.getY(i); bi = SI.getY(i); } if (SW.getZ(i) > bw) { bw = SW.getZ(i); bi = SI.getZ(i); } if (SW.getW(i) > bw) bi = SI.getW(i);
+            out.push([part((bs[bi] && bs[bi].name) || ''), V.fromBufferAttribute(P, i).applyMatrix4(o.bindMatrix).y]); } return out; };
+        const todo = ms.filter(o => !o.geometry.userData.rb), all = todo.map(info), R = {};
+        all.flat().forEach(([p, y]) => { const r = R[p] || (R[p] = [Infinity, -Infinity]); if (y < r[0]) r[0] = y; if (y > r[1]) r[1] = y; });
+        todo.forEach((o, m) => { const n = all[m].length, col = new Float32Array(n * 3);
+          all[m].forEach(([p, y], i) => { const r = R[p], t = (y - r[0]) / (r[1] - r[0] + 1e-6), C = CC[p === 'head' ? (t > 0.55 ? 'hair' : 'face') : p === 'leg' ? (t < 0.22 ? 'shoe' : 'leg') : p]; col.set([C.r, C.g, C.b], i * 3); });
+          o.geometry.setAttribute('color', new T.BufferAttribute(col, 3)); o.geometry.userData.rb = 1; });
+        for (const o of ms) { o.material.vertexColors = true; o.material.color.setRGB(1.1, 1.1, 1.1); o.material.needsUpdate = true; } } } };
 
   // ---- the Mall door: the main button says "Shop"; a small TODAY sign over the door ----
   const S = CZ.store = { today: [], own: [] };

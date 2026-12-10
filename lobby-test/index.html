@@ -456,7 +456,8 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
 .s8em{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#e3f1ec;color:#1d6e5f}.s8em svg{width:30px;height:30px}.s8solo .s8em{width:120px;height:120px}
 .s8lk{display:flex;align-items:flex-end;justify-content:center;height:64px;width:64px;border-radius:50%;overflow:hidden}.s8lk img{height:72px}.s8solo .s8lk{width:auto;height:auto;border-radius:0}
 .s8-gold{background:#fff0c4}.s8-gold img{filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.05)}.s8-midnight{background:#dfe3f2}.s8-midnight img{filter:brightness(.62) saturate(1.4) hue-rotate(195deg)}.s8-snow{background:#eef3f7}.s8-snow img{filter:grayscale(.85) brightness(1.35)}
-.s8-rainbow{background:linear-gradient(135deg,#ffd6d6,#fff1c4,#d6f2de,#d6e6ff,#ead6ff)}.s8-rainbow img{animation:s8hue 6s linear infinite}@keyframes s8hue{to{filter:hue-rotate(360deg) saturate(1.6)}}@media (prefers-reduced-motion:reduce){.s8-rainbow img{animation:none;filter:saturate(1.6) hue-rotate(90deg)}}
+.s8-rainbow{background:#f4eee4}.s8fig{position:relative;display:inline-flex;height:100%}.s8fig img{height:100%}.s8lk>.s8fig{height:72px}.s8solo .s8lk>.s8fig{height:150px}#cp.ph .s8lk>.s8fig{height:50px}
+.s8rb{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;background:linear-gradient(to top,#e8322a 0 13%,#2a7fff 13% 28%,#ff7a1a 28% 42%,transparent 42% 64%,#9b5cff 64%);mix-blend-mode:color;pointer-events:none}
 .s8pr{margin-top:auto;padding-top:4px;display:flex;align-items:center;gap:4px;font:700 13px 'Fredoka',sans-serif;color:#2B2420}.s8pr .cpcoin{width:16px;height:16px}.s8pr.own{color:#1d6e5f;font-weight:600}
 .s8bar{flex:none;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 2px 0 #eadfca;font-family:'Fredoka',sans-serif}.s8bar>span{flex:1;min-width:0;display:flex;flex-direction:column}.s8bar b{font-size:15px;font-weight:600;color:#2B2420}.s8bar small{font-size:12.5px;color:var(--c2)}.s8bar .cpbtn{flex:none;white-space:nowrap}
 .s8bar.ok{background:#e3f1ec}.s8bar.ok b{color:#1d6e5f}.s8bar.sh{background:#fff7df}
@@ -1334,7 +1335,7 @@ function s8load() { if (S8.cat || S8.busy) return; S8.busy = true; socApi({ acti
 const s8list = t => !S8.cat ? [] : t === 'today' ? S8.cat.today : t === 'emotes' ? S8FREE.concat(S8.cat.tabs.emotes) : S8.cat.tabs[t] || [];
 const s8price = id => SH.prices[id] != null ? SH.prices[id] : S8.cat && S8.cat.prices[id];
 function s8pic(id, big) { const [k, v] = id.split(':');
-  if (k === 'look') return `<span class="s8lk s8-${v}"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt="" decoding="async"></span>`;
+  if (k === 'look') { const src = `map/kenney/chars/thumbs/${myChar(SH.look)}.png`; return `<span class="s8lk s8-${v}"><span class="s8fig"><img src="${src}" alt="" decoding="async">${v === 'rainbow' ? `<i class="s8rb" style="-webkit-mask-image:url(${src});mask-image:url(${src})"></i>` : ''}</span></span>`; }
   if (k === 'emote') return `<span class="s8em">${s8i(v)}</span>`;
   const src = SHOPIMG(id); return src ? `<img class="s8im${big ? ' big' : ''}" src="${src}" alt="" decoding="async">` : `<span class="s8em">${s8i('bag')}</span>`; }
 // what you are trying on goes to the game at once (looks), or plays once (emotes); cars and home things are a picture
