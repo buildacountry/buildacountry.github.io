@@ -309,6 +309,11 @@ html.cpm,html.cpm body{background:transparent!important}html.cpm .app,html.cpm #
 .cpxp{background:#f6ead3;border-radius:14px;padding:12px;margin-bottom:12px}.cpxp .r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .cpxp .l{display:flex;align-items:center;gap:8px;font:700 15px 'Fredoka',sans-serif;color:#5a3e2b}.cpxp .l i{width:22px;height:22px;border-radius:50%;background:#2b9b86;color:#fff;font:700 12px/22px 'Fredoka',sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff8ec}
 .cpxp small{font:500 12px 'Fredoka',sans-serif;color:#9a7b5f;white-space:nowrap}.cpxp .b{display:block;height:8px;border-radius:4px;background:#ecdcbf;overflow:hidden}.cpxp .b i{display:block;height:100%;border-radius:4px;background:#2b9b86;transition:width .6s ease}
+#fbSheet,#blSheet{position:fixed;inset:0;z-index:50;background:rgba(70,46,26,.42);display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif}#fbSheet[hidden],#blSheet[hidden]{display:none}
+#fbIn{box-sizing:border-box;width:100%;min-height:96px;padding:10px 14px;border:2px solid #e2d1b1;border-radius:14px;background:#fff;font:500 16px/1.35 'Fredoka',sans-serif;color:#5a3e2b;outline:none;resize:none}#fbIn:focus{border-color:#2b9b86}
+#fbSheet .sncard,#blSheet .sncard{max-height:calc(100% - 16px);overflow-y:auto}@media (max-height:480px){#fbSheet .sncard{padding:10px 18px;gap:5px}#fbIn{min-height:64px}#fbSheet .snl{display:none}}
+.fbc{align-self:flex-end;font-size:12px;color:#8a6d55;margin-top:-4px}.fbt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer}.fbt input{width:22px;height:22px;accent-color:#2b9b86;margin:0}.fbt span{flex:1}.fbt img{height:44px;border-radius:8px;box-shadow:0 0 0 2px #e2d1b1}
+.bll{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}.bll>div{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:14px;background:#fff}.bll b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.bll .sncn{height:44px;padding:0 18px;border:0;border-radius:22px;background:#f1e6d2;color:#5a3e2b;font:600 15px 'Fredoka',sans-serif;cursor:pointer}
 #snSheet{position:fixed;inset:0;z-index:50;background:rgba(70,46,26,.42);display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif}#snSheet[hidden]{display:none}
 .sncard{width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:16px 20px;border-radius:24px;background:#faf5ea;box-shadow:0 4px 0 #e2d1b1;display:flex;flex-direction:column;gap:8px;color:#5a3e2b}
 .snt{font-size:19px;font-weight:700}.sns{font-size:13px;color:#8a6d55}.snl{font-size:13px;font-weight:600;margin-top:4px}
@@ -759,7 +764,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', today: 'Today’s tasks done', streak: '7 days in a row 🔥', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
 const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
-  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; SH.level = r.level || SH.level; SH.job = r.job || null; SH.earned = r.earned != null ? r.earned : r.lines ? Math.max(0, r.lines.filter(l => l.n > 0).reduce((a, l) => a + l.n, 0)) : 0; } } catch (e) {}
+  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; SH.level = r.level || SH.level; SH.job = r.job || null; SH.pd = r.played_days || 0; SH.iblock = r.iblock || []; SH.earned = r.earned != null ? r.earned : r.lines ? Math.max(0, r.lines.filter(l => l.n > 0).reduce((a, l) => a + l.n, 0)) : 0; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
 const savedLook = h => { const k = h.user.toLowerCase(), l = k === session() ? (SH.ready ? SH.look : null) : SOC.looks && SOC.looks[k]; return l && Object.keys(l).length ? l : null; };
 // the citizen as a small flat drawing (the lobby has no 3D): same choices as the 3D kit person
@@ -1236,7 +1241,7 @@ const CP_TAB = {
     return cpHead('Settings') + `<div class="cpset"><div><span>Sound<small>Footsteps, buttons, the bus</small></span>${tg('snd', s.snd)}</div><div><span>Music<small>The sounds of Vinland: wind, sea, birds</small></span>${tg('amb', s.amb)}</div>
         <div><span>Hide my handle on the map<small>Others see you, but not your @name</small></span>${tg('tag', s.tag)}</div>
         <div><span>Graphics<small>${s.gfx === 'auto' ? 'Auto now: picked for your phone' : 'Lower is smoother on old phones'}</small></span><div class="cpq" role="group" aria-label="Graphics">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}" aria-pressed="${s.gfx === g[0]}">${g[1]}</button>`).join('')}</div></div></div>
-      <div class="cpset">${CPM ? `<div data-a="cp-find" role="button" style="cursor:pointer">${cpI('search')}<span>Find a citizen's home</span>›</div>` : ''}<div data-a="cp-help" role="button" style="cursor:pointer">${cpI('help')}<span>Help: message Vinland</span>›</div>
+      <div class="cpset">${CPM ? `<div data-a="cp-find" role="button" style="cursor:pointer">${cpI('search')}<span>Find a citizen's home</span>›</div>` : ''}<div data-a="cp-help" role="button" style="cursor:pointer">${cpI('help')}<span>Help: message Vinland</span>›</div>${session() ? `<div data-a="fb-open" role="button" style="cursor:pointer">${cpI('mail')}<span>Send feedback</span>›</div><div data-a="bl-open" role="button" style="cursor:pointer">${cpI('lock')}<span>Blocked players${(SH.iblock || []).length ? ' (' + SH.iblock.length + ')' : ''}</span>›</div>` : ''}
         ${session() ? `<div data-a="cp-out" role="button" style="cursor:pointer;color:#c0473a">${cpI('out')}<span>Log out</span></div>` : ''}</div>`; } };
 
 // 7 Dec (Dev: "too much on each screen"): phone landscape (about 720×330 inside Instagram). One purpose per screen, icons first, short labels,
@@ -1289,7 +1294,7 @@ const CP_PH = {
     return cpH('Wallet') + `<div class="cpbal"><b>${cpCoin} ${num(SH.coins)}</b><span>Vera</span><small>Today +${num(today)}</small></div><div class="cpk2">HOW TO EARN</div><div class="cpearn4">${earn.map(e => `<div>${cpI(e[0])}<b>+${e[2]}</b><small>${e[1]}</small></div>`).join('')}</div>`; },
   settings() { const s = cpSet(), tg = (k, on, l) => `<div><span>${l}</span><button class="cptg${on ? ' on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${l}" data-a="cp-tg" data-k="${k}"></button></div>`;
     return cpH('Settings') + `<div class="cpset2">${tg('snd', s.snd, 'Sound')}${tg('amb', s.amb, 'Music')}${tg('tag', s.tag, 'Hide my @name')}<div><span>Graphics</span><div class="cpq">${[['low', 'Low'], ['med', 'Med'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>${CPM ? `<div><span>UI size</span><div class="cpq">${[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']].map(g => `<button class="${(s.ui || 'medium') === g[0] ? 'on' : ''}" data-a="cp-ui" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>` : ''}${CPM ? `<div><span>Time</span><div class="cpq">${[['day', 'Day'], ['night', 'Night']].map(g => `<button class="${(s.dn || 'day') === g[0] ? 'on' : ''}" data-a="cp-dn" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>` : ''}</div>
-      <div class="cprow">${CPM ? `<button class="cpbtn c" data-a="cp-find">${cpI('search')}Find home</button>` : ''}<button class="cpbtn c" data-a="cp-help">${cpI('help')}Help</button>${session() ? `<button class="cpbtn c" data-a="cp-out" style="color:#c0473a">${cpI('out')}Log out</button>` : ''}</div>`; } };
+      <div class="cprow">${CPM ? `<button class="cpbtn c" data-a="cp-find">${cpI('search')}Find home</button>` : ''}<button class="cpbtn c" data-a="cp-help">${cpI('help')}Help</button>${session() ? `<button class="cpbtn c" data-a="fb-open">Send feedback</button><button class="cpbtn c" data-a="bl-open">Blocked${(SH.iblock || []).length ? ' (' + SH.iblock.length + ')' : ''}</button>` : ''}${session() ? `<button class="cpbtn c" data-a="cp-out" style="color:#c0473a">${cpI('out')}Log out</button>` : ''}</div>`; } };
 function cpRender() { if (!CP.on) return; const land = (CPM || CPL) && innerWidth > innerHeight, c0 = cpEl.querySelector('.cpc'), keep = c0 && c0.dataset.t === CP.tab ? c0.scrollTop : 0, n = RQ.unseen + newKnocks();
   CP.ph = land && innerHeight <= 430; cpEl.className = (land ? 'land' : 'port') + (CP.ph ? ' ph' : '') + (CPM && (CP.tab === 'look' || (CP.tab === 'store' && SH.ready && S8.cat && (!S8.sel || s8avatar(S8.sel)))) && !CP.solo ? ' lookhole' : '') + (CP.solo ? ' solo' : '') + (CPM && CP.tab === 'profile' && (CP.pv || 'card') === 'card' ? ' cpfit' : '');   /* 8 Dec (Dev): the Profile card is only as tall as what is in it */
   if (CP.solo) { cpSolo(n); return; }
@@ -1370,6 +1375,39 @@ CP_TAB.store = function () { const su = session(); if (!su) return cpHead('Shop'
   return `<div class="s8hd"><div><h2 id="cpT">Shop</h2><small>${S8.tab === 'today' ? 'Four picks for today. New ones at midnight.' : 'Try it on first. Buy only what you love.'}</small></div><span class="s8ve">🪙 <b>${num(SH.coins)}</b> Vera</span></div>
     <div class="s8"><div class="s8l">${stage}</div><div class="s8r"><div class="cpseg s8seg" role="tablist">${S8TABS.map(t => `<button class="${S8.tab === t[0] ? 'on' : ''}" data-a="s8-tab" data-v="${t[0]}" role="tab" aria-selected="${S8.tab === t[0]}">${t[1]}</button>`).join('')}</div>
       <div class="s8g">${tiles}</div>${s8bar(id)}</div></div>`; };
+// ---- PRE-BETA Part 2 (10 Dec, Dev): Settings → Send feedback (text, optional screenshot of the game, phone / level / day / screen attached) and Blocked players ----
+const FB = { el: null, busy: false, shot: null, meta: null, want: true, wait: null };
+function fbDevice() { const u = navigator.userAgent; const os = /Android ([\d.]+)/.exec(u) ? 'Android ' + /Android ([\d.]+)/.exec(u)[1] : /(iPhone|iPad).*OS ([\d_]+)/.exec(u) ? 'iOS ' + /OS ([\d_]+)/.exec(u)[1].replace(/_/g, '.') : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Other';
+  const br = /Instagram/.test(u) ? 'Instagram app' : /FBAN|FBAV/.test(u) ? 'Facebook app' : /EdgA?\//.test(u) ? 'Edge' : /Chrome\/(\d+)/.exec(u) ? 'Chrome ' + /Chrome\/(\d+)/.exec(u)[1] : /Firefox\/(\d+)/.exec(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : 'Browser';
+  const m = /Android [\d.]+; ([^;)]+)(?: Build|\))/.exec(u); return `${os}${m && m[1] !== 'K' ? ' · ' + m[1].trim() : ''} · ${br} · ${screen.width}×${screen.height}@${(devicePixelRatio || 1).toFixed(1)}`; }
+function fbAsk(want) { return new Promise(res => { if (!CPM) { res({ d: null, meta: null }); return; } FB.wait = res; cpPost({ t: 'shot', want }); setTimeout(() => { if (FB.wait === res) { FB.wait = null; res({ d: null, meta: null }); } }, 2500); }); }
+async function fbOpen() { const se = readSession(); if (!se) return; if (!FB.el) { FB.el = document.createElement('div'); FB.el.id = 'fbSheet'; document.body.appendChild(FB.el); }
+  FB.shot = null; FB.meta = null; FB.want = CPM; FB.busy = false;
+  FB.el.innerHTML = `<div class="sncard" role="dialog" aria-label="Send feedback"><b class="snt">Send feedback</b><small class="sns">What's broken, confusing or fun? We read every one.</small>
+    <label class="snl" for="fbIn">Your message</label><textarea id="fbIn" maxlength="500" rows="4" placeholder="Like: the bus stop near the Mall is hard to find"></textarea><small class="fbc"><span id="fbN">0</span> / 500</small>
+    ${CPM ? `<label class="fbt"><input type="checkbox" id="fbS" checked><span>Add a screenshot</span><img id="fbP" alt="Screenshot of the game" hidden></label>` : ''}
+    <small class="sns">We also send your phone type, level, day and screen. Nothing else.</small><p class="sne" aria-live="polite"></p>
+    <div class="snb"><button class="snsv" data-fb="send">Send</button><button class="sncn" data-fb="cancel">Cancel</button></div></div>`;
+  FB.el.hidden = false; const inp = FB.el.querySelector('#fbIn'), n = FB.el.querySelector('#fbN'), er = FB.el.querySelector('.sne'), cb = FB.el.querySelector('#fbS'), pv = FB.el.querySelector('#fbP');
+  inp.oninput = () => { n.textContent = inp.value.length; er.textContent = ''; };
+  const grab = async () => { const r = await fbAsk(FB.want); FB.meta = r.meta; FB.shot = FB.want ? r.d : null; if (pv) { pv.hidden = !FB.shot; if (FB.shot) pv.src = FB.shot; } if (FB.want && !FB.shot && cb) { cb.checked = false; FB.want = false; } };
+  grab(); if (cb) cb.onchange = () => { FB.want = cb.checked; if (FB.want && !FB.shot) grab(); else if (pv) pv.hidden = !FB.want; };
+  FB.el.onclick = async e => { const b = e.target.closest('[data-fb]'); if (e.target === FB.el || (b && b.dataset.fb === 'cancel')) { FB.el.hidden = true; return; } if (!b || b.dataset.fb !== 'send' || FB.busy) return;
+    const body = inp.value.trim(); if (!body) { er.textContent = 'Write a few words first.'; inp.focus(); return; }
+    FB.busy = true; b.disabled = true; b.textContent = 'Sending…'; const mt = FB.meta || {};
+    const r = await socApi({ action: 'feedback', token: se.token, body, shot: FB.want ? FB.shot : null, device: fbDevice(), level: SH.level || 0, day: SH.pd || 0, screen: [CPM ? 'game' : 'map', mt.where, (mt.w || innerWidth) + '×' + (mt.h || innerHeight)].filter(Boolean).join(' · ') }).catch(() => null);
+    FB.busy = false; b.disabled = false; b.textContent = 'Send';
+    if (!r || !r.ok) { er.textContent = (r && r.msg) || 'Could not send. Check your internet and try again.'; return; }
+    try { parent.VT && parent.VT.ev('feedback_sent', { sh: r.shot ? 1 : 0 }); } catch (e2) {} FB.el.hidden = true; toast('Thanks! We read every one.'); }; }
+async function blOpen() { const se = readSession(); if (!se) return; if (!FB.bl) { FB.bl = document.createElement('div'); FB.bl.id = 'blSheet'; document.body.appendChild(FB.bl); }
+  const list = SH.iblock || [];
+  FB.bl.innerHTML = `<div class="sncard" role="dialog" aria-label="Blocked players"><b class="snt">Blocked players</b><small class="sns">You don't see each other in Vinland. They were never told.</small>
+    ${list.length ? `<div class="bll">${list.map(u => `<div><b>@${esc(u)}</b><button class="sncn" data-bl="${esc(u)}">Unblock</button></div>`).join('')}</div>` : '<p class="sns">Nobody is blocked.</p>'}
+    <div class="snb"><button class="sncn" data-bl-x="1">Close</button></div></div>`;
+  FB.bl.hidden = false;
+  FB.bl.onclick = async e => { if (e.target === FB.bl || e.target.closest('[data-bl-x]')) { FB.bl.hidden = true; return; } const b = e.target.closest('[data-bl]'); if (!b) return; b.disabled = true;
+    const u = b.dataset.bl, r = await socApi({ action: 'unblock', token: se.token, user: u }).catch(() => null); if (!r || !r.ok) { b.disabled = false; toast('Could not unblock. Try again.'); return; }
+    SH.iblock = (SH.iblock || []).filter(x => x !== u); cpPost({ t: 'unblocked', u }); blOpen(); cpRender(); }; }
 async function cpSave() { const look = Object.assign({}, SH.look, SH.draft); try { if (look.char) localStorage.setItem('vin_char', look.char); } catch (e) {} await shSave(look, 'Saved. This is you in Vinland now ✨'); if (CP.on && CP.tab === 'look') SH.draft = Object.assign({}, SH.look); cpPost({ t: 'saved', look: SH.look }); cpRender(); }
 function cpToggle(k, v) { const s = cpSet(); s[k] = v; if (CPM) cpPost({ t: 'set', k, v }); else { try { localStorage.setItem({ snd: 'vin_snd', amb: 'vin_amb', tag: 'vin_hidetag', gfx: 'vin_gfx' }[k], JSON.stringify(k === 'gfx' ? v : v ? 1 : 0)); } catch (e) {} }
   if (k === 'tag' && readSession() && SH.ready) shSave(Object.assign({}, SH.look, { tag: v ? 'hide' : '' }), v ? 'Your @name is hidden on the map now.' : 'Your @name shows on the map again.'); else cpRender(); }
@@ -1377,6 +1415,8 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
   if (a === 'cp-open') cpOpen(v);
   else if (a === 'cp-x') { if (CPM) cpPost({ t: 'close' }); else cpClose(); }
   else if (a === 'cp-tab') { if (CP.tab === 'look' && v !== 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); cpPreview(); } if (CP.tab === 'store' && v !== 'store') { CP.st8 = 0; s8leave(); } if (v === 'store' && CP.tab !== 'store') S8.from = 'panel'; cpOpen(v); }
+  else if (a === 'fb-open') fbOpen();
+  else if (a === 'bl-open') blOpen();
   else if (a === 's8-tab') { S8.tab = v; s8ev('store_tab', { t: v }); if (S8.sel && !s8list(v).includes(S8.sel)) { S8.sel = ''; S8.bought = ''; cpPost({ t: 'preview', look: Object.assign({}, SH.look) }); } cpRender(); }
   else if (a === 's8-try') s8try(el.dataset.i);
   else if (a === 's8-buy') s8buy(el.dataset.i);
@@ -1409,6 +1449,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
 addEventListener('resize', () => { if (CP.on) { cpRender(); } });
 if (!CPM) addEventListener('keydown', e => { if (e.key === 'Escape' && CP.on && $('#sh').hidden && $('#lc').hidden) cpClose(); });
 if (CPM) { addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const m = e.data || {}; if (!m.vin) return;
+    if (m.t === 'shot') { const w = FB.wait; FB.wait = null; if (w) w({ d: m.d || null, meta: m.meta || null }); return; }
     if (m.t === 'open' || m.t === 'tab') { if (m.tab === 'store') { let f = ''; try { f = localStorage.getItem('vin_store_from') || ''; localStorage.removeItem('vin_store_from'); } catch (er) {} S8.from = f || 'panel'; } }
     if (m.t === 'open') { CP.solo = !!m.solo; CP.ctx = m.ctx || CP.ctx; if (CP.ctx && CP.ctx.coins != null && !SH.ready) SH.coins = CP.ctx.coins; cpOpen(m.tab); if (SH.ready) shopLoad(); }
     else if (m.t === 'tab') cpOpen(m.tab);

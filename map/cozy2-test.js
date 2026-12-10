@@ -834,7 +834,7 @@ function refreshPeople() { const gx = Math.floor(px / 50), gz = Math.floor(pz / 
   while (walkersK.length < WALK_N) walkersK.push({ c: null });
   for (const w of walkersK) { const far = !w.c || Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz) > 95;
     if (!far) continue; let rs = RD.filter(r => Math.abs(r.x - px) < 70 + r.w / 2 && Math.abs(r.z - pz) < 70 + r.d / 2); if (!rs.length) rs = townSq().filter(r => Math.hypot(r.x - px, r.z - pz) < 70); if (!rs.length) continue;
-    if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); w.d = donorAlt(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.side = Math.random() < 0.5 ? 1 : -1; for (let tr = 0; tr < 8; tr++) { w.s = Math.random() - 0.5; const ax = r0.ax, q = w.s * r0.L, wx = ax ? r0.x + q : r0.x, wz = ax ? r0.z : r0.z + q; if (!walkersK.some(o => o !== w && o.c && o.r && (o.r === r0 ? Math.abs(o.s - w.s) * r0.L < 6 : Math.hypot(o.c.root.position.x - wx, o.c.root.position.z - wz) < 5))) break; }   /* 8 Dec: start a few metres from the others, so each one's tag has room */ w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; w.lat = 0; w.latT = 0; w.clr = 0; } }
+    if (w.c) give(w.d, w.c); const r0 = rs[Math.floor(Math.random() * rs.length)]; w.user = pickNear(r0.x, r0.z); for (let t = 0; t < 4 && CZ.hid && CZ.hid.has(String(w.user).toLowerCase()); t++) w.user = pickUser(); w.d = donorAlt(w.user); w.c = take(w.d); dressUp(w.c, w.user); w.c.root.visible = true; w.r = r0; w.side = Math.random() < 0.5 ? 1 : -1; for (let tr = 0; tr < 8; tr++) { w.s = Math.random() - 0.5; const ax = r0.ax, q = w.s * r0.L, wx = ax ? r0.x + q : r0.x, wz = ax ? r0.z : r0.z + q; if (!walkersK.some(o => o !== w && o.c && o.r && (o.r === r0 ? Math.abs(o.s - w.s) * r0.L < 6 : Math.hypot(o.c.root.position.x - wx, o.c.root.position.z - wz) < 5))) break; }   /* 8 Dec: start a few metres from the others, so each one's tag has room */ w.dir = Math.random() < 0.5 ? 1 : -1; w.v = 1.1 + Math.random() * 0.5; w.pause = 0; w.lat = 0; w.latT = 0; w.clr = 0; } }
 // 8 Dec (Dev): walkers keep ~1 m from you, from each other and from people standing still: they step aside to walk round, or wait a moment
 const GAP = 1.6;   // 9 Dec (Dev): nobody comes closer to you than this (walkers and people standing)
 const blockerAt = (w, x, z) => { if (!driving && Math.hypot(x - px, z - pz) < GAP) return [px, pz]; for (const o of walkersK) if (o !== w && o.c && Math.hypot(o.c.root.position.x - x, o.c.root.position.z - z) < 1.05) return [o.c.root.position.x, o.c.root.position.z];
@@ -876,6 +876,7 @@ function drawPeopleTags() { const list = [];
   const nn = u => { const j = CZ.JOBS && CZ.JOBS[String(u).toLowerCase()]; if (j && j[0] === 'driver') return '\u00a0· Delivery Driver · ' + j[1]; return NUMOF.has(u) ? '\u00a0· Nº ' + NUMOF.get(u) : ''; };   // 9 Dec (STEP 4): a job holder's tag shows the job and rank
   for (const [sp, c] of placed) if (!(FARV && sp.own) && c.root.visible && !tagOff(sp.user)) list.push([Math.hypot(c.root.position.x - px, c.root.position.z - pz), c.root.position, '@' + sp.user, nn(sp.user), true, sp.pose === 'sit' ? 1.85 : 2.45]);   // 9 Dec: just over the head (lower for someone sitting)   /* 8 Dec (Dev): one format for everyone, only true info: no job/role text until real jobs exist */
   for (const w of walkersK) if (w.c && w.c.root.visible && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, nn(w.user), true, 2.45]);
+  if (CZ.hid && CZ.hid.size) for (let i = list.length - 1; i >= 0; i--) if (CZ.hid.has(String(list[i][2]).slice(1).toLowerCase())) list.splice(i, 1);   // PRE-BETA Part 2: blocked (either way): no name tag
   list.sort((a, b) => a[0] - b[0]); let k = 0, PR = null; const TR = [];
   { const P = me.root.position; PV.set(P.x, P.y + 0.2, P.z).project(CAM); const fx = (PV.x + 1) / 2 * innerWidth, fy = (1 - PV.y) / 2 * innerHeight; PV.set(P.x, P.y + 2.3, P.z).project(CAM); const hy = (1 - PV.y) / 2 * innerHeight;   // 9 Dec (Dev): someone else's name never sits on YOUR body (it read as if you were them)
     PR = driving ? null : [fx - Math.max(12, (fy - hy) * 0.24), fx + Math.max(12, (fy - hy) * 0.24), hy, fy + 6]; }   // your body on screen (left, right, head top, feet)   // your body's width on screen   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
@@ -3440,7 +3441,8 @@ async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO
   CO.streak = r.streak || 0; CO.done = !!r.today_done; if (r.earned_today != null) CO.today = r.earned_today; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
   try { if (CZ.day1) CZ.day1.fromWallet(r); } catch (e) {}   // 8 Dec: car unlocked? gift waiting? Vera earned (level)
   try { if (CZ.week) CZ.week.fromWallet(r); } catch (e) {}
-  try { if (CZ.store) CZ.store.owned(r.owned || []); } catch (e) {}   /* 10 Dec (STEP 8): bought emotes in the emote menu */   /* 10 Dec (STEP 6): the new citizen week */
+  try { if (CZ.store) CZ.store.owned(r.owned || []); } catch (e) {}
+  try { if (CZ.beta) CZ.beta.fromWallet(r); } catch (e) {}   /* PRE-BETA Part 2: block list, check-ins, gate */   /* 10 Dec (STEP 8): bought emotes in the emote menu */   /* 10 Dec (STEP 6): the new citizen week */
   playDay();
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
@@ -3463,7 +3465,7 @@ function coinDone(r) { coinRain(r.bonus ? 26 : 14); const tot = r.got + (r.bonus
 // The server keys it by the day, so it can never pay twice; every 7th day in a row it pays +100. Checked again every 10 min (a new day while playing).
 let playBusy = false;
 async function playDay() { const se = SESS(), day = new Date().toISOString().slice(0, 10); if (!se || playBusy || LS.get('vin_playday') === day) return; playBusy = true; let r = null;
-  try { r = await capi({ action: 'today', token: se.token }); } catch (e) {} playBusy = false; if (!r || !r.ok) return;
+  try { r = await capi({ action: 'today', token: se.token }); } catch (e) {} playBusy = false; if (r && r.error === 'beta' && CZ.beta) CZ.beta.refused(); if (!r || !r.ok) return;
   LS.set('vin_playday', day); CO.done = true; CO.streak = r.streak || 0; if (r.coins != null) coinShow(r.coins, !!r.bonus);
   if (r.bonus) whenFree(() => { coinRain(26); toast(r.streak + ' days in a row! +' + r.bonus + ' Vera'); });
   if (CZ.dm && CZ.dm.refresh) CZ.dm.refresh(500); }
@@ -4110,6 +4112,8 @@ var BLD = null;
     else if (m.t === 'passport') { close(); if (CZ.shopv) setTimeout(() => CZ.shopv.passport(0), 350); }   /* 10 Dec (STEP 7) */
     else if (m.t === 'shops') { if (CZ.shopv) CZ.shopv.load(); }
     else if (m.t === 'emote') { if (window.VEMO) window.VEMO.play(me, m.e); PAN.dirty = true; }   /* 10 Dec (STEP 8): try an emote in the Vera shop */
+    else if (m.t === 'shot') { const d = m.want ? (CZ.shot ? CZ.shot() : null) : null; post({ t: 'shot', d, meta: CZ.shotMeta ? CZ.shotMeta() : null }); }   // PRE-BETA Part 2: feedback screenshot + where you are
+    else if (m.t === 'unblocked') { if (CZ.hid) CZ.hid.delete(String(m.u || '').toLowerCase()); if (CZ.shopv && CZ.shopv.reload) CZ.shopv.reload(); }
     else if (m.t === 'missions') { close(); if (CZ.dm && CZ.dm.open) setTimeout(() => CZ.dm.open(), 350); }
     else if (m.t === 'owned') { if (CZ.store) CZ.store.owned(m.owned || []); }   /* a shop was renamed: new signs */   /* 10 Dec (STEP 6): "Your first week" row on the profile card */
     else if (m.t === 'bus') { close(); if (CZ.day1) CZ.day1.openCard(null); else openMenu(false); }
@@ -5362,7 +5366,7 @@ var BLD = null;
   const lv = () => Math.max(CZ.lvl ? CZ.lvl.shown : 1, CZ.lvl ? CZ.lvl.floor : 1);
   const FOUND = ['_mrdevsingh', 'padhalikhajaatt'];
   const SV = CZ.shopv = { info: new Map() };
-  async function load() { const r = await post({ action: 'shops' }); if (!r || !r.ok) return; SV.info = new Map(r.shops.map(s => [s.spot, s])); SV.gen = (SV.gen || 0) + 1; }
+  async function load() { const r = await post({ action: 'shops' }); if (!r || !r.ok) return; SV.info = new Map(r.shops.map(s => [s.spot, CZ.hid && CZ.hid.has(String(s.owner || '').toLowerCase()) ? Object.assign({}, s, { name: s.type || 'Shop', named: false }) : s]));   /* PRE-BETA Part 2: a blocked owner's shop shows only its type */ SV.gen = (SV.gen || 0) + 1; } SV.reload = () => load();   // PRE-BETA Part 2: after a block/unblock
   load(); setInterval(() => { if (!document.hidden) load(); }, 600e3);
   SV.stars = n => `<i class="st">${[1, 2, 3, 4, 5].map(i => SVG(VSH.star, 9, i <= n ? 'currentColor' : 'none')).join('')}</i>`;   // the sign's stars (the game's own sign: the public 3D map is not touched)
 
@@ -5447,6 +5451,9 @@ var BLD = null;
     else if (tab === 2) { line = 'Your first times in Vinland'; const SH = { firstday: 'First Day', firstweek: 'First Week', delivery: 'Delivery', shop: 'Shop visit', promo: 'Promotion', plot: 'Plot', map3d: '3D map', missions: 'All 3', party: 'Party' };   /* the mockup's short names */
       body = `<div class="gr">${d.firsts.map(x => x.locked ? `<div class="it k"><i>${SVG(window.VICONS.missions.lock, 16)}</i><span>${esc(SH[x.k] || x.name)}</span></div>` : it(x.got, (SH[x.k] || x.name).slice(0, 1), SH[x.k] || x.name)).join('')}</div>`;
       const nx = d.firsts.find(x => !x.got && !x.locked); goal = nx ? 'Next: ' + nx.name : 'All the firsts you can get today!'; pay = nx ? 'Stamp' : ''; }
+    else if (d.events && d.events.length) { line = 'Holidays, Sports Cups and big days';   /* PRE-BETA Part 2: Founding Tester is the first event stamp (beta list only, never for sale) */
+      body = `<div class="gr">${d.events.map(x => it(x.got, (x.name || '').slice(0, 1), x.name)).join('')}</div>`;
+      const nx = d.events.find(x => !x.got); goal = nx ? (nx.k === 'founding' ? 'Play one day in the beta to get it' : 'Next: ' + nx.name) : 'Thank you for testing Vinland!'; pay = nx ? '+50' : ''; }
     else { line = 'Holidays, Sports Cups and big days'; body = '<div class="em"><b>No events yet</b><span>Event stamps come with holidays and Sports Cups.</span></div>'; }
     pp.innerHTML = `<div class="hd">${SVG(VW.passport, 26)}<span><b>Passport · @${esc(u)}</b><small>${esc(line)}</small></span><button type="button" class="x" aria-label="Close">${SVG(window.VICONS.missions.close)}</button></div>
       <div class="tb">${tabs.map((t, i) => `<button type="button" class="${i === tab ? 'on' : ''}" data-i="${i}">${t}</button>`).join('')}</div>${body}${goal ? `<div class="gl"><span>${esc(goal)}</span><b>${esc(pay)}</b></div>` : ''}`;
@@ -5527,5 +5534,104 @@ var BLD = null;
     const k = S.today.join(); if (k !== signK) { signK = k; sign.innerHTML = `<b>TODAY</b><span></span>`; sign.querySelector('span').textContent = `${S.name(S.today[0])}, ${S.name(S.today[1])} and ${S.today.length - 2} more`; }
     V3.set(MALL[1] + MALL[3] / 2, 5.2, MALL[2] + MALL[4]).project(CAM); if (V3.z > 1 || Math.abs(V3.x) > 1 || V3.y > 0.75) { sign.hidden = true; return; }
     const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1; sign.hidden = false; sign.style.transform = `translate(${((V3.x + 1) / 2 * innerWidth / z).toFixed(0)}px,${Math.max(118, (1 - V3.y) / 2 * innerHeight / z).toFixed(0)}px) translate(-50%,-100%)`; }, 200);   // never over the top bar
+})();
+// ---- PRE-BETA Part 2 (10 Dec, Dev): THE GAME GATE, CHECK-INS, PLAYER CARD (Report / Block), FEEDBACK SCREENSHOT ----
+// Gate: the server says if you may play (beta list, devsinghbuilds, stat_testers). If not, a card covers the game. The server refuses game actions too.
+// Block works both ways and quietly: hidden people get no name tag, never walk past as themselves, and their shop shows only its type.
+(() => {
+  const B = CZ.beta = { hid: new Set(), ck: null, ckShown: false };
+  CZ.hid = B.hid;
+  const css = document.createElement('style'); css.textContent = `
+#czGate { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(248,243,232,.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: 'Fredoka', system-ui, sans-serif; }
+#czGate .gc { width: min(440px, 100%); box-sizing: border-box; padding: 22px 22px 18px; border-radius: 26px; background: #fff; box-shadow: 0 4px 0 #e3d6bd; color: #2b2420; text-align: center; zoom: var(--uiz, 1); }
+#czGate .gl { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #2e9c8a; } #czGate h2 { margin: 6px 0 8px; font-size: 26px; line-height: 1.15; } #czGate p { margin: 0 0 16px; font-size: 16px; color: #5a3e2b; line-height: 1.35; }
+.czb8 { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 10px; border-radius: 16px; font: 700 17px 'Fredoka', system-ui, sans-serif; text-align: center; }
+.czb8.y { background: #ffc446; box-shadow: 0 4px 0 #d99a1c; color: #2b2420; } .czb8.t { background: #2e9c8a; box-shadow: 0 4px 0 #1f7466; color: #fff; } .czb8.c { background: #f4ecdd; color: #5a3e2b; } .czb8.r { background: #fbe9e3; color: #b8462e; }
+.czb8.l { min-height: 44px; font-weight: 600; font-size: 15px; color: #1f7466; text-decoration: underline; } .czb8:focus-visible { outline: 3px solid #ffc446; outline-offset: 2px; } .czb8[disabled] { opacity: .55; pointer-events: none; }
+#czCk, #czPc { position: absolute; z-index: 40; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(420px, calc(100% - 24px)); box-sizing: border-box; padding: 16px 16px 14px; border-radius: 22px; background: #fff; box-shadow: 0 4px 0 #e3d6bd, 0 10px 30px rgba(60,40,20,.18); font-family: 'Fredoka', system-ui, sans-serif; color: #2b2420; zoom: var(--uiz, 1); }
+#czCk[hidden], #czPc[hidden], #czGate[hidden] { display: none; }
+.cz8h { display: flex; align-items: flex-start; gap: 8px; } .cz8h > div { flex: 1; min-width: 0; } .cz8h small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #2e9c8a; } .cz8h b { display: block; font-size: 19px; line-height: 1.2; margin-top: 2px; } .cz8h i { display: block; font-style: normal; font-size: 13px; color: #8a7560; margin-top: 2px; }
+.cz8x { all: unset; cursor: pointer; flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #8a7560; } .cz8x svg { width: 20px; height: 20px; }
+#czCk input { box-sizing: border-box; width: 100%; height: 48px; margin-top: 10px; padding: 0 14px; border: 2px solid #e3d6bd; border-radius: 14px; background: #f8f3e8; font: 500 16px 'Fredoka', system-ui, sans-serif; color: #2b2420; outline: none; } #czCk input:focus { border-color: #2e9c8a; }
+.cz8n { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin-top: 10px; } .cz8n button { all: unset; cursor: pointer; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #f4ecdd; font: 700 15px 'Fredoka', system-ui, sans-serif; color: #5a3e2b; }
+.cz8n button[aria-pressed="true"] { background: #2e9c8a; color: #fff; } .cz8s { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: #8a7560; }
+@media (max-width: 460px) { .cz8n { grid-template-columns: repeat(6, 1fr); } }
+.cz8r { display: flex; gap: 10px; } .cz8r .czb8 { flex: 1; } .czb8 svg { width: 20px; height: 20px; flex: none; }
+.cz8p { margin: 8px 0 2px; font-size: 15px; color: #5a3e2b; line-height: 1.35; }
+#czTags div.npc { pointer-events: auto; cursor: pointer; } #czTags div.npc::before { content: ''; position: absolute; inset: -12px -6px; }`;
+  document.head.appendChild(css);
+  const SV8 = { x: '<path d="M6 6l12 12M18 6 6 18"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', block: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', map: '<path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>' };
+  const sv = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV8[k]}</svg>`;
+  const esc8 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // ---- the gate ----
+  const gateEl = document.createElement('div'); gateEl.id = 'czGate'; gateEl.hidden = true; gateEl.setAttribute('role', 'dialog'); gateEl.setAttribute('aria-modal', 'true'); root.appendChild(gateEl);
+  let gateSeen = false, gateWho = null;
+  B.gate = (st, logged) => { const me0 = (SESS() || {}).user || meName || ''; gateWho = (SESS() || {}).token || null;
+    const home = logged && me0 ? '/map/?home=' + encodeURIComponent(me0) : '/map/';
+    gateEl.innerHTML = `<div class="gc"><div class="gl">VINLAND BETA</div><h2>The game is in beta.</h2>
+      <p>${st.signed_up ? "You're on the list. We pick testers for each wave and tell you on Instagram." : "Sign up for the next wave and we'll tell you on Instagram."}</p>
+      ${st.signed_up ? `<a class="czb8 y" href="${home}">${sv('map')}See your home on the 3D map</a>` : `<a class="czb8 y" href="/beta/">Sign up for the next wave</a><a class="czb8 c" href="${home}">${sv('map')}See your home on the 3D map</a>`}
+      ${logged ? '' : '<button class="czb8 l" type="button" data-g="login">Already picked? Log in</button>'}</div>`;
+    gateEl.hidden = false; B.gated = true; try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+    if (!gateSeen) { gateSeen = true; VTe('beta_gate_seen', { s: st.signed_up ? 1 : 0, l: logged ? 1 : 0 }); } };
+  gateEl.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && b.dataset.g === 'login') { gateEl.hidden = true; if (CZ.pan && CZ.pan.open) CZ.pan.open('profile'); } });
+  const check = async () => { const se = SESS(); let r = null; try { r = await capi({ action: 'beta_gate', token: se ? se.token : undefined }); } catch (e) { return; }
+    if (!r || !r.ok) return; if (r.allowed) { if (B.gated) { B.gated = false; gateEl.hidden = true; location.reload(); } return; } B.gate(r, !!se); };
+  check();
+  setInterval(() => { const t = (SESS() || {}).token || null; if (B.gated && t !== gateWho && !(CZ.pan && CZ.pan.on)) check(); else if (B.gated && gateEl.hidden && !(CZ.pan && CZ.pan.on)) gateEl.hidden = false; }, 3000);   // logged in from the gate: check again
+  B.refused = () => { check(); };   // a game action came back 'beta' (the gate went on while you played)
+
+  // ---- from the wallet: who is hidden, which check-in is due ----
+  B.fromWallet = r => { const h = new Set((r.hidden || []).map(x => String(x).toLowerCase())); let changed = h.size !== B.hid.size; h.forEach(x => { if (!B.hid.has(x)) changed = true; });
+    B.hid.clear(); h.forEach(x => B.hid.add(x)); B.iblock = r.iblock || []; if (changed) B.hide();
+    if (r.checkin && !B.ckShown) { B.ck = r.checkin; ckLater(); }
+    if (r.beta && r.beta.allowed === false && !B.gated) check(); };
+  B.hide = () => { try { for (const w of walkersK) if (w.c && B.hid.has(String(w.user || '').toLowerCase())) { give(w.d, w.c); w.c = null; } } catch (e) {} if (CZ.shopv && CZ.shopv.reload) CZ.shopv.reload(); };
+
+  // ---- the two check-ins: once each, skippable, never on top of another card ----
+  const ck = document.createElement('div'); ck.id = 'czCk'; ck.hidden = true; ck.setAttribute('role', 'dialog'); ck.setAttribute('aria-label', 'Quick question'); root.appendChild(ck);
+  const busyUI = () => (CZ.pan && CZ.pan.on) || driving || B.gated || [...root.querySelectorAll('[role="dialog"]')].some(d => d !== ck && !d.hidden && d.offsetParent);
+  let ckT = 0; function ckLater() { clearTimeout(ckT); ckT = setTimeout(function tryShow() { if (B.ckShown || !B.ck) return; if (busyUI()) { ckT = setTimeout(tryShow, 8000); return; } ckOpen(B.ck); }, 60e3); }
+  let ckScore = -1;
+  function ckOpen(q) { B.ckShown = true; ckScore = -1;
+    ck.innerHTML = `<div class="cz8h"><div><small>QUICK QUESTION</small><b>${q === 'day3' ? "What's the most fun thing so far?" : 'Would you tell a friend about Vinland?'}</b>${q === 'day7' ? '<i>0 = never, 10 = for sure</i>' : ''}</div><button class="cz8x" data-c="skip" aria-label="Skip">${sv('x')}</button></div>
+      ${q === 'day3' ? '<input id="czCkIn" maxlength="200" placeholder="A few words" autocomplete="off">' : `<div class="cz8n" role="group" aria-label="0 to 10">${[...Array(11)].map((_, i) => `<button data-n="${i}" aria-pressed="false">${i}</button>`).join('')}</div>`}
+      <div class="cz8r"><button class="czb8 c" data-c="skip">Skip</button><button class="czb8 y" data-c="send">Send</button></div>`;
+    ck.hidden = false; }
+  ck.addEventListener('click', async e => { const n = e.target.closest('[data-n]'); if (n) { ckScore = +n.dataset.n; ck.querySelectorAll('[data-n]').forEach(x => x.setAttribute('aria-pressed', String(x === n))); return; }
+    const b = e.target.closest('[data-c]'); if (!b) return; const se = SESS(); if (!se) { ck.hidden = true; return; }
+    const q = B.ck, skip = b.dataset.c === 'skip', body = { action: 'checkin', token: se.token, q };
+    if (skip) body.skip = true; else if (q === 'day3') { const v = (ck.querySelector('#czCkIn') || {}).value || ''; if (!v.trim()) { ck.querySelector('#czCkIn').focus(); return; } body.answer = v; } else { if (ckScore < 0) { toast('Pick a number from 0 to 10'); return; } body.score = ckScore; }
+    b.disabled = true; const r = await capi(body).catch(() => null); ck.hidden = true; B.ck = null;
+    if (r && r.ok) { VTe('checkin_answered', { q, sk: skip ? 1 : 0 }); if (!skip) toast('Thanks! That helps a lot.'); } });
+
+  // ---- tap a name tag → the player card (Report / Block) ----
+  const pc = document.createElement('div'); pc.id = 'czPc'; pc.hidden = true; pc.setAttribute('role', 'dialog'); root.appendChild(pc);
+  let pcU = '', pcRole = '';
+  const pcMain = () => { pc.setAttribute('aria-label', '@' + pcU); pc.innerHTML = `<div class="cz8h"><div><b>@${esc8(pcU)}</b>${pcRole ? `<i>${esc8(pcRole)}</i>` : ''}</div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div>
+    <div class="cz8r"><button class="czb8 c" data-p="report">${sv('flag')}Report</button><button class="czb8 r" data-p="block">${sv('block')}Block</button></div>`; };
+  tagsEl.addEventListener('click', e => { const t = e.target.closest('div.npc'); if (!t || !t.dataset.k) return; const [nm, role] = t.dataset.k.split('|'); const u = nm.replace(/^@/, '').toLowerCase(); if (!u || u === String(meName || '').toLowerCase()) return;
+    if (!SESS()) { toast('Log in to report or block someone'); return; }
+    pcU = u; pcRole = (role || '').replace(/^ ·\s*/, '').trim(); pcMain(); pc.hidden = false; SFX && SFX.tap && SFX.tap(); });
+  pc.addEventListener('click', async e => { const b = e.target.closest('[data-p]'); if (!b) return; const a = b.dataset.p, se = SESS(); if (!se) return;
+    if (a === 'close' || a === 'cancel') { if (a === 'cancel') pcMain(); else pc.hidden = true; return; }
+    if (a === 'report') { pc.innerHTML = `<div class="cz8h"><div><small>REPORT</small><b>What's wrong with @${esc8(pcU)}?</b></div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div>
+      <button class="czb8 c" data-p="r:bad_name">Bad name</button><button class="czb8 c" data-p="r:bothering">Bothering me</button><button class="czb8 c" data-p="r:other">Something else</button><button class="czb8 l" data-p="cancel">Back</button>`; return; }
+    if (a.startsWith('r:')) { b.disabled = true; const why = a.slice(2), r = await capi({ action: 'report', token: se.token, user: pcU, reason: why }).catch(() => null);
+      if (!r || !r.ok) { b.disabled = false; toast('Could not send. Try again.'); return; } VTe('player_reported', { r: why });
+      pc.innerHTML = `<div class="cz8h"><div><small>REPORT SENT</small><b>Thanks. We'll look at it.</b></div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div><p class="cz8p">If they keep bothering you, you can also block them.</p>
+        <div class="cz8r"><button class="czb8 c" data-p="close">Done</button><button class="czb8 r" data-p="block">${sv('block')}Block</button></div>`; return; }
+    if (a === 'block') { pc.innerHTML = `<div class="cz8h"><div><small>BLOCK</small><b>Block @${esc8(pcU)}?</b></div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div>
+      <p class="cz8p">You won't see each other in Vinland. They can't knock or visit your shop. They aren't told. You can unblock in Settings.</p>
+      <div class="cz8r"><button class="czb8 c" data-p="cancel">Cancel</button><button class="czb8 r" data-p="doblock">${sv('block')}Block</button></div>`; return; }
+    if (a === 'doblock') { b.disabled = true; const r = await capi({ action: 'block', token: se.token, user: pcU }).catch(() => null);
+      if (!r || !r.ok) { b.disabled = false; toast('Could not block. Try again.'); return; } VTe('player_blocked', {});
+      B.hid.add(pcU); B.hide(); pc.hidden = true; toast("Blocked. They aren't told."); } });
+
+  // ---- a small screenshot for feedback (the 3D world, without buttons), JPEG under 280 KB ----
+  CZ.shot = () => { try { R3.render(S3, CAM); const src = R3.domElement, k = Math.min(1, 960 / src.width), cv = document.createElement('canvas'); cv.width = Math.round(src.width * k); cv.height = Math.round(src.height * k);
+      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); for (const q of [0.72, 0.6, 0.48, 0.36]) { const d = cv.toDataURL('image/jpeg', q); if (d.length * 0.75 < 280 * 1024) return d; } } catch (e) {} return null; };
+  CZ.shotMeta = () => ({ where: (driving ? 'driving' : 'walking') + (where ? ' · ' + where : ''), w: innerWidth, h: innerHeight });
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
