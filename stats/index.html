@@ -54,6 +54,11 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 .pkb { flex: none; display: flex; align-items: center; gap: 4px; min-width: 92px; height: 44px; justify-content: center; border: 0; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 2px var(--line); font: 700 14px system-ui, sans-serif; color: var(--br); cursor: pointer; }
 .pkb[aria-pressed="true"] { background: var(--tl); color: #fff; box-shadow: none; } .pkb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .cp { margin-top: 12px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #f1e6d2; font: 700 14px system-ui, sans-serif; color: var(--br); cursor: pointer; }
+.tabs .seg { overflow-x: auto; max-width: 100%; } .tabs .seg button { padding: 0 14px; }
+.gate h2 { color: var(--br); } .gate.on { box-shadow: inset 4px 0 0 var(--tl); } .ck { margin: 6px 0; font-size: 14px; } .ck b { margin-right: 6px; }
+.fb { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); } .fb.fx, .bs.fx { opacity: .55; }
+.fb img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); flex: none; } .fbt { flex: 1; min-width: 0; } .fbt p { margin: 3px 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; } .fbt small { color: var(--mut); font-size: 12px; }
+@media (max-width: 480px) { .fb { flex-wrap: wrap; } .fb img { width: 100%; height: auto; max-height: 200px; } }
 </style>
 </head>
 <body>
@@ -62,7 +67,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 (() => {
   const URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
   const S = { range: '7', hide: true, src: '*', data: null, busy: false, tab: 'num' };
-  try { const o = JSON.parse(localStorage.getItem('vin_stats') || '{}'); if (o.range) S.range = o.range; if (o.hide === false) S.hide = false; if (o.tab === 'beta') S.tab = 'beta'; } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('vin_stats') || '{}'); if (o.range) S.range = o.range; if (o.hide === false) S.hide = false; if (['beta', 'fb', 'rp'].includes(o.tab)) S.tab = o.tab; } catch (e) {}
   const save = () => { try { localStorage.setItem('vin_stats', JSON.stringify({ range: S.range, hide: S.hide, tab: S.tab })); } catch (e) {} };
   const sess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
   const app = document.getElementById('app');
@@ -77,9 +82,38 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
   const LOADS = [['load_title', 'Page open → title screen'], ['load_lobby', 'Page open → lobby (already logged in)'], ['load_play', 'Lobby PLAY → walking']];
 
   const tabsHTML = () => `<h1>Vinland stats<small>${S.data && S.data.today ? 'today ' + esc(day(S.data.today)) : ''}</small></h1>
-      <div class="bar tabs"><div class="seg">${[['num', 'Numbers'], ['beta', 'Beta']].map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+      <div class="bar tabs"><div class="seg">${[['num', 'Numbers'], ['beta', 'Beta'], ['fb', 'Feedback'], ['rp', 'Reports']].map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
   function wireTabs() { app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; save(); go(); }); }
-  const go = () => S.tab === 'beta' ? (B.data ? drawBeta() : loadBeta()) : (S.data ? draw() : load());
+  const go = () => S.tab === 'beta' ? (B.data ? drawBeta() : loadBeta()) : S.tab === 'fb' ? loadFb() : S.tab === 'rp' ? loadRp() : (S.data ? draw() : load());
+  // ---- PRE-BETA Part 2 (10 Dec, Dev): Feedback and Reports tabs; the game gate switch sits on the Beta tab ----
+  const FBK = { data: null, f: 'open' }, RPT = { data: null, f: 'open' };
+  const post8 = b => { const se = sess(); return fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ action: 'stats', token: se && se.token }, b)) }).then(r => r.json()).catch(() => null); };
+  const when = t => { const d = new Date(t); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
+  const seg8 = (cur, k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-${k}="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  async function loadFb() { app.innerHTML = tabsHTML() + '<p class="empty">Loading…</p>'; wireTabs(); const r = await post8({ feedback: 1 }); FBK.data = r && r.ok ? r : { list: [], checkins: [], err: 1 }; drawFb(); }
+  function drawFb() { const d = FBK.data, L = (d.list || []).filter(x => FBK.f === 'all' || (FBK.f === 'open') !== !!x.fixed), ck = d.checkins || [];
+    const d7 = ck.filter(x => x.q === 'day7' && !x.skipped), avg = d7.length ? (d7.reduce((a, x) => a + x.score, 0) / d7.length).toFixed(1) : '–', d3 = ck.filter(x => x.q === 'day3' && !x.skipped);
+    const open = (d.list || []).filter(x => !x.fixed).length;
+    app.innerHTML = tabsHTML() + `<div class="tiles"><div class="tile"><b>${open}</b><small>open feedback</small></div><div class="tile"><b>${avg}</b><small>tell a friend (0–10), ${d7.length} answers</small></div><div class="tile"><b>${d3.length}</b><small>"most fun" answers</small></div></div>
+      ${d3.length ? `<section class="card"><h2>Most fun so far (Day 3)</h2>${d3.slice(0, 30).map(x => `<p class="ck"><b>@${esc(x.username)}</b> ${esc(x.answer)}</p>`).join('')}</section>` : ''}
+      <section class="card"><h2>Feedback</h2><p class="sub">Newest first. Tick Fixed when it's done, so the open count goes down.</p><div class="bar">${seg8(FBK.f, 'ff', [['open', 'Open'], ['fixed', 'Fixed'], ['all', 'All']])}</div>
+        ${L.length ? L.map(x => `<div class="fb${x.fixed ? ' fx' : ''}">${x.shot ? `<a href="${esc(x.shot)}" target="_blank" rel="noopener"><img src="${esc(x.shot)}" alt="Screenshot from @${esc(x.username)}" loading="lazy"></a>` : ''}
+          <div class="fbt"><small><b>@${esc(x.username)}</b> · ${esc(when(x.created_at))}</small><p>${esc(x.body)}</p><small>${[x.device, x.level ? 'Level ' + x.level : '', x.played_day ? 'Day ' + x.played_day : '', x.screen].filter(Boolean).map(esc).join(' · ')}</small></div>
+          <button class="pkb" data-fix="${x.id}" aria-pressed="${!!x.fixed}">${x.fixed ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fixed' : 'Fixed?'}</button></div>`).join('') : `<p class="empty" style="padding:24px">${d.err ? 'Could not load.' : 'Nothing here.'}</p>`}</section>`;
+    wireTabs(); app.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { FBK.f = b.dataset.ff; drawFb(); });
+    app.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => { const x = d.list.find(y => String(y.id) === b.dataset.fix); if (!x) return; x.fixed = !x.fixed; drawFb(); const r = await post8({ fixed: x.fixed, id: x.id }); if (!r || !r.ok) { x.fixed = !x.fixed; drawFb(); alert('Could not save. Try again.'); } }); }
+  const WHY = { bad_name: 'Bad name', bothering: 'Bothering me', other: 'Something else' };
+  async function loadRp() { app.innerHTML = tabsHTML() + '<p class="empty">Loading…</p>'; wireTabs(); const r = await post8({ reports: 1 }); RPT.data = r && r.ok ? r : { list: [], err: 1 }; drawRp(); }
+  function drawRp() { const d = RPT.data, all = d.list || [], L = all.filter(x => RPT.f === 'all' || (RPT.f === 'open') !== !!x.done);
+    const by = new Map(); all.filter(x => !x.done).forEach(x => by.set(x.reported, (by.get(x.reported) || 0) + 1)); const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    app.innerHTML = tabsHTML() + `<div class="tiles"><div class="tile"><b>${all.filter(x => !x.done).length}</b><small>open reports</small></div><div class="tile"><b>${new Set(all.map(x => x.reported)).size}</b><small>players reported</small></div><div class="tile"><b>${all.length}</b><small>all time</small></div></div>
+      ${top.length ? `<section class="card"><h2>Reported most (open)</h2><p class="sub">Several people reporting the same player is the signal to act on. A bad name: reset it on the Numbers tab.</p>${top.map(([u, n]) => `<p class="ck"><b>@${esc(u)}</b> ${n} report${n === 1 ? '' : 's'}</p>`).join('')}</section>` : ''}
+      <section class="card"><h2>Reports</h2><p class="sub">Who reported whom, why and when. Tick Done when you've dealt with it.</p><div class="bar">${seg8(RPT.f, 'rf', [['open', 'Open'], ['done', 'Done'], ['all', 'All']])}</div>
+        ${L.length ? L.map(x => `<div class="bs${x.done ? ' fx' : ''}"><span class="bt"><b>@${esc(x.reported)}</b><small>${esc(WHY[x.reason] || x.reason)} · reported by @${esc(x.reporter)}</small><small>${esc(when(x.created_at))}</small></span>
+          <button class="pkb" data-done="${x.id}" aria-pressed="${!!x.done}">${x.done ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done' : 'Done?'}</button></div>`).join('') : `<p class="empty" style="padding:24px">${d.err ? 'Could not load.' : 'No reports. Good.'}</p>`}</section>`;
+    wireTabs(); app.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { RPT.f = b.dataset.rf; drawRp(); });
+    app.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const x = all.find(y => String(y.id) === b.dataset.done); if (!x) return; x.done = !x.done; drawRp(); const r = await post8({ report_done: x.done, id: x.id }); if (!r || !r.ok) { x.done = !x.done; drawRp(); alert('Could not save. Try again.'); } }); }
+
   // ---- PRE-BETA (10 Dec, Dev): the Beta tab. Sign-ups from /beta/, filters, a Pick tick per person (= the beta list) and the Wave 1 mix.
   const B = { data: null, busy: false, f: { device: '', country: '', games: '', excited: '', age: '', shop: '', since: '', picked: '', q: '' } };
   const DEVN = { android: 'Android', iphone: 'iPhone', computer: 'Laptop / desktop' }, GAMN = { lot: 'Plays a lot', sometimes: 'Sometimes', rarely: 'Rarely' }, EXN = { home: 'Home', jobs: 'Jobs', shops: 'Shops', friends: 'Friends', driving: 'Driving' };
@@ -110,6 +144,8 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
         <small>${esc(GAMN[s.games] || s.games)} · ${(s.excited || []).map(x => esc(EXN[x] || x)).join(', ')} · follower since ${esc(since(s.joined_day))}</small></span>
         <button class="pkb" data-pick="${esc(s.username)}" aria-pressed="${!!s.picked}">${s.picked ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Picked' : 'Pick'}</button></div>`).join('');
     app.innerHTML = tabsHTML() + `
+      <section class="card gate${d.gate ? ' on' : ''}"><h2>Game gate: ${d.gate ? 'ON' : 'OFF'}</h2><p class="sub">${d.gate ? 'Only picked testers, you and the test accounts can play the game. The 3D map is open to everyone.' : 'Everyone can play the game. Turn it back on to let only picked testers in.'}</p>
+        <button class="cp" id="gateB">${d.gate ? 'Turn the gate off (launch)' : 'Turn the gate on'}</button></section>
       <div class="tiles"><div class="tile"><b>${fmt(d.total)}</b><small>sign-ups</small></div><div class="tile"><b class="${P.length > d.wave1 ? 'warnc' : ''}">${P.length} / ${d.wave1}</b><small>picked</small></div><div class="tile"><b>${fmt(L.length - P.length)}</b><small>waiting</small></div></div>
       <section class="card"><h2>Wave 1 mix</h2><p class="sub">Your picks against the plan for 23 Dec. New followers = joined in the last 2 weeks.</p>
         <table><tr><th>Group</th><th>Target</th><th>Picked</th><th></th></tr>${mix}
@@ -131,6 +167,8 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     app.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { B.f[s.dataset.f] = s.value; drawBeta(); });
     const q = document.getElementById('bq'); if (q) q.oninput = () => { B.f.q = q.value.trim(); const at = q.selectionStart; drawBeta(); const n = document.getElementById('bq'); n.focus(); n.setSelectionRange(at, at); };
     const c = document.getElementById('clr'); if (c) c.onclick = () => { for (const k in B.f) B.f[k] = ''; drawBeta(); };
+    const gb = document.getElementById('gateB'); if (gb) gb.onclick = async () => { const on = !d.gate; if (!confirm(on ? 'Turn the gate ON? Only picked testers will be able to play.' : 'Turn the gate OFF? Everyone will be able to play the game.')) return;
+      gb.disabled = true; const r = await post8({ gate_set: on }); if (r && r.ok) { d.gate = on; drawBeta(); } else { gb.disabled = false; alert('Could not switch. Try again.'); } };
     const cp = document.getElementById('copyP'); if (cp) cp.onclick = async () => { const t = P.map(s => '@' + s.username).join('\n'); try { await navigator.clipboard.writeText(t); cp.textContent = 'Copied ' + P.length; } catch (e) { prompt('Picked usernames', t); } };
     app.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => { const se = sess(), s = L.find(x => x.username === b.dataset.pick); if (!se || !s) return;
       const on = !s.picked; s.picked = on; drawBeta();   // at once; put back if the server says no
