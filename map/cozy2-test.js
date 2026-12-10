@@ -5457,7 +5457,7 @@ var BLD = null;
       const nx = d.firsts.find(x => !x.got && !x.locked); goal = nx ? 'Next: ' + nx.name : 'All the firsts you can get today!'; pay = nx ? 'Stamp' : ''; }
     else if (d.events && d.events.length) { line = 'Holidays, Sports Cups and big days';   /* PRE-BETA Part 2: Founding Tester is the first event stamp (beta list only, never for sale) */
       body = `<div class="gr">${d.events.map(x => it(x.got, (x.name || '').slice(0, 1), x.name)).join('')}</div>`;
-      const nx = d.events.find(x => !x.got); goal = nx ? (nx.k === 'founding' ? 'Play one day in the beta to get it' : 'Next: ' + nx.name) : 'Thank you for testing Vinland!'; pay = nx ? '+50' : ''; }
+      const nx = d.events.find(x => !x.got); goal = nx ? (nx.k === 'founding' ? 'Play one day in the beta to get it' : nx.k === 'xmas2026' ? (nx.open ? 'Visit the Citizens\' Plaza before 1 Jan to get it' : 'Opens 20 Dec at the Citizens\' Plaza') : 'Next: ' + nx.name) : 'Thank you for testing Vinland!';   /* CHRISTMAS 2026 */ pay = nx ? '+50' : ''; }
     else { line = 'Holidays, Sports Cups and big days'; body = '<div class="em"><b>No events yet</b><span>Event stamps come with holidays and Sports Cups.</span></div>'; }
     pp.innerHTML = `<div class="hd">${SVG(VW.passport, 26)}<span><b>Passport · @${esc(u)}</b><small>${esc(line)}</small></span><button type="button" class="x" aria-label="Close">${SVG(window.VICONS.missions.close)}</button></div>
       <div class="tb">${tabs.map((t, i) => `<button type="button" class="${i === tab ? 'on' : ''}" data-i="${i}">${t}</button>`).join('')}</div>${body}${goal ? `<div class="gl"><span>${esc(goal)}</span><b>${esc(pay)}</b></div>` : ''}`;
@@ -5830,8 +5830,8 @@ var BLD = null;
 
   // ---------- Plaza hour: every evening at 9 PM (India time), people meet at the Plaza ----------
   const ph = document.createElement('div'); ph.id = 'czPlazaH'; ph.hidden = true; ph.innerHTML = '<b>PLAZA HOUR</b><span>Every day · 9 PM</span>'; root.appendChild(ph);
-  setInterval(() => { const on = MP.mode !== 'off' && Math.hypot(px, pz) < 70 && !(CZ.pan && CZ.pan.on); if (!on) { ph.hidden = true; return; }
-    BV.set(0, 6.5, 0).project(CAM); if (BV.z > 1 || Math.abs(BV.x) > 1.1) { ph.hidden = true; return; } BV.y = Math.min(0.8, Math.max(-0.4, BV.y));   /* close to the fountain: keep the sign near the top, don't hide it */ const z8 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
+  setInterval(() => { const on = MP.mode !== 'off' && Math.hypot(px, pz - 21) < 70 && !(CZ.pan && CZ.pan.on); if (!on) { ph.hidden = true; return; }
+    BV.set(0, 6.5, 21).project(CAM)   /* the fountain is at (0, 21), by the WELCOME arch, not the Plaza's centre */; if (BV.z > 1 || Math.abs(BV.x) > 1.1) { ph.hidden = true; return; } BV.y = Math.min(0.8, Math.max(-0.4, BV.y));   /* close to the fountain: keep the sign near the top, don't hide it */ const z8 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
     ph.hidden = false; ph.style.transform = `translate(${((BV.x + 1) / 2 * innerWidth / z8).toFixed(0)}px,${Math.max(118, (1 - BV.y) / 2 * innerHeight / z8).toFixed(0)}px) translate(-50%,-100%)`; }, 250);
 
   const css = document.createElement('style'); css.textContent = `
@@ -5846,5 +5846,54 @@ var BLD = null;
   document.head.appendChild(css);
   MP.test = { idle() { lastIn = -1e9; }, hb };   // test hooks (harness): pretend 3 minutes without touching, check in now
   MP.debug = () => ({ live: MP.live, room: MP.room, count: MP.count, others: [...MP.others.values()].map(o => ({ u: o.u, d: o.d, x: +o.dx?.toFixed?.(1), z: +o.dz?.toFixed?.(1) })), sent: MP.sent, recv: MP.recv, soft: MP.soft, mode: MP.mode });
+})();
+
+// ---- CHRISTMAS 2026 (Dev, 10 Dec): a lit tree by the fountain, gold + red lights on the Plaza bunting, gift boxes. 20 Dec–1 Jan (India date), test game only.
+// Being at the Plaza in those days gives the "Christmas in Vinland 2026" passport stamp (beta list; the server checks the dates and the list, +50 by the stamp rule).
+// Preview before 20 Dec: add &xmas to the link (decorations only; the stamp still waits for 20 Dec).
+(() => {
+  const day = new Date(Date.now() + 330 * 60e3).toISOString().slice(0, 10), real = day >= '2026-12-20' && day <= '2027-01-01';
+  if (!real && !/[?&]xmas\b/.test(location.search)) return;
+  const pl = (MDp.places || []).find(p => /Citizens' Plaza/.test(p[0])); if (!pl) return;
+  const G = new T.Group(); G.name = 'xmas'; S3.add(G);
+  const lam = c => PH ? new T.MeshLambertMaterial({ color: c, flatShading: true }) : new T.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true });
+  const add = (geo, mat, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.castShadow = !PH; m.receiveShadow = !PH; G.add(m); return m; };
+  const TX = -12, TZ = 11;   // the tree: on the open paving front-left of the fountain (0, 21); the Plaza's middle has a building, so not behind it
+  // tree: a trunk and 4 low-poly tiers
+  add(new T.CylinderGeometry(0.45, 0.55, 1.3, 7), lam(0x7a5233), TX, 0.65, TZ);
+  const tiers = [[3.3, 2.9, 1.0], [2.7, 2.6, 2.9], [2.0, 2.3, 4.6], [1.25, 2.0, 6.1]], gA = lam(0x2f7d4f), gB = lam(0x3a9160);
+  tiers.forEach(([r, h, y], i) => add(new T.ConeGeometry(r, h, 8), i % 2 ? gB : gA, TX, y + h / 2, TZ, i * 0.4));
+  // the star on top (always bright)
+  { const sh = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.28 : 0.62; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const g = new T.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: false }); g.translate(0, 0, -0.09); const st = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0xffd24a })); st.position.set(TX, 8.55, TZ); G.add(st); G.userData.star = st; }
+  // gift boxes round the trunk: box + ribbon cross + bow, in the Vinland colours
+  const GIFTS = [[0xe8473a, 0xffd24a], [0x2e9c8a, 0xfbf6ec], [0xffd24a, 0xe8473a], [0xfbf6ec, 0x2e9c8a], [0xb07cf0, 0xffd24a], [0xe8473a, 0xfbf6ec], [0x2e9c8a, 0xffd24a]];
+  GIFTS.forEach(([c, rc], i) => { const a = i / GIFTS.length * Math.PI * 2 + 0.3, d = 2.9 + (i % 2) * 0.7, s = 0.75 + ((i * 37) % 5) * 0.09, x = TX + Math.cos(a) * d, z = TZ + Math.sin(a) * d, ry = a * 1.7, rm = lam(rc);
+    add(new T.BoxGeometry(s, s * 0.85, s), lam(c), x, s * 0.425, z, ry);
+    add(new T.BoxGeometry(s * 1.02, s * 0.87, s * 0.16), rm, x, s * 0.425, z, ry); add(new T.BoxGeometry(s * 0.16, s * 0.87, s * 1.02), rm, x, s * 0.425, z, ry);
+    const bow = add(new T.TorusGeometry(s * 0.14, s * 0.05, 5, 8), rm, x, s * 0.87 + s * 0.08, z, ry); bow.rotation.x = Math.PI / 2 * 0; });
+  // lights: one instanced mesh (one draw call) for the tree and the bunting; they twinkle by swapping colours, no lights in the scene
+  const P = [];
+  tiers.forEach(([r, h, y], i) => { const n = [12, 10, 8, 6][i]; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + i * 0.5, t = 0.18 + (k % 2) * 0.12, rr = r * (1 - t) + 0.05; P.push([TX + Math.cos(a) * rr, y + h * t, TZ + Math.sin(a) * rr]); } });
+  { const [, x, z, w, d] = pl, i0 = 1.2, X0 = x + i0, X1 = x + w - i0, Z0 = z + i0, Z1 = z + d - i0, H = 3.6;   // the same strings the bunting hangs on (lineOfBunting)
+    const line = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), segs = Math.max(1, Math.round(L / 22)); for (let sI = 0; sI < segs; sI++) { const ax = x0 + (x1 - x0) * sI / segs, az = z0 + (z1 - z0) * sI / segs, bx = x0 + (x1 - x0) * (sI + 1) / segs, bz = z0 + (z1 - z0) * (sI + 1) / segs, l = Math.hypot(bx - ax, bz - az), sag = Math.min(1.1, l * 0.045), n = Math.round(l / 1.3);
+      for (let k = 1; k < n; k++) { const t = k / n; P.push([ax + (bx - ax) * t, H - sag * 4 * t * (1 - t) - 0.1, az + (bz - az) * t]); } } };
+    line(X0, Z0, X1, Z0); line(X1, Z0, X1, Z1); line(X1, Z1, X0, Z1); line(X0, Z1, X0, Z0); }
+  const bulbs = new T.InstancedMesh(new T.IcosahedronGeometry(0.14, 0), new T.MeshBasicMaterial({ color: 0xffffff }), P.length), M4 = new T.Matrix4(), C = new T.Color();
+  const COLS = [0xffd24a, 0xe8473a, 0xfff3c4];   // gold, red, warm white
+  P.forEach((p, i) => { M4.makeTranslation(p[0], p[1], p[2]); bulbs.setMatrixAt(i, M4); bulbs.setColorAt(i, C.setHex(COLS[i % 3])); }); G.add(bulbs);
+  let tw = 0; setInterval(() => { if (!G.visible) return; tw++; for (let i = 0; i < P.length; i++) { const on = ((i * 7 + tw) % 5) !== 0; bulbs.setColorAt(i, C.setHex(on ? COLS[i % 3] : 0x6b5a3a)); } bulbs.instanceColor.needsUpdate = true;
+    if (G.userData.star) G.userData.star.rotation.y += 0.25; }, 450);
+  // draw it only when you're near the Plaza
+  setInterval(() => { G.visible = Math.hypot(px - TX, pz - TZ) < 260; }, 1000);
+  CZ.xmas = { G, bulbs: P.length, real };
+  // the stamp: once, when you're at the Plaza in the event days (logged in; the server checks the beta list)
+  if (!real) return; const LK = 'vin_xmas26';
+  setInterval(async () => { if (localStorage.getItem(LK) || !SESS() || (CZ.beta && CZ.beta.gated) || CZ.xmasBusy) return;
+    const [, x, z, w, d] = pl; if (px < x || px > x + w || pz < z || pz > z + d) return; CZ.xmasBusy = true;
+    try { const r = await capi({ action: 'passport_mark', token: SESS().token, k: 'event:xmas2026' });
+      if (r && r.ok) { localStorage.setItem(LK, '1'); if (r.stamp) { toast('Merry Christmas! New passport stamp: Christmas in Vinland 2026 · +50'); VTe('xmas_stamp', null, 'xmas_stamp'); SFX && SFX.coin && SFX.coin(); } }
+      else if (r && (r.error === 'beta_only' || r.error === 'not_now' || r.error === 'beta')) localStorage.setItem(LK, r.error === 'not_now' ? '' : 'no'); } catch (e) {}
+    CZ.xmasBusy = false; }, 3000);
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
