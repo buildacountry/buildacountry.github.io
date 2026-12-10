@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f3e8">
+<title>Play Vinland first · beta sign-up</title>
+<meta name="description" content="50 testers get in on 23 Dec. Sign up with your Instagram username.">
+<meta property="og:title" content="Play Vinland first">
+<meta property="og:description" content="50 testers get in on 23 Dec. Sign up and we'll tell you on Instagram.">
+<meta property="og:image" content="https://buildacountry.github.io/play-card.jpg">
+<link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<!-- PRE-BETA Part 1 (10 Dec, Dev): the beta sign-up form. Mobile first, plain HTML + a little script (works in Instagram's browser).
+     No email, no phone number. The server (social: beta_signup) checks the username is a follower; the first sign-up counts,
+     and changing your answers needs the DM-code login (the same login as the game). Age range is private: only /stats reads it. -->
+<style>
+:root { --cg: #2e9c8a; --cgd: #1f7466; --cy: #ffc446; --cyd: #d99a1c; --cc: #f8f3e8; --ce: #e3d6bd; --cr: #efe5d2; --cb: #5a3e2b; --c2: #8a7560; --ink: #2b2420; --red: #b8462e; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--cc); color: var(--ink); font: 500 16px/1.4 'Fredoka', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 520px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom)); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; letter-spacing: .14em; color: var(--cg); }
+.brand img { width: 28px; height: 28px; border-radius: 8px; }
+h1 { margin: 14px 0 6px; font-size: 32px; line-height: 1.08; font-weight: 700; color: var(--ink); }
+.lead { margin: 0 0 18px; font-size: 17px; color: var(--cb); }
+.card { background: #fff; border-radius: 22px; padding: 18px 16px 20px; box-shadow: 0 3px 0 var(--ce); }
+.q { margin: 0 0 18px; } .q:last-of-type { margin-bottom: 8px; }
+.q > label, .q > .lb { display: block; font-weight: 600; font-size: 16px; margin: 0 0 8px; color: var(--ink); }
+.q .hint { font-weight: 500; font-size: 13px; color: var(--c2); margin-left: 4px; }
+.in { display: flex; align-items: center; min-height: 52px; border-radius: 14px; background: var(--cc); box-shadow: inset 0 0 0 2px var(--ce); padding: 0 14px; }
+.in:focus-within { box-shadow: inset 0 0 0 2px var(--cg); }
+.in b { color: var(--c2); font-weight: 600; margin-right: 2px; }
+.in input, .in select { all: unset; flex: 1; min-width: 0; height: 52px; font: 500 17px 'Fredoka', system-ui, sans-serif; color: var(--ink); }
+.in input::placeholder { color: #b4a48e; }
+.in select { cursor: pointer; line-height: 52px; padding-right: 8px; } .in.sel { position: relative; } .in.sel::after { content: ''; width: 10px; height: 10px; border-right: 2.5px solid var(--cb); border-bottom: 2.5px solid var(--cb); transform: rotate(45deg) translate(-2px, -2px); pointer-events: none; }
+.two { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 420px) { .two { grid-template-columns: 1fr 1fr; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--cc); box-shadow: inset 0 0 0 2px var(--ce); font: 600 15px 'Fredoka', system-ui, sans-serif; color: var(--cb); }
+.chip svg { width: 20px; height: 20px; flex: none; }
+.chip[aria-checked="true"], .chip[aria-pressed="true"] { background: var(--cg); color: #fff; box-shadow: 0 3px 0 var(--cgd); }
+.chip:focus-visible, .in:focus-within, .go:focus-visible, .ghost:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
+.chips.full .chip { flex: 1 1 auto; justify-content: center; }
+.chips.col { flex-direction: column; } .chips.col .chip { width: 100%; padding: 0 18px; min-height: 50px; }
+.sl { display: block; margin: 12px 0 6px; font-size: 14px; font-weight: 600; color: var(--c2); }
+#view > .card { margin-top: 16px; }
+.more { margin-top: 10px; }
+.priv { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--c2); }
+.priv svg { width: 16px; height: 16px; flex: none; }
+.shake { animation: sh .35s; } @keyframes sh { 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+.err { display: none; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fbe9e3; color: var(--red); font-weight: 600; font-size: 15px; }
+.err.on { display: block; }
+.go { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 16px; border-radius: 18px; background: var(--cy); box-shadow: 0 4px 0 var(--cyd); font: 700 19px 'Fredoka', system-ui, sans-serif; color: var(--ink); }
+.go:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--cyd); }
+.go[disabled] { opacity: .6; pointer-events: none; }
+.go.teal { background: var(--cg); color: #fff; box-shadow: 0 4px 0 var(--cgd); }
+.ghost { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 16px; font: 600 16px 'Fredoka', system-ui, sans-serif; color: var(--cgd); }
+.foot { margin: 16px 4px 0; font-size: 13px; color: var(--c2); text-align: center; } .foot a { color: var(--cgd); }
+.who { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 12px; border-radius: 14px; background: #e3f1ec; color: var(--cgd); font-weight: 600; font-size: 15px; }
+.who button { all: unset; cursor: pointer; margin-left: auto; min-height: 44px; padding: 0 6px; font-size: 14px; color: var(--cgd); text-decoration: underline; }
+/* the thank-you screen and the login card */
+.done { text-align: center; padding: 26px 18px 22px; }
+.done .tick { width: 76px; height: 76px; margin: 0 auto 12px; border-radius: 50%; background: #e3f1ec; color: var(--cg); display: flex; align-items: center; justify-content: center; }
+.done .tick svg { width: 40px; height: 40px; }
+.done h2 { margin: 0 0 8px; font-size: 27px; line-height: 1.15; }
+.done p { margin: 0 0 6px; font-size: 17px; color: var(--cb); }
+.done small { display: block; margin-top: 10px; font-size: 14px; color: var(--c2); }
+.box h2 { margin: 0 0 6px; font-size: 22px; } .box p { margin: 0 0 12px; color: var(--cb); }
+.code { margin: 6px 0 4px; padding: 14px; border-radius: 16px; background: var(--cc); box-shadow: inset 0 0 0 2px var(--ce); text-align: center; font: 700 32px 'Fredoka', system-ui, sans-serif; letter-spacing: .12em; color: var(--ink); }
+.wait { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 10px; font-size: 14px; color: var(--c2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cg); animation: pl 1.2s ease-in-out infinite; } @keyframes pl { 50% { opacity: .25 } }
+@media (prefers-reduced-motion: reduce) { .dot, .shake { animation: none; } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="/icon.png" alt="" width="28" height="28">VINLAND BETA</div>
+  <div id="view"></div>
+</main>
+<script src="/map/vtrack.js" defer></script>
+<script>
+(() => {
+  const SOCIAL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', LOGIN = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/vin-login';
+  const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }).then(r => r.json());
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let mem = null;   // the session, if this browser won't keep it
+  const session = () => { try { const v = mem || JSON.parse(ls.get('vin_session') || 'null'); return v && v.token && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ev = (n, p) => { try { window.VT && VT.ev(n, p || {}); } catch (e) {} };
+  const I = {   // small line icons (24 × 24)
+    android: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    iphone: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 5h4"/>',
+    computer: '<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M1.5 19.5h21"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    map: '<path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>' };
+  const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+  const COUNTRIES = ['India', 'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia', 'Austria', 'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad', 'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica', 'Côte d’Ivoire', 'Croatia', 'Cuba', 'Cyprus', 'Czechia', 'DR Congo', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece', 'Grenada', 'Guatemala', 'Guinea', 'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hong Kong', 'Hungary', 'Iceland', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel', 'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kiribati', 'Kosovo', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya', 'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Marshall Islands', 'Mauritania', 'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Palau', 'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Puerto Rico', 'Qatar', 'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines', 'Samoa', 'San Marino', 'São Tomé and Príncipe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia', 'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Timor-Leste', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Türkiye', 'Turkmenistan', 'Tuvalu', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe', 'Other'];
+  const DEV = [['android', 'Android phone'], ['iphone', 'iPhone'], ['computer', 'Laptop or desktop']];
+  const GAMES = [['lot', 'A lot'], ['sometimes', 'Sometimes'], ['rarely', 'Rarely']];
+  const EXC = [['home', 'Your home'], ['jobs', 'Jobs'], ['shops', 'Shops'], ['friends', 'Friends'], ['driving', 'Driving']];
+  const AGE = [['13-17', '13–17'], ['18-24', '18–24'], ['25+', '25+']];
+  const F = { username: '', country: '', city: '', device: '', model: '', games: '', excited: [], age: '' };
+  try { Object.assign(F, JSON.parse(ls.get('vin_beta_form') || '{}')); } catch (e) {}   // half-filled answers survive a trip to Instagram and back
+  const se0 = session(); if (se0 && !F.username) F.username = se0.user;
+  const saveF = () => ls.set('vin_beta_form', JSON.stringify(F));
+  const view = document.getElementById('view');
+  let busy = false, err = '', stage = 'form', doneUser = '', CL = null, notMe = false;
+
+  // ---- the form ----
+  const chipRow = (name, opts, multi, cls) => `<div class="chips${cls ? ' ' + cls : ''}" role="${multi ? 'group' : 'radiogroup'}" aria-labelledby="lb-${name}">${opts.map(([v, t]) => { const on = multi ? F[name].includes(v) : F[name] === v;
+    return `<button type="button" class="chip" data-n="${name}" data-v="${v}" ${multi ? `aria-pressed="${on}"` : `role="radio" aria-checked="${on}"`}>${name === 'device' ? svg(v) : ''}${t}</button>`; }).join('')}</div>`;
+  function formHTML() { const se = notMe ? null : session();
+    return `<h1>Play Vinland first</h1>
+      <p class="lead">50 testers get in on 23 Dec. Sign up and we'll tell you on Instagram.</p>
+      ${se ? `<div class="who">Logged in as @${esc(se.user)}<button type="button" data-a="out">Someone else?</button></div>` : ''}
+      <form class="card" id="f" novalidate autocomplete="off">
+        <div class="q"><label for="u">Instagram username</label>
+          <div class="in"><b>@</b><input id="u" name="username" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="31" placeholder="yourname" value="${esc(F.username)}"${se ? ' readonly' : ''}></div></div>
+        <div class="q"><span class="lb" id="lb-where">Where you live</span>
+          <div class="two"><div class="in sel"><select id="c" name="country" aria-label="Country"><option value="">Country</option>${COUNTRIES.map(c => `<option${F.country === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+          <div class="in"><input id="ci" name="city" maxlength="40" placeholder="City" aria-label="City" value="${esc(F.city)}"></div></div></div>
+        <div class="q"><span class="lb" id="lb-device">What you'll play on</span>${chipRow('device', DEV, false, 'col')}
+          <div id="mdl"${F.device && F.device !== 'computer' ? '' : ' hidden'}><label class="sl" for="m">Phone model (optional)</label><div class="in"><input id="m" name="model" maxlength="40" placeholder="Like Redmi 12 or iPhone 13" value="${esc(F.model)}"></div></div></div>
+        <div class="q"><span class="lb" id="lb-games">How much do you play games?</span>${chipRow('games', GAMES, false, 'full')}</div>
+        <div class="q"><span class="lb" id="lb-excited">Most excited about<span class="hint">pick up to 2</span></span>${chipRow('excited', EXC, true)}</div>
+        <div class="q"><span class="lb" id="lb-age">Age range</span>${chipRow('age', AGE, false, 'full')}
+          <div class="priv">${svg('lock')}Private. Never shown to anyone.</div></div>
+        <div class="err${err ? ' on' : ''}" id="err" role="alert">${esc(err)}</div>
+        <button class="go" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Signing you up…' : 'Sign me up'}</button>
+      </form>
+      <p class="foot">No email, no phone number. Just your Instagram username. <a href="/privacy.html">Privacy</a></p>`; }
+
+  // ---- the thank-you screen ----
+  const doneHTML = () => `<div class="card done">
+      <div class="tick">${svg('tick')}</div>
+      <h2>You're on the list!</h2>
+      <p>We pick testers on 21 Dec.</p><p>Your home on the 3D map is already here.</p>
+      <a class="go" href="/map/?home=${encodeURIComponent(doneUser)}" style="text-decoration:none">${svg('map').replace('aria-hidden', 'style="width:22px;height:22px" aria-hidden')}See my home on the 3D map</a>
+      <small>If you're picked, we'll tell you on Instagram.</small>
+    </div>`;
+
+  // ---- already on the list: changing your answers needs the DM-code login ----
+  const existsHTML = () => { const u = esc(F.username);
+    if (CL && CL.code) return `<div class="card box"><h2>Send this code to @buildacountry</h2><p>Send it in an Instagram DM. This page logs you in by itself, then saves your new answers.</p>
+      <div class="code">${esc(CL.code)}</div>
+      <a class="go" href="https://ig.me/m/buildacountry" target="_blank" rel="noopener" style="text-decoration:none">Open Instagram DM</a>
+      <div class="wait"><span class="dot"></span>Waiting for your DM…</div>
+      <button type="button" class="ghost" data-a="back">Back</button></div>`;
+    return `<div class="card box"><h2>@${u} is already on the list</h2><p>Nothing more to do: we'll tell you on Instagram if you're picked.</p><p>Want to change your answers? Log in first, so no one else can change them.</p>
+      ${CL && CL.err ? `<div class="err on">${esc(CL.err)}</div>` : ''}
+      <button type="button" class="go" data-a="login"${CL && CL.getting ? ' disabled' : ''}>${CL && CL.getting ? 'Getting your code…' : 'Log in to change'}</button>
+      <button type="button" class="ghost" data-a="back">Back</button></div>`; };
+
+  function draw() { view.innerHTML = stage === 'done' ? doneHTML() : stage === 'exists' ? existsHTML() : formHTML(); if (stage === 'form') wire(); }
+
+  function wire() {
+    const f = document.getElementById('f');
+    const keep = () => { F.username = document.getElementById('u').value; F.country = document.getElementById('c').value; F.city = document.getElementById('ci').value; F.model = document.getElementById('m').value; saveF(); };
+    f.addEventListener('input', keep); f.addEventListener('change', keep);
+    f.querySelectorAll('.chip').forEach(b => b.onclick = () => { keep(); const n = b.dataset.n, v = b.dataset.v;
+      if (n === 'excited') { const i = F.excited.indexOf(v); if (i >= 0) F.excited.splice(i, 1); else if (F.excited.length >= 2) { const g = b.parentNode; g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); showErr('Pick up to 2. Tap one to take it off.'); return; } else F.excited.push(v); }
+      else F[n] = v;
+      saveF(); err = ''; const y = scrollY; draw(); scrollTo(0, y); const nb = view.querySelector(`.chip[data-n="${n}"][data-v="${v}"]`); if (nb) nb.focus({ preventScroll: true }); });
+    f.onsubmit = e => { e.preventDefault(); keep(); submit(); };
+  }
+  function showErr(m) { err = m; const e = document.getElementById('err'); if (e) { e.textContent = m; e.classList.toggle('on', !!m); } }
+  function check() { const u = F.username.trim().replace(/^@/, '').replace(/\s+/g, '').toLowerCase();
+    if (!/^[a-z0-9._]{1,30}$/.test(u)) return 'Write your Instagram username.';
+    if (!F.country) return 'Pick your country.'; if (F.city.trim().length < 2) return 'Write your city.';
+    if (!F.device) return 'Pick what you’ll play on.'; if (!F.games) return 'Pick how much you play games.';
+    if (!F.excited.length) return 'Pick 1 or 2 things you’re excited about.'; if (!F.age) return 'Pick your age range.'; return ''; }
+  async function submit() { const m = check(); if (m) { showErr(m); return; }
+    busy = true; err = ''; draw(); const se = session(), u = F.username.trim().replace(/^@/, '').replace(/\s+/g, '').toLowerCase();
+    let r = null; try { r = await post(SOCIAL, { action: 'beta_signup', username: u, country: F.country, city: F.city.trim(), device: F.device, model: F.device === 'computer' ? '' : F.model.trim(), games: F.games, excited: F.excited, age: F.age, token: se && se.user === u ? se.token : undefined }); } catch (e) {}
+    busy = false;
+    if (r && r.ok) { doneUser = r.user; stage = 'done'; ev('beta_signup', { d: F.device, g: F.games, up: r.updated ? 1 : 0 }); ls.set('vin_beta_done', r.user); draw(); scrollTo(0, 0); return; }
+    if (r && r.error === 'exists') { F.username = u; stage = 'exists'; CL = null; draw(); scrollTo(0, 0); return; }
+    err = (r && r.msg) || 'Could not reach Vinland. Check your internet and try again.'; draw(); const e = document.getElementById('err'); if (e) e.scrollIntoView({ block: 'center' }); }
+
+  // ---- the DM-code login (same as the game's) ----
+  async function loginStart() { CL = { getting: true }; draw();
+    let r = null; try { r = await post(LOGIN, { action: 'code_new' }); } catch (e) {}
+    if (!r || !r.ok) { CL = { err: 'Could not reach Vinland. Check your internet and try again.' }; draw(); return; }
+    CL = { code: r.code, poll: r.poll, exp: new Date(r.expires).getTime() }; draw(); loop(); }
+  let tm = 0, checking = false;
+  function loop() { clearTimeout(tm); if (!CL || !CL.poll) return; tm = setTimeout(async () => { await poll(); loop(); }, 3000); }
+  async function poll() { if (!CL || !CL.poll || checking) return; checking = true;
+    try { if (Date.now() > CL.exp) { CL = { err: 'That code expired. Get a new one.' }; draw(); return; }
+      let r = null; try { r = await post(LOGIN, { action: 'code_check', poll: CL.poll }); } catch (e) { return; }
+      if (r && r.ok && r.user && r.token) { const s = { user: String(r.user).toLowerCase(), token: r.token, exp: r.expires }; ls.set('vin_session', JSON.stringify(s)); if (!session()) mem = s;
+        CL = null; clearTimeout(tm);
+        notMe = false; if (s.user !== F.username) { F.username = s.user; stage = 'form'; err = `You logged in as @${s.user}. Check your answers, then tap Sign me up.`; draw(); return; }
+        stage = 'form'; submit(); return; }
+      if (r && r.error) { CL = { err: r.error === 'expired' ? 'That code expired. Get a new one.' : 'Something went wrong. Try again.' }; draw(); }
+    } finally { checking = false; } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });   // back from Instagram: check at once
+  view.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'login') loginStart();
+    else if (a === 'back') { clearTimeout(tm); CL = null; stage = 'form'; err = ''; draw(); }
+    else if (a === 'out') { notMe = true; F.username = ''; saveF(); draw(); } });   // signing up a friend on this phone: the login stays as it is
+  draw();
+})();
+</script>
+</body>
+</html>
