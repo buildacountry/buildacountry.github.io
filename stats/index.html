@@ -59,6 +59,9 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 .fb { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); } .fb.fx, .bs.fx { opacity: .55; }
 .fb img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); flex: none; } .fbt { flex: 1; min-width: 0; } .fbt p { margin: 3px 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; } .fbt small { color: var(--mut); font-size: 12px; }
 @media (max-width: 480px) { .fb { flex-wrap: wrap; } .fb img { width: 100%; height: auto; max-height: 200px; } }
+.mp h2 { color: var(--br); } .warnb { box-shadow: inset 4px 0 0 var(--red); } .mrow { display: flex; justify-content: space-between; margin: 12px 0 4px; font-size: 14px; } .mrow span { color: var(--mut); }
+.mbar { position: relative; height: 12px; border-radius: 6px; background: #efe6d6; overflow: visible; } .mbar i { display: block; height: 100%; border-radius: 6px; background: var(--tl); } .mbar i.w { background: #e0a42b; } .mbar i.r { background: var(--red); }
+.mbar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #c9b89c; } .mdays { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 14px; } .mdays span { flex: 1; height: 100%; display: flex; align-items: flex-end; } .mdays i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--tl); opacity: .8; }
 </style>
 </head>
 <body>
@@ -121,10 +124,22 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     ['Outside India', s => s.country !== 'India', 10, 'min'], ['Shop owners', s => s.shop, 10, 'min'], ['New followers', s => isNew(s), 10, 'min']];
   const isNew = s => B.data && s.joined_day != null && s.joined_day >= B.data.day_now - 14;
   const since = d => d == null ? '?' : d <= 0 ? 'before 31 Oct' : new Date(Date.parse('2026-10-31T00:00:00+05:30') + d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  // LIGHT MULTIPLAYER (10 Dec, Dev): the switch (off / testers only / everyone) and the usage meter for Supabase Free (2M messages a month, 200 connections)
+  function mpCard() { const M = B.mp; if (!M || !M.ok) return '';
+    const mode = M.on ? 'all' : M.test ? 'test' : 'off', pm = Math.min(100, M.msgs / M.quota.msgs * 100), pc = Math.min(100, M.peak / M.quota.conns * 100);
+    const bar = (p, w) => `<div class="mbar"><i style="width:${Math.max(1, p).toFixed(1)}%" class="${p >= 95 ? 'r' : w ? 'w' : ''}"></i><em style="left:70%"></em></div>`;
+    const days = (M.days || []).slice(-14), mx = Math.max(1, ...days.map(x => +x.msgs || 0));
+    return `<section class="card mp${M.warn ? ' warnb' : ''}"><h2>Live players: ${mode === 'all' ? 'ON for everyone' : mode === 'test' ? 'Testers only' : 'OFF'}</h2>
+      <p class="sub">${mode === 'test' ? 'Only you and the stat_testers accounts see live players. Everyone else plays as before.' : mode === 'all' ? 'Everyone who can play the game sees other live players.' : 'Nobody sees live players. Nothing is sent.'}${M.live ? ` · <b>${M.live}</b> live right now` : ''}</p>
+      <div class="bar">${seg8(mode, 'mpm', [['off', 'Off'], ['test', 'Testers'], ['all', 'Everyone']])}</div>
+      ${M.warn ? `<p class="warnc" style="margin:10px 0 4px">${M.soft === 'stop' ? 'Free limit reached: live players are resting until the 1st.' : M.soft === 'slow' ? 'Over 95%: live players send fewer updates to stay inside Free.' : 'Over 70% of a Free limit this month. Think about Pro ($25) before Wave 2 grows.'}</p>` : ''}
+      <div class="mrow"><span>Messages this month</span><b>${fmt(M.msgs)} / ${fmt(M.quota.msgs)}</b></div>${bar(pm, pm >= 70)}
+      <div class="mrow"><span>Most players online at once</span><b>${M.peak} / ${M.quota.conns}</b></div>${bar(pc, pc >= 70)}
+      ${days.length ? `<div class="mdays">${days.map(x => `<span title="${esc(x.day)}: ${fmt(x.msgs)} messages, peak ${x.peak}"><i style="height:${Math.max(4, (+x.msgs || 0) / mx * 100).toFixed(0)}%"></i></span>`).join('')}</div><p class="note" style="margin:4px 0 0">Messages per day, last ${days.length} days. Our own count from the phones; Supabase's Usage page is the real bill.</p>` : '<p class="note">No live play yet this month.</p>'}</section>`; }
   async function loadBeta() { const se = sess(); if (!se) { app.innerHTML = '<p class="empty">Log in to the game on this phone first.</p>'; return; }
     B.busy = true; drawBeta();
     try { const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, beta: 1 }) }).then(r => r.json());
-      if (!r || !r.ok) { app.innerHTML = tabsHTML() + '<p class="empty">Nothing here.</p>'; wireTabs(); B.busy = false; return; } B.data = r; B.err = ''; }
+      if (!r || !r.ok) { app.innerHTML = tabsHTML() + '<p class="empty">Nothing here.</p>'; wireTabs(); B.busy = false; return; } B.data = r; B.err = ''; B.mp = await post8({ mp: 1 }); }
     catch (e) { B.err = 'Could not load. Pull down to try again.'; }
     B.busy = false; drawBeta(); }
   const pass = s => { const f = B.f;
@@ -144,6 +159,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
         <small>${esc(GAMN[s.games] || s.games)} · ${(s.excited || []).map(x => esc(EXN[x] || x)).join(', ')} · follower since ${esc(since(s.joined_day))}</small></span>
         <button class="pkb" data-pick="${esc(s.username)}" aria-pressed="${!!s.picked}">${s.picked ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Picked' : 'Pick'}</button></div>`).join('');
     app.innerHTML = tabsHTML() + `
+      ${mpCard()}
       <section class="card gate${d.gate ? ' on' : ''}"><h2>Game gate: ${d.gate ? 'ON' : 'OFF'}</h2><p class="sub">${d.gate ? 'Only picked testers, you and the test accounts can play the game. The 3D map is open to everyone.' : 'Everyone can play the game. Turn it back on to let only picked testers in.'}</p>
         <button class="cp" id="gateB">${d.gate ? 'Turn the gate off (launch)' : 'Turn the gate on'}</button></section>
       <div class="tiles"><div class="tile"><b>${fmt(d.total)}</b><small>sign-ups</small></div><div class="tile"><b class="${P.length > d.wave1 ? 'warnc' : ''}">${P.length} / ${d.wave1}</b><small>picked</small></div><div class="tile"><b>${fmt(L.length - P.length)}</b><small>waiting</small></div></div>
@@ -167,6 +183,10 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     app.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { B.f[s.dataset.f] = s.value; drawBeta(); });
     const q = document.getElementById('bq'); if (q) q.oninput = () => { B.f.q = q.value.trim(); const at = q.selectionStart; drawBeta(); const n = document.getElementById('bq'); n.focus(); n.setSelectionRange(at, at); };
     const c = document.getElementById('clr'); if (c) c.onclick = () => { for (const k in B.f) B.f[k] = ''; drawBeta(); };
+    app.querySelectorAll('[data-mpm]').forEach(b => b.onclick = async () => { const m = b.dataset.mpm, M = B.mp || {}, cur = M.on ? 'all' : M.test ? 'test' : 'off'; if (m === cur) return;
+      if (!confirm(m === 'all' ? 'Live players ON for everyone who can play the game?' : m === 'test' ? 'Live players for testers only (you + stat_testers)?' : 'Turn live players OFF?')) return;
+      const a = await post8({ mp_set: 'multiplayer', on: m === 'all' }), c = await post8({ mp_set: 'multiplayer_test', on: m !== 'off' });
+      if (!a || !a.ok || !c || !c.ok) { alert('Could not switch. Try again.'); return; } B.mp = await post8({ mp: 1 }); drawBeta(); });
     const gb = document.getElementById('gateB'); if (gb) gb.onclick = async () => { const on = !d.gate; if (!confirm(on ? 'Turn the gate ON? Only picked testers will be able to play.' : 'Turn the gate OFF? Everyone will be able to play the game.')) return;
       gb.disabled = true; const r = await post8({ gate_set: on }); if (r && r.ok) { d.gate = on; drawBeta(); } else { gb.disabled = false; alert('Could not switch. Try again.'); } };
     const cp = document.getElementById('copyP'); if (cp) cp.onclick = async () => { const t = P.map(s => '@' + s.username).join('\n'); try { await navigator.clipboard.writeText(t); cp.textContent = 'Copied ' + P.length; } catch (e) { prompt('Picked usernames', t); } };

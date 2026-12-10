@@ -877,14 +877,16 @@ function drawPeopleTags() { const list = [];
   for (const [sp, c] of placed) if (!(FARV && sp.own) && c.root.visible && !tagOff(sp.user)) list.push([Math.hypot(c.root.position.x - px, c.root.position.z - pz), c.root.position, '@' + sp.user, nn(sp.user), true, sp.pose === 'sit' ? 1.85 : 2.45]);   // 9 Dec: just over the head (lower for someone sitting)   /* 8 Dec (Dev): one format for everyone, only true info: no job/role text until real jobs exist */
   for (const w of walkersK) if (w.c && w.c.root.visible && !tagOff(w.user)) list.push([Math.hypot(w.c.root.position.x - px, w.c.root.position.z - pz), w.c.root.position, '@' + w.user, nn(w.user), true, 2.45]);
   if (CZ.hid && CZ.hid.size) for (let i = list.length - 1; i >= 0; i--) if (CZ.hid.has(String(list[i][2]).slice(1).toLowerCase())) list.splice(i, 1);   // PRE-BETA Part 2: blocked (either way): no name tag
-  list.sort((a, b) => a[0] - b[0]); let k = 0, PR = null; const TR = [];
+  if (CZ.mp && CZ.mp.others.size) { const sh = CZ.mp.shown(), lv = new Set(sh.map(o => o.u)); for (let i = list.length - 1; i >= 0; i--) if (lv.has(String(list[i][2]).slice(1).toLowerCase())) list.splice(i, 1);   // LIGHT MULTIPLAYER: the live one wears the name, not a walker
+    for (const o of sh) { const P = o.d ? o.car && o.car.visible && o.car.position : o.c && o.c.root.visible && o.c.root.position; if (P) list.push([Math.hypot(P.x - px, P.z - pz), P, '@' + o.u, nn(o.u), true, o.d ? 2.6 : 2.45, 1]); } }
+  list.sort((a, b) => (a[0] - (a[6] ? 1000 : 0)) - (b[0] - (b[6] ? 1000 : 0))); /* live players' tags first (LIGHT MULTIPLAYER), then the nearest */ let k = 0, PR = null; const TR = [];
   { const P = me.root.position; PV.set(P.x, P.y + 0.2, P.z).project(CAM); const fx = (PV.x + 1) / 2 * innerWidth, fy = (1 - PV.y) / 2 * innerHeight; PV.set(P.x, P.y + 2.3, P.z).project(CAM); const hy = (1 - PV.y) / 2 * innerHeight;   // 9 Dec (Dev): someone else's name never sits on YOUR body (it read as if you were them)
     PR = driving ? null : [fx - Math.max(12, (fy - hy) * 0.24), fx + Math.max(12, (fy - hy) * 0.24), hy, fy + 6]; }   // your body on screen (left, right, head top, feet)   // your body's width on screen   // 8 Dec: tags never sit on top of each other (a nearer one keeps its place, a farther one moves up a line, or waits)
-  for (const [d, p, name, role, num, th] of list) { if (k >= npcPool.length || d > 26) break; PV.set(p.x, p.y + (th || 2.6), p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
+  for (const [d, p, name, role, num, th, lv] of list) { if (k >= npcPool.length || d > (lv ? 60 : 26)) break; PV.set(p.x, p.y + (th || 2.6), p.z).project(CAM); if (PV.z > 1 || Math.abs(PV.x) > 1.05 || Math.abs(PV.y) > 1.05) continue;
     const tx = (PV.x + 1) / 2 * innerWidth, tw = Math.min(num ? (/Driver/.test(role) ? 320 : 168) : 1e9, tagW(name + (role ? ' ' + role : ''))); let ty = (1 - PV.y) / 2 * innerHeight, n = 0;
     const hit = () => TR.some(r => Math.abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && Math.abs(r[1] - ty) < 21) || (PR && tx - tw / 2 < PR[1] && tx + tw / 2 > PR[0] && ty > PR[2] + 2 && ty - 21 < PR[3]); if (hit()) continue;   // 9 Dec (Dev): a tag stays right above its own person; if it would cover you, another tag or the HUD it hides (it never moves away)
     if (ty < 34 || tx - tw / 2 < 8 || tx + tw / 2 > innerWidth - 8 || onHud(tx, ty, tw)) continue; TR.push([tx, ty, tw]);
-    const el = npcPool[k++], key = name + '|' + role; if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = ''; el.classList.toggle('nn', !!num); el.classList.toggle('jb', /Driver/.test(role || '')); const b = document.createElement('b'); b.textContent = name; el.appendChild(b); if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
+    const el = npcPool[k++], key = name + '|' + role + (lv ? '|live' : ''); if (el.dataset.k !== key) { el.dataset.k = key; el.textContent = ''; el.classList.toggle('nn', !!num); el.classList.toggle('lv', !!lv); el.classList.toggle('jb', /Driver/.test(role || '')); const b = document.createElement('b'); b.textContent = name; el.appendChild(b); if (role) { const i = document.createElement('i'); i.textContent = role; el.appendChild(i); } }
     el.hidden = false; el.style.transform = `translate(${tx.toFixed(0)}px,${ty.toFixed(0)}px) translate(-50%,-100%)`; }
   for (; k < npcPool.length; k++) if (!npcPool[k].hidden) npcPool[k].hidden = true; }
 // 9 Dec (Dev: "so it can't come back"): a quick check of the people near you, once every 5 s in the test game; it says so in the console if anyone is inside you or wears your look
@@ -912,6 +914,7 @@ let car = null; const CAR = { x: 0, z: 0, a: 0, v: 0, W: 2, L: 4.4 }; const SUS 
 function makeCar() { if (car || !carLib) return car; car = carLib.scene.clone(true);
   const tealMap = STARTER ? (() => { const t = new T.TextureLoader().load('kenney/cars/Textures/colormap-teal.png'); t.flipY = false; t.encoding = T.sRGBEncoding; return t; })() : null;
   car.traverse(o => { if (!o.isMesh) return; const m0 = o.material; if (m0 && m0.map) m0.map.encoding = T.sRGBEncoding; if (tealMap && m0 && m0.map && /body/.test(o.name)) { o.material = PH ? new T.MeshLambertMaterial({ map: tealMap }) : new T.MeshStandardMaterial({ map: tealMap, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; return; } o.material = PH ? new T.MeshLambertMaterial({ map: m0 && m0.map, color: m0 && m0.color }) : new T.MeshStandardMaterial({ map: m0 && m0.map, color: m0 && m0.color, roughness: 0.6, metalness: 0.05 }); o.castShadow = !PH; });
+  { const u = SESS() && String(SESS().user).toLowerCase(), pt = !STARTER && u && window.VLOOKS && (window.VLOOKS[u] || {}).paint; if (pt && CZ.paintMap) CZ.paintMap(pt, myCarF(), car).then(tex => car.traverse(o => { if (o.isMesh && /body/.test(o.name)) o.material = PH ? new T.MeshLambertMaterial({ map: tex }) : new T.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: pt === 'Chrome' || pt === 'Gold' ? 0.5 : 0.1 }); })).catch(() => {}); }   /* LIGHT MULTIPLAYER (10 Dec): your Shop paint is drawn on your car in the game too */
   const b = new T.Box3().setFromObject(car), sz = b.getSize(new T.Vector3()), long = Math.max(sz.x, sz.z), k = 4.4 / long; car.scale.setScalar(k);
   CAR.W = Math.min(sz.x, sz.z) * k; CAR.L = 4.4; car.userData.faceX = sz.x > sz.z;   // Kenney cars point along +z; if not, turn them
   if (PH) { const sh = new T.Mesh(new T.PlaneGeometry(CAR.W * 1.05 / k, 4.6 / k), blobM); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03 / k; car.add(sh); }
@@ -3137,6 +3140,7 @@ function frame() { if (hidden) return; requestAnimationFrame(frame);
     if (FC.mode !== 'house') { clock.getDelta(); return; }   /* title, Instagram, code: nothing 3D is drawn */
     if (n - FC.t < (FC.moving ? 30 : 95)) return; FC.t = n; }   /* 7 Dec (Dev): a front screen (title, onboarding, home) is up: ~10 fps, smooth only while its camera glides */
   const dt = Math.min(clock.getDelta(), FRN ? 0.12 : 0.05);
+  if (CZ.mp && CZ.mp.others.size) CZ.mp.frame(dt);   // LIGHT MULTIPLAYER: live players move
   let ix = joy.x + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0), iz = joy.y + ((keys.s || keys.arrowdown) ? 1 : 0) - ((keys.w || keys.arrowup) ? 1 : 0);
   if (CINE.on || YARD.on || FRN || (CZ.day1 && (CZ.day1.flying() || CZ.day1.circle)) || V3on()) ix = iz = 0;   /* 8 Dec: and during the first-trip flyover / the arrival circle */   // 1 Dec: you stand still while the camera glides down to your home
   if (PT.goal) { if (Math.hypot(ix, iz) > 0.1 || driving || DR.on || YARD.on || sitting) PT.goal = null; else { const gx = PT.goal.x - px, gz = PT.goal.z - pz, gd = Math.hypot(gx, gz); PT.goal.t += dt; if (gd < PT.goal.best - 0.3) { PT.goal.best = gd; PT.goal.t = 0; }
@@ -5557,10 +5561,11 @@ var BLD = null;
 .cz8n button[aria-pressed="true"] { background: #2e9c8a; color: #fff; } .cz8s { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: #8a7560; }
 @media (max-width: 460px) { .cz8n { grid-template-columns: repeat(6, 1fr); } }
 .cz8r { display: flex; gap: 10px; } .cz8r .czb8 { flex: 1; } .czb8 svg { width: 20px; height: 20px; flex: none; }
-.cz8p { margin: 8px 0 2px; font-size: 15px; color: #5a3e2b; line-height: 1.35; }
+.cz8l { color: #8a7560 !important; } .cz8l.on { color: #1f8a55 !important; font-weight: 600; } .cz8l.on::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #2fbf71; vertical-align: 1px; }
+.cz8r + .cz8r { margin-top: -2px; } .cz8p { margin: 8px 0 2px; font-size: 15px; color: #5a3e2b; line-height: 1.35; }
 #czTags div.npc { pointer-events: auto; cursor: pointer; } #czTags div.npc::before { content: ''; position: absolute; inset: -12px -6px; }`;
   document.head.appendChild(css);
-  const SV8 = { x: '<path d="M6 6l12 12M18 6 6 18"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', block: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', map: '<path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>' };
+  const SV8 = { home: '<path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/>', shop: '<path d="M4 9h16l-1.5-4.5h-13z"/><path d="M5 9v11h14V9M10 20v-5h4v5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', block: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', map: '<path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>' };
   const sv = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV8[k]}</svg>`;
   const esc8 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -5609,13 +5614,20 @@ var BLD = null;
   // ---- tap a name tag → the player card (Report / Block) ----
   const pc = document.createElement('div'); pc.id = 'czPc'; pc.hidden = true; pc.setAttribute('role', 'dialog'); root.appendChild(pc);
   let pcU = '', pcRole = '';
-  const pcMain = () => { pc.setAttribute('aria-label', '@' + pcU); pc.innerHTML = `<div class="cz8h"><div><b>@${esc8(pcU)}</b>${pcRole ? `<i>${esc8(pcRole)}</i>` : ''}</div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div>
-    <div class="cz8r"><button class="czb8 c" data-p="report">${sv('flag')}Report</button><button class="czb8 r" data-p="block">${sv('block')}Block</button></div>`; };
+  const shopOfU = u => { const a = shops.find(s => s.owner && String(s.owner.user || '').toLowerCase() === u); if (a) return a;   /* the map's owner first, then a Vera shop from the server (CZ.shopv) */
+    const info = CZ.shopv && CZ.shopv.info; if (!info) return null; for (const [spot, i] of info) if (String(i.owner || '').toLowerCase() === u) { const s = shops.find(q => q.n === spot); if (s) return s; } return null; };
+  const pcMain = () => { pc.setAttribute('aria-label', '@' + pcU); const mpOn = CZ.mp && CZ.mp.mode !== 'off', live = mpOn && CZ.mp.isLive(pcU), h = homeOf(pcU), sp = shopOfU(pcU);   /* LIGHT MULTIPLAYER: live or not, visit home / shop */
+    pc.innerHTML = `<div class="cz8h"><div><b>@${esc8(pcU)}</b>${mpOn ? `<i class="cz8l${live ? ' on' : ''}">${live ? 'Live now' : 'Not playing right now'}</i>` : ''}${pcRole ? `<i>${esc8(pcRole)}</i>` : ''}</div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div>
+    ${h || sp ? `<div class="cz8r">${h ? `<button class="czb8 c" data-p="vhome">${sv('home')}Visit home</button>` : ''}${sp ? `<button class="czb8 c" data-p="vshop">${sv('shop')}Visit shop</button>` : ''}</div>` : ''}
+    <div class="cz8r"><button class="czb8 c" data-p="report">${sv('flag')}Report</button><button class="czb8 r" data-p="block">${sv('block')}Block</button></div>`;
+    if (mpOn) VTe('mp_card', { l: live ? 1 : 0 }); };
   tagsEl.addEventListener('click', e => { const t = e.target.closest('div.npc'); if (!t || !t.dataset.k) return; const [nm, role] = t.dataset.k.split('|'); const u = nm.replace(/^@/, '').toLowerCase(); if (!u || u === String(meName || '').toLowerCase()) return;
     if (!SESS()) { toast('Log in to report or block someone'); return; }
     pcU = u; pcRole = (role || '').replace(/^ ·\s*/, '').trim(); pcMain(); pc.hidden = false; SFX && SFX.tap && SFX.tap(); });
   pc.addEventListener('click', async e => { const b = e.target.closest('[data-p]'); if (!b) return; const a = b.dataset.p, se = SESS(); if (!se) return;
     if (a === 'close' || a === 'cancel') { if (a === 'cancel') pcMain(); else pc.hidden = true; return; }
+    if (a === 'vhome') { const h = homeOf(pcU); pc.hidden = true; if (h) busPay('visit', () => busTo(h.x, h.z + 9, "This is @" + h.user + "'s home", () => { visitedHome = true; })); return; }
+    if (a === 'vshop') { const sp = shopOfU(pcU); pc.hidden = true; if (sp) busPay('visit', () => busTo(sp.x + Math.sin(sp.ry) * 9, sp.z + Math.cos(sp.ry) * 9, "@" + pcU + "'s shop")); return; }
     if (a === 'report') { pc.innerHTML = `<div class="cz8h"><div><small>REPORT</small><b>What's wrong with @${esc8(pcU)}?</b></div><button class="cz8x" data-p="close" aria-label="Close">${sv('x')}</button></div>
       <button class="czb8 c" data-p="r:bad_name">Bad name</button><button class="czb8 c" data-p="r:bothering">Bothering me</button><button class="czb8 c" data-p="r:other">Something else</button><button class="czb8 l" data-p="cancel">Back</button>`; return; }
     if (a.startsWith('r:')) { b.disabled = true; const why = a.slice(2), r = await capi({ action: 'report', token: se.token, user: pcU, reason: why }).catch(() => null);
@@ -5633,5 +5645,206 @@ var BLD = null;
   CZ.shot = () => { try { R3.render(S3, CAM); const src = R3.domElement, k = Math.min(1, 960 / src.width), cv = document.createElement('canvas'); cv.width = Math.round(src.width * k); cv.height = Math.round(src.height * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); for (const q of [0.72, 0.6, 0.48, 0.36]) { const d = cv.toDataURL('image/jpeg', q); if (d.length * 0.75 < 280 * 1024) return d; } } catch (e) {} return null; };
   CZ.shotMeta = () => ({ where: (driving ? 'driving' : 'walking') + (where ? ' · ' + where : ''), w: innerWidth, h: innerHeight });
+})();
+// ---- LIGHT MULTIPLAYER (10 Dec, Dev). Real players who are online right now, walking or driving their own car, live.
+// Own channels ('vg2:<cell>:<shard>', never the 3D map's walk mode). Map squares of 700 m, switched 60 m past the edge; up to 20 players a room.
+// Names can't be faked: the server signs a ticket for this phone's own key, and every message is signed with that key (and numbered, so old
+// ones can't be replayed). Built for Supabase Free: nothing is sent when nobody else is in your room, when you stand still, in the background
+// or after 3 minutes without touching anything. Updates come faster only when another live player is close (driving ~3 a second within 60 m).
+// The /stats switch decides who sees this: off, testers only, or everyone. At 95% of Free's month: fewer updates; at 100%: live players rest.
+(() => {
+  const MP = CZ.mp = { live: false, others: new Map(), room: '', shard: 1, soft: 'ok', sent: 0, recv: 0, mode: 'off', dbg: (() => { try { return !!localStorage.getItem('vin_mpdbg'); } catch (e) { return false; } })() };
+  const CELL = 700, EDGE = 60, ROOM_MAX = 20, LOW = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  const CAP = PH ? (LOW ? 8 : 15) : 20, SEE = 170;   // most live players drawn at once (budget phone 8, good phone 15, laptop 20), within 170 m
+  const PHRASES = ['Hi!', 'Nice shop!', 'Follow me', 'Thanks!', 'See you!'];
+  const PAINT = { Gold: '#d4af37', 'Rose gold': '#d8a28f', Pearl: '#f4f1ea', Midnight: '#1f2a44', 'Racing green': '#1f4d3a', Chrome: '#c9ced2', Flame: '#e8473a', Lilac: '#b9a2d8' };
+  const E = new TextEncoder(), sid = Math.random().toString(36).slice(2, 10);
+  const b64 = u8 => { let s = ''; const a = new Uint8Array(u8); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); };
+  const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const EC = { name: 'ECDSA', namedCurve: 'P-256' }, SG = { name: 'ECDSA', hash: 'SHA-256' };
+  let keyP = null, myPk = null, ticket = null, srvPub = null, client = null, ch = null, joining = false, seq = 0, lastIn = performance.now(), hiddenAt = 0, hbT = 0, retryT = 0;
+  const ok8 = () => !!(window.crypto && crypto.subtle);
+
+  // ---------- my look, as others should draw me ----------
+  const myLook = () => { const u = String((SESS() || {}).user || '').toLowerCase(), l = (window.VLOOKS && window.VLOOKS[u]) || {};
+    return { ch: CZ.meChar || MYCHAR, sp: me.spK || '', car: l.car || '', pt: l.paint || '' }; };
+
+  // ---------- the ticket (once per visit, again after 5 h) ----------
+  async function getTicket() { const se = SESS(); if (!se || !ok8() || (CZ.beta && CZ.beta.gated)) return false;
+    if (!keyP) { keyP = await crypto.subtle.generateKey(EC, false, ['sign', 'verify']); const j = await crypto.subtle.exportKey('jwk', keyP.publicKey); myPk = { x: j.x, y: j.y }; }
+    let r = null; try { r = await capi({ action: 'mp_ticket', token: se.token, pk: myPk }); } catch (e) { return false; }
+    if (!r || !r.ok) return false; MP.mode = r.mode || 'off'; MP.soft = r.soft || 'ok'; if (r.hidden && CZ.hid) r.hidden.forEach(u => CZ.hid.add(String(u).toLowerCase()));
+    if (!r.on) { ticket = null; return false; }
+    ticket = { t: r.t, s: r.s, at: Date.now() }; if (!srvPub) srvPub = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: r.pub.x, y: r.pub.y, ext: true }, EC, false, ['verify']); return true; }
+
+  // ---------- signed messages ----------
+  async function send(ev, body) { if (!ch || !MP.live) return; const p = Object.assign({ s: sid, q: ++seq }, body);
+    try { p._ = b64(await crypto.subtle.sign(SG, keyP.privateKey, E.encode(JSON.stringify(p)))); ch.send({ type: 'broadcast', event: ev, payload: p }); MP.sent++; } catch (e) {} }
+  async function verified(p) { const o = MP.others.get(p.s); if (!o || !o.pk || typeof p._ !== 'string' || !(p.q > o.q)) return null; const { _: sg, ...rest } = p;   // '_' = the signature
+    try { if (!(await crypto.subtle.verify(SG, o.pk, unb64(sg), E.encode(JSON.stringify(rest))))) return null; } catch (e) { return null; } if (!(p.q > o.q)) return null; o.q = p.q; return o; }
+  async function onHello(p) { if (!p || typeof p.s !== 'string' || p.s === sid || typeof p.t !== 'string' || typeof p.g !== 'string' || typeof p._ !== 'string') return;
+    try { if (!(await crypto.subtle.verify(SG, srvPub, unb64(p.g), E.encode(p.t)))) { if (MP.dbg) console.error('mp ticket sig bad'); return; } const tk = JSON.parse(p.t); if (!(tk.e > Date.now())) return;
+      const u = String(tk.u || '').toLowerCase(); if (!u || u === String((SESS() || {}).user || '').toLowerCase()) return;
+      const pk = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: tk.x, y: tk.y, ext: true }, EC, false, ['verify']); const { _: sg, ...rest } = p;
+      if (!(await crypto.subtle.verify(SG, pk, unb64(sg), E.encode(JSON.stringify(rest))))) { if (MP.dbg) console.error('mp hello sig bad'); return; }
+      let o = MP.others.get(p.s); if (o && o.u !== u) { drop(p.s); o = null; }
+      for (const [k, x] of MP.others) if (k !== p.s && x.u === u) drop(k);   // the same player in a new tab: keep the newest
+      if (!o) { o = { u, pk, q: p.q, look: null, d: 0, x: 0, z: 0, y: 0, a: 0, v: 0, tS: 0, vx: 0, vz: 0, dx: null, dz: 0, da: 0, obj: null, car: null, c: null, seen: performance.now(), bub: null }; MP.others.set(p.s, o); } else { o.pk = pk; o.q = Math.max(o.q, p.q); }
+      const L = p.l || {}, was = o.look && JSON.stringify(o.look); o.look = { ch: CHAR_OK(L.ch) ? L.ch : 'male-a', sp: /^(gold|midnight|rainbow|snow)?$/.test(L.sp || '') ? L.sp || '' : '', car: CARF[L.car] ? L.car : '', pt: PAINT[L.pt] ? L.pt : '' };
+      if (was && was !== JSON.stringify(o.look)) { if (o.c) { if (o.c.spT) clearInterval(o.c.spT); S3.remove(o.c.root); o.c = null; } if (o.car) { S3.remove(o.car); o.car = null; } }   // they changed their look or car
+      if (isFinite(p.x)) pos(o, p); o.seen = performance.now(); MP.dirtyTags = true; } catch (e) { if (MP.dbg) console.error('mp hello', e && e.message || e); } }
+  const hello = () => { if (!ticket) return; const l = myLook(); send('h', { t: ticket.t, g: ticket.s, l, x: +px.toFixed(1), z: +pz.toFixed(1), y: +(driving ? car.position.y : me.root.position.y).toFixed(2), a: +(driving ? CAR.a : me.root.rotation.y).toFixed(2), d: driving ? 1 : 0, v: 0 }); };
+  let helloT = 0; const helloSoon = () => { clearTimeout(helloT); helloT = setTimeout(hello, 300 + Math.random() * 1200); };
+  let askT = 0; const askHello = () => { if (Date.now() - askT < 8000 || !ch) return; askT = Date.now(); try { ch.send({ type: 'broadcast', event: 'hq', payload: { s: sid } }); MP.sent++; } catch (e) {} };   // at most once every 8 s
+
+  // ---------- where they are: smooth enough, not perfect (follow a little behind, guess ahead for at most 0.8 s) ----------
+  function pos(o, p) { const t = performance.now() / 1000, x = +p.x, z = +p.z; if (!isFinite(x) || !isFinite(z)) return;
+    if (o.tS) { const dt = Math.max(0.05, t - o.tS), vx = (x - o.x) / dt, vz = (z - o.z) / dt, sp = Math.hypot(vx, vz); if (sp < 45) { o.vx = vx; o.vz = vz; } else { o.vx = 0; o.vz = 0; } }
+    if (!p.v && !(p.v > 0)) { o.vx = 0; o.vz = 0; }   // they stopped
+    o.x = x; o.z = z; o.y = isFinite(p.y) ? +p.y : o.y; o.a = isFinite(p.a) ? +p.a : o.a; o.v = +p.v || 0; o.tS = t; const nd = p.d ? 1 : 0; if (nd !== o.d) { o.d = nd; o.swap = true; }
+    if (o.dx === null || Math.hypot(o.dx - x, o.dz - z) > 40) { o.dx = x; o.dz = z; o.da = o.a; } }
+  const angL = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
+
+  // ---------- drawing them: their real citizen, or their real car with its paint ----------
+  const carLibs = {}, carLoad = f => carLibs[f] || (carLibs[f] = loadGLB('kenney/cars/' + f + '.gltf.json').catch(() => null));
+  let atlasP = null; const paintTex = {};
+  // A car painted: find the colour most of the car's BODY uses in the shared Kenney colour map (each model has its own), and repaint only that
+  // colour in a copy of the map, keeping the shading. Made once per model and paint. Starter cars use the teal map, as before.
+  const atlas = () => atlasP || (atlasP = new Promise((ok, no) => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, im.width, im.height)); }; im.onerror = no; im.src = 'kenney/cars/Textures/colormap.png'; }));
+  function paintMap(name, model, o3) {
+    if (name === 'teal') { if (!paintTex.teal) { const t = new T.TextureLoader().load('kenney/cars/Textures/colormap-teal.png'); t.flipY = false; t.encoding = T.sRGBEncoding; paintTex.teal = Promise.resolve(t); } return paintTex.teal; }
+    const key = model + '|' + name; if (paintTex[key]) return paintTex[key];
+    return paintTex[key] = atlas().then(A => { const W = A.width, H = A.height, cnt = new Map();
+      const va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3();   // weigh each colour by the surface it covers (not by points)
+      o3.traverse(o => { if (!o.isMesh || !/body/.test(o.name) || !o.geometry.attributes.uv) return; const g = o.geometry, uv = g.attributes.uv, P = g.attributes.position, ix = g.index, nT = ix ? ix.count / 3 : P.count / 3;
+        for (let t = 0; t < nT; t++) { const i0 = ix ? ix.getX(t * 3) : t * 3, i1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, i2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2;
+          va.fromBufferAttribute(P, i0); vb.fromBufferAttribute(P, i1); vc.fromBufferAttribute(P, i2); const ar = vb.sub(va).cross(vc.sub(va)).length();
+          const u = (uv.getX(i0) + uv.getX(i1) + uv.getX(i2)) / 3, v = (uv.getY(i0) + uv.getY(i1) + uv.getY(i2)) / 3, x = Math.min(W - 1, Math.max(0, Math.floor(u * W))), y = Math.min(H - 1, Math.max(0, Math.floor(v * H))), k = (y * W + x) * 4;
+          const c = ((A.data[k] >> 5) << 6) | ((A.data[k + 1] >> 5) << 3) | (A.data[k + 2] >> 5), e = cnt.get(c) || { a: 0, r: 0, g: 0, b: 0 }; e.a += ar; e.r += A.data[k] * ar; e.g += A.data[k + 1] * ar; e.b += A.data[k + 2] * ar; cnt.set(c, e); } });   // similar shades grouped (the colour spots have gradients)
+      // the painted panels: the body's own colour (and its other shades); a darker panel stays darker
+      const tot = [...cnt.values()].reduce((a, e) => a + e.a, 0), G = [...cnt.values()].map(e => { const r = e.r / e.a, g = e.g / e.a, b = e.b / e.a, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        return { r, g, b, a: e.a, sat: mx ? (mx - mn) / mx : 0, l: r * .3 + g * .59 + b * .11 }; }).filter(e => e.a >= tot * 0.03 && e.sat > 0.3 && e.l > 25).sort((x, y) => y.a - x.a);   /* the body paint: the most-covering saturated colour (greys = glass, tyres, under the car) */
+      if (!G.length) throw new Error('no body'); const hue = e => { const c = new T.Color(e.r / 255, e.g / 255, e.b / 255), h = {}; c.getHSL(h); return h.h; }, h0 = hue(G[0]);
+      G.splice(0, G.length, ...G.filter(e => { const d = Math.abs(hue(e) - h0); return Math.min(d, 1 - d) < 0.08; }).slice(0, 3));   /* + panels of the same hue (the van has two blues) */ const refL = Math.max(...G.map(e => e.l)), pc = new T.Color(PAINT[name] || '#ffffff');
+      const D = new ImageData(new Uint8ClampedArray(A.data), W, H), pr = pc.r * 255, pg = pc.g * 255, pb = pc.b * 255;
+      for (let k = 0; k < D.data.length; k += 4) { const R = D.data[k], Gc = D.data[k + 1], Bc = D.data[k + 2]; if (!G.some(e => Math.abs(R - e.r) + Math.abs(Gc - e.g) + Math.abs(Bc - e.b) < 60)) continue;
+        const l = (R * .3 + Gc * .59 + Bc * .11) / refL; D.data[k] = Math.min(255, pr * l); D.data[k + 1] = Math.min(255, pg * l); D.data[k + 2] = Math.min(255, pb * l); }
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').putImageData(D, 0, 0); const t = new T.CanvasTexture(cv); t.flipY = false; t.encoding = T.sRGBEncoding; return t; }); }
+  CZ.paintMap = paintMap;
+  async function mkCar(look) { const f = CARF[look.car] || 'sedan', L = await carLoad(f); if (!L) return null; const o3 = L.scene.clone(true), pn = look.pt || (look.car ? '' : 'teal');
+    const tex = pn ? await paintMap(pn, f, o3).catch(() => null) : null;
+    o3.traverse(o => { if (!o.isMesh) return; if (o.material && o.material.map) o.material.map.encoding = T.sRGBEncoding; if (tex && /body/.test(o.name)) o.material = PH ? new T.MeshLambertMaterial({ map: tex }) : new T.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: look.pt === 'Chrome' || look.pt === 'Gold' ? 0.5 : 0.1 }); });
+    const b = new T.Box3().setFromObject(o3), sz = b.getSize(new T.Vector3()), k = 4.4 / Math.max(sz.x, sz.z); o3.scale.setScalar(k); o3.userData.faceX = sz.x > sz.z; S3.add(o3); return o3; }
+  async function mkWalker(look) { if (!lib[look.ch]) { try { lib[look.ch] = await loadGLB(`kenney/chars/${look.ch}.gltf.json`); } catch (e) { look.ch = MYCHAR; } } const c = makeCitizen(lib[look.ch] ? look.ch : MYCHAR, false); if (look.sp && window.VEMO) window.VEMO.special(c, look.sp); return c; }
+  function drop(k) { const o = MP.others.get(k); if (!o) return; if (o.c) { if (o.c.spT) clearInterval(o.c.spT); S3.remove(o.c.root); } if (o.car) S3.remove(o.car); if (o.bub) o.bub.remove(); MP.others.delete(k); MP.dirtyTags = true; }
+  MP.drop = drop;
+  // live players shown: the nearest CAP within SEE metres, never someone blocked either way
+  MP.shown = () => [...MP.others.values()].filter(o => o.look && o.tS && !(CZ.hid && CZ.hid.has(o.u))).map(o => [Math.hypot(o.dx - px, o.dz - pz), o]).filter(([d]) => d < SEE).sort((a, b) => a[0] - b[0]).slice(0, CAP).map(([, o]) => o);
+  MP.isLive = u => [...MP.others.values()].some(o => o.u === String(u).toLowerCase() && o.look && !(CZ.hid && CZ.hid.has(o.u)));
+  MP.frame = dt => { if (!MP.others.size) return; const sh = new Set(MP.shown()), t = performance.now() / 1000;
+    for (const [k, o] of MP.others) { const vis = sh.has(o);
+      if (!vis) { if (o.c) o.c.root.visible = false; if (o.car) o.car.visible = false; continue; }
+      if (o.d && !o.car && !o.carP) { o.carP = mkCar(o.look).then(c3 => { o.car = c3; o.carP = null; if (!MP.others.has(k) && c3) S3.remove(c3); }); }
+      if (!o.c && !o.cP) { o.cP = mkWalker(o.look).then(c => { o.c = c; o.cP = null; if (!MP.others.has(k)) S3.remove(c.root); }); }
+      const ah = Math.min(0.8, t - o.tS), tx = o.x + o.vx * ah, tz = o.z + o.vz * ah, kk = 1 - Math.exp(-(o.d ? 9 : 7) * dt);
+      o.dx += (tx - o.dx) * kk; o.dz += (tz - o.dz) * kk; o.da = angL(o.da, o.a, 1 - Math.exp(-8 * dt));
+      if (o.d) { if (o.c) o.c.root.visible = false; if (o.car) { o.car.visible = true; o.car.position.set(o.dx, o.y || 0.02, o.dz); o.car.rotation.y = o.da + (o.car.userData.faceX ? Math.PI / 2 : 0); } }
+      else { if (o.car) o.car.visible = false; if (o.c) { o.c.root.visible = true; o.c.root.position.set(o.dx, o.y || 0.12, o.dz); o.c.root.rotation.y = o.da; const sp = Math.hypot(o.vx, o.vz);
+        if (o.c.busy > 0) o.c.busy -= dt; else o.c.play(sp > 5.5 ? 'sprint' : sp > 0.4 ? 'walk' : 'idle'); o.c.step(dt); } } }
+    // their stand-in (a shopkeeper or a walker with their name) steps away while they are live: one body per person
+    const lv = new Set([...sh].map(o => o.u)); if (lv.size) { for (const [sp, c] of placed) if (lv.has(String(sp.user).toLowerCase())) c.root.visible = false; for (const w of walkersK) if (w.c && lv.has(String(w.user).toLowerCase())) w.c.root.visible = false; }
+    bubbles(); };
+
+  // ---------- the room: join, count, move on when it is full ----------
+  const cellOf = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
+  const roomNow = () => { if (MP.cell) { const [cx, cz] = MP.cell, x0 = cx * CELL - EDGE, z0 = cz * CELL - EDGE; if (px > x0 && px < x0 + CELL + 2 * EDGE && pz > z0 && pz < z0 + CELL + 2 * EDGE) return MP.cell; } return cellOf(px, pz); };
+  async function join(cell, shard) { if (joining) return; joining = true;
+    try { const sb = await loadSb(); client = client || sb.createClient(RT.url, RT.key, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { params: { eventsPerSecond: 10 } } });
+      await leave(true); MP.cell = cell; MP.shard = shard; MP.room = `c${cell[0]}_${cell[1]}:${shard}`;
+      const c = ch = client.channel('vg2:' + MP.room, { config: { broadcast: { self: false, ack: false }, presence: { key: sid } } });
+      c.on('broadcast', { event: 'h' }, ({ payload: p }) => { MP.recv++; if (c !== ch) return; const known = MP.others.has(p && p.s); onHello(p).then(() => { if (!known && MP.others.has(p.s)) helloSoon(); }); })   // someone new: tell them who you are
+        .on('broadcast', { event: 'p' }, async ({ payload: p }) => { MP.recv++; if (c !== ch || !p) return; if (!MP.others.has(p.s)) { askHello(); return; } const o = await verified(p); if (o) { pos(o, p); o.seen = performance.now(); } })   // someone we don't know yet: ask the room who they are
+        .on('broadcast', { event: 'hq' }, ({ payload: p }) => { MP.recv++; if (c === ch && p && p.s !== sid) helloSoon(); })
+        .on('broadcast', { event: 'e' }, async ({ payload: p }) => { MP.recv++; if (c !== ch || !p) return; const o = await verified(p); if (o) emoteOf(o, String(p.k)); })
+        .on('broadcast', { event: 'y' }, async ({ payload: p }) => { MP.recv++; if (c !== ch || !p) return; const o = await verified(p); if (o && PHRASES[p.i | 0] !== undefined) say(o, PHRASES[p.i | 0]); })
+        .on('broadcast', { event: 'x' }, async ({ payload: p }) => { MP.recv++; if (c !== ch || !p) return; const o = await verified(p); if (o) drop(p.s); })
+        .on('presence', { event: 'sync' }, () => { MP.recv++; if (c !== ch) return; const st = c.presenceState(), n = Object.keys(st).length; MP.count = n;
+          for (const k of [...MP.others.keys()]) if (!st[k]) drop(k);
+          if (n > ROOM_MAX && !MP.settled && MP.shard < 6) { join(MP.cell, MP.shard + 1); return; } MP.settled = true; })
+        .on('presence', { event: 'join' }, ({ key }) => { MP.recv++; if (c === ch && key !== sid) helloSoon(); })
+        .on('presence', { event: 'leave' }, ({ key }) => { MP.recv++; if (c === ch) drop(key); });
+      MP.settled = false;
+      await new Promise(res => { c.subscribe(async s => { if (s === 'SUBSCRIBED') { try { await c.track({ v: 1 }); } catch (e) {} MP.live = true; hello(); VTe('mp_join', { m: MP.mode === 'test' ? 1 : 0 }, 'mp_join'); res(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') res(); }); setTimeout(res, 8000); });
+      document.getElementById('cozy').classList.toggle('czmp', MP.live);
+    } catch (e) { console.warn('mp', e); } finally { joining = false; } }
+  async function leave(quiet) { const c = ch; ch = null; MP.live = false; if (c) { if (!quiet) { try { const p = { s: sid, q: ++seq }; p._ = b64(await crypto.subtle.sign(SG, keyP.privateKey, E.encode(JSON.stringify(p)))); c.send({ type: 'broadcast', event: 'x', payload: p }); MP.sent++; } catch (e) {} }
+      try { await client.removeChannel(c); } catch (e) {} } for (const k of [...MP.others.keys()]) drop(k); MP.count = 0; const cz = document.getElementById('cozy'); if (cz) cz.classList.remove('czmp'); }
+  MP.leave = leave;
+
+  // ---------- sending: only when moved, faster only when someone is close ----------
+  let last = { x: 1e9, z: 0, a: 0, d: -1, t: 0, mv: false };
+  const nearest = () => { let m = 1e9; for (const o of MP.others.values()) if (o.tS) m = Math.min(m, Math.hypot(o.dx - px, o.dz - pz)); return m; };
+  setInterval(() => { if (!MP.live || !ch || document.hidden) return; const others = (MP.count || 1) - 1; if (others <= 0) return;
+    const x = driving ? CAR.x : px, z = driving ? CAR.z : pz, a = driving ? CAR.a : me.root.rotation.y, d = driving ? 1 : 0, now = performance.now(), near = nearest() < 60;
+    let gap = d ? (near ? 500 : 2000) : (near ? 1000 : 3000); if (MP.soft === 'slow') gap = d && near ? 1200 : gap * 3;   /* 10 Dec: 500 / 1000 ms near keeps it smooth (we predict between updates) and ~30% cheaper than 330 / 700 */
+    const mv = Math.hypot(x - last.x, z - last.z) > 0.4 || Math.abs(Math.atan2(Math.sin(a - last.a), Math.cos(a - last.a))) > 0.2 || d !== last.d;
+    if (!mv) { if (last.mv && now - last.t > gap) { last.mv = false; last.t = now; send('p', { x: +x.toFixed(1), z: +z.toFixed(1), y: +(d ? car.position.y : me.root.position.y).toFixed(2), a: +a.toFixed(2), d, v: 0 }); } return; }   // one "stopped here" after moving
+    if (now - last.t < gap) return; const v = d ? Math.abs(CAR.v) : Math.hypot(x - last.x, z - last.z) / Math.max(0.1, (now - last.t) / 1000);
+    last = { x, z, a, d, t: now, mv: true }; send('p', { x: +x.toFixed(1), z: +z.toFixed(1), y: +(d ? car.position.y : me.root.position.y).toFixed(2), a: +a.toFixed(2), d, v: +Math.min(60, v).toFixed(1) }); }, 110);
+  // touching anything = still here
+  ['pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, () => { lastIn = performance.now(); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => { hiddenAt = document.hidden ? performance.now() : 0; });
+
+  // ---------- the loop: switch rooms, leave when idle / hidden / switched off, check in every 2 minutes ----------
+  async function hb() { const se = SESS(); if (!se) return; const sent = MP.sent, recv = MP.recv; MP.sent = 0; MP.recv = 0; let r = null;
+    try { r = await capi({ action: 'mp_hb', token: se.token, sent, recv, room: MP.room }); } catch (e) { MP.sent += sent; MP.recv += recv; return; }
+    if (!r || !r.ok) return; if (r.hidden && CZ.hid) r.hidden.forEach(u => CZ.hid.add(String(u).toLowerCase())); if (r.soft !== MP.soft) { MP.soft = r.soft; VTe('mp_soft', { s: r.soft }); } if (!r.on) { ticket = null; if (MP.live) { leave(); if (r.soft === 'stop') toast('Live players are resting until next month'); } } }
+  setInterval(async () => {
+    if (!SESS() || (CZ.beta && CZ.beta.gated)) { if (MP.live) leave(); return; }
+    const idle = performance.now() - lastIn > 180e3 && !driving, bg = hiddenAt && performance.now() - hiddenAt > 20e3;
+    if (MP.live && (idle || bg || (CZ.pan && CZ.pan.on && CZ.pan.solo))) { const s = MP.sent, r = MP.recv; await leave(); MP.sent = s; MP.recv = r; hb(); return; }
+    if (!MP.live) { if (idle || bg || document.hidden || joining) return; if (!ticket || Date.now() - ticket.at > 5 * 3600e3) { if (Date.now() < retryT) return; if (!(await getTicket())) { retryT = Date.now() + 5 * 60e3; return; } }
+      join(roomNow(), 1); return; }
+    const lk = JSON.stringify(myLook()); if (MP.lookK && lk !== MP.lookK) hello(); MP.lookK = lk;   // I changed my look: tell the room
+    const c = roomNow(); if (c[0] !== MP.cell[0] || c[1] !== MP.cell[1]) join(c, 1);
+    if (Date.now() - hbT > 120e3) { hbT = Date.now(); hb(); } }, 2000);
+  addEventListener('pagehide', () => { if (MP.live) { const se = SESS(); try { navigator.sendBeacon && se && navigator.sendBeacon(SOC_URL, new Blob([JSON.stringify({ action: 'mp_hb', token: se.token, sent: MP.sent, recv: MP.recv, room: MP.room })], { type: 'text/plain' })); } catch (e) {} } });
+
+  // ---------- emotes and set phrases (no typing) ----------
+  function emoteOf(o, k) { if (!o.c || o.d) return; if (k === 'no') o.c.once('emote-no'); else if (k === 'yes' || k === 'wave') o.c.once('emote-yes'); else if (window.VEMO && window.VEMO.has(k)) window.VEMO.play(o.c, k); }
+  const prevOnEmote = CZ.onEmote; CZ.onEmote = k => { if (prevOnEmote) prevOnEmote(k); if (MP.live) { send('e', { k }); VTe('mp_emote', { k }); } };
+  const bubs = new Map();
+  function say(o, txt) { let b = o.bub; if (!b) { b = o.bub = document.createElement('div'); b.className = 'czBub'; root.appendChild(b); } b.textContent = txt; b.dataset.t = String(performance.now() + 4000); b.hidden = false; }
+  const meO = { bub: null }; MP.say = i => { if (!MP.live || PHRASES[i] === undefined) return; send('y', { i }); say(meO, PHRASES[i]); VTe('mp_phrase', { i }); };
+  const BV = new T.Vector3();
+  function bubbles() { const now = performance.now();
+    const put = (b, x, y, z) => { if (!b || b.hidden) return; if (now > +b.dataset.t) { b.hidden = true; return; } BV.set(x, y, z).project(CAM); if (BV.z > 1 || Math.abs(BV.x) > 1.05 || Math.abs(BV.y) > 1.05) { b.style.opacity = 0; return; }
+      const z8 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1; b.style.opacity = 1; b.style.transform = `translate(${((BV.x + 1) / 2 * innerWidth / z8).toFixed(0)}px,${((1 - BV.y) / 2 * innerHeight / z8).toFixed(0)}px) translate(-50%,-100%)`; };
+    for (const o of MP.others.values()) if (o.bub) put(o.bub, o.dx, (o.y || 0) + (o.d ? 3.4 : 3.6), o.dz);
+    if (meO.bub) put(meO.bub, driving ? CAR.x : px, (driving ? car.position.y + 3.4 : me.root.position.y + 3.6), driving ? CAR.z : pz); }
+  setInterval(() => { if (meO.bub && !meO.bub.hidden && !MP.others.size) bubbles(); }, 100);
+
+  // phrase buttons, under the emotes (only while live)
+  const emoM = document.getElementById('czEmoM'); if (emoM) { const row = document.createElement('div'); row.className = 'czSay'; row.innerHTML = PHRASES.map((t, i) => `<button type="button" data-y="${i}">${t}</button>`).join(''); emoM.appendChild(row);
+    row.addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (!b) return; e.stopPropagation(); MP.say(+b.dataset.y); emoM.hidden = true; }); }
+
+  // ---------- Plaza hour: every evening at 9 PM (India time), people meet at the Plaza ----------
+  const ph = document.createElement('div'); ph.id = 'czPlazaH'; ph.hidden = true; ph.innerHTML = '<b>PLAZA HOUR</b><span>Every day · 9 PM</span>'; root.appendChild(ph);
+  setInterval(() => { const on = MP.mode !== 'off' && Math.hypot(px, pz) < 70 && !(CZ.pan && CZ.pan.on); if (!on) { ph.hidden = true; return; }
+    BV.set(0, 6.5, 0).project(CAM); if (BV.z > 1 || Math.abs(BV.x) > 1.1) { ph.hidden = true; return; } BV.y = Math.min(0.8, Math.max(-0.4, BV.y));   /* close to the fountain: keep the sign near the top, don't hide it */ const z8 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
+    ph.hidden = false; ph.style.transform = `translate(${((BV.x + 1) / 2 * innerWidth / z8).toFixed(0)}px,${Math.max(118, (1 - BV.y) / 2 * innerHeight / z8).toFixed(0)}px) translate(-50%,-100%)`; }, 250);
+
+  const css = document.createElement('style'); css.textContent = `
+.czBub { position: absolute; z-index: 3; left: 0; top: 0; padding: 7px 12px; border-radius: 16px; background: #fff; color: #2b2420; font: 600 14px 'Fredoka', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 3px 0 #e3d6bd; pointer-events: none; zoom: var(--uiz, 1); }
+.czBub::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; } .czBub[hidden] { display: none; }
+#czEmoM { flex-wrap: wrap; max-width: 360px; } #czEmoM .czSay { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 6px; } #cozy.czmp #czEmoM .czSay { display: flex; }
+#czEmoM .czSay button { width: auto; height: 44px; padding: 0 14px; border-radius: 22px; font: 600 14px 'Fredoka', system-ui, sans-serif; color: #2b2420; }
+#cozy.czmp #czTags div.npc b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; border: 2px solid #b4a48e; box-sizing: border-box; vertical-align: 1px; }
+#cozy.czmp #czTags div.npc:not(.lv) { opacity: .78; } #czTags div.npc.lv { opacity: 1; } #czTags div.npc.lv b::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: #2fbf71; border: 0; box-shadow: 0 0 0 2px #fff; vertical-align: 0; }
+#czPlazaH { position: absolute; z-index: 2; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 20px; background: #fff8ec; box-shadow: 0 3px 0 #e2d1b1; white-space: nowrap; pointer-events: none; font-family: 'Fredoka', system-ui, sans-serif; color: #5a3e2b; zoom: var(--uiz, 1); }
+#czPlazaH b { font-size: 11px; font-weight: 700; background: #2e9c8a; color: #fff; padding: 3px 8px; border-radius: 10px; letter-spacing: .06em; } #czPlazaH span { font-size: 13px; } #czPlazaH[hidden] { display: none; }`;
+  document.head.appendChild(css);
+  MP.test = { idle() { lastIn = -1e9; }, hb };   // test hooks (harness): pretend 3 minutes without touching, check in now
+  MP.debug = () => ({ live: MP.live, room: MP.room, count: MP.count, others: [...MP.others.values()].map(o => ({ u: o.u, d: o.d, x: +o.dx?.toFixed?.(1), z: +o.dz?.toFixed?.(1) })), sent: MP.sent, recv: MP.recv, soft: MP.soft, mode: MP.mode });
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
