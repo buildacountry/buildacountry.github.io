@@ -43,6 +43,17 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 .empty { text-align: center; padding: 64px 16px; color: var(--mut); }
 .dim { opacity: .45; }
 .rn{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ecdcbf}.rn span{flex:1;display:flex;flex-direction:column}.rn small{color:#8a6d55}.rn button{height:44px;padding:0 16px;border:0;border-radius:22px;background:#f1e6d2;font:inherit;font-weight:600;color:#a4532a}
+.tabs { margin-bottom: 14px; } .tabs .seg button { height: 40px; line-height: 40px; padding: 0 18px; font-size: 15px; }
+.okc { color: var(--tl); font-weight: 700; } .needc { color: var(--mut); font-weight: 600; } .warnc { color: var(--red); font-weight: 700; }
+.fls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; } .fl { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--mut); }
+.fl select, .srch input { height: 44px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); padding: 0 10px; font: 600 14px system-ui, sans-serif; color: var(--br); width: 100%; }
+.srch { margin-bottom: 8px; } .lnk { all: unset; cursor: pointer; color: var(--tl); font-weight: 600; text-decoration: underline; }
+.bs { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } .bs.pk { background: linear-gradient(90deg, var(--tlS), transparent 70%); padding-left: 8px; border-radius: 10px; }
+.bt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .bt b { font-size: 15px; word-break: break-all; } .bt small { color: var(--mut); font-size: 12.5px; }
+.bt em { font-style: normal; align-self: flex-start; font-size: 11px; font-weight: 700; color: #8a5a00; background: #fff0c4; border-radius: 8px; padding: 1px 7px; margin: 2px 0; } .bt em.nw { color: var(--tl); background: var(--tlS); }
+.pkb { flex: none; display: flex; align-items: center; gap: 4px; min-width: 92px; height: 44px; justify-content: center; border: 0; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 2px var(--line); font: 700 14px system-ui, sans-serif; color: var(--br); cursor: pointer; }
+.pkb[aria-pressed="true"] { background: var(--tl); color: #fff; box-shadow: none; } .pkb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.cp { margin-top: 12px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #f1e6d2; font: 700 14px system-ui, sans-serif; color: var(--br); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -50,9 +61,9 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 <script>
 (() => {
   const URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
-  const S = { range: '7', hide: true, src: '*', data: null, busy: false };
-  try { const o = JSON.parse(localStorage.getItem('vin_stats') || '{}'); if (o.range) S.range = o.range; if (o.hide === false) S.hide = false; } catch (e) {}
-  const save = () => { try { localStorage.setItem('vin_stats', JSON.stringify({ range: S.range, hide: S.hide })); } catch (e) {} };
+  const S = { range: '7', hide: true, src: '*', data: null, busy: false, tab: 'num' };
+  try { const o = JSON.parse(localStorage.getItem('vin_stats') || '{}'); if (o.range) S.range = o.range; if (o.hide === false) S.hide = false; if (o.tab === 'beta') S.tab = 'beta'; } catch (e) {}
+  const save = () => { try { localStorage.setItem('vin_stats', JSON.stringify({ range: S.range, hide: S.hide, tab: S.tab })); } catch (e) {} };
   const sess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
   const app = document.getElementById('app');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -65,6 +76,66 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
   const TOUR = ['Plaza', 'Bench', 'Say hi', 'Bridge', 'Beach', 'Home'];
   const LOADS = [['load_title', 'Page open → title screen'], ['load_lobby', 'Page open → lobby (already logged in)'], ['load_play', 'Lobby PLAY → walking']];
 
+  const tabsHTML = () => `<h1>Vinland stats<small>${S.data && S.data.today ? 'today ' + esc(day(S.data.today)) : ''}</small></h1>
+      <div class="bar tabs"><div class="seg">${[['num', 'Numbers'], ['beta', 'Beta']].map(([k, t]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+  function wireTabs() { app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (S.tab === b.dataset.tab) return; S.tab = b.dataset.tab; save(); go(); }); }
+  const go = () => S.tab === 'beta' ? (B.data ? drawBeta() : loadBeta()) : (S.data ? draw() : load());
+  // ---- PRE-BETA (10 Dec, Dev): the Beta tab. Sign-ups from /beta/, filters, a Pick tick per person (= the beta list) and the Wave 1 mix.
+  const B = { data: null, busy: false, f: { device: '', country: '', games: '', excited: '', age: '', shop: '', since: '', picked: '', q: '' } };
+  const DEVN = { android: 'Android', iphone: 'iPhone', computer: 'Laptop / desktop' }, GAMN = { lot: 'Plays a lot', sometimes: 'Sometimes', rarely: 'Rarely' }, EXN = { home: 'Home', jobs: 'Jobs', shops: 'Shops', friends: 'Friends', driving: 'Driving' };
+  const MIX = [['Android phones', s => s.device === 'android', 25, 'eq'], ['iPhones', s => s.device === 'iphone', 10, 'eq'], ['Laptops or desktops', s => s.device === 'computer', 15, 'eq'],
+    ['Outside India', s => s.country !== 'India', 10, 'min'], ['Shop owners', s => s.shop, 10, 'min'], ['New followers', s => isNew(s), 10, 'min']];
+  const isNew = s => B.data && s.joined_day != null && s.joined_day >= B.data.day_now - 14;
+  const since = d => d == null ? '?' : d <= 0 ? 'before 31 Oct' : new Date(Date.parse('2026-10-31T00:00:00+05:30') + d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  async function loadBeta() { const se = sess(); if (!se) { app.innerHTML = '<p class="empty">Log in to the game on this phone first.</p>'; return; }
+    B.busy = true; drawBeta();
+    try { const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, beta: 1 }) }).then(r => r.json());
+      if (!r || !r.ok) { app.innerHTML = tabsHTML() + '<p class="empty">Nothing here.</p>'; wireTabs(); B.busy = false; return; } B.data = r; B.err = ''; }
+    catch (e) { B.err = 'Could not load. Pull down to try again.'; }
+    B.busy = false; drawBeta(); }
+  const pass = s => { const f = B.f;
+    return (!f.device || s.device === f.device) && (!f.country || (f.country === '!India' ? s.country !== 'India' : s.country === f.country)) && (!f.games || s.games === f.games)
+      && (!f.excited || (s.excited || []).includes(f.excited)) && (!f.age || s.age === f.age) && (!f.shop || (f.shop === 'yes') === !!s.shop)
+      && (!f.since || (f.since === 'new') === isNew(s)) && (!f.picked || (f.picked === 'yes') === !!s.picked) && (!f.q || s.username.includes(f.q.toLowerCase().replace(/^@/, ''))); };
+  const sel = (k, label, opts) => `<label class="fl"><span>${label}</span><select data-f="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${B.f[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  function drawBeta() { const d = B.data;
+    if (!d) { app.innerHTML = tabsHTML() + `<p class="empty">${B.err ? esc(B.err) : 'Loading…'}</p>`; wireTabs(); return; }
+    const L = d.list || [], P = L.filter(s => s.picked), shown = L.filter(pass);
+    const countries = [...new Set(L.map(s => s.country))].sort((a, b) => a === 'India' ? -1 : b === 'India' ? 1 : a.localeCompare(b));
+    const mix = MIX.map(([n, fn, t, kind]) => { const c = P.filter(fn).length, ok = kind === 'eq' ? c === t : c >= t, over = kind === 'eq' && c > t;
+      return `<tr><td>${n}</td><td>${kind === 'eq' ? t : t + '+'}</td><td><b>${c}</b></td><td class="${ok ? 'okc' : over ? 'warnc' : 'needc'}">${ok ? 'Met' : over ? (c - t) + ' too many' : (t - c) + ' to go'}</td></tr>`; }).join('');
+    const gm = ['lot', 'sometimes', 'rarely'].map(g => P.filter(s => s.games === g).length), gmOk = gm.every(n => n >= 5);
+    const rows = shown.map(s => `<div class="bs${s.picked ? ' pk' : ''}"><span class="bt"><b>@${esc(s.username)}</b>${s.shop ? '<em>Shop owner</em>' : ''}${isNew(s) ? '<em class="nw">New follower</em>' : ''}
+        <small>${esc(DEVN[s.device] || s.device)}${s.phone_model ? ' · ' + esc(s.phone_model) : ''} · ${esc(s.city)}, ${esc(s.country)}</small>
+        <small>${esc(GAMN[s.games] || s.games)} · ${(s.excited || []).map(x => esc(EXN[x] || x)).join(', ')} · follower since ${esc(since(s.joined_day))}</small></span>
+        <button class="pkb" data-pick="${esc(s.username)}" aria-pressed="${!!s.picked}">${s.picked ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Picked' : 'Pick'}</button></div>`).join('');
+    app.innerHTML = tabsHTML() + `
+      <div class="tiles"><div class="tile"><b>${fmt(d.total)}</b><small>sign-ups</small></div><div class="tile"><b class="${P.length > d.wave1 ? 'warnc' : ''}">${P.length} / ${d.wave1}</b><small>picked</small></div><div class="tile"><b>${fmt(L.length - P.length)}</b><small>waiting</small></div></div>
+      <section class="card"><h2>Wave 1 mix</h2><p class="sub">Your picks against the plan for 23 Dec. New followers = joined in the last 2 weeks.</p>
+        <table><tr><th>Group</th><th>Target</th><th>Picked</th><th></th></tr>${mix}
+        <tr><td>Games: a lot / some / rarely</td><td>mix</td><td><b>${gm.join(' / ')}</b></td><td class="${gmOk ? 'okc' : 'needc'}">${gmOk ? 'Met' : 'At least 5 each'}</td></tr></table>
+        ${P.length ? '<button class="cp" id="copyP">Copy picked usernames</button>' : ''}</section>
+      <section class="card"><h2>Sign-ups</h2><p class="sub">Age range is private: it is only a filter here and is never shown anywhere, not even in this list.</p>
+        <div class="fls">${sel('device', 'Device', [['', 'All'], ['android', 'Android'], ['iphone', 'iPhone'], ['computer', 'Laptop / desktop']])}
+          ${sel('country', 'Country', [['', 'All'], ['!India', 'Outside India']].concat(countries.map(c => [c, c])))}
+          ${sel('games', 'Games', [['', 'All'], ['lot', 'A lot'], ['sometimes', 'Sometimes'], ['rarely', 'Rarely']])}
+          ${sel('excited', 'Excited about', [['', 'All']].concat(Object.entries(EXN)))}
+          ${sel('age', 'Age range', [['', 'All'], ['13-17', '13–17'], ['18-24', '18–24'], ['25+', '25+']])}
+          ${sel('shop', 'Shop owner', [['', 'All'], ['yes', 'Yes'], ['no', 'No']])}
+          ${sel('since', 'Follower since', [['', 'All'], ['new', 'Last 2 weeks'], ['old', 'Before that']])}
+          ${sel('picked', 'Picked', [['', 'All'], ['yes', 'Picked'], ['no', 'Not picked']])}</div>
+        <div class="srch"><input id="bq" placeholder="Search a username" value="${esc(B.f.q)}" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+        <p class="note" style="margin:0 0 6px">Showing ${shown.length} of ${L.length}${Object.values(B.f).some(Boolean) ? ' · <button class="lnk" id="clr">Clear filters</button>' : ''}</p>
+        ${rows || '<p class="empty" style="padding:24px">No one matches.</p>'}</section>`;
+    wireTabs();
+    app.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { B.f[s.dataset.f] = s.value; drawBeta(); });
+    const q = document.getElementById('bq'); if (q) q.oninput = () => { B.f.q = q.value.trim(); const at = q.selectionStart; drawBeta(); const n = document.getElementById('bq'); n.focus(); n.setSelectionRange(at, at); };
+    const c = document.getElementById('clr'); if (c) c.onclick = () => { for (const k in B.f) B.f[k] = ''; drawBeta(); };
+    const cp = document.getElementById('copyP'); if (cp) cp.onclick = async () => { const t = P.map(s => '@' + s.username).join('\n'); try { await navigator.clipboard.writeText(t); cp.textContent = 'Copied ' + P.length; } catch (e) { prompt('Picked usernames', t); } };
+    app.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => { const se = sess(), s = L.find(x => x.username === b.dataset.pick); if (!se || !s) return;
+      const on = !s.picked; s.picked = on; drawBeta();   // at once; put back if the server says no
+      const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, beta_pick: s.username, on }) }).then(x => x.json()).catch(() => null);
+      if (!r || !r.ok) { s.picked = !on; drawBeta(); alert('Could not save. Try again.'); } }); }
   async function load() { const se = sess(); if (!se) { app.innerHTML = '<p class="empty">Log in to the game on this phone first.</p>'; return; }
     S.busy = true; draw();
     try { const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, range: S.range, hide: S.hide }) }).then(r => r.json());
@@ -73,7 +144,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     S.busy = false; draw(); }
 
   function draw() { const d = S.data;
-    const head = `<h1>Vinland stats<small>${d ? 'today ' + esc(day(d.today)) : ''}</small></h1>
+    const head = tabsHTML() + `
       <div class="bar"><div class="seg">${[['7', '7 days'], ['30', '30 days'], ['all', 'All']].map(([k, t]) => `<button data-r="${k}" class="${S.range === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <label class="sw ${S.hide ? 'on' : ''}" id="hide"><i></i>Hide testers</label></div>`;
     if (!d) { app.innerHTML = head + `<p class="empty">${S.err ? esc(S.err) : 'Loading…'}</p>`; wire(); return; }
@@ -102,7 +173,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
       <p class="note">Raw events are kept 120 days${d.raw_from ? ' (oldest now: ' + esc(day(String(d.raw_from).slice(0, 10))) + ')' : ''}: loading and errors cover that window; the funnel, tour and return numbers are kept for good.</p>`;
     wire(); }
 
-  function wire() {
+  function wire() { wireTabs();
     app.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => { const se = sess(); if (!se || !confirm('Reset this shop name?')) return; b.disabled = true;   /* 10 Dec: shop names */
       const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, reset_name: b.dataset.rn }) }).then(x => x.json()).catch(() => null);
       if (r && r.ok) { S.data = null; load(); } else b.disabled = false; });
@@ -110,7 +181,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     const h = document.getElementById('hide'); if (h) h.onclick = e => { e.preventDefault(); S.hide = !S.hide; save(); S.data = null; load(); };
     app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.src = b.dataset.s; draw(); });
   }
-  load();
+  go();
 })();
 </script>
 </body>
