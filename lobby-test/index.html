@@ -442,6 +442,29 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
 .cpc .seg{background:#ece2cf}.cpc .doc.lob{background:#fff;box-shadow:none;border-radius:20px}.cpc .seg button.on{background:var(--cg);color:#fff}
 @media (max-height:430px){#cp.land .cphd{padding-top:12px}#cp.land .cphd h2{font-size:22px}.cprail{padding:10px 8px;gap:2px;width:104px}.cprail button{padding:6px 4px;font-size:12px}.cprail button svg{width:21px;height:21px}.cpav{width:64px;height:64px}.cpbal b{font-size:36px}}
 
+/* 10 Dec (STEP 8): the Vera shop */
+.cpc[data-t=store]{display:flex;flex-direction:column}.s8hd{display:flex;align-items:center;gap:12px;padding:18px 70px 8px 24px}.s8hd>div{flex:1;min-width:0}.s8hd h2{margin:0;font:700 26px/1.1 'Fredoka',var(--sans);color:#2B2420}.s8hd small{display:block;font:500 13px 'Fredoka',var(--sans);color:var(--c2);margin-top:3px}
+.s8ve{display:flex;align-items:center;gap:6px;background:#fff;border-radius:20px;padding:6px 14px 6px 8px;font:500 14px 'Fredoka',sans-serif;color:#2B2420;box-shadow:0 2px 0 #eadfca;white-space:nowrap}.s8ve b{font-size:17px}.s8ve .cpcoin{width:22px;height:22px}
+.s8{flex:1;min-height:0;display:flex;gap:16px;padding:0 24px 12px}.s8l{flex:0 0 34%;display:flex;min-height:0}.s8r{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;min-height:0}
+.s8stage{position:relative;flex:1;min-height:200px;border-radius:24px;display:flex;align-items:flex-end;justify-content:center;touch-action:none}.s8stage.pic{background:#efe4d0}#cp:not(.lookhole) .s8stage{background:#efe4d0}
+.s8solo{position:absolute;inset:44px 12px 12px;display:flex;align-items:center;justify-content:center}.s8solo img{max-width:100%;max-height:100%;object-fit:contain}#cp .s8solo img.s8im.big{width:86%;height:auto;max-height:100%}.s8solo .s8em svg{width:72px;height:72px}.s8solo .s8lk img{height:150px}
+.s8tag{position:absolute;left:14px;top:12px;display:flex;flex-direction:column;pointer-events:none;font-family:'Fredoka',sans-serif;color:#2B2420}.s8tag small{font:700 10.5px 'Fredoka',sans-serif;letter-spacing:.12em;color:#1d6e5f}.s8tag b{font-size:17px;font-weight:700;line-height:1.15}.s8tag i{font-style:normal;font-size:12.5px;color:var(--c2)}
+.s8again{all:unset;cursor:pointer;position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;background:#fff8ec;box-shadow:0 3px 0 #e2d1b1;font:600 14px 'Fredoka',sans-serif;color:#2B2420}.s8again svg{width:18px;height:18px}
+.s8seg{flex:none}.s8g{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max-content;gap:10px;align-content:start;padding:2px 2px 4px}
+.s8t{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;min-height:44px;border-radius:16px;background:#fff;box-shadow:0 2px 0 #eadfca;font:600 13px/1.15 'Fredoka',sans-serif;color:#2B2420;text-align:center}
+.s8t.on{box-shadow:0 0 0 3px var(--cg),0 2px 0 #eadfca}.s8t small{font:500 11px 'Fredoka',sans-serif;color:var(--c2)}.s8p{height:64px;display:flex;align-items:center;justify-content:center}.s8im{max-height:64px;max-width:100%;object-fit:contain}
+.s8em{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#e3f1ec;color:#1d6e5f}.s8em svg{width:30px;height:30px}.s8solo .s8em{width:120px;height:120px}
+.s8lk{display:flex;align-items:flex-end;justify-content:center;height:64px;width:64px;border-radius:50%;overflow:hidden}.s8lk img{height:72px}.s8solo .s8lk{width:auto;height:auto;border-radius:0}
+.s8-gold{background:#fff0c4}.s8-gold img{filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.05)}.s8-midnight{background:#dfe3f2}.s8-midnight img{filter:brightness(.62) saturate(1.4) hue-rotate(195deg)}.s8-snow{background:#eef3f7}.s8-snow img{filter:grayscale(.85) brightness(1.35)}
+.s8-rainbow{background:linear-gradient(135deg,#ffd6d6,#fff1c4,#d6f2de,#d6e6ff,#ead6ff)}.s8-rainbow img{animation:s8hue 6s linear infinite}@keyframes s8hue{to{filter:hue-rotate(360deg) saturate(1.6)}}@media (prefers-reduced-motion:reduce){.s8-rainbow img{animation:none;filter:saturate(1.6) hue-rotate(90deg)}}
+.s8pr{margin-top:auto;padding-top:4px;display:flex;align-items:center;gap:4px;font:700 13px 'Fredoka',sans-serif;color:#2B2420}.s8pr .cpcoin{width:16px;height:16px}.s8pr.own{color:#1d6e5f;font-weight:600}
+.s8bar{flex:none;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 2px 0 #eadfca;font-family:'Fredoka',sans-serif}.s8bar>span{flex:1;min-width:0;display:flex;flex-direction:column}.s8bar b{font-size:15px;font-weight:600;color:#2B2420}.s8bar small{font-size:12.5px;color:var(--c2)}.s8bar .cpbtn{flex:none;white-space:nowrap}
+.s8bar.ok{background:#e3f1ec}.s8bar.ok b{color:#1d6e5f}.s8bar.sh{background:#fff7df}
+#cp.ph .s8hd{padding:10px 60px 4px 16px}#cp.ph .s8hd h2{font-size:21px}#cp.ph .s8hd small{display:block;font-size:12px}#cp.ph .s8{padding:0 16px 8px;gap:12px}#cp.ph .s8l{flex-basis:30%}#cp.ph .s8r{gap:6px}#cp.ph .s8seg button{padding:5px 10px;font-size:14px}
+#cp.ph .s8g{gap:6px}#cp.ph .s8t{padding:4px 4px 6px;font-size:12px}#cp.ph .s8p{height:44px}#cp.ph .s8im{max-height:44px}#cp.ph .s8em{width:42px;height:42px}#cp.ph .s8em svg{width:24px;height:24px}#cp.ph .s8lk{width:44px;height:44px}#cp.ph .s8lk img{height:50px}#cp.ph .s8t small{display:none}
+#cp.ph .s8bar{padding:6px 6px 6px 12px}#cp.ph .s8bar b{font-size:14px}#cp.ph .s8bar small{font-size:11.5px}#cp.ph .s8tag b{font-size:15px}#cp.ph .s8stage{min-height:0}#cp.ph .s8solo{inset:52px 8px 8px}#cp.ph .s8solo .s8em{width:84px;height:84px}
+#cp.port .s8{flex-direction:column;padding:0 16px 12px}#cp.port .s8l{flex:none;height:240px}#cp.port .s8g{overflow:visible}#cp.port .s8hd{padding:14px 64px 4px 18px}
+.s8l .s8stage{flex:1 1 auto!important;min-height:0}
 </style>
 <script>
 // Login link from the DM: index.html#k=<one-time code>. Take it out of the address at once, before any other script runs.
@@ -468,7 +491,7 @@ html.cpl,html.cpl body{background:var(--cc,#f8f3e8)!important}html.cpl #cp.land 
   <p id="ppnote" hidden style="font-size:12.5px;color:#cfc3a0;text-align:center;margin:-4px 0 12px;max-width:min(92vw,380px)"></p>
   <div class="row"><button class="push g" data-a="pp-share" id="ppshare">Share passport</button><button class="push sm" data-a="pp-close" style="min-height:48px;flex:0 0 104px;background:transparent;color:var(--goldlt)">Close</button></div>
 </div>
-<script src="map/icons.js?v=10decs"></script>
+<script src="map/icons.js?v=10dst8"></script>
 <script src="map/levels.js?v=9dece"></script>
 <script src="vinland-static.js"></script>
 <script>
@@ -1096,7 +1119,7 @@ const CPL = !CPM && !/[?&]flat\b/.test(location.search) && (() => { try { return
 const CP = { on: false, tab: 'profile', ctx: null, cat: 'citizen', ask: '', sent: {} };
 const CPI = window.VICONS.panel;
 const cpI = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CPI[n]}"/></svg>`;
-const CPT = (CPL ? [['home', 'Home']] : []).concat([['profile', 'Profile'], ['look', 'My Look'], ['town', 'Town'], ['mail', 'Mail'], ['wallet', 'Wallet'], ['settings', 'Settings']]);
+const CPT = (CPL ? [['home', 'Home']] : []).concat([['profile', 'Profile'], ['look', 'My Look'], ['store', 'Shop'], ['town', 'Town'], ['mail', 'Mail'], ['wallet', 'Wallet'], ['settings', 'Settings']]);
 const CPHATS = () => window.VinAcc ? VinAcc.HATS : [], CPEXTRAS = () => window.VinAcc ? VinAcc.EXTRAS : [];   // 7 Dec (Dev): empty until real Kenney hats/extras exist
 // 10 Dec (STEP 6): "Your first week · Day N of 7" on the profile card (in the game only). The game keeps vin_week up to date; gone after Day 7.
 function cpWeekRow() { if (!CPM) return ''; let w = null; try { w = JSON.parse(localStorage.getItem('vin_week') || 'null'); } catch (e) {} if (!w || !w.on || !(w.n >= 2)) return '';
@@ -1123,7 +1146,7 @@ function smNameOpen(spot) { const m = (SM.mine || []).find(x => x.spot === spot)
   SN.el.onclick = async e => { const b = e.target.closest('[data-sn]'); if (e.target === SN.el || (b && b.dataset.sn === 'cancel')) { SN.el.hidden = true; return; } if (!b || b.dataset.sn !== 'save' || SN.busy) return;
     SN.busy = true; b.disabled = true; const r = await socApi({ action: 'shop_name_set', token: se.token, spot, name: inp.value }).catch(() => null); SN.busy = false; b.disabled = false;
     if (!r || !r.ok) { er.textContent = (r && r.msg) || 'Could not save. Try again.'; return; }
-    try { parent.VT && parent.VT.ev('shop_named', { spot }); } catch (e2) {} SN.el.hidden = true; SM.rows = null; SM.mine = null; smLoad(se); cpPost({ t: 'shops' }); };
+    try { parent.VT && parent.VT.ev('shop_named', { sp: spot }); } catch (e2) {} SN.el.hidden = true; SM.rows = null; SM.mine = null; smLoad(se); cpPost({ t: 'shops' }); };
   setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50); }
 function smRows(se) { smLoad(se);
   if (!SM.rows || (!SM.rows.length && !(SM.mine || []).length)) return ''; const t = SM.today, my = (SM.mine || [])[0], big = SM.rows.filter(x => x.day === t), small = SM.rows.filter(x => x.day !== t).slice(0, 4);
@@ -1134,7 +1157,7 @@ function smRows(se) { smLoad(se);
   const nameBtn = my ? `<div class="smr smn"><span><b>${esc(my.name)}</b><small>${my.named ? 'Your shop name' : 'Your shop has no name yet'}</small></span><button class="cpbtn c sm2" data-a="shop-name" data-v="${my.spot}">${my.named ? 'Rename' : 'Name your shop'}</button></div>` : '';
   return nameBtn + big.map(one).join('') + small.map(x => x.kind === 'level' ? one(x) : `<div class="smr sms"><span>${x.n} citizen${x.n === 1 ? '' : 's'} visited ${esc(x.name)}</span><small>${esc(smDay(x.day, t))}</small></div>`).join(''); }
 async function smShare(spot) { const x = (SM.rows || []).find(r => r.spot === spot && r.kind === 'visits' && r.day === SM.today) || (SM.rows || []).find(r => r.spot === spot); if (!x) return;
-  try { parent.VT && parent.VT.ev('shop_share', { spot }); } catch (e) {}
+  try { parent.VT && parent.VT.ev('shop_share', { sp: spot }); } catch (e) {}
   let blob = null; try { await document.fonts.load('700 80px Fredoka'); const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'), F = (w, z) => `${w} ${z}px Fredoka, sans-serif`;
     g.fillStyle = '#2b9b86'; g.fillRect(0, 0, 1080, 1920); g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(120 + i * 110, 1780 - (i % 2) * 60, 90, 0, 7); g.fill(); }
     g.textAlign = 'center'; g.fillStyle = '#fff'; g.globalAlpha = .9; g.font = F(600, 44); g.fillText('V I N L A N D', 540, 380); g.globalAlpha = 1;
@@ -1157,7 +1180,7 @@ function cpOpen(tab) { tab = CPT.some(t => t[0] === tab) ? tab : 'profile'; try 
   if (!CPM && !CPL && (tab === 'town' || tab === 'mail')) { cpClose(); setTab(tab === 'town' ? 'ideas' : 'mail'); return; }   // the lobby already has these as its own tabs
   const was = CP.on && CP.tab; CP.on = true; CP.tab = tab; CP.ask = ''; if (tab === 'look' && was !== 'look') { SH.draft = Object.assign({}, SH.look); if (!CHARS.includes(SH.draft.char)) SH.draft.char = myChar(SH.look); }
   if (!SH.ready && readSession()) shopLoad(); cpEl.hidden = false; if (!CPM) document.body.style.overflow = 'hidden'; cpRender(); cpPost({ t: 'tab', tab }); }
-function cpClose(fromGame) { if (!CP.on || CPL) return; if (CP.tab === 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); } CP.on = false; cpEl.hidden = true; document.body.style.overflow = ''; cpEl.innerHTML = ''; if (!fromGame) cpPost({ t: 'close' }); }
+function cpClose(fromGame) { if (!CP.on || CPL) return; if (CP.tab === 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); } if (CP.tab === 'store') { CP.st8 = 0; S8.sel = ''; S8.bought = ''; } CP.on = false; cpEl.hidden = true; document.body.style.overflow = ''; cpEl.innerHTML = ''; if (!fromGame) cpPost({ t: 'close' }); }
 function cpHead(t, s) { return `<div class="cphd"><div><h2 id="cpT">${t}</h2>${s ? `<small>${s}</small>` : ''}</div></div>`; }
 function cpLogin(what) { return `<div class="cpcard" style="text-align:center;padding:26px 16px"><p style="margin:0 0 12px;font:500 15px 'Fredoka',sans-serif">Log in to see ${what}.</p><button class="cpbtn g" style="margin:auto" data-a="code-me">Log in</button></div>`; }
 // 7 Dec (Dev's pick pending, recommended): level = Vera EARNED by playing (bought Vera never counts). Level 2 at 100, 3 at 300, 4 at 600, 5 at 1,000…
@@ -1267,11 +1290,12 @@ const CP_PH = {
     return cpH('Settings') + `<div class="cpset2">${tg('snd', s.snd, 'Sound')}${tg('amb', s.amb, 'Music')}${tg('tag', s.tag, 'Hide my @name')}<div><span>Graphics</span><div class="cpq">${[['low', 'Low'], ['med', 'Med'], ['high', 'High']].map(g => `<button class="${s.gfx === g[0] ? 'on' : ''}" data-a="cp-gfx" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>${CPM ? `<div><span>UI size</span><div class="cpq">${[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']].map(g => `<button class="${(s.ui || 'medium') === g[0] ? 'on' : ''}" data-a="cp-ui" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>` : ''}${CPM ? `<div><span>Time</span><div class="cpq">${[['day', 'Day'], ['night', 'Night']].map(g => `<button class="${(s.dn || 'day') === g[0] ? 'on' : ''}" data-a="cp-dn" data-v="${g[0]}">${g[1]}</button>`).join('')}</div></div>` : ''}</div>
       <div class="cprow">${CPM ? `<button class="cpbtn c" data-a="cp-find">${cpI('search')}Find home</button>` : ''}<button class="cpbtn c" data-a="cp-help">${cpI('help')}Help</button>${session() ? `<button class="cpbtn c" data-a="cp-out" style="color:#c0473a">${cpI('out')}Log out</button>` : ''}</div>`; } };
 function cpRender() { if (!CP.on) return; const land = (CPM || CPL) && innerWidth > innerHeight, c0 = cpEl.querySelector('.cpc'), keep = c0 && c0.dataset.t === CP.tab ? c0.scrollTop : 0, n = RQ.unseen + newKnocks();
-  CP.ph = land && innerHeight <= 430; cpEl.className = (land ? 'land' : 'port') + (CP.ph ? ' ph' : '') + (CPM && CP.tab === 'look' && !CP.solo ? ' lookhole' : '') + (CP.solo ? ' solo' : '') + (CPM && CP.tab === 'profile' && (CP.pv || 'card') === 'card' ? ' cpfit' : '');   /* 8 Dec (Dev): the Profile card is only as tall as what is in it */
+  CP.ph = land && innerHeight <= 430; cpEl.className = (land ? 'land' : 'port') + (CP.ph ? ' ph' : '') + (CPM && (CP.tab === 'look' || (CP.tab === 'store' && SH.ready && S8.cat && (!S8.sel || s8avatar(S8.sel)))) && !CP.solo ? ' lookhole' : '') + (CP.solo ? ' solo' : '') + (CPM && CP.tab === 'profile' && (CP.pv || 'card') === 'card' ? ' cpfit' : '');   /* 8 Dec (Dev): the Profile card is only as tall as what is in it */
   if (CP.solo) { cpSolo(n); return; }
   cpEl.innerHTML = `<div class="cpbox"><nav class="cprail" aria-label="Panel">${CPT.map(t => `<button class="${CP.tab === t[0] ? 'on' : ''}" data-a="cp-tab" data-v="${t[0]}" aria-current="${CP.tab === t[0]}">${cpI(t[0] === 'home' ? 'home2' : t[0])}${t[1]}${t[0] === 'mail' && n ? `<span class="bd">${n}</span>` : ''}</button>`).join('')}</nav>
     <div class="cpmain">${CPL ? '' : `<button class="cpx" data-a="cp-x" aria-label="Close">${cpI('x')}</button>`}<div class="cpc" data-t="${CP.tab}">${(CP.ph && CP_PH[CP.tab] || CP_TAB[CP.tab])().replace(/🪙/g, cpCoin)}</div></div></div>`;
   const c = cpEl.querySelector('.cpc'); c.scrollTop = keep; c.addEventListener('scroll', cpStage, { passive: true });
+  if (CP.tab === 'store' && CPM) { if (cpEl.classList.contains('lookhole')) { CP.st8 = 1; requestAnimationFrame(cpStage); cpDrag(); } else if (CP.st8) { CP.st8 = 0; cpPost({ t: 'stage', r: null }); } }   // 10 Dec (STEP 8): you on the left while trying looks and emotes
   if (CP.tab === 'look') { if (CPM) { requestAnimationFrame(cpStage); if (CP.sent.look !== CP.on + JSON.stringify(SH.draft)) { CP.sent.look = CP.on + JSON.stringify(SH.draft); cpPreview(); } } else look3dMount(); cpDrag(); }
   if (CPM) { if (CP.sent.coins !== SH.coins && SH.ready) { CP.sent.coins = SH.coins; cpPost({ t: 'coins', n: SH.coins }); } if (CP.sent.mail !== n) { CP.sent.mail = n; cpPost({ t: 'mail', n }); } } }
 // 8 Dec (Dev): from the lobby each button opens its OWN screen: no rail, a back arrow, the custom 3D icon by the title, the room behind.
@@ -1286,19 +1310,79 @@ function cpSolo(n) { cpUiz(); const t = CP.tab, ic = CP_ICON[t], body = (CP_PH[t
   const b2 = body.includes('id="cpT"') ? body : cpH(t[0].toUpperCase() + t.slice(1)) + body;   // 8 Dec (Dev): every screen like My Look: you on the rug, a card on the right, as tall as it needs
   cpEl.innerHTML = `<div class="cpslook"><button class="cpbk fl" data-a="cp-x" aria-label="Back">${cpI('back')}</button><div class="cpdraw${t === 'look' ? '' : ' fit'}"><div class="cpc" data-t="${t}">${cpNoEmoji(head(b2))}</div></div></div>`;
   if (CPM) { if (t === 'look' && CP.sent.look !== CP.on + JSON.stringify(SH.draft)) { CP.sent.look = CP.on + JSON.stringify(SH.draft); cpPreview(); } if (CP.sent.coins !== SH.coins && SH.ready) { CP.sent.coins = SH.coins; cpPost({ t: 'coins', n: SH.coins }); } if (CP.sent.mail !== n) { CP.sent.mail = n; cpPost({ t: 'mail', n }); } } }
-function cpStage() { if (!CPM || !CP.on || CP.tab !== 'look' || CP.solo) return; const s = $('#cpStage'); if (!s) return; const r = s.getBoundingClientRect(); cpPost({ t: 'stage', r: [r.left, r.top, r.width, r.height - 26] }); }
+function cpStage() { if (!CPM || !CP.on || (CP.tab !== 'look' && CP.tab !== 'store') || CP.solo) return; const s = $('#cpStage'); if (!s) return; const r = s.getBoundingClientRect(); cpPost({ t: 'stage', r: [r.left, r.top, r.width, r.height - 26] }); }
 function cpDrag() { const s = $('#cpStage'); if (!s || s.dataset.dr) return; s.dataset.dr = 1; let x = null;
   s.addEventListener('pointerdown', e => { x = e.clientX; s.setPointerCapture(e.pointerId); });
   s.addEventListener('pointermove', e => { if (x == null) return; const d = (e.clientX - x) * 0.02; x = e.clientX; if (CPM) cpPost({ t: 'rot', d }); else L3.rot += d; });
   ['pointerup', 'pointercancel'].forEach(ev => s.addEventListener(ev, () => { x = null; })); }
 const cpPreview = () => { if (CPM) cpPost({ t: 'preview', look: Object.assign({}, SH.look, SH.draft) }); else l3Dress(); };
+// ---- 10 Dec (Dev, STEP 8): THE VERA SHOP ("store"). Today · Looks · Emotes · Cars · Home. Try on = you (or a picture) on the left, at once; nothing is yours until you buy it.
+// The server decides the list, the 4 for today (India date) and every price; 'buy' checks the balance. No discounts, no money: Vera is earned by playing.
+const S8 = { cat: null, busy: false, tab: 'today', sel: '', bought: '', shortSeen: '', from: '' };
+const S8FREE = ['emote:wave', 'emote:yes', 'emote:no'], S8NM = { wave: 'Wave', yes: 'Yes', no: 'No', clap: 'Clap', cheer: 'Cheer', laugh: 'Laugh', dance: 'Dance', fireworks: 'Fireworks', gold: 'Royal Gold', midnight: 'Midnight', rainbow: 'Rainbow', snow: 'Snow' };
+const S8TABS = [['today', 'Today'], ['looks', 'Looks'], ['emotes', 'Emotes'], ['cars', 'Cars'], ['home', 'Home']];
+// analytics keys must be 1-3 letters (map/vtrack.js drops longer ones): f = from, t = tab, i = item, p = price, s = short by
+const s8ev = (n, p) => { try { parent.VT && parent.VT.ev(n, p || {}); } catch (e) {} };
+const s8i = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${(window.VICONS.store || {})[k] || ''}"/></svg>`;
+const s8kind = id => { const k = id.split(':')[0]; return k === 'look' ? 'Special look' : k === 'emote' ? 'Emote' : k === 'car' ? 'Car' : k === 'pet' ? 'Pet' : k === 'garden' ? 'Garden' : k === 'fence' ? 'Fence' : k === 'gate' ? 'Gate' : 'Item'; };
+const s8name = id => { const [k, v] = id.split(':'); return S8NM[v] && (k === 'look' || k === 'emote') ? S8NM[v] : ITEMS[id] ? ITEMS[id][2] : v; };
+const s8avatar = id => /^(look|emote):/.test(id);
+const s8own = id => S8FREE.includes(id) || SH.owned.has(id);
+const s8wearKey = id => { const [k, v] = id.split(':'); return k === 'look' ? ['special', v] : [k, v]; };
+const s8worn = id => { if (!/^(look|car|garden|fence|gate|pet):/.test(id)) return false; const [k, v] = s8wearKey(id); return (SH.look || {})[k] === v; };
+function s8load() { if (S8.cat || S8.busy) return; S8.busy = true; socApi({ action: 'store' }).then(r => { if (r && r.ok) S8.cat = r; }).catch(() => {}).finally(() => { S8.busy = false; if (CP.on && CP.tab === 'store') cpRender(); }); }
+const s8list = t => !S8.cat ? [] : t === 'today' ? S8.cat.today : t === 'emotes' ? S8FREE.concat(S8.cat.tabs.emotes) : S8.cat.tabs[t] || [];
+const s8price = id => SH.prices[id] != null ? SH.prices[id] : S8.cat && S8.cat.prices[id];
+function s8pic(id, big) { const [k, v] = id.split(':');
+  if (k === 'look') return `<span class="s8lk s8-${v}"><img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt="" decoding="async"></span>`;
+  if (k === 'emote') return `<span class="s8em">${s8i(v)}</span>`;
+  const src = SHOPIMG(id); return src ? `<img class="s8im${big ? ' big' : ''}" src="${src}" alt="" decoding="async">` : `<span class="s8em">${s8i('bag')}</span>`; }
+// what you are trying on goes to the game at once (looks), or plays once (emotes); cars and home things are a picture
+function s8try(id, quiet) { S8.sel = id; S8.bought = ''; if (!quiet) s8ev('store_try', { i: id }); const [k, v] = id.split(':');
+  if (CPM && k === 'look') cpPost({ t: 'preview', look: Object.assign({}, SH.look, { special: v }) });
+  else if (CPM && s8avatar(id)) { cpPost({ t: 'preview', look: Object.assign({}, SH.look) }); cpPost({ t: 'emote', e: v }); }
+  cpRender(); }
+function s8leave() { S8.sel = ''; S8.bought = ''; cpPost({ t: 'stage', r: null }); cpPost({ t: 'preview', look: Object.assign({}, SH.look) }); }
+async function s8wear(id, off) { const [k, v] = s8wearKey(id), look = Object.assign({}, SH.look); if (off) delete look[k]; else look[k] = v; await shSave(look, ''); cpPost({ t: 'saved', look: SH.look }); cpRender(); }
+async function s8buy(id) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; cpRender(); let ok = false;
+  try { const r = await socApi({ action: 'buy', token: se.token, item: id }); if (r && r.ok) { ok = true; SH.owned.add(id); SH.coins = r.coins; s8ev('store_buy', { i: id, p: s8price(id) }); } else toast((r && r.msg) || 'That did not work. Try again.'); } catch (e) { toast('No internet. Try again.'); }
+  SH.busy = false; if (!ok) { cpRender(); return; }
+  S8.bought = id; cpPost({ t: 'owned', owned: [...SH.owned] }); cpPost({ t: 'coins', n: SH.coins });
+  if (id.startsWith('emote:')) { cpPost({ t: 'emote', e: id.slice(6) }); cpRender(); } else await s8wear(id);
+  shopLoad(); }
+function s8bar(id) { if (!id) return `<div class="s8bar"><span><b>Tap anything to try it on</b><small>Nothing is yours until you buy it.</small></span></div>`;
+  const emo = id.startsWith('emote:'), pr = s8price(id), play = `<button class="cpbtn g" data-a="s8-play" data-i="${esc(id)}">${s8i('cheer')}Play</button>`;
+  if (S8.bought === id) return `<div class="s8bar ok"><span><b>Bought! ${emo ? 'It is in your emote menu now.' : id.startsWith('car:') ? 'Your new car is waiting.' : id.startsWith('look:') ? 'Wearing it now.' : 'It is at your home now.'}</b><small>${esc(s8name(id))} is yours for keeps.</small></span>${emo ? play : `<button class="cpbtn g" data-a="s8-wear" data-i="${esc(id)}">${id.startsWith('look:') ? 'Wear' : 'Use'}</button>`}</div>`;
+  if (s8own(id)) { const w = s8worn(id); return `<div class="s8bar"><span><b>${w ? (id.startsWith('car:') ? 'You drive this one.' : id.startsWith('look:') ? 'You are wearing this one.' : 'It is at your home.') : 'You own this one.'}</b><small>${S8FREE.includes(id) ? 'Free for every citizen.' : esc(s8name(id)) + ' · ' + s8kind(id)}</small></span>${emo ? play : w ? (id.startsWith('car:') ? '' : `<button class="cpbtn c" data-a="s8-off" data-i="${esc(id)}">${id.startsWith('look:') ? 'Take off' : 'Put away'}</button>`) : `<button class="cpbtn g" data-a="s8-wear" data-i="${esc(id)}">${id.startsWith('look:') ? 'Wear' : 'Use'}</button>`}</div>`; }
+  if (pr == null) return '';
+  if (SH.coins < pr) { if (S8.shortSeen !== id) { S8.shortSeen = id; s8ev('store_short', { i: id, s: pr - SH.coins }); }
+    return `<div class="s8bar sh"><span><b>You need ${num(pr - SH.coins)} more Vera</b><small>Today's missions give up to 75 Vera</small></span><button class="cpbtn c" data-a="s8-missions">Go to missions</button></div>`; }
+  return `<div class="s8bar"><span><b>Looks good? It's yours for keeps.</b><small>${esc(s8name(id))} · ${s8kind(id)}</small></span><button class="cpbtn y" data-a="s8-buy" data-i="${esc(id)}" ${SH.busy ? 'disabled' : ''}>Buy · ${num(pr)} Vera</button></div>`; }
+CP_TAB.store = function () { const su = session(); if (!su) return cpHead('Shop') + cpLogin('the shop'); s8load();
+  if (!SH.ready || !S8.cat) return cpHead('Shop') + '<p class="sub">Opening the shop…</p>';
+  if (S8.from) { s8ev('store_open', { f: S8.from }); S8.from = ''; }
+  const list = s8list(S8.tab); if (S8.sel && !list.includes(S8.sel) && S8.tab !== 'today') S8.sel = '';
+  const id = S8.sel, av = !id || s8avatar(id);
+  const tiles = list.map(x => { const own = s8own(x), pr = s8price(x); return `<button class="s8t${x === id ? ' on' : ''}" data-a="s8-try" data-i="${esc(x)}" aria-pressed="${x === id}"><span class="s8p">${s8pic(x)}</span><b>${esc(s8name(x))}</b>${S8.tab === 'today' ? `<small>${s8kind(x)}</small>` : ''}<span class="s8pr${own ? ' own' : ''}">${own ? 'Owned' : `🪙 ${num(pr)}`}</span></button>`; }).join('');
+  const stage = av ? `<div class="cpstage s8stage" id="cpStage">${CPM ? '' : `<div class="s8solo">${id ? s8pic(id, 1) : `<img src="map/kenney/chars/thumbs/${myChar(SH.look)}.png" alt="">`}</div>`}${id ? `<span class="s8tag"><small>TRYING ON</small><b>${esc(s8name(id))}</b><i>${s8kind(id)}</i></span>` : `<span class="s8tag"><small>THIS IS YOU</small><b>Try something on</b></span>`}${id && id.startsWith('emote:') ? `<button class="s8again" data-a="s8-play" data-i="${esc(id)}">${s8i('cheer')}Again</button>` : ''}</div>`
+    : `<div class="s8stage pic"><div class="s8solo">${s8pic(id, 1)}</div><span class="s8tag"><small>TRYING ON</small><b>${esc(s8name(id))}</b><i>${s8kind(id)}${id.startsWith('car:') ? ' · same speed as every car' : ''}</i></span></div>`;
+  return `<div class="s8hd"><div><h2 id="cpT">Shop</h2><small>${S8.tab === 'today' ? 'Four picks for today. New ones at midnight.' : 'Try it on first. Buy only what you love.'}</small></div><span class="s8ve">🪙 <b>${num(SH.coins)}</b> Vera</span></div>
+    <div class="s8"><div class="s8l">${stage}</div><div class="s8r"><div class="cpseg s8seg" role="tablist">${S8TABS.map(t => `<button class="${S8.tab === t[0] ? 'on' : ''}" data-a="s8-tab" data-v="${t[0]}" role="tab" aria-selected="${S8.tab === t[0]}">${t[1]}</button>`).join('')}</div>
+      <div class="s8g">${tiles}</div>${s8bar(id)}</div></div>`; };
 async function cpSave() { const look = Object.assign({}, SH.look, SH.draft); try { if (look.char) localStorage.setItem('vin_char', look.char); } catch (e) {} await shSave(look, 'Saved. This is you in Vinland now ✨'); if (CP.on && CP.tab === 'look') SH.draft = Object.assign({}, SH.look); cpPost({ t: 'saved', look: SH.look }); cpRender(); }
 function cpToggle(k, v) { const s = cpSet(); s[k] = v; if (CPM) cpPost({ t: 'set', k, v }); else { try { localStorage.setItem({ snd: 'vin_snd', amb: 'vin_amb', tag: 'vin_hidetag', gfx: 'vin_gfx' }[k], JSON.stringify(k === 'gfx' ? v : v ? 1 : 0)); } catch (e) {} }
   if (k === 'tag' && readSession() && SH.ready) shSave(Object.assign({}, SH.look, { tag: v ? 'hide' : '' }), v ? 'Your @name is hidden on the map now.' : 'Your @name shows on the map again.'); else cpRender(); }
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || !CP.on && !/^cp-/.test(el.dataset.a)) return; const a = el.dataset.a, v = el.dataset.v;
   if (a === 'cp-open') cpOpen(v);
   else if (a === 'cp-x') { if (CPM) cpPost({ t: 'close' }); else cpClose(); }
-  else if (a === 'cp-tab') { if (CP.tab === 'look' && v !== 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); cpPreview(); } cpOpen(v); }
+  else if (a === 'cp-tab') { if (CP.tab === 'look' && v !== 'look') { SH.draft = null; cpPost({ t: 'stage', r: null }); cpPreview(); } if (CP.tab === 'store' && v !== 'store') { CP.st8 = 0; s8leave(); } if (v === 'store' && CP.tab !== 'store') S8.from = 'panel'; cpOpen(v); }
+  else if (a === 's8-tab') { S8.tab = v; s8ev('store_tab', { t: v }); if (S8.sel && !s8list(v).includes(S8.sel)) { S8.sel = ''; S8.bought = ''; cpPost({ t: 'preview', look: Object.assign({}, SH.look) }); } cpRender(); }
+  else if (a === 's8-try') s8try(el.dataset.i);
+  else if (a === 's8-buy') s8buy(el.dataset.i);
+  else if (a === 's8-wear') { S8.bought = ''; s8wear(el.dataset.i); }
+  else if (a === 's8-off') s8wear(el.dataset.i, true);
+  else if (a === 's8-play') cpPost({ t: 'emote', e: el.dataset.i.slice(6) });
+  else if (a === 's8-missions') { s8leave(); cpPost({ t: 'missions' }); }
   else if (a === 'cp-cat') { CP.cat = v; cpRender(); }
   else if (a === 'cp-pv') { if (v === 'stamps' && CPM) { cpPost({ t: 'passport' }); return; } CP.pv = v; cpRender(); }   // 10 Dec (STEP 7): in the game, Stamps opens the passport
   else if (a === 'shop-share') smShare(+v);
@@ -1324,6 +1408,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-a]'
 addEventListener('resize', () => { if (CP.on) { cpRender(); } });
 if (!CPM) addEventListener('keydown', e => { if (e.key === 'Escape' && CP.on && $('#sh').hidden && $('#lc').hidden) cpClose(); });
 if (CPM) { addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const m = e.data || {}; if (!m.vin) return;
+    if (m.t === 'open' || m.t === 'tab') { if (m.tab === 'store') { let f = ''; try { f = localStorage.getItem('vin_store_from') || ''; localStorage.removeItem('vin_store_from'); } catch (er) {} S8.from = f || 'panel'; } }
     if (m.t === 'open') { CP.solo = !!m.solo; CP.ctx = m.ctx || CP.ctx; if (CP.ctx && CP.ctx.coins != null && !SH.ready) SH.coins = CP.ctx.coins; cpOpen(m.tab); if (SH.ready) shopLoad(); }
     else if (m.t === 'tab') cpOpen(m.tab);
     else if (m.t === 'closed') cpClose(true); });

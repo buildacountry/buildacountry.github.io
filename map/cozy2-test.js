@@ -697,8 +697,9 @@ function makeCitizen(donor, shadow) { const base = lib.anim, r = base.scene.clon
   r.scale.setScalar(2.15 / sizeOfDonor[donor] * (1 + (1 - LOOK.head) * 0.35)); S3.add(r);
   const mixer = new T.AnimationMixer(r), acts = {}; for (const cl of base.animations) if (CLIPS.includes(cl.name)) acts[cl.name] = mixer.clipAction(cl);
   const sized = {}; r.traverse(o => { if (o.isBone && (o.name === 'arm-left' || o.name === 'arm-right' || o.name === 'head')) sized[o.name] = { b: o, rest: o.scale.clone(), k: o.name === 'head' ? LOOK.head : LOOK.arm }; });
-  const step = dt => { for (const n in sized) sized[n].b.scale.copy(sized[n].rest); mixer.update(dt); for (const n in sized) sized[n].b.scale.multiplyScalar(sized[n].k); };   // reset, animate, then shrink once (no stacking)
-  const c = { root: r, mixer, step, cur: null, busy: 0,
+  const rest = {}; for (const n in bones) rest[n] = { r: bones[n].rotation.clone(), p: bones[n].position.clone() };   /* 10 Dec (STEP 8): the rest pose, for the code-made emotes */
+  const step = dt => { for (const n in sized) sized[n].b.scale.copy(sized[n].rest); mixer.update(dt); if (c.fx && window.VEMO) window.VEMO.fx(c, dt); for (const n in sized) sized[n].b.scale.multiplyScalar(sized[n].k); };   // reset, animate, then shrink once (no stacking)
+  const c = { root: r, mixer, step, cur: null, busy: 0, bones, rest, fx: null,
     play(n) { if (c.cur === n || !acts[n]) return; acts[n].reset().setLoop(T.LoopRepeat).fadeIn(0.2).play(); if (c.cur && acts[c.cur]) acts[c.cur].fadeOut(0.2); c.cur = n; },
     once(n) { const a = acts[n]; if (!a) return; if (c.cur && acts[c.cur]) acts[c.cur].fadeOut(0.15); a.reset().setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.fadeIn(0.15).play(); c.cur = n; c.busy = a.getClip().duration; } };
   c.play('idle'); return c; }
@@ -814,10 +815,11 @@ try { const bp = new T.Vector3(), bq = new T.Quaternion(), bs = new T.Vector3();
   if (i % 3 === 0) spots.push({ x: bp.x, z: bp.z, ry, user: activeUsers[hashS('bench' + i) % Math.max(1, activeUsers.length)], role: '', pose: 'sit', y: 0.22 }); }); } catch (e) {}
 const spotGrid = new Map(); spots.forEach(sp => { const k = Math.floor(sp.x / 50) * 100003 + Math.floor(sp.z / 50); (spotGrid.get(k) || spotGrid.set(k, []).get(k)).push(sp); });
 const freeBy = {}, fb = d => freeBy[d] || (freeBy[d] = []);
-const take = d => { const c = fb(d).pop() || makeCitizen(d, false); c.d = d; return c; }, give = (d, c) => { c.root.visible = false; if (c.acc) { if (window.VinAcc) VinAcc.clear(c.root); c.acc = ''; } fb(c.d || d).push(c); };
+const take = d => { const c = fb(d).pop() || makeCitizen(d, false); c.d = d; return c; }, give = (d, c) => { c.root.visible = false; if (c.spK && window.VEMO) window.VEMO.special(c, ''); if (c.acc) { if (window.VinAcc) VinAcc.clear(c.root); c.acc = ''; } fb(c.d || d).push(c); };
 // 7 Dec (Dev): hats and extras (kenney/acc.js) on every citizen whose saved look has them, so everyone sees yours
 const ACCM = new Map(), accMat = h => ACCM.get(h) || ACCM.set(h, new T.MeshLambertMaterial({ color: lin(h) })).get(h);
 function dressUp(c, u) { const lu = String(u || '').toLowerCase(), j = CZ.JOBS && CZ.JOBS[lu], l0 = u && window.VLOOKS && window.VLOOKS[lu], l = j ? Object.assign({}, l0, { job: j[0] }) : l0, k = l && (l.job || l.hat && l.hat !== 'none' || l.acc && l.acc !== 'none') ? [l.hat, l.acc, l.hatColor, l.job].join('|') : '';   // 9 Dec (STEP 4): a job's uniform (the driver's cap) too
+  { const sp = (l0 && l0.special) || ''; if (window.VEMO && (c.spK || '') !== sp) window.VEMO.special(c, sp); }   // 10 Dec (STEP 8): everyone sees your special look
   if (c.acc === k || !window.VinAcc) return; if (k) VinAcc.apply(c.root, l, accMat); else VinAcc.clear(c.root); c.acc = k; }
 const STATIC_N = PH ? 6 : 12, WALK_N = PH ? 6 : 10, RD = ROADS.concat((window.VIN_DRIVE || []).map(r => [r.x1 - r.x0 - 3, r.z1 - r.z0 - 3, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2])).map(([w, d, x, z]) => ({ w, d, x, z, ax: w >= d, L: Math.max(w, d), W: Math.min(w, d) })).filter(r => r.L > 20 && r.W >= 4);   // 8 Dec: + the New City, highway and Brookhaven streets, so every stop has people walking by
 const placed = new Map(), walkersK = [];
@@ -1111,7 +1113,7 @@ function pickAct() { const ja = CZ.jobs && CZ.jobs.act(); if (ja) return ja; { c
   const fa = forestAct() || ranchAct() || ncAct(); if (fa) return fa;   /* 28 Nov: forest plots */
   const da = CZ.day1 && CZ.day1.act(); if (da) return da;   /* 8 Dec (Dev): Travel at a stop, Go inside at your own front door */
   if (nearMyHome()) return ['edit', 'Style', 'my home'];   /* 1 Dec: the free home is styled */   /* 28 Nov: Dream Home v1 */
-  if (nearMall()) return ['shop', '🛍️ Shop', 'in the Mall'];   /* 5 Dec (Dev): the shop lives in the Mall */
+  if (nearMall()) return ['shop', 'Shop', ''];   /* 10 Dec (STEP 8): the Vera shop (the TODAY sign shows what is new) */   /* 5 Dec (Dev): the shop lives in the Mall */
   const b = nearBench(); if (b) return ['sit', 'Sit', 'on the bench', b];
   /* 7 Dec eve (Dev): the smart button. After job/place actions: my parked car, then someone to wave at, else Jump (small cream, no label) */
   if (car && car.visible && car.userData.placed && Math.hypot(CAR.x - px, CAR.z - pz) < 7 && (!CZ.day1 || CZ.day1.carOk())) return ['drive', 'Drive', 'my car'];
@@ -1128,7 +1130,7 @@ function doAct() { if (DR.on || YARD.on) return; act = pickAct(); const [kind, ,
   if (CZ.jobs && CZ.jobs.doAct(kind, o)) { actT = 0; return; }
   if (CZ.shopv && CZ.shopv.doAct(kind)) { actT = 0; return; }
   if (CZ.day1 && CZ.day1.doAct(kind, o)) { actT = 0; return; }
-  if (kind === 'shop') { shopOpen(); actT = 0; return; }
+  if (kind === 'shop') { if (CZ.store) CZ.store.open('mall'); else shopOpen(); actT = 0; return; }   /* 10 Dec (STEP 8): the Vera shop */
   if ((BLD && BLD.do(kind)) || forestDo(kind, o) || ranchDo(kind, o) || ncDo(kind, o)) { actT = 0; return; }
   if (kind === 'out') leaveCar(); else if (kind === 'stand') standUp(); else if (kind === 'sit') sitDown(o);
   else { me.once('emote-yes'); if (o) { const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
@@ -3437,7 +3439,8 @@ const itemName = id => { const [k, v] = id.split(':'), n = NAMES[k]; return type
 async function coinLoad() { const se = SESS(); if (!se || CO.loading) return; CO.loading = true; let r = null; try { r = await capi({ action: 'wallet', token: se.token }); } catch (e) { CO.err = String(e); } CO.loading = false; CO.last = r && (r.ok ? 'ok' : r.error || 'no'); if (!r || !r.ok) return;
   CO.streak = r.streak || 0; CO.done = !!r.today_done; if (r.earned_today != null) CO.today = r.earned_today; coinShow(r.coins || 0);   // every logged-in player sees their coins, even 0
   try { if (CZ.day1) CZ.day1.fromWallet(r); } catch (e) {}   // 8 Dec: car unlocked? gift waiting? Vera earned (level)
-  try { if (CZ.week) CZ.week.fromWallet(r); } catch (e) {}   /* 10 Dec (STEP 6): the new citizen week */
+  try { if (CZ.week) CZ.week.fromWallet(r); } catch (e) {}
+  try { if (CZ.store) CZ.store.owned(r.owned || []); } catch (e) {}   /* 10 Dec (STEP 8): bought emotes in the emote menu */   /* 10 Dec (STEP 6): the new citizen week */
   playDay();
   const day = new Date().toISOString().slice(0, 10), v = (r.lines || []).find(l => l.why === 'visit');
   if (LS.get('vin_cvis') !== day && v && String(v.at).slice(0, 10) === day) { LS.set('vin_cvis', day); setTimeout(() => whenFree(() => { toast('Welcome back! +10 🪙' + (CO.streak > 1 ? ' · 🔥 ' + CO.streak + ' days in a row' : '')); coinRain(7); coinShow(CO.n, true); }), 3000); }
@@ -3814,10 +3817,14 @@ var BLD = null;
   const emoM = el(`<div id="czEmoM" hidden role="menu"><button type="button" data-e="wave"><span>${ic('wave')}Wave</span></button><button type="button" data-e="yes"><span>${ic('yes')}Yes</span></button><button type="button" data-e="no"><span>${ic('no')}No</span></button></div>`);
   const emoShow = on => { emoM.hidden = !on; emoB.setAttribute('aria-expanded', on); emoB.setAttribute('aria-pressed', on); };
   emoB.onclick = e => { e.stopPropagation(); emoShow(emoM.hidden); };
-  emoM.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving) return; if (sitting) standUp(); const k = b.dataset.e; emoted = true; if (CZ.onEmote) CZ.onEmote(k);   /* 8 Dec: on a bench an emote stands you up first (Mira asks for one right after you sit) */
+  const emoTap = b => b.onclick = e => { e.stopPropagation(); emoShow(false); if (driving) return; if (sitting) standUp(); const k = b.dataset.e; emoted = true; if (CZ.onEmote) CZ.onEmote(k);
+    if (window.VEMO && window.VEMO.has(k)) { window.VEMO.play(me, k); return; }   /* 10 Dec (STEP 8): an emote bought in the Vera shop */   /* 8 Dec: on a bench an emote stands you up first (Mira asks for one right after you sit) */
     if (k === 'no') { me.once('emote-no'); return; } me.once('emote-yes'); if (k !== 'wave') return;
     const o = nearPerson(); if (!o) return; const p = o.c ? o.c.root.position : null; if (p) me.root.rotation.y = Math.atan2(p.x - px, p.z - pz);
-    wavedNear = true; if (CZ.waved && o.name) CZ.waved(o.name); if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } });
+    wavedNear = true; if (CZ.waved && o.name) CZ.waved(o.name); if (o.c && o.c.busy <= 0) { setTimeout(() => o.c.once('emote-yes'), 450); toast('@' + o.name + ' waves back'); } };
+  emoM.querySelectorAll('button').forEach(emoTap);
+  CZ.emoMenu = owned => { emoM.querySelectorAll('button.bought').forEach(b => b.remove()); (window.VEMO ? window.VEMO.list : []).filter(k => owned.includes('emote:' + k)).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bought'; b.dataset.e = k;
+    b.innerHTML = `<span><span class="ic">${SVG(VI.store[k])}</span>${window.VEMO.name(k)}</span>`; emoTap(b); emoM.appendChild(b); }); };
   R3.domElement.addEventListener('pointerdown', () => emoShow(false));
   const bd = document.createElement('b'); bd.className = 'czBadge'; bd.hidden = true; $('czMe').appendChild(bd);
   const q = (e, s) => e.querySelector(s), set = (e, v) => { if (e.textContent !== v) e.textContent = v; }, wd = (e, f) => { const v = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (e.style.width !== v) e.style.width = v; };
@@ -4053,9 +4060,9 @@ var BLD = null;
       const bs = o.skeleton.bones.map(b => bones[b.name]), sk = new T.Skeleton(bs, o.skeleton.bones.map(b => (inv[b.name] || new T.Matrix4()).clone())); m.bind(sk, bm); });
     if (!sizeOf[ch]) { if (!sizeOfDonor[ch]) { const t = makeCitizen(ch, false); S3.remove(t.root); } sizeOf[ch] = sizeOfDonor[ch]; }
     if (sizeOf[ch]) r.scale.setScalar(2.15 / sizeOf[ch] * (1 + (1 - LOOK.head) * 0.35)); meChar = CZ.meChar = ch; if (CZ.reLook) CZ.reLook();
-    if (window.VinAcc && PAN.look) VinAcc.apply(r, PAN.look, accMat); PAN.dirty = true;
+    if (window.VinAcc && PAN.look) VinAcc.apply(r, PAN.look, accMat); if (window.VEMO) window.VEMO.special(me, (PAN.look || savedLook()).special); PAN.dirty = true;
     const av = document.querySelector('#czCit .av img'); if (av) av.src = `kenney/chars/thumbs/${ch}.png`; }
-  function wearOnMe(l) { PAN.look = l; if (CHAR_OK(l.char) && l.char !== meChar) { PAN.want = l.char; swapMe(l.char); } else if (window.VinAcc) VinAcc.apply(me.root, l, accMat); PAN.dirty = true; }
+  function wearOnMe(l) { PAN.look = l; if (CHAR_OK(l.char) && l.char !== meChar) { PAN.want = l.char; swapMe(l.char); } else if (window.VinAcc) VinAcc.apply(me.root, l, accMat); if (window.VEMO) window.VEMO.special(me, l.special); PAN.dirty = true; }
   // ---- the panel ----
   const PAN = CZ.pan = { on: false, tab: 'profile', last: 'town', ready: false, stage: null, rot: 0.45, dirty: false, look: null, want: '' };
   const host = document.createElement('div'); host.id = 'czPan'; host.innerHTML = '<div class="wait">Opening…</div>'; root.appendChild(host); let fr = null;
@@ -4101,7 +4108,10 @@ var BLD = null;
     else if (m.t === 'map') { close(); BIG.open(); }
     else if (m.t === 'week') { close(); if (CZ.week) setTimeout(() => CZ.week.strip(), 350); }
     else if (m.t === 'passport') { close(); if (CZ.shopv) setTimeout(() => CZ.shopv.passport(0), 350); }   /* 10 Dec (STEP 7) */
-    else if (m.t === 'shops') { if (CZ.shopv) CZ.shopv.load(); }   /* a shop was renamed: new signs */   /* 10 Dec (STEP 6): "Your first week" row on the profile card */
+    else if (m.t === 'shops') { if (CZ.shopv) CZ.shopv.load(); }
+    else if (m.t === 'emote') { if (window.VEMO) window.VEMO.play(me, m.e); PAN.dirty = true; }   /* 10 Dec (STEP 8): try an emote in the Vera shop */
+    else if (m.t === 'missions') { close(); if (CZ.dm && CZ.dm.open) setTimeout(() => CZ.dm.open(), 350); }
+    else if (m.t === 'owned') { if (CZ.store) CZ.store.owned(m.owned || []); }   /* a shop was renamed: new signs */   /* 10 Dec (STEP 6): "Your first week" row on the profile card */
     else if (m.t === 'bus') { close(); if (CZ.day1) CZ.day1.openCard(null); else openMenu(false); }
     else if (m.t === 'menu') { close(); openMenu(true); }
     else if (m.t === 'coins') { if (m.n != null) try { coinShow(m.n); } catch (er) { CO.n = m.n; } }
@@ -4123,7 +4133,7 @@ var BLD = null;
   mailB.onclick = e => { e.stopPropagation(); open('mail'); };
   { const se = csess(); if (se) setTimeout(() => capi({ action: 'ask_mine', token: se.token }).then(r => { const n = r && r.ok ? (r.unseen || (r.asks || []).filter(a => a.reply && !a.seen).length || 0) : 0; mailN = n; mailB.hidden = !n; mailB.textContent = n; }).catch(() => {}), 4000); }
   // ---- my hats and extras, as soon as both the shared file and my saved look are here ----
-  function myDress() { const j = CZ.job && CZ.job.job, l = Object.assign({}, savedLook(), j ? { job: j } : {}); if (window.VinAcc && (l.hat || l.acc || l.job)) VinAcc.apply(me.root, l, accMat); }
+  function myDress() { const j = CZ.job && CZ.job.job, l = Object.assign({}, savedLook(), j ? { job: j } : {}); if (window.VinAcc && (l.hat || l.acc || l.job)) VinAcc.apply(me.root, l, accMat); if (window.VEMO) window.VEMO.special(me, l.special); }
   CZ.myDress = () => { try { myDress(); } catch (e) {} };
   if (!window.VinAcc) { const sc = document.createElement('script'); sc.src = 'kenney/acc.js?v=9decb'; sc.onload = () => { myDress(); refreshPeople(); }; document.head.appendChild(sc); } else myDress();
   { let tries = 0; const iv = setInterval(() => { if (++tries > 30) clearInterval(iv); const u = meU(); if (u && window.VLOOKS && window.VLOOKS[u]) { clearInterval(iv); myDress(); refreshPeople(); } }, 2000); }
@@ -5079,7 +5089,7 @@ var BLD = null;
   const mallAt = () => MALL ? { x: MALL[1] + MALL[3] / 2, z: MALL[2] + MALL[4] / 2 } : null;
   const nearMall = () => MALL && px > MALL[1] - 30 && px < MALL[1] + MALL[3] + 30 && pz > MALL[2] - 30 && pz < MALL[2] + MALL[4] + 30;
   const guide = (p, t) => { closeCard(); if (p) D1.guideTo(p.x, p.z); if (t) toast(t); };
-  function go(m) { VTe('mission_go', { id: m.id, slot: m.slot }); const J = CZ.jobs || {}, car = D1.carOk(), noBus = D1.busLeft() <= 0, nm = (m.t.split(' in ')[1] || '').trim();
+  function go(m) { VTe('mission_go', { id: m.id, sl: m.slot }); const J = CZ.jobs || {}, car = D1.carOk(), noBus = D1.busLeft() <= 0, nm = (m.t.split(' in ')[1] || '').trim();
     switch (m.id) {
       case 'w_parcels5': case 'w_parcels10': case 'w_speed': case 'w_district':
         if (m.id === 'w_district') J.want = m.arg;
@@ -5123,7 +5133,7 @@ var BLD = null;
     const before = new Map(DM.list.map(m => [m.id, m.done])), wasAll = DM.all; DM.on = true; DM.list = r.list || []; DM.all = !!r.all; DM.bonus = r.bonus || {}; DM.streak = +r.streak || 0; DM.day = r.day;
     if (r.coins != null && (r.got || [...DM.list].some(m => m.done && before.get(m.id) === false))) { coinShow(r.coins, true); if (r.vera_earned != null) D1.setEarned(r.vera_earned, true); if (r.level) D1.lvFloor(r.level); }
     setOn(); if (!card.hidden) drawCard();
-    if (!first && showable()) DM.list.forEach(m => { if (m.done && before.get(m.id) === false) { VTe('mission_done', { id: m.id, slot: m.slot }); donePop(m); } });
+    if (!first && showable()) DM.list.forEach(m => { if (m.done && before.get(m.id) === false) { VTe('mission_done', { id: m.id, sl: m.slot }); donePop(m); } });
     if (showable() && DM.all && !wasAll && !DM.bonus.got && !first) { VTe('missions_all_done', null); setTimeout(bonusTalk, 2800); }
     first = false; }
   let rT = 0; function refresh(ms) { clearTimeout(rT); rT = setTimeout(async () => { if (!SESS()) return; apply(await post({ action: 'daily_missions' })); }, ms || 0); }
@@ -5396,7 +5406,7 @@ var BLD = null;
   const V = { on: false };
   const here = () => V.n && Math.hypot(V.n.f.x - px, V.n.f.z - pz) < 9;
   async function open(n) { for (const k in keys) keys[k] = false; V.on = true; V.n = n; V.t0 = Date.now(); V.state = 'hi'; V.shop = Object.assign({ name: n.i.name, owner: n.i.owner, area: n.s.n <= 24 ? 'Market' : n.s.n <= 44 ? 'New Market' : 'Beach shops', spot: n.s.n, level: n.i.level || 1, points: n.i.points || 0 }, {}); draw(); card.hidden = dim.hidden = false;
-    VTe('shop_visit_start', { spot: n.s.n }); const r = await post({ action: 'shop_visit_start', spot: n.s.n }); if (!V.on) return;
+    VTe('shop_visit_start', { sp: n.s.n }); const r = await post({ action: 'shop_visit_start', spot: n.s.n }); if (!V.on) return;
     if (!r || !r.ok) { V.state = 'msg'; V.msg = (r && r.msg) || 'The shop is closed right now. Try again later.'; draw(); return; }
     V.shop = r.shop; V.stamps = r.stamps; V.canRep = !!r.can_report; V.rep = false; if (r.counted) V.state = 'again'; draw(); }
   const lvNext = s => s.next_at ? { t: 'Next: ' + s.next, a: `${s.points} / ${s.next_at}`, p: Math.max(0, Math.min(1, (s.points - (s.from || 0)) / (s.next_at - (s.from || 0)))) } : { t: 'Top level: famous in Vinland', a: `${s.points} points`, p: 1 };
@@ -5407,13 +5417,13 @@ var BLD = null;
       : `<div class="ok">${SVG(VSH.stamp, 28)}<span><b>${esc(V.msg || '')}</b></span><button type="button" class="bye">OK</button></div>`;
     card.innerHTML = `<div class="hd"><span class="av">${esc((s.owner || '?').replace(/^[^a-z0-9]+/i, '').slice(0, 1).toUpperCase())}</span><div class="tx"><b>${esc(s.name)}</b><small>Owner @${esc(s.owner)} · ${esc(s.area)}, spot ${s.spot}</small></div><span class="lv">Shop level ${s.level}</span></div>
       <div class="nx"><div><span>${esc(x.t)}</span><span>${esc(x.a)}</span></div><div class="br"><i style="width:${(x.p * 100).toFixed(0)}%"></i></div></div>${foot}${V.canRep || V.rep ? `<div class="rp">${V.rep ? '<span>Reported. Thanks, we will take a look.</span>' : '<button type="button" class="rpb">Report name</button>'}</div>` : ''}`;
-    const rb = card.querySelector('.rpb'); if (rb) rb.onclick = async () => { rb.disabled = true; const r2 = await post({ action: 'shop_name_report', spot: V.n.s.n }); if (r2 && r2.ok) { VTe('shop_name_reported', { spot: V.n.s.n }); V.canRep = false; V.rep = true; draw(); } else rb.disabled = false; };
+    const rb = card.querySelector('.rpb'); if (rb) rb.onclick = async () => { rb.disabled = true; const r2 = await post({ action: 'shop_name_report', spot: V.n.s.n }); if (r2 && r2.ok) { VTe('shop_name_reported', { sp: V.n.s.n }); V.canRep = false; V.rep = true; draw(); } else rb.disabled = false; };
     const y = card.querySelector('.yel'); if (y) y.onclick = hi; const b = card.querySelector('.bye'); if (b) b.onclick = close; }
   const SHOP_NEXT = ['', 'Awning and a sign with the owner\'s name', 'Lights at night and outdoor tables', 'Flowers, a banner and a small crowd outside', 'Famous gold sign'];
   async function hi() { if (V.busy) return; const left = 10500 - (Date.now() - V.t0); if (left > 0) { V.wait = true; draw(); clearTimeout(V.t); V.t = setTimeout(hi, left); return; }   /* counts after 10 s: the button waits with them */
     V.busy = true; V.wait = false; const r = await post({ action: 'shop_hi', spot: V.n.s.n, here: !!here() }); V.busy = false; if (!V.on) return;
-    if (r && r.ok && r.counted) { VTe('shop_hi', { spot: V.n.s.n }); V.shop = r.shop; V.stamps = r.stamps; V.fresh = !!r.new_stamp; V.state = r.again ? 'again' : 'done';
-      if (r.level_up) { VTe('shop_level_up', { spot: V.n.s.n, level: r.level_up }); const i = SV.info.get(V.n.s.n); if (i) { i.level = r.level_up; SV.gen++; } }
+    if (r && r.ok && r.counted) { VTe('shop_hi', { sp: V.n.s.n }); V.shop = r.shop; V.stamps = r.stamps; V.fresh = !!r.new_stamp; V.state = r.again ? 'again' : 'done';
+      if (r.level_up) { VTe('shop_level_up', { sp: V.n.s.n, lv: r.level_up }); const i = SV.info.get(V.n.s.n); if (i) { i.level = r.level_up; SV.gen++; } }
       if (CZ.dm && CZ.dm.after) CZ.dm.after('shop'); draw(); return; }
     if (r && r.error === 'wait') { V.t0 = Date.now() - 10500 + (r.wait || 1) * 1000; return hi(); }
     V.state = 'msg'; V.msg = (r && r.msg) || 'Could not say hi right now. Try again.'; draw(); }
@@ -5448,5 +5458,59 @@ var BLD = null;
   setInterval(() => { if (!SESS() || !CZ.day1 || !CZ.day1.stopById) return; for (const id of Object.keys(NAMES)) { const s = CZ.day1.stopById(id); if (s && !marked.has('district:' + id) && Math.hypot(s.x - px, s.z - pz) < 30) mark('district:' + id); } }, 2000);
   { const b = document.querySelector('#czMapBig .s3'); if (b) b.addEventListener('click', () => mark('first:3dmap')); }
   SV.close = close; SV.open = open; SV.mark = mark; SV.load = load;
+})();
+// ---- STEP 8 (10 Dec, Dev): THE VERA SHOP ("store"). The shop itself is the citizen panel's Shop tab (lobby-test); here: the code-made emotes and special looks,
+// the Mall door (main button "Shop" + the TODAY sign) and the bought emotes in the emote menu. Prices and the balance check live on the server only.
+(() => {
+  const NAMES = { clap: 'Clap', cheer: 'Cheer', laugh: 'Laugh', dance: 'Dance', fireworks: 'Fireworks' }, DUR = { clap: 1.6, cheer: 1.5, laugh: 1.7, dance: 2.6, fireworks: 2.2 };
+  // the emotes: Kenney's own bones (arm-left, arm-right, torso, head), moved in code on top of the idle clip. No new files; a few rotations a frame.
+  const set = (c, n, rx, ry, rz) => { const b = c.bones[n], r = c.rest[n]; if (b && r) b.rotation.set(r.r.x + rx, r.r.y + ry, r.r.z + rz); };
+  const lift = (c, dy) => { const b = c.bones.torso, r = c.rest.torso; if (b && r) b.position.y = r.p.y + dy; };
+  // Kenney's bind pose has the arms straight out to the sides: z lifts an arm (left +, right -), y swings it forward (left -, right +).
+  const POSE = {
+    clap: (c, t) => { const k = (Math.sin(t * 15) + 1) / 2; set(c, 'arm-left', 0, -1.4 - 0.32 * k, -0.25); set(c, 'arm-right', 0, 1.4 + 0.32 * k, 0.25); set(c, 'head', 0.06, 0, 0); },
+    cheer: (c, t) => { const w = Math.sin(t * 9) * 0.25; set(c, 'arm-left', 0, -0.2, 1.0 + w); set(c, 'arm-right', 0, 0.2, -1.0 - w); lift(c, Math.abs(Math.sin(t * 6)) * 0.05); set(c, 'head', -0.2, 0, 0); },
+    laugh: (c, t) => { const sh = Math.sin(t * 24) * 0.07; set(c, 'torso', -0.1 + sh, 0, 0); set(c, 'head', -0.3 + sh, 0, 0); set(c, 'arm-left', 0, -0.95, -1.0); set(c, 'arm-right', 0, 0.95, 1.0); },
+    dance: (c, t) => { const a = Math.sin(t * 7); set(c, 'arm-left', 0, -0.35, 0.75 * a); set(c, 'arm-right', 0, 0.35, 0.75 * a); set(c, 'torso', 0, Math.sin(t * 3.5) * 0.4, 0); lift(c, Math.abs(a) * 0.045); set(c, 'head', 0, -Math.sin(t * 3.5) * 0.3, a * 0.12); },
+    fireworks: (c, t) => { const k = Math.min(1, t * 4); set(c, 'arm-left', 0, -0.3 * k, -1.3 + 2.55 * k); set(c, 'arm-right', 0, 0.3 * k, 1.3 - 2.55 * k); set(c, 'head', -0.3 * k, 0, 0); } };
+  // fireworks: two small bursts of 36 coloured points above your head (one draw call, gone after 2 s)
+  const COLS = ['#ffc23d', '#e8645a', '#2b9b86', '#7fa7d9', '#f2a7b5', '#fff8ec'];
+  function burst(c) { const n = 36, g = new T.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), dir = [];
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 1.2 - 0.2, cl = new T.Color(COLS[i % COLS.length]); dir.push([Math.cos(a) * Math.cos(e), Math.sin(e) + 0.4, Math.sin(a) * Math.cos(e)]); col.set([cl.r, cl.g, cl.b], i * 3); }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+    const m = new T.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, depthWrite: false, fog: false }), p = new T.Points(g, m), s = 1 / (c.root.scale.x || 1); p.scale.setScalar(s); p.frustumCulled = false; c.root.add(p); return { p, g, m, dir, t: 0 }; }
+  const VEMO = window.VEMO = { list: Object.keys(NAMES), name: k => NAMES[k] || k, has: k => !!NAMES[k],
+    play(c, k) { if (!POSE[k]) return; if (c.fx && c.fx.fw) c.fx.fw.forEach(f => { f.p.parent && f.p.parent.remove(f.p); f.g.dispose(); f.m.dispose(); });
+      if (c.cur !== 'idle') c.play('idle'); c.fx = { k, t: 0, d: DUR[k], fw: [] }; c.busy = DUR[k]; },
+    fx(c, dt) { const f = c.fx; f.t += dt; if (f.t >= f.d) { for (const n of ['arm-left', 'arm-right', 'torso', 'head']) set(c, n, 0, 0, 0); lift(c, 0); f.fw.forEach(x => { x.p.parent && x.p.parent.remove(x.p); x.g.dispose(); x.m.dispose(); }); c.fx = null; return; }
+      POSE[f.k](c, f.t);
+      if (f.k === 'fireworks') { if (f.fw.length === 0 && f.t > 0.25) f.fw.push(burst(c)); if (f.fw.length === 1 && f.t > 0.95) f.fw.push(burst(c));
+        for (const x of f.fw) { x.t += dt; const a = x.g.attributes.position.array, r = 0.35 + x.t * 1.9; for (let i = 0; i < x.dir.length; i++) { const d = x.dir[i]; a[i * 3] = d[0] * r; a[i * 3 + 1] = 2.3 + d[1] * r - x.t * x.t * 0.9; a[i * 3 + 2] = d[2] * r; } x.g.attributes.position.needsUpdate = true; x.m.opacity = Math.max(0, 1 - x.t / 1.1); } } },
+    // special looks: the same Kenney citizen in a colour version (your own copy of the material; Rainbow turns slowly through the colours)
+    special(c, k) { const L = { gold: [1.2, 0.95, 0.4, 0.42, 0.27, 0.02], midnight: [0.3, 0.36, 0.82, 0.02, 0.03, 0.14], snow: [0.95, 0.97, 1, 0.3, 0.32, 0.36], rainbow: [1, 1, 1, 0.1, 0.1, 0.1] }[k];
+      if (c.spK === (L ? k : '')) return; c.spK = L ? k : '';
+      c.root.traverse(o => { if (!o.isSkinnedMesh) return; if (!o.userData.mat0) o.userData.mat0 = o.material; if (!L) { if (o.material !== o.userData.mat0) { o.material.dispose(); o.material = o.userData.mat0; } return; }
+        const m = o.userData.mat0.clone(); m.color.setRGB(L[0], L[1], L[2]); if (m.emissive) m.emissive.setRGB(L[3], L[4], L[5]); if (o.material !== o.userData.mat0) o.material.dispose(); o.material = m; });
+      clearInterval(c.spT); if (k === 'rainbow') { let h = 0; c.spT = setInterval(() => { h = (h + 0.012) % 1; c.root.traverse(o => { if (o.isSkinnedMesh && o.material !== o.userData.mat0) { o.material.color.setHSL(h, 1, 0.62); if (o.material.emissive) o.material.emissive.setHSL(h, 1, 0.16); } }); if (CZ.pan) CZ.pan.dirty = true; }, 100); } } };
+
+  // ---- the Mall door: the main button says "Shop"; a small TODAY sign over the door ----
+  const S = CZ.store = { today: [], own: [] };
+  const NM = { 'hat:cap': 'Cap', 'hat:sunhat': 'Sun hat', 'hat:beanie': 'Beanie', 'hat:tophat': 'Top hat', 'hat:turban': 'Turban', 'acc:glasses': 'Glasses', 'acc:sunglasses': 'Sunglasses', 'acc:scarf': 'Scarf', 'acc:backpack': 'Backpack', 'acc:necklace': 'Necklace',
+    'look:gold': 'Royal Gold', 'look:midnight': 'Midnight', 'look:rainbow': 'Rainbow', 'look:snow': 'Snow', 'car:scooter': 'Scooter', 'car:autoRickshaw': 'Auto rickshaw', 'car:carVan': 'Van', 'car:carPickup': 'Pickup', 'car:carSedan': 'Sedan', 'car:carSUV': 'SUV', 'car:carSports': 'Sports car',
+    'pet:dog': 'Pet dog', 'pet:cat': 'Pet cat', 'party:lanterns': 'Lanterns', 'party:diwaliLights': 'Diwali lights', 'garden:flowers': 'Flower garden', 'garden:vegetables': 'Vegetable garden', 'garden:rock': 'Rock garden', 'garden:fountain': 'Fountain', 'garden:swing': 'Swing',
+    'fence:picket': 'Picket fence', 'fence:hedge': 'Hedge', 'fence:stone': 'Stone wall', 'fence:iron': 'Iron fence', 'fence:bamboo': 'Bamboo fence', 'gate:wooden': 'Wooden gate', 'gate:iron': 'Iron gate', 'gate:arch': 'Arch gate' };
+  S.name = id => NM[id] || (id.startsWith('emote:') ? VEMO.name(id.slice(6)) : id.startsWith('paint:') ? id.slice(6) + ' paint' : id.startsWith('home:') ? id.slice(5) + ' home' : id.split(':')[1]);
+  S.open = from => { try { localStorage.setItem('vin_store_from', from || 'panel'); } catch (e) {} if (CZ.pan && CZ.pan.open) CZ.pan.open('store'); };
+  S.owned = list => { S.own = list; if (CZ.emoMenu) CZ.emoMenu(list); };
+  (async () => { try { const r = await capi({ action: 'store' }); if (r && r.ok) S.today = r.today || []; } catch (e) {} })();
+  const sign = document.createElement('div'); sign.id = 'czStoreSign'; sign.hidden = true; root.appendChild(sign);
+  const css = document.createElement('style'); css.textContent = `#czStoreSign { position: absolute; z-index: 2; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 20px; background: #fff8ec; box-shadow: 0 3px 0 #e2d1b1; white-space: nowrap; pointer-events: none; font-family: var(--FR); color: #5a3e2b; zoom: var(--uiz, 1); }
+#czStoreSign b { font-size: 11px; font-weight: 700; background: #ffc23d; padding: 3px 8px; border-radius: 10px; } #czStoreSign span { font-size: 13px; } #czStoreSign[hidden] { display: none; }`; document.head.appendChild(css);
+  const V3 = new T.Vector3(); let signK = '';
+  setInterval(() => { const on = typeof MALL !== 'undefined' && MALL && S.today.length && !driving && px > MALL[1] - 30 && px < MALL[1] + MALL[3] + 30 && pz > MALL[2] - 30 && pz < MALL[2] + MALL[4] + 30 && !(CZ.pan && CZ.pan.on);
+    if (!on) { if (!sign.hidden) sign.hidden = true; return; }
+    const k = S.today.join(); if (k !== signK) { signK = k; sign.innerHTML = `<b>TODAY</b><span></span>`; sign.querySelector('span').textContent = `${S.name(S.today[0])}, ${S.name(S.today[1])} and ${S.today.length - 2} more`; }
+    V3.set(MALL[1] + MALL[3] / 2, 5.2, MALL[2] + MALL[4]).project(CAM); if (V3.z > 1 || Math.abs(V3.x) > 1 || V3.y > 0.75) { sign.hidden = true; return; }
+    const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1; sign.hidden = false; sign.style.transform = `translate(${((V3.x + 1) / 2 * innerWidth / z).toFixed(0)}px,${Math.max(118, (1 - V3.y) / 2 * innerHeight / z).toFixed(0)}px) translate(-50%,-100%)`; }, 200);   // never over the top bar
 })();
 })().catch(e => { console.error('cozy', e); const l = document.getElementById('czLt'); if (l) l.textContent = 'Could not build: ' + e.message; });
