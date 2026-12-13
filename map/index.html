@@ -488,7 +488,7 @@ function frameTime(ms) { if (judged || !PHONE || qs.get('view') || /[?&]life\b/.
   if (med > 50) { LS.set('vin_map_auto', '2d'); setMode('2d'); toast('3D is slow on this phone, so here is the quick 2D map. Tap 3D any time.'); } else LS.set('vin_map_auto', '3d'); }
 
 // ---------- 2D plan ----------
-const B = { x0: -1100, z0: -900, x1: 1140, z1: 720 };   // the part of the world Maps mode shows, in metres
+const B = { x0: -1100, z0: -900, x1: 1420, z1: 1160 };   // the part of the world Maps mode shows, in metres (14 Dec: x1 1140 → 1420, z1 720 → 1160 for Vinland International)
 const V = { el: $('#v2d'), cv: $('#plan'), ctx: null, s: 1, cx: 300, cz: -100, W: 0, H: 0, dpr: 1, homes: [], blds: new Map(), byUser: new Map(), sel: null, me: null, dirty: false, ready: false, labels: [] };
 const MD = window.VIN_MAPDATA || null;   // roads, water, parks, big buildings, shop spots (tools/export_mapdata.py)
 const AREA = { F: 'Founder Square', M: 'Middle', E: 'East', W: 'West', NE: 'North-east', NW: 'North-west', S: 'South', SG: 'South, Garden Lane', SE: 'South-east', SW: 'South-west', NSE: 'North Shore east', NSW: 'North Shore west', L: 'Garden District' };
@@ -545,7 +545,7 @@ function draw() {
   const wx0 = V.cx - W / 2 / s, wx1 = V.cx + W / 2 / s, wz0 = V.cz - H / 2 / s, wz1 = V.cz + H / 2 / s;
   if (ST.coast) { const ys = Y(ST.coast.shore), yb = Y(ST.coast.beach0); if (ys > 0) { g.fillStyle = '#a5d3e8'; g.fillRect(0, 0, W, ys); } if (yb > 0) { g.fillStyle = '#f4e6bb'; g.fillRect(0, Math.max(0, ys), W, yb - Math.max(0, ys)); } }
   if (MD) {
-    const FC = { w: '#a5d3e8', g: '#c3dc9f', p: '#f1e8d2' };
+    const FC = { w: '#a5d3e8', g: '#c3dc9f', p: '#f1e8d2', a: '#b9b5ab' };   /* a: asphalt (the airport's runway, taxiway and car parks, 14 Dec) */
     for (const f of MD.flat) { if (f[1] > wx1 || f[1] + f[3] < wx0 || f[2] > wz1 || f[2] + f[4] < wz0) continue; g.fillStyle = FC[f[0]];
       if (f[7]) { g.beginPath(); g.arc(X(f[1] + f[3] / 2), Y(f[2] + f[4] / 2), f[3] / 2 * s, 0, 7); g.fill(); } else g.fillRect(X(f[1]), Y(f[2]), f[3] * s, f[4] * s); }
     // roads: a soft edge first, then the road itself, so junctions join cleanly. Never thinner than a hairline when zoomed out.
@@ -5152,8 +5152,35 @@ await VYLD(); const eduLbls = [['School', 'bld', new THREE.Vector3(EDU.school.x,
   ['Villa Lane', 'area', new THREE.Vector3(60, 2, NORTH.zc - 20)], ['Business District', 'area', new THREE.Vector3(600, 2, -12)], ['Central Bridge', 'area', new THREE.Vector3(470, 2, -14)], ['Villa Lane', 'area', new THREE.Vector3(-60, 2, NORTH.zc - 20)], ['The Sea', 'area', new THREE.Vector3(60, 2, COAST.shore - 30)], ['Beach', 'area', new THREE.Vector3(-150, 2, COAST.shore + 22)], ['North-east district', 'area', new THREE.Vector3(96, 2, NORTH.zc - 70)], ['North-west district', 'area', new THREE.Vector3(-96, 2, NORTH.zc - 70)], ['Canal', 'area', new THREE.Vector3(0, 2, NORTH.zc + 100)], ['South district', 'area', new THREE.Vector3(-70, 2, 300)], ['South-east district', 'area', new THREE.Vector3(236, 2, 300)], ['North Shore', 'area', new THREE.Vector3(168, 2, -640)], ['North Shore', 'area', new THREE.Vector3(-168, 2, -640)], ['Transport Hub · coming soon', 'area', new THREE.Vector3(224, 2, NORTH.zc)], ['Planned land', 'area', new THREE.Vector3(-224, 2, NORTH.zc)], ['South-west district', 'area', new THREE.Vector3(-236, 2, 300)], ...[1, -1].flatMap(s => LANES.path.map(px => ['Garden Lane', 'area', new THREE.Vector3(s * px, 2, SOUTH.cross + 9)]))].map(([t, k, lp]) => {
   const el = document.createElement('div'); el.className = 'lbl ' + k; el.textContent = t; document.getElementById('labels').appendChild(el); return { el, lp }; });
 await VYLD(); function updateEduLabels() { const W = wrap.clientWidth, H = wrap.clientHeight;
-  eduLbls.forEach(l => { vv.copy(l.lp).project(camera); const d = camera.position.distanceTo(l.lp); const show = vv.z < 1 && Math.abs(vv.x) < 1.02 && Math.abs(vv.y) < 1.02 && d < (narrow ? 230 : 320);
+  eduLbls.forEach(l => { vv.copy(l.lp).project(camera); const d = camera.position.distanceTo(l.lp); const show = vv.z < 1 && Math.abs(vv.x) < 1.02 && Math.abs(vv.y) < 1.02 && d < (l.far || (narrow ? 230 : 320)) && (!l.far || !AIRP.g || AIRP.g.visible);   /* far: the airport's name shows from further away */
     l.el.hidden = !show; if (show) { l.el.style.left = ((vv.x + 1) / 2 * W) + 'px'; l.el.style.top = ((1 - vv.y) / 2 * H) + 'px'; } }); }
+// ================= VINLAND INTERNATIONAL (the airport): on the public map 14 Dec (Dev: "yes, build it ... exactly as you planned") =================
+// The same model and the same spot as the test game and the test 3D map (6 Dec, made in Blender: studio airport/build_intl.py, map/models/vinland_international.glb,
+// ~0.9 MB, ~45k triangles). Only loaded when you look at it (view centre within 1.2 km) or fly high over it (camera within 2 km, 400 m up), so the opening view
+// of the town never downloads it; hidden again past ~4 km, never in the 2D map. Measured: +3 draw calls, +45k triangles (~1% of the map).
+// The game (?cozy) draws its own copy. Tap it = the airport card.
+await VYLD(); const AIRP = { x: 975, z: 968, ry: Math.PI, y: 0.34, day: 44, asked: '@ashrithsai2, @ploib14, @swety.offside', g: null, busy: false };
+await VYLD(); async function airportLoad() { AIRP.busy = true;
+  try { const buf = await (await fetch('models/vinland_international.glb?v=6dec4')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+      J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), c = Math.cos(AIRP.ry), sn = Math.sin(AIRP.ry), Q = (J.nodes[0].scale || [0.01])[0];
+    const MAT = { vin_main: new THREE.MeshLambertMaterial({ vertexColors: true }), vin_glass: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+    const g = new THREE.Group();
+    J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
+      const po = at(pa), ps = J.bufferViews[pa.bufferView].byteStride || 6, co = at(ca), n = ia.count, I = ia.componentType === 5125 ? new Uint32Array(buf, at(ia), n) : new Uint16Array(buf, at(ia), n), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, x = dv.getInt16(o, true) * Q, y = dv.getInt16(o + 2, true) * Q, z = dv.getInt16(o + 4, true) * Q, q = co + v * 4;
+        P[i * 3] = AIRP.x + x * c + z * sn; P[i * 3 + 1] = AIRP.y + y; P[i * 3 + 2] = AIRP.z - x * sn + z * c; for (let j = 0; j < 3; j++) C[i * 3 + j] = Math.pow(dv.getUint8(q + j) / 255, 1 / 2.2); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere();
+      const name = J.materials[pr.material].name, m = new THREE.Mesh(geo, MAT[name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !FAST && name === 'vin_main'; m.matrixAutoUpdate = false;
+      if (name === 'vin_main') { m.userData.place = 'airport'; pickables.push(m); } g.add(m); });
+    scene.add(g); AIRP.g = g; kick(1500); } catch (e) { console.warn('map: airport', e); } AIRP.busy = false; }
+await VYLD(); if (!COZYG) setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused)) return; const d = Math.hypot(camera.position.x - AIRP.x, camera.position.z - AIRP.z), t = Math.hypot(controls.target.x - AIRP.x, controls.target.z - AIRP.z);
+  if (!AIRP.g && !AIRP.busy && (t < 1200 || (d < 2000 && camera.position.y > 400))) airportLoad();   /* looking at it, or a high view over it; never from the opening view of the town */ if (AIRP.g) { const v = Math.min(d, t) < 4000; if (AIRP.g.visible !== v) { AIRP.g.visible = v; kick(); } } }, 1000);
+await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland International'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(AIRP.x, 30, AIRP.z - 120), far: 1500 }); }
+await VYLD(); function airportCard() {
+  return ['South of the town, by the river · Day ' + AIRP.day, 'Vinland International',
+    `<p class="p">Asked for by citizens. The airport faces the town: a terminal with 12 gates and a glass front, a control tower, a long runway, cargo sheds, hangars, a fuel farm and its own fire station. Its roads join the town's streets.</p>
+     <p class="p">No flights yet. Where should the first plane go? Tell us under our latest reel.</p>
+     <dl class="facts"><dt>Opened</dt><dd>Day ${AIRP.day}</dd><dt>Asked by</dt><dd>${esc(AIRP.asked)}</dd><dt>Gates</dt><dd>12 · 1 runway</dd></dl>`]; }
 // ================= BIG BUSINESSES on the Commercial Lane lots (sheet: shop column "B1".."B12", staff "staff B11") =================
 // Each lot is 27 x 40 m; buildings are drawn in a local frame where +z is the front (it faces the canal walk).
 await VYLD(); function carModel(p, x, z, ry, col) {
@@ -5783,6 +5810,7 @@ await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.
   if (p === 'bank') { clearSelection(); stopTour(); const c = bankCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(BANK.x, 4, BANK.z), narrow ? new THREE.Vector3(BANK.x + 40, 70, BANK.z + 100) : new THREE.Vector3(BANK.x + 30, 48, BANK.z + 80)); return; }
   if (p === 'embassy') { clearSelection(); stopTour(); const c = embassyCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(EMB.x, 4, EMB.z), narrow ? new THREE.Vector3(EMB.x + 40, 70, EMB.z + 100) : new THREE.Vector3(EMB.x + 30, 48, EMB.z + 80)); return; }
   if (p === 'train') { clearSelection(); stopTour(); const c = trainCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(TRAIN.x, 4, TRAIN.z), narrow ? new THREE.Vector3(TRAIN.x - 150, 90, TRAIN.z + 60) : new THREE.Vector3(TRAIN.x - 120, 60, TRAIN.z + 50)); return; }
+  if (p === 'airport') { clearSelection(); stopTour(); const c = airportCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(AIRP.x, 4, AIRP.z - 150), narrow ? new THREE.Vector3(-260, 420, -520) : new THREE.Vector3(-220, 300, -420)); return; }   // 14 Dec: the airport, seen from the town side
   if (p === 'bus') { clearSelection(); stopTour(); const c = busCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(BUS.x, 4, BUS.z), narrow ? new THREE.Vector3(BUS.x - 80, 80, BUS.z + 100) : new THREE.Vector3(BUS.x - 70, 55, BUS.z + 80)); return; }
   if (p === 'dsquare') { clearSelection(); stopTour(); const c = dsquareCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(1060, 4, 0), narrow ? new THREE.Vector3(860, 210, 200) : new THREE.Vector3(880, 150, 170)); return; }
   if (p === 'power') { clearSelection(); stopTour(); const c = powerCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(720, 4, 1210), narrow ? new THREE.Vector3(720, 330, 1530) : new THREE.Vector3(720, 240, 1460)); return; }
@@ -5910,6 +5938,7 @@ await VYLD(); const LAYOUT_CSV_URL = '';
 await VYLD(); const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 await VYLD(); const NOTICES_FALLBACK = `date,notice
+14 Dec,"Vinland International is open, south of the town by the river: 12 gates, a control tower, a long runway and its own fire station. Asked for by @ashrithsai2, @ploib14 and @swety.offside. Tap it on the map."
 30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
 18 Nov,"Vice Arena is open: a neon gaming arcade in the Business District, right behind the Dance Studio, for the GTA 6 launch. Asked for by @t4nze."
 20 Nov,"Coral Bay is here: 6 beachfront mansions on the strip by The Club, with a public promenade and Coral Bay Marina at the river mouth. Coral Bay #1 is home to @pies_bandyta_2.0."
@@ -5952,7 +5981,7 @@ await VYLD(); const DEMANDS_FALLBACK = `emoji,demand,count,likes,asked_by,status
 🏦,Bank,5,1,@jimmatl +4,"Built (Day 16, Central Bank next to the Embassy)"
 ☕,Cafe / coffee shop,6,1,@hritu_raj_hajong +5,"Opened as a shop (Day 13, dog café, beach shop 52)"
 🚌,Bus station,1,2,@notjust_jb,"Built (Day 9, Transport Hub)"
-✈️,Airport,4,1,@swety.offside +3,Waiting
+✈️,Airport,4,1,@swety.offside +3,"Built (Day 44, Vinland International)"
 ⚽,Football stadium (Vinland FC),7,5,@v_dandwani09 +6,"Built (Day 15, National Stadium)"
 🌾,Farm,3,1,@just_lovinarts +2,Waiting (new land)
 🎨,Arts centre,2,1,@izabella_maria20 +1,"Built (Day 11, dance studio in the Business District)"
