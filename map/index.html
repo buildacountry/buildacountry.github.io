@@ -5310,7 +5310,7 @@ await VYLD(); function airportCard() {
 // ================= VINLAND RACEWAY · THE FJORD LOOP (14 Dec, Dev: his outlined field between the x 1600 road and the New City; layout + look from Dev's Gemini pictures) =================
 // One model made by script (studio raceway/build_raceway.py): Kenney Racing Kit grandstands, pit garages, start gantry, flags, tents, F1 cars, floodlights, trees
 // + low-poly bits in the kit's colours (pit building with roof terrace and a round race-control tower, team trucks, car park, wooden entrance arch, footbridges,
-// crowd, run-off, gravel, tyre walls, fences, kerbs, a fan zone with a big screen). map/models/vinland_raceway.glb (~0.9 MB, ~57k triangles, the airport's format).
+// crowd, run-off, gravel, tyre walls, fences, kerbs, a fan zone with a big screen). map/models/vinland_raceway.glb (~1.1 MB, ~70k triangles, the airport's format).
 // Loads only when you look at it (or fly high over it), never from the opening view; tap = its card.
 await VYLD(); const RACE = { x: 1862, z: 420, day: 45, asked: 'the vote of 6 Dec ("an F1 track and a MotoGP track") · @no.sh_ig', g: null, busy: false };
 await VYLD(); async function raceLoad() { RACE.busy = true;
@@ -5333,7 +5333,7 @@ await VYLD(); function raceCard() {
   return ['Next to the New City · Day ' + RACE.day, 'Vinland Raceway',
     `<p class="p">The Fjord Loop: won the citizens' vote on 6 Dec as "an F1 track and a MotoGP track". 1.7 km of sweeping corners, a chicane, a fast S and a tight hairpin, with the start straight by the pits.</p>
      <p class="p">Main grandstand and car park by the entrance arch, a hairpin grandstand, the paddock with the team trucks and a fan zone with a big screen. No races yet: who should race first? Tell us under our latest reel.</p>
-     <dl class="facts"><dt>Opened</dt><dd>Day ${RACE.day}</dd><dt>Asked by</dt><dd>${esc(RACE.asked)}</dd><dt>Track</dt><dd>1.7 km · 14 m wide</dd></dl>`]; }
+     <dl class="facts"><dt>Opened</dt><dd>Day ${RACE.day}</dd><dt>Asked by</dt><dd>${esc(RACE.asked)}</dd><dt>Track</dt><dd>1.7 km · 19 m wide</dd></dl>`]; }
 // ================= BIG BUSINESSES on the Commercial Lane lots (sheet: shop column "B1".."B12", staff "staff B11") =================
 // Each lot is 27 x 40 m; buildings are drawn in a local frame where +z is the front (it faces the canal walk).
 await VYLD(); function carModel(p, x, z, ry, col) {
