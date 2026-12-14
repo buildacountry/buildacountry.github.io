@@ -5975,6 +5975,8 @@ await VYLD(); function placeTap0(p) {   // 14 Dec: the place cards, used by a ta
   if (p === 'flag') { clearSelection(); showKey('flag'); flyFlag(); return true; }
   if (p === 'hall' || p === 'square') { clearSelection(); showKey(p); flyFlag(); return true; }
   if (p === 'stadium') { selectStadium(); return true; }
+  if (p === 'newcity' && window.VIN_CITY) { const C = VIN_CITY; flyTo(new THREE.Vector3(C.cx - 250, 4, C.cz + 120), new THREE.Vector3(0, 330, 420), 1400);   // 15 Dec: the site's "Claim your free plot"
+    show('New City · Countryside', 'Claim your free plot', `<p class="p">Tap any empty plot to see it, then claim it. Plots with a sign are taken. One free plot per citizen, up to 2 plots.</p><p class="p">Building your Dream Home on it comes next.</p>`); return true; }
   { const lot = [...bigLots.values()].find(l => l.kind === p && l.owners.length); if (lot) { selectLot(lot.n); return true; } }   // ?see=news / arcade / cars / gas / dance / rest / pizza (Business District)
   return false; }
 // 14 Dec (Dev, step 2a): every building card shows who asked for it, when it opened and its votes (from the demands tab), and the names go to their homes
