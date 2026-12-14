@@ -929,7 +929,7 @@ await VYLD(); const RIVER_WD = z => z < 1850 ? 0 : Math.min(40, (z - 1850) / 60)
 // (Dev, 28 Nov) THE NEW LAND, first area: Vinland Forest, a big wild strip west of town where citizens claim plots and the trees make way.
 // Its edge is soft and wobbly on purpose (Dev: "natural, not rectangles"). d(x, z) < 1 = inside. Test link only for now (?cozy&hud).
 await VYLD(); const NEWLAND = /[?&]hud\b/.test(location.search) || !/[?&]cozy\b/.test(location.search), COZYG = /[?&]hud\b/.test(location.search) && /[?&]cozy\b/.test(location.search);   // 14 Dec (Dev: "bring the NEW CITY and the COUNTRYSIDE onto the PUBLIC 3D map"): on every map link now; the old ?cozy game (no hud) stays as it was
-await VYLD(); const NCLT = /[?&]lt\b/.test(location.search) || (NEWLAND && !COZYG);   // the newest New City (the test game's ?lt layout: every block open, the 7 Dec sizes) on the maps; the public game ?cozy&hud keeps its own
+await VYLD(); const NCLT = /[?&]lt\b/.test(location.search) || NEWLAND;   // the newest New City (the test game's ?lt layout: every block open, the 6 Dec cut plots, the 7 Dec sizes) on the maps AND both games (Dev, 14 Dec: the public game gets the same layout)
 await VYLD(); const NL_LIGHT = o => { if (!COZYG) o.traverse(m => { const g = m.geometry; if (!g || g.userData.keep) return; g.computeBoundingSphere(); g.computeBoundingBox();   // 14 Dec: once a piece of the New City / Countryside is on the graphics chip,
   const drop = function () { this.array = new this.array.constructor(0); }; Object.values(g.attributes).forEach(at => at.onUpload(drop)); if (g.index) g.index.onUpload(drop); }); return o; };   // the browser's own copy is let go (phones: ~40 MB less). Nothing reads them back: plot taps use the plot plan
 await VYLD(); const NLG = { city: new THREE.Group(), ranch: new THREE.Group() }; NLG.city.name = 'newcity'; NLG.ranch.name = 'countryside'; if (!COZYG) { scene.add(NLG.city); scene.add(NLG.ranch); }   // the two areas load into these when you come near (below, AREAS)
@@ -5276,6 +5276,8 @@ await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = '
   function tapPlot(q) { clearSelection(); stopTour(); const [hx, hz] = half(q); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; hi.scale.set(hx + 0.6, 1, hz + 0.6); hi.visible = true; card(q);
     flyTo(new THREE.Vector3(q.x, 2, q.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); }
   setInterval(() => { if (C.on.size && !document.hidden) load(); }, 120000);   // others' claims show within 2 minutes
+  { const want = new URLSearchParams(location.search).get('plot'), q0 = want && plotOf(want);   // 14 Dec: /map/?plot=ID (the public game's "Claim it on the map"): fly there, open its card once its area has loaded
+    if (q0) { let n = 0; const go = () => { if (!window.__vinReady) return setTimeout(go, 500); if (!n++) flyTo(new THREE.Vector3(q0.x, 2, q0.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); if (C.on.has(areaOf(q0.id))) tapPlot(q0); else if (n < 60) setTimeout(go, 500); }; setTimeout(go, 800); } }
   return { tap() { if (!C.on.size) return false; const pt = ray.ray.intersectPlane(plane, hv); if (!pt) return false; const q = at(pt.x, pt.z); if (!q) { hi.visible = false; return false; } tapPlot(q); return true; },
     hide() { hi.visible = false; }, areaOn(ar) { if (ar === 'reload') { load(); return; } if (C.on.has(ar)) return; C.on.add(ar); if (C.st === 'wait' && C.on.size === 1) load(); else paint(); }, state: C, plotOf, list: PL, nlist: NPL }; })(); } catch (e) { console.error('cplot', e); }
 // ================= VINLAND INTERNATIONAL (the airport): on the public map 14 Dec (Dev: "yes, build it ... exactly as you planned") =================
@@ -5305,6 +5307,32 @@ await VYLD(); function airportCard() {
     `<p class="p">Asked for by citizens. The airport faces the town: a terminal with 12 gates and a glass front, a control tower, a long runway, cargo sheds, hangars, a fuel farm and its own fire station. Its roads join the town's streets.</p>
      <p class="p">No flights yet. Where should the first plane go? Tell us under our latest reel.</p>
      <dl class="facts"><dt>Opened</dt><dd>Day ${AIRP.day}</dd><dt>Asked by</dt><dd>${esc(AIRP.asked)}</dd><dt>Gates</dt><dd>12 · 1 runway</dd></dl>`]; }
+// ================= VINLAND RACEWAY (14 Dec, Dev: "build it in the area I outlined in WHITE": between the north-south road at x 1600 and the New City) =================
+// One model made by script (studio raceway/build_raceway.py): the Kenney Racing Kit's stands, pit garages, start gantry, flags and barriers along a
+// 1.8 km loop drawn in the kit's colours, + "VINLAND RACEWAY" on the gate, a big board and the infield grass. map/models/vinland_raceway.glb (~0.8 MB,
+// ~49k triangles, the airport's format). Loads only when you look at it (or fly high over it), never from the opening view; tap = its card.
+await VYLD(); const RACE = { x: 1862, z: 420, day: 45, asked: 'the vote of 6 Dec ("an F1 track and a MotoGP track") · @no.sh_ig', g: null, busy: false };
+await VYLD(); async function raceLoad() { RACE.busy = true;
+  try { const buf = await (await fetch('models/vinland_raceway.glb?v=14dec')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+      J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), Q = (J.nodes[0].scale || [0.01])[0];
+    const MAT = { vin_main: new THREE.MeshLambertMaterial({ vertexColors: true }), vin_glass: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+    const g = new THREE.Group();
+    J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
+      const po = at(pa), ps = J.bufferViews[pa.bufferView].byteStride || 6, co = at(ca), n = ia.count, I = ia.componentType === 5125 ? new Uint32Array(buf, at(ia), n) : new Uint16Array(buf, at(ia), n), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, q = co + v * 4; P[i * 3] = RACE.x + dv.getInt16(o, true) * Q; P[i * 3 + 1] = dv.getInt16(o + 2, true) * Q; P[i * 3 + 2] = RACE.z + dv.getInt16(o + 4, true) * Q;
+        for (let j = 0; j < 3; j++) C[i * 3 + j] = Math.pow(dv.getUint8(q + j) / 255, 1 / 2.2); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere();
+      const name = J.materials[pr.material].name, m = new THREE.Mesh(geo, MAT[name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !FAST && name === 'vin_main'; m.matrixAutoUpdate = false;
+      if (name === 'vin_main') { m.userData.place = 'raceway'; pickables.push(m); } g.add(m); });
+    scene.add(g); RACE.g = g; kick(1500); } catch (e) { console.warn('map: raceway', e); } RACE.busy = false; }
+await VYLD(); if (!COZYG) setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused)) return; const d = Math.hypot(camera.position.x - RACE.x, camera.position.z - RACE.z), t = Math.hypot(controls.target.x - RACE.x, controls.target.z - RACE.z);
+  if (!RACE.g && !RACE.busy && (t < 900 || (d < 2000 && camera.position.y > 400))) raceLoad(); if (RACE.g) { const v = Math.min(d, t) < 4000; if (RACE.g.visible !== v) { RACE.g.visible = v; kick(); } } }, 1000);
+await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland Raceway'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(1885, 26, 330), far: 1400, vis: () => !RACE.g || RACE.g.visible }); }
+await VYLD(); function raceCard() {
+  return ['Next to the New City · Day ' + RACE.day, 'Vinland Raceway',
+    `<p class="p">Won the citizens' vote on 6 Dec as "an F1 track and a MotoGP track". A 1.8 km loop with a long start straight, a fast S on the far side and a big bend by the south stand.</p>
+     <p class="p">Pit lane with 12 garages and the paddock by the entrance road, the main grandstand facing the start line. No races yet: who should race first? Tell us under our latest reel.</p>
+     <dl class="facts"><dt>Opened</dt><dd>Day ${RACE.day}</dd><dt>Asked by</dt><dd>${esc(RACE.asked)}</dd><dt>Track</dt><dd>1.8 km · 14 m wide</dd></dl>`]; }
 // ================= BIG BUSINESSES on the Commercial Lane lots (sheet: shop column "B1".."B12", staff "staff B11") =================
 // Each lot is 27 x 40 m; buildings are drawn in a local frame where +z is the front (it faces the canal walk).
 await VYLD(); function carModel(p, x, z, ry, col) {
@@ -5936,6 +5964,7 @@ await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.
   if (p === 'embassy') { clearSelection(); stopTour(); const c = embassyCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(EMB.x, 4, EMB.z), narrow ? new THREE.Vector3(EMB.x + 40, 70, EMB.z + 100) : new THREE.Vector3(EMB.x + 30, 48, EMB.z + 80)); return; }
   if (p === 'train') { clearSelection(); stopTour(); const c = trainCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(TRAIN.x, 4, TRAIN.z), narrow ? new THREE.Vector3(TRAIN.x - 150, 90, TRAIN.z + 60) : new THREE.Vector3(TRAIN.x - 120, 60, TRAIN.z + 50)); return; }
   if (p === 'airport') { clearSelection(); stopTour(); const c = airportCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(AIRP.x, 4, AIRP.z - 150), narrow ? new THREE.Vector3(-260, 420, -520) : new THREE.Vector3(-220, 300, -420)); return; }   // 14 Dec: the airport, seen from the town side
+  if (p === 'raceway') { clearSelection(); stopTour(); const c = raceCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(1840, 4, 420), narrow ? new THREE.Vector3(-420, 520, 520) : new THREE.Vector3(-380, 380, 420)); return; }   // 14 Dec
   if (p === 'bus') { clearSelection(); stopTour(); const c = busCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(BUS.x, 4, BUS.z), narrow ? new THREE.Vector3(BUS.x - 80, 80, BUS.z + 100) : new THREE.Vector3(BUS.x - 70, 55, BUS.z + 80)); return; }
   if (p === 'dsquare') { clearSelection(); stopTour(); const c = dsquareCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(1060, 4, 0), narrow ? new THREE.Vector3(860, 210, 200) : new THREE.Vector3(880, 150, 170)); return; }
   if (p === 'power') { clearSelection(); stopTour(); const c = powerCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(720, 4, 1210), narrow ? new THREE.Vector3(720, 330, 1530) : new THREE.Vector3(720, 240, 1460)); return; }
@@ -6063,7 +6092,8 @@ await VYLD(); const LAYOUT_CSV_URL = '';
 await VYLD(); const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 await VYLD(); const NOTICES_FALLBACK = `date,notice
-14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. The Dream Home builder comes next."
+15 Dec,"Vinland Raceway is open next to the New City: a 1.8 km track with a grandstand, 12 pit garages and the paddock. It won the vote on 6 Dec as an F1 and MotoGP track, asked for by @no.sh_ig. Tap it on the map."
+14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. The Dream Home builder comes next. Farmers: claim a Countryside plot now, farming comes later."
 14 Dec,"Vinland International is open, south of the town by the river: 12 gates, a control tower, a long runway and its own fire station. Asked for by @ashrithsai2, @ploib14 and @swety.offside. Tap it on the map."
 30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
 18 Nov,"Vice Arena is open: a neon gaming arcade in the Business District, right behind the Dance Studio, for the GTA 6 launch. Asked for by @t4nze."
@@ -6113,7 +6143,7 @@ await VYLD(); const DEMANDS_FALLBACK = `emoji,demand,count,likes,asked_by,status
 🎨,Arts centre,2,1,@izabella_maria20 +1,"Built (Day 11, dance studio in the Business District)"
 👟,Shoe / sports store,3,0,@chayce_nathe +2,Opened as a shop
 ⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Being rebuilt (taken down 30 Nov, new spot to come)"
-🏎️,Race track,1,6,@no.sh_ig,Unlocks at 10k
+🏎️,Race track,1,6,@no.sh_ig,"Built (Day 45, Vinland Raceway)"
 🚒,Fire station,2,0,@bhaskar_26.01 +1,"Built (Day 8, next to the Police HQ)"
 🗡️,Adventurer's guild,1,1,@vaibhav.4t,Waiting
 🔭,Space observatory,1,0,@havriellepontigon,Waiting
