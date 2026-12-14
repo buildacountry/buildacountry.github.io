@@ -657,11 +657,11 @@ function card(h) { V.sel = h; wake(); if (!h) { c2.hidden = true; return; }
   const b = h.bid ? V.blds.get(h.bid) : null, where = h.villa ? (h.villa >= 101 ? 'Mansion Lane, Vinland Beach' : 'Villa Lane, Central') : h.area + ', ' + h.district, live = h.status !== 'abandoned';
   const others = b ? b.list.filter(o => o !== h && o.status !== 'abandoned') : [];
   c2.innerHTML = `<button class="x" data-c="close" aria-label="Close">×</button><div class="k">${esc(where)}${h.label ? ' · ' + esc(h.label) + ', building R' + h.bid : ''}</div>
-    <div class="t">${h.villa ? 'Villa, plot ' + h.villa : 'Home № ' + h.n.toLocaleString('en-IN')}</div>
+    <div class="t">${h.villa ? 'Villa, plot ' + h.villa : 'Citizen № ' + h.n.toLocaleString('en-IN')}</div>${h.villa && h.cn ? `<div class="k">Citizen № ${h.cn.toLocaleString('en-IN')}</div>` : ''}
     <div class="u">${live ? esc(h.shown) : 'This home is empty now'}${live && h.job ? ' · ' + esc(h.job) : ''}${live && h.gold ? ' · ⭐ Supporter' : ''}</div>
     ${others.length ? `<div class="k" style="margin-top:8px">Who else lives here</div>` + others.slice(0, 24).map(o => { const ou = o.status === 'active' ? o.user.toLowerCase() : '', me = SOC.user;   // apartment intercom: knock on any flat
       return `<div class="soc"><button class="lnk" data-c="pick" data-n="${o.n}" style="background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer">${o.label ? esc(o.label) + ' · ' : ''}${esc(o.shown)}</button>${!me || !ou || ou === me ? '' : SOC.knocked.has(ou) ? '<span class="pill">Knocked 👋</span>' : `<button class="push p" data-c="knock" data-u="${esc(ou)}">👋 Knock</button>`}</div>`; }).join('') : ''}
-    <div class="row">${live && h.status === 'active' ? `<a class="push p" href="../?pp=${encodeURIComponent(h.user)}">Open passport</a>` : ''}<button class="push${live && h.status === 'active' ? '' : ' p'}" data-c="3d">See in 3D</button></div>${socRows(h)}`;
+    <div class="row">${live && h.status === 'active' ? `<a class="push p" href="../?u=${encodeURIComponent(h.user)}">👋 Visit</a><a class="push" href="../?pp=${encodeURIComponent(h.user)}">Passport</a>` : ''}<button class="push${live && h.status === 'active' ? '' : ' p'}" data-c="3d">See in 3D</button></div>${socRows(h)}`;
   c2.hidden = false; }
 // shop spots on the phone map (13 Nov): Market 1–24, New Market 25–44, Beach shops 45–68 (mapdata order). The owner is whoever has that number in the sheet's shop column.
 function shopCard(i) { const q = MD.slots[i], n = i + 1, grp = q[2] === 'm' ? 'Market' : q[2] === 'se' ? 'New Market' : 'Beach shops';
@@ -2848,7 +2848,7 @@ await VYLD(); function buildHomes(rows) {
     homes.push(h);
   });
   villaRows.flatMap(r => [VILLAS[r.user.toLowerCase()], ...(EXTRA_MANSIONS[r.user.toLowerCase()] || [])].map(lot => [r, lot])).forEach(([r, lot]) => { const L = LOTS[lot]; if (!L) return;
-    const h = { ...r, n: 10000 + lot, x: L.x, z: L.z, ry: L.ry, flat: null, founder: false, villa: lot, shown: '@' + r.user }; h.gold = supRank(r.user) >= 2;
+    const h = { ...r, cn: r.n > 0 && r.n < 10000 ? r.n : 0, n: 10000 + lot, x: L.x, z: L.z, ry: L.ry, flat: null, founder: false, villa: lot, shown: '@' + r.user }; h.gold = supRank(r.user) >= 2;
     const el = document.createElement('div'); el.className = 'lbl home villa'; el.innerHTML = `<b>✨ ${isMansion(lot) ? 'MANSION' : 'VILLA'}</b> ${esc(h.shown)} <i>⭐</i>`;
     homeLabels.appendChild(el); h.el = el; h.lp = new THREE.Vector3(L.x, 10, L.z); homes.push(h); });
   { const byInv = new Map(); homes.forEach(h => { if (h.invitedBy && h.status === 'active' && h.user) { const k = h.invitedBy.toLowerCase(); if (!byInv.has(k)) byInv.set(k, []); byInv.get(k).push(h.user); } });   // (Dev, 24 Nov) best friends = the new citizens they brought
@@ -2948,7 +2948,8 @@ await VYLD(); function selectHome(h) {
   }
   const link = h.status === 'hidden' ? '' : `<a class="ig" href="https://www.instagram.com/${encodeURIComponent(h.user)}/" target="_blank" rel="noopener">View @${esc(h.user)} on Instagram</a>`;
   show(h.villa ? `Villa owner · ${where}` : `Citizen #${h.n} · ${where}`, h.shown,
-    `${h.villa ? (isMansion(h.villa) ? `<div class="vip">🏰 Mansion owner${h.villa === 101 ? " · Mansion Lane's first owner" : ''} ⭐</div>` : `<div class="vip">🏡 Villa owner${villaRank(h.user) === 1 ? " · Villa Lane's first owner" : ''} ⭐</div>`) : ''}<dl class="facts"><dt>Home</dt><dd>${h.villa ? '🏡 Villa · Villa Lane, plot ' + h.villa : h.flat ? esc(h.flat.label) + ' · Building R' + h.flat.bid + ' · #' + h.n : (h.founder ? 'Founder home' : 'Home') + ' #' + h.n}</dd>${h.island ? `<dt>Second home</dt><dd>🏝️ Islander #${h.island} · ${h.island > 200 ? 'First Islander ⭐' : 'Introvert Island'}</dd>` : ''}${h.friends && h.friends.length ? `<dt>Best friends</dt><dd>${h.friends.slice(0, 6).map(u => '@' + esc(u)).join(' ')}</dd>` : ''}${isPioneer(h) ? '<dt>Pioneer</dt><dd>🏅 One of the first 1,000 citizens</dd>' : ''}${h.status !== 'hidden' && supRank(h.user) ? `<dt>Supporter</dt><dd>⭐ ${supRank(h.user) >= 2 ? 'Supporter of Vinland' : "Name on the Supporters' Wall"}</dd>` : ''}${h.job ? `<dt>Profession</dt><dd>${esc(h.job)}</dd>` : ''}${h.staffOf ? `<dt>Works at</dt><dd>@${esc(h.staffOf.owner.user)}'s ${esc(h.staffOf.job.toLowerCase().replace(/\s*(owner|landlord)$/, ''))} · ${h.staffOf.area === 'se' ? 'New Market' : 'Market'} shop ${h.staffOf.n}</dd>` : ''}<dt>Joined</dt><dd>Day ${h.joined}</dd></dl>
+    `${h.villa ? (isMansion(h.villa) ? `<div class="vip">🏰 Mansion owner${h.villa === 101 ? " · Mansion Lane's first owner" : ''} ⭐</div>` : `<div class="vip">🏡 Villa owner${villaRank(h.user) === 1 ? " · Villa Lane's first owner" : ''} ⭐</div>`) : ''}<dl class="facts">${h.villa && h.cn ? `<dt>Citizen</dt><dd>№ ${h.cn.toLocaleString('en-IN')}</dd>` : ''}<dt>Home</dt><dd>${h.villa ? '🏡 Villa · Villa Lane, plot ' + h.villa : h.flat ? esc(h.flat.label) + ' · Building R' + h.flat.bid + ' · #' + h.n : (h.founder ? 'Founder home' : 'Home') + ' #' + h.n}</dd>${h.island ? `<dt>Second home</dt><dd>🏝️ Islander #${h.island} · ${h.island > 200 ? 'First Islander ⭐' : 'Introvert Island'}</dd>` : ''}${h.friends && h.friends.length ? `<dt>Best friends</dt><dd>${h.friends.slice(0, 6).map(u => '@' + esc(u)).join(' ')}</dd>` : ''}${isPioneer(h) ? '<dt>Pioneer</dt><dd>🏅 One of the first 1,000 citizens</dd>' : ''}${h.status !== 'hidden' && supRank(h.user) ? `<dt>Supporter</dt><dd>⭐ ${supRank(h.user) >= 2 ? 'Supporter of Vinland' : "Name on the Supporters' Wall"}</dd>` : ''}${h.job ? `<dt>Profession</dt><dd>${esc(h.job)}</dd>` : ''}${h.staffOf ? `<dt>Works at</dt><dd>@${esc(h.staffOf.owner.user)}'s ${esc(h.staffOf.job.toLowerCase().replace(/\s*(owner|landlord)$/, ''))} · ${h.staffOf.area === 'se' ? 'New Market' : 'Market'} shop ${h.staffOf.n}</dd>` : ''}<dt>Joined</dt><dd>Day ${h.joined}</dd></dl>
+     ${h.status === 'active' && !FOUNDER_ACC.has(h.user.toLowerCase()) ? `<div class="row2"><a class="btn" href="../?u=${encodeURIComponent(h.user)}" style="text-decoration:none;text-align:center">👋 Visit @${esc(h.user)}</a></div>` : ''}
      <div class="row2"><button class="btn ghost" id="shareHome">Copy link to this home</button>${h.shopRef || h.staffOf ? `<button class="btn ghost" id="visitShop">${h.shopRef ? 'Visit their shop' : 'Visit their workplace'}</button>` : ''}${link}</div>`);
   const vs = document.getElementById('visitShop'); if (vs) vs.onclick = () => selectShop(h.shopRef || h.staffOf);
   { const row = cardBody.querySelector('.row2'), sp = h.island && ISLAND.spots && ISLAND.spots[h.island - 1]; if (row && sp) { const ib = document.createElement('button'); ib.className = 'btn ghost'; ib.textContent = '🏝️ Visit island home';
@@ -5696,7 +5697,8 @@ await VYLD(); function buildBigLots(hs) {
     document.getElementById('labels').appendChild(el); const lb = { el, lp: new THREE.Vector3(L.x + (L.biz ? Math.sin(L.ry) * L.D / 4 : 0), L.biz ? 24 : 16, L.z) }; eduLbls.push(lb); bigLotLbls.push(lb);
   });
 }
-await VYLD(); function selectLot(n) {
+await VYLD(); function selectLot(n) { selectLot0(n); const lot = bigLots.get(n); if (lot) try { addFacts(lot.kind); } catch (e) {} }
+await VYLD(); function selectLot0(n) {
   const lot = bigLots.get(n); if (!lot) return; stopTour(); track('tap-biglot');
   const L = LOTS[n]; flyTo(new THREE.Vector3(L.x, 4, L.z), L.biz ? new THREE.Vector3(Math.sin(L.ry) * 70, 46, 34) : new THREE.Vector3(-L.sg * 46, 34, 30));
   const who = lot.owners.map(h => '@' + esc(h.user) + (h.job ? ' · ' + esc(h.job) : '')).join('<br>');
@@ -5944,7 +5946,8 @@ await VYLD(); function pickAt(cx, cy) { const r = renderer.domElement.getBoundin
   ray.setFromCamera(m2, camera); const hit = ray.intersectObjects(pickables, false)[0]; if (!hit) return null; const ud = hit.object.userData; if (ud.homes) return { home: ud.homes[hit.instanceId] }; if (ud.blds) return { bld: ud.blds[hit.instanceId] }; if (ud.items) { const it = ud.items[hit.instanceId]; return it.owner ? { shop: it } : { open: it }; } return ud.place; }
 await VYLD(); renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const p = pickAt(e.clientX, e.clientY); hoverFlag = p === 'flag' || p === 'hall' || p === 'square' || p === 'corner' || p === 'school' || p === 'hospital' || p === 'statue' || p === 'mall' || p === 'mallsite' || (typeof p === 'string' && p.startsWith('cornershop:')) || p === 'gov' || p === 'parliament' || p === 'police' || p === 'fire' || p === 'power' || p === 'dsquare' || p === 'train' || p === 'bus' || p === 'embassy' || p === 'bank' || p === 'beachtown' || p === 'resort' || p === 'library' || p === 'beach' || (typeof p === 'string' && p.startsWith('lot:')) || (p && (p.home || p.shop || p.open)); renderer.domElement.style.cursor = hoverFlag ? 'pointer' : 'grab'; });
 await VYLD(); renderer.domElement.addEventListener('pointerdown', e => { if (WALK.on || DRV.on) return; down = [e.clientX, e.clientY]; fly = null; stopTour(); });
-await VYLD(); function placeTap(p) {   // 14 Dec: the place cards, used by a tap and by /map/?see=<place> (the site's "See it on the map")
+await VYLD(); function placeTap(p) { const r = placeTap0(p); if (r) try { addFacts(p); } catch (e) {} return r; }
+await VYLD(); function placeTap0(p) {   // 14 Dec: the place cards, used by a tap and by /map/?see=<place> (the site's "See it on the map")
   if (p === 'corner') { clearSelection(); showKey('corner'); return true; }
   if (p === 'school') { selectSchool(); return true; }
   if (p === 'hospital') { selectHospital(); return true; }
@@ -5972,8 +5975,27 @@ await VYLD(); function placeTap(p) {   // 14 Dec: the place cards, used by a tap
   if (p === 'flag') { clearSelection(); showKey('flag'); flyFlag(); return true; }
   if (p === 'hall' || p === 'square') { clearSelection(); showKey(p); flyFlag(); return true; }
   if (p === 'stadium') { selectStadium(); return true; }
+  { const lot = [...bigLots.values()].find(l => l.kind === p && l.owners.length); if (lot) { selectLot(lot.n); return true; } }   // ?see=news / arcade / cars / gas / dance / rest / pizza (Business District)
   return false; }
-await VYLD(); { const see = new URLSearchParams(location.search).get('see'); if (see && /^[a-z]{2,12}$/.test(see)) { let n = 0; const go = () => { if (!window.__vinReady) { if (++n < 120) setTimeout(go, 500); return; } try { placeTap(see); } catch (e) {} }; setTimeout(go, 600); } }   // 14 Dec: /map/?see=hospital etc. (Town board: "See it on the map")
+// 14 Dec (Dev, step 2a): every building card shows who asked for it, when it opened and its votes (from the demands tab), and the names go to their homes
+await VYLD(); const FACTS_DEM = { school: /^school/i, hospital: /^hospital/i, mall: /^mall/i, police: /^police/i, fire: /^fire station/i, bank: /^bank/i, bus: /^bus station/i, train: /^railway/i, airport: /^airport/i,
+  stadium: /^stadium/i, raceway: /^race track/i, resort: /^beach resort/i, statue: /^statue/i, power: /^power/i, news: /^newspaper/i, cars: /^car showroom/i, gas: /^gas station/i, dance: /^arts centre/i, rest: /^restaurant/i, pizza: /^pizza place/i, arcade: /^gaming arcade/i };
+await VYLD(); const FOUNDER_ACC = new Set(['_mrdevsingh', 'padhalikhajaatt']);
+await VYLD(); function homeOf(u) { u = String(u).replace(/^@/, '').toLowerCase(); return FOUNDER_ACC.has(u) ? null : homes.find(x => x.status === 'active' && x.user.toLowerCase() === u) || null; }
+await VYLD(); function openedOf(d) { const m = /day (\d+)/i.exec(d.status); if (m) { const t = new Date(2026, 10, 1); t.setDate(t.getDate() + (+m[1]) - 1); return t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' · Day ' + m[1]; }
+  const m2 = /(\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/.exec(d.status); return m2 ? m2[1] : ''; }
+await VYLD(); function addFacts(key) {
+  const re = FACTS_DEM[key]; if (!re) return; const d = demands.find(x => re.test(x.demand) && /^(built|opened)/i.test(String(x.status).trim())); if (!d) return;
+  let dl = cardBody.querySelector('dl.facts'); if (!dl) { dl = document.createElement('dl'); dl.className = 'facts'; cardBody.prepend(dl); }
+  const has = r => [...dl.querySelectorAll('dt')].some(x => r.test(x.textContent)); let at = [...dl.querySelectorAll('dt')].find(x => /asked|wished/i.test(x.textContent)); at = at ? at.nextElementSibling : null;
+  const add = (k, v) => { const t = document.createElement('template'); t.innerHTML = `<dt>${k}</dt><dd>${v}</dd>`; const [a, b] = [...t.content.children]; if (at) { at.after(a, b); } else { dl.prepend(a, b); } at = b; };   // near the top: right after who asked
+  if (!has(/asked|wished/i)) { const names = [...new Set((d.asked_by.match(/@[a-z0-9._]+/gi) || []).map(x => x.slice(1)))], more = Math.max(0, d.count - Math.min(3, names.length));
+    add('Asked by', names.length ? names.slice(0, 3).map(u => homeOf(u) ? `<button class="lnk fhome" data-u="${esc(u)}">@${esc(u)}</button>` : '@' + esc(u)).join(', ') + (more ? ` + ${more} more` : '') : esc(d.asked_by.replace(/^\(|\)$/g, ''))); }
+  const op = openedOf(d); if (op && !has(/opened|^built|^won/i)) add('Opened', esc(op));
+  if (!has(/votes/i)) add('Votes', `${d.count + d.likes} <span style="opacity:.65">(${d.count} asked${d.likes ? ' · ' + d.likes + ' likes' : ''})</span>`);
+  dl.querySelectorAll('.fhome').forEach(b => b.onclick = () => { const h = homeOf(b.dataset.u); if (h) selectHome(h); });
+}
+await VYLD(); { const see = new URLSearchParams(location.search).get('see'); if (see && /^[a-z]{2,12}$/.test(see)) { let n = 0; const go = () => { if (!window.__vinReady || (/^(news|hub|gym|cars|gas|dance|daycare|shop|rest|pizza|arcade)$/.test(see) && !bigLots.size && n < 40) || !demands.length && n < 30) { if (++n < 120) setTimeout(go, 500); return; } try { placeTap(see); } catch (e) {} }; setTimeout(go, 600); } }   // 14 Dec: /map/?see=hospital etc. (Town board: "See it on the map")
 await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.on || DRV.on) return; if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   const p = pickAt(e.clientX, e.clientY);
   if ((!p || typeof p === 'string') && stadiumAt(e.clientX, e.clientY)) { selectStadium(); return; }   // (18 Nov) the ground under it picks as 'land', so check the stadium first
