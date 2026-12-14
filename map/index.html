@@ -104,6 +104,7 @@ body.panel-open .card,body.panel-open .infobtn,body.panel-open .controls,body.pa
 .lock>b{font-family:var(--display);font-size:1.35rem;font-weight:800}.lock>p{margin:0;font-size:.88rem;line-height:1.5;color:#4f463e}.lock small{font-size:.8rem;color:var(--ink-dim)}
 .lbl.area{font-size:11px;font-weight:600;background:#fff3c8;color:#6b4e0e;border:1px dashed #c9922e}
 .lbl.bld{font-size:12px;font-weight:700;background:#2f7a68;color:#fff;border-color:#2f7a68}
+.lbl.clm{font-size:10.5px;font-weight:700;padding:2px 7px;background:#fbf6ec;color:#2f5a50;border-color:#e2a87e}
 .notices{background:#fff8e6;border:1px solid #ecd9a8;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .notices .nh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}.notices .nh b{font-size:1.05rem}.notices .nh span{font-size:.78rem;color:var(--ink-dim)}
 .laws{margin-top:18px;background:#fffaf0;border:1px solid #eadbbd;border-radius:16px;padding:16px 18px}.laws h3{margin:0 0 2px;font-size:1.05rem}.laws>span{font-size:.8rem;color:#6f6458}
@@ -488,9 +489,15 @@ function frameTime(ms) { if (judged || !PHONE || qs.get('view') || /[?&]life\b/.
   if (med > 50) { LS.set('vin_map_auto', '2d'); setMode('2d'); toast('3D is slow on this phone, so here is the quick 2D map. Tap 3D any time.'); } else LS.set('vin_map_auto', '3d'); }
 
 // ---------- 2D plan ----------
-const B = { x0: -1100, z0: -900, x1: 1420, z1: 1160 };   // the part of the world Maps mode shows, in metres (14 Dec: x1 1140 → 1420, z1 720 → 1160 for Vinland International)
+const B = { x0: -1950, z0: -900, x1: 3520, z1: 4300 };   // the part of the world Maps mode shows, in metres (14 Dec: the airport, then the New City and the Countryside; it still opens on the town)
 const V = { el: $('#v2d'), cv: $('#plan'), ctx: null, s: 1, cx: 300, cz: -100, W: 0, H: 0, dpr: 1, homes: [], blds: new Map(), byUser: new Map(), sel: null, me: null, dirty: false, ready: false, labels: [] };
 const MD = window.VIN_MAPDATA || null;   // roads, water, parks, big buildings, shop spots (tools/export_mapdata.py)
+// 14 Dec: the New City + the Countryside (MD.nl, from the same tool): ground shapes, lanes, streets and the claimable plots. Claims come from the server
+// the first time you look at them (one small request), then every 2 minutes while you do. Tap a plot = the same card as on the 3D map.
+const NL = MD && MD.nl ? MD.nl : null, RD = MD ? MD.roads.concat(NL ? NL.r : []) : [];
+if (NL) { NL.p.forEach(f => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 1; i < f.length; i += 2) { a = Math.min(a, f[i]); c = Math.max(c, f[i]); b = Math.min(b, f[i + 1]); d = Math.max(d, f[i + 1]); } f.bb = [a, b, c, d]; });
+  NL.l.forEach(f => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 2; i < f.length; i += 2) { a = Math.min(a, f[i]); c = Math.max(c, f[i]); b = Math.min(b, f[i + 1]); d = Math.max(d, f[i + 1]); } f.bb = [a, b, c, d]; }); }
+const NLC = { by: new Map(), st: 'wait', t: 0 };
 const AREA = { F: 'Founder Square', M: 'Middle', E: 'East', W: 'West', NE: 'North-east', NW: 'North-west', S: 'South', SG: 'South, Garden Lane', SE: 'South-east', SW: 'South-west', NSE: 'North Shore east', NSW: 'North Shore west', L: 'Garden District' };
 const PL = ST ? ST.plots.split('\n').map(l => { const a = l.split(','); if (a.length > 7) a.splice(5, a.length - 6, a.slice(5, a.length - 1).join(', ').replace(/,\s+/g, ', '));   // a label may hold a comma ("Beach Lane, Flat 1")
   return { x: +a[0], z: +a[1], a: a[2], block: +a[3] || 0, bid: +a[4] || 0, label: a[5] || '', floor: +a[6] || 0 }; }) : [];
@@ -519,6 +526,7 @@ function build2D(text) {
   const cen = f => { const l = PL.filter(f); return l.length ? [l.reduce((a, p) => a + p.x, 0) / l.length, l.reduce((a, p) => a + p.z, 0) / l.length] : null; };
   if (!V.labels.length) {   // names by zoom level. ONLY names that exist today: districts, areas (the same words as in addresses), named lanes and places. No street is named until citizens vote.
     const L = V.labels, add = (t, c, lv) => { if (c) L.push([t, c[0], c[1], lv]); };
+    if (NL) NL.t.forEach(([t, x, z, lv]) => add(t, [x, z], lv));   // 14 Dec: New City districts, Countryside towns
     add('Central', cen(p => p.a !== 'R' && p.a !== 'L' && p.a !== 'U'), 0); add('Suburb', cen(p => p.a === 'U'), 0); add('Riverside', cen(p => p.a === 'R' && p.bid < 20000), 0); add('Garden District', cen(p => p.a === 'L'), 0); add('Business District', cen(p => p.a === 'R' && p.bid > 20000), 0); if (ST.coast) L.push(['Vinland Beach', 0, (ST.coast.shore + ST.coast.beach0) / 2, 0]);
     Object.keys(AREA).forEach(k => add(k === 'SG' ? 'Garden Lane' : k === 'F' ? 'Founder Square' : AREA[k], cen(p => p.a === k), 1));
     [...new Set(PL.filter(p => p.a === 'R' && p.bid < 20000 && !/^Beach Lane/.test(p.label)).map(p => p.block))].forEach(b => add('Block ' + b, cen(p => p.a === 'R' && p.block === b && !/^Beach Lane/.test(p.label)), 1));
@@ -548,13 +556,21 @@ function draw() {
     const FC = { w: '#a5d3e8', g: '#c3dc9f', p: '#f1e8d2', a: '#b9b5ab' };   /* a: asphalt (the airport's runway, taxiway and car parks, 14 Dec) */
     for (const f of MD.flat) { if (f[1] > wx1 || f[1] + f[3] < wx0 || f[2] > wz1 || f[2] + f[4] < wz0) continue; g.fillStyle = FC[f[0]];
       if (f[7]) { g.beginPath(); g.arc(X(f[1] + f[3] / 2), Y(f[2] + f[4] / 2), f[3] / 2 * s, 0, 7); g.fill(); } else g.fillRect(X(f[1]), Y(f[2]), f[3] * s, f[4] * s); }
+    if (NL) { const inV = bb => !(bb[0] > wx1 || bb[2] < wx0 || bb[1] > wz1 || bb[3] < wz0); let any = false;   // 14 Dec: New City + Countryside ground, then the lanes
+      for (const f of NL.p) { if (!inV(f.bb)) continue; any = true; g.fillStyle = f[0]; g.beginPath(); g.moveTo(X(f[1]), Y(f[2])); for (let i = 3; i < f.length; i += 2) g.lineTo(X(f[i]), Y(f[i + 1])); g.closePath(); g.fill(); }
+      g.lineCap = 'round'; g.lineJoin = 'round'; for (const f of NL.l) { if (!inV(f.bb)) continue; g.strokeStyle = f[1]; g.lineWidth = Math.max(1.2, f[0] * s); g.beginPath(); g.moveTo(X(f[2]), Y(f[3])); for (let i = 4; i < f.length; i += 2) g.lineTo(X(f[i]), Y(f[i + 1])); g.stroke(); }
+      if (any && NLC.st === 'wait' && performance.now() - NLC.t > 120000) nlLoad(); }
     // roads: a soft edge first, then the road itself, so junctions join cleanly. Never thinner than a hairline when zoomed out.
-    const rd = (grow, col) => { g.fillStyle = col; for (const r of MD.roads) { const x = r[2] - r[0] / 2, z = r[3] - r[1] / 2; if (x > wx1 || x + r[0] < wx0 || z > wz1 || z + r[1] < wz0) continue;
+    const rd = (grow, col) => { g.fillStyle = col; for (const r of RD) { const x = r[2] - r[0] / 2, z = r[3] - r[1] / 2; if (x > wx1 || x + r[0] < wx0 || z > wz1 || z + r[1] < wz0) continue;
       const pw = Math.max(r[0] * s, 1.3) + grow, pd = Math.max(r[1] * s, 1.3) + grow; g.fillRect(X(r[2]) - pw / 2, Y(r[3]) - pd / 2, pw, pd); } };
     if (s > .55) rd(Math.min(3, .8 + s * .5), '#bfb49a'); rd(0, '#fffdf6');
     if (s > 1.4) { g.strokeStyle = '#e7c66a'; g.lineWidth = Math.max(.6, .22 * s); g.setLineDash([2.1 * s, 2.4 * s]); g.beginPath();   // centre dashes, like the real roads
-      for (const r of MD.roads) { const x = r[2] - r[0] / 2, z = r[3] - r[1] / 2; if (x > wx1 || x + r[0] < wx0 || z > wz1 || z + r[1] < wz0) continue;
+      for (const r of RD) { const x = r[2] - r[0] / 2, z = r[3] - r[1] / 2; if (x > wx1 || x + r[0] < wx0 || z > wz1 || z + r[1] < wz0) continue;
         if (r[0] > r[1]) { g.moveTo(X(x), Y(r[3])); g.lineTo(X(x + r[0]), Y(r[3])); } else { g.moveTo(X(r[2]), Y(z)); g.lineTo(X(r[2]), Y(z + r[1])); } } g.stroke(); g.setLineDash([]); }
+    if (NL && s > .5) { const me = SOC.user || (socSess() ? String(socSess().user).toLowerCase() : ''); g.lineWidth = Math.max(.6, Math.min(1.2, s * .3)); g.strokeStyle = '#9fb27a';   // 14 Dec: the plots (claimed ones warm, yours ringed)
+      for (const q of NL.q) { const r = Math.max(q[3], q[4]) / 2; if (q[1] + r < wx0 || q[1] - r > wx1 || q[2] + r < wz0 || q[2] - r > wz1) continue; const u = NLC.by.get(q[0]), c = Math.cos(q[5]), sn = Math.sin(q[5]), hw = q[3] / 2 - 1.2, hd = q[4] / 2 - 1.2;
+        const v = (a, b) => [X(q[1] + a * c + b * sn), Y(q[2] - a * sn + b * c)], P = [v(-hw, -hd), v(hw, -hd), v(hw, hd), v(-hw, hd)]; g.beginPath(); g.moveTo(...P[0]); P.slice(1).forEach(p => g.lineTo(...p)); g.closePath();
+        g.fillStyle = u ? '#e2a87e' : '#e3efcb'; g.fill(); if (s > 1.1) { g.strokeStyle = u && u === me ? '#c2552d' : '#9fb27a'; g.lineWidth = u && u === me ? 2.4 : Math.max(.6, Math.min(1.2, s * .3)); g.stroke(); } } }
     g.lineWidth = Math.max(.7, Math.min(1.4, s * .25)); g.strokeStyle = '#8a7a5a';
     for (const q of MD.places) { if (q[1] > wx1 || q[1] + q[3] < wx0 || q[2] > wz1 || q[2] + q[4] < wz0) continue; rr(g, X(q[1]), Y(q[2]), q[3] * s, q[4] * s, Math.min(5, 2 * s)); g.fillStyle = '#ead7ae'; g.fill(); if (s > .8) g.stroke(); }
     if (s > 1.5) { const w = 5.4 * s; g.strokeStyle = '#14233f'; for (const q of MD.slots) { if (q[0] < wx0 - 6 || q[0] > wx1 + 6 || q[1] < wz0 - 6 || q[1] > wz1 + 6) continue; rr(g, X(q[0]) - w / 2, Y(q[1]) - w / 2, w, w, Math.min(3, w * .2)); g.fillStyle = '#4f9c95'; g.fill(); g.stroke(); } }
@@ -592,6 +608,7 @@ function draw() {
     tags.push([(THEMES[p.theme] || ['🎉'])[0] + ' Party ' + partyWhen(p), x, y - r - 12, true, false]); });
   if (s >= 2.6) { hs.forEach(h => { if (h.status !== 'abandoned') tags.push([h.shown, X(h.x), Y(h.z) - 7.4 * s / 2 - 9, h === sel, h.gold || h.villa]); }); bs.forEach(b => tags.push(['R' + b.bid + ' · ' + b.list.filter(h => h.status !== 'abandoned').length + ' homes', X(b.x), Y(b.z) - 11 * s / 2 - 9, sel && sel.bid === b.bid, false])); }
   else if (sel) tags.push([sel.bid ? 'R' + sel.bid : sel.shown, X(sel.x), Y(sel.z) - (sel.bid ? 11 : 7.4) * Math.max(s, 1.6) / 2 - 14, true, false]);
+  if (NL && s >= 1.6) NL.q.forEach(q => { const u = NLC.by.get(q[0]); if (!u) return; const x = X(q[1]), y = Y(q[2]); if (x < -40 || x > W + 40 || y < 40 || y > H + 20) return; tags.push(['@' + u, x, y - 10, V.selPlot === q[0], false]); });   // 14 Dec: who claimed it
   tags.sort((a, b) => (b[3] - a[3]) || (Math.hypot(a[1] - W / 2, a[2] - H / 2) - Math.hypot(b[1] - W / 2, b[2] - H / 2)));
   g.font = '600 11px Poppins, sans-serif'; const used = []; let n = 0;
   for (const t of tags) { if (n >= 80) break; const w = g.measureText(t[0]).width + 14, x = t[1] - w / 2, y = t[2] - 9; if (y < 56 || x + w < 0 || x > W) continue;
@@ -670,7 +687,29 @@ function stadiumCard2D() { V.sel = null; wake();
     <div class="u">Two games, 3 rounds a day each. ⚽ Penalty shootout: 5 kicks against the Vinland keeper. 🏏 Cricket: bat one over. Every goal and run counts for you and your district this week.</div>
     <div class="row"><button class="push p" id="penPlay2">⚽ Penalties</button><button class="push p" id="crkPlay2">🏏 Bat an over</button></div>`;
   c2.hidden = false; const b = document.getElementById('penPlay2'); if (b) b.onclick = () => window.VinPenStart('pen'); const k = document.getElementById('crkPlay2'); if (k) k.onclick = () => window.VinPenStart('cricket'); }
-function pick(px, py) { const wx = V.cx + (px - V.W / 2) / V.s, wz = V.cz + (py - V.H / 2) / V.s, lim = Math.max(7, 16 / V.s); let best = null, bd = lim;
+// 14 Dec: claim a plot from the 2D map (the same server claim as the 3D card). Founders never; one free plot each until 10,000 followers; two at most.
+const NL_FOUND = ['_mrdevsingh', 'padhalikhajaatt'], NL_TEST = ['devsinghbuilds'];
+function nlLoad() { NLC.t = performance.now(); NLC.st = 'loading'; return socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { NLC.by = new Map(r.plots.filter(x => /^(RC|NC)/.test(x[0]) && !NL_FOUND.includes(String(x[1]).toLowerCase())).map(x => [x[0], String(x[1]).toLowerCase()])); NLC.st = 'on'; } else NLC.st = 'off'; wake(); })
+  .catch(() => { NLC.st = 'net'; wake(); }).finally(() => { setTimeout(() => { if (NLC.st !== 'loading') NLC.st = 'wait'; }, 1000); }); }
+function nlWhere(q) { const id = q[0]; if (/^NC/.test(id)) { const t = NL.t.slice().filter(l => l[3] === 0 && !/^The /.test(l[0])).sort((a, b) => Math.hypot(a[1] - q[1], a[2] - q[2]) - Math.hypot(b[1] - q[1], b[2] - q[2]))[0]; return ['New City' + (t ? ' · ' + t[0] : ''), 'Plot ' + id.slice(2)]; }
+  const t = NL.t.filter(l => l[3] === 0 && !/^The /.test(l[0])).sort((a, b) => Math.hypot(a[1] - q[1], a[2] - q[2]) - Math.hypot(b[1] - q[1], b[2] - q[2]))[0]; return ['The Countryside' + (t && Math.hypot(t[1] - q[1], t[2] - q[2]) < 450 ? ' · ' + t[0] : ''), 'Plot ' + id]; }
+function plotCard2D(q) { V.sel = null; V.selPlot = q[0]; wake(); const u = NLC.by.get(q[0]), se = socSess(), m = se ? String(se.user).toLowerCase() : '', mine = m && !NL_TEST.includes(m) ? [...NLC.by].filter(([, o]) => o === m).map(([id]) => id) : [], [k, t] = nlWhere(q);
+  let st, act = '';
+  if (u) { st = u === m ? 'Yours' : 'Claimed by @' + esc(u); if (u === m) act = '<button class="push p" disabled style="opacity:.6">Build your home · coming soon</button>'; }
+  else if (NLC.st === 'loading' || (NLC.st === 'wait' && !NLC.by.size && !NLC.t)) st = 'Free · checking…';
+  else if (NLC.st === 'off' || NLC.st === 'net') st = 'Free · could not reach the server, try again in a minute';
+  else { st = 'Free'; act = !se ? '<a class="push p" href="../#me" target="_blank" rel="noopener">Log in to claim</a>' : NL_FOUND.includes(m) ? '' : mine.length >= 2 ? '' : mine.length ? `<button class="push" data-c="myplot" data-id="${esc(mine[0])}">Go to my plot</button>` : '<button class="push p" id="nlClaim">Claim this plot</button>'; }
+  const note = !u && se && NL_FOUND.includes(m) ? "Founder accounts don't get a plot." : !u && mine.length >= 2 ? 'Two plots is the most anyone can have.' : !u && mine.length ? (() => { const mq = NL.q.find(x => x[0] === mine[0]), w = mq ? nlWhere(mq) : ['', mine[0]]; return 'One free plot each. Yours is ' + esc(w[0] ? w[0] + ' · ' : '') + esc(w[1].toLowerCase()) + '.'; })() : u ? 'Soon you build your Dream Home right here on the map.' : 'Free for every citizen: one plot each until Vinland has 10,000 followers.';
+  c2.innerHTML = `<button class="x" data-c="close" aria-label="Close">×</button><div class="k">${esc(k)}</div><div class="t">${esc(t)}</div><div class="u">${st} · ${q[3]} × ${q[4]} m</div>
+    <div class="u" style="opacity:.75">${note}</div>${act ? `<div class="row">${act}</div>` : ''}`;
+  c2.hidden = false; const b = document.getElementById('nlClaim');
+  if (b) b.onclick = () => { b.disabled = true; b.textContent = 'Claiming…'; socApi({ action: 'land_claim', token: se.token, plot: q[0] }).then(r => {
+      if (r && r.ok) { NLC.by.set(q[0], m); plotCard2D(q); wake(); if (window.CPLOT) CPLOT.areaOn('reload'); return; }
+      b.textContent = r && r.error === 'taken' ? 'Someone just claimed it' : r && r.error === 'have' ? 'You already have your free plot' : r && r.error === 'max' ? 'Two plots is the most' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
+      nlLoad().then(() => setTimeout(() => plotCard2D(q), 1600)); }).catch(() => { b.disabled = false; b.textContent = 'No internet, try again'; }); }; }
+function nlAt(wx, wz) { if (!NL || V.s <= .5) return null; return NL.q.find(q => { const dx = wx - q[1], dz = wz - q[2], c = Math.cos(q[5]), sn = Math.sin(q[5]); return Math.abs(dx * c - dz * sn) < q[3] / 2 && Math.abs(dx * sn + dz * c) < q[4] / 2; }) || null; }
+function pick(px, py) { const wx = V.cx + (px - V.W / 2) / V.s, wz = V.cz + (py - V.H / 2) / V.s, lim = Math.max(7, 16 / V.s); let best = null, bd = lim; V.selPlot = null;
+  { const q = nlAt(wx, wz); if (q) { if (NLC.st === 'wait' && !NLC.t) nlLoad().then(() => plotCard2D(q)); return plotCard2D(q); } }
   if (MD && MD.slots && V.s > 1.5) { let si = -1, sd = 4.2; MD.slots.forEach((q, i) => { const d = Math.hypot(q[0] - wx, q[1] - wz); if (d < sd) { sd = d; si = i; } }); if (si >= 0) return shopCard(si); }
   { const st = MD && MD.places.find(q => q[0] === 'Vinland National Stadium'); if (st && wx > st[1] && wx < st[1] + st[3] && wz > st[2] && wz < st[2] + st[4]) return stadiumCard2D(); }
   V.homes.forEach(h => { const d = Math.hypot(h.x - wx, h.z - wz) - (h.bid ? 3 : 0); if (d < bd) { bd = d; best = h; } });
@@ -691,7 +730,8 @@ function init2D() {
   V.cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); }, { passive: false });
   V.el.addEventListener('click', e => { const z = e.target.closest('[data-z]'); if (z) { zoomAt(+z.dataset.z > 0 ? 1.6 : 1 / 1.6, V.W / 2, V.H / 2); return; }
     const c = e.target.closest('[data-c]'); if (!c) return; const a = c.dataset.c;
-    if (a === 'close') card(null); else if (a === 'pick') { const h = V.homes.find(x => x.n === +c.dataset.n); if (h) { if (!h.bid || !V.sel || V.sel.bid !== h.bid) goTo(h); card(h); } }
+    if (a === 'myplot') { const q = NL && NL.q.find(x => x[0] === c.dataset.id); if (q) { V.cx = q[1]; V.cz = q[2] + 40 / Math.max(V.s, 2); V.s = Math.max(V.s, 2.4); clampV(); plotCard2D(q); } return; }   // 14 Dec
+    if (a === 'close') { V.selPlot = null; card(null); } else if (a === 'pick') { const h = V.homes.find(x => x.n === +c.dataset.n); if (h) { if (!h.bid || !V.sel || V.sel.bid !== h.bid) goTo(h); card(h); } }
     else if (a === 'knock') socDo({ action: 'knock', to: c.dataset.u });
     else if (a === 'going') socDo({ action: 'going', party: c.dataset.p, on: c.dataset.on === '1' }, c.dataset.on === '1' ? "You're going 🎉 Open Vinland during the party for your stamp." : '');
     else if (a === '3d' && V.sel) { const h = V.sel, key = h.status === 'hidden' || h.villa ? String(h.n) : h.user; try { history.replaceState(null, '', location.pathname + '?home=' + encodeURIComponent(key)); } catch (er) {} setMode('3d', true); if (window.VIN3D_API) window.VIN3D_API.select(key); }
@@ -888,7 +928,11 @@ await VYLD(); const RIVER_MX = z => { if (z < 1850) return 0; const k = Math.min
 await VYLD(); const RIVER_WD = z => z < 1850 ? 0 : Math.min(40, (z - 1850) / 60);   // and slowly widens downstream
 // (Dev, 28 Nov) THE NEW LAND, first area: Vinland Forest, a big wild strip west of town where citizens claim plots and the trees make way.
 // Its edge is soft and wobbly on purpose (Dev: "natural, not rectangles"). d(x, z) < 1 = inside. Test link only for now (?cozy&hud).
-await VYLD(); const NEWLAND = /[?&]hud\b/.test(location.search), COZYG = NEWLAND && /[?&]cozy\b/.test(location.search);
+await VYLD(); const NEWLAND = /[?&]hud\b/.test(location.search) || !/[?&]cozy\b/.test(location.search), COZYG = /[?&]hud\b/.test(location.search) && /[?&]cozy\b/.test(location.search);   // 14 Dec (Dev: "bring the NEW CITY and the COUNTRYSIDE onto the PUBLIC 3D map"): on every map link now; the old ?cozy game (no hud) stays as it was
+await VYLD(); const NCLT = /[?&]lt\b/.test(location.search) || (NEWLAND && !COZYG);   // the newest New City (the test game's ?lt layout: every block open, the 7 Dec sizes) on the maps; the public game ?cozy&hud keeps its own
+await VYLD(); const NL_LIGHT = o => { if (!COZYG) o.traverse(m => { const g = m.geometry; if (!g || g.userData.keep) return; g.computeBoundingSphere(); g.computeBoundingBox();   // 14 Dec: once a piece of the New City / Countryside is on the graphics chip,
+  const drop = function () { this.array = new this.array.constructor(0); }; Object.values(g.attributes).forEach(at => at.onUpload(drop)); if (g.index) g.index.onUpload(drop); }); return o; };   // the browser's own copy is let go (phones: ~40 MB less). Nothing reads them back: plot taps use the plot plan
+await VYLD(); const NLG = { city: new THREE.Group(), ranch: new THREE.Group() }; NLG.city.name = 'newcity'; NLG.ranch.name = 'countryside'; if (!COZYG) { scene.add(NLG.city); scene.add(NLG.ranch); }   // the two areas load into these when you come near (below, AREAS)
 await VYLD(); const VIN_FOREST = window.VIN_FOREST = { cx: -2700, cz: 1000, a: 740, b: 1720, n: 4.5 };
 await VYLD(); VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
   return r / (1 + 0.17 * (0.55 * Math.sin(3 * t + 1.3) + 0.3 * Math.sin(7 * t + 2.6) + 0.15 * Math.sin(13 * t + 3.9)) + 0.03 * Math.sin(29 * t + 1)); };
@@ -914,6 +958,18 @@ await VYLD(); VIN_RANCH.towns = [   // 1 Dec (Dev: "two major big towns, one on 
   { name: 'Ashford', kind: 'market town', x: -290, z: 2867, i0: -2, i1: 2, j0: -3, j1: 3, lim: { i0: -5, i1: 5, j0: -8, j1: 8 }, road: 'Bridge Road',
     svc: { '0,0': 'square', '-1,0': 'shops', '1,0': 'shops', '0,1': 'shops', '0,-1': 'shops', '1,-1': 'civic', '-1,-1': 'market', '2,2': 'pond', '-2,-3': 'stables' },
     ew: ['North Street', 'Bakers Lane', 'Well Street', 'Hay Street', 'Cart Street', 'Kiln Street', 'Ash Street', 'Church Street', 'Bridge Road', 'Town Street', 'Green Street', 'School Street', 'Hollow Lane', 'Oak Street', 'Linden Street', 'Fern Street', 'Meadow Street', 'South Street'] }];
+// (14 Dec: copied from map-test for the public claim card, unchanged) 4 Dec (Dev: "click a plot on the 3D map and claim it"): the countryside plot list, made here from the plan so the 3D map and the game
+// (cozy2.js 6j, RAN.plots) have the same ids, places and addresses. Same rules as the game: town blocks (2 rows of 2 twins), then farm plots.
+await VYLD(); VIN_RANCH.plotList = () => { const P = VIN_RANCH; if (P._pl) return P._pl; const { TG, TBW, TP, PS } = P.block, PH2 = PS / 2, out = [];
+  const towns = P.towns.map(t => Object.assign({}, t, { xa: t.x + (t.i0 - 0.5) * TP, xb: t.x + (t.i1 + 0.5) * TP, za: t.z + (t.j0 - 0.5) * TP, zb: t.z + (t.j1 + 0.5) * TP }));
+  let IDB = 0; towns.forEach(t => { const lm = t.lim || t; t.idb = IDB; t.lc = lm.i1 - lm.i0 + 1; IDB += t.lc * (lm.j1 - lm.j0 + 1) * 4; });
+  towns.forEach(t => { const lm = t.lim || t; for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { if (t.svc[i + ',' + j]) continue; const bx = t.x + i * TP - TBW / 2, bz = t.z + j * TP - TBW / 2;
+    if ([[bx, bz], [bx + TBW, bz], [bx, bz + TBW], [bx + TBW, bz + TBW]].some(([a, b]) => P.d(a, b) > 0.95)) continue;
+    for (let v = 0; v < 2; v++) { const row = [0, 1].map(u => ({ x: bx + PH2 + u * (PS + TG), z: bz + PH2 + v * (PS + TG), ry: v ? 0 : Math.PI, town: t.name, st: j + v, col: (i - lm.i0) * 2 + u,
+        id: 'RC' + (t.idb + ((j - lm.j0) * t.lc + (i - lm.i0)) * 4 + v * 2 + u + 1) }));
+      row[0].twin = row[1].id; row[1].twin = row[0].id; row.forEach(q => { q.addr = (q.ry === 0 ? 2 * q.col + 1 : 2 * q.col + 2) + ' ' + t.ew[q.st - lm.j0]; q.where = q.addr + ', ' + t.name; out.push(q); }); } } });
+  let FID = IDB; (P.farms || []).forEach(f => out.push({ x: f.x, z: f.z, ry: f.ry, farm: true, addr: 'Farm ' + f.n + ', ' + f.road, where: 'Farm ' + f.n + ', ' + f.road, id: 'RC' + (++FID) }));
+  P.byId = new Map(out.map(q => [q.id, q])); return (P._pl = out); };
 await VYLD(); (() => { const P = VIN_RANCH, B = P.block, T = B.TP, PH = B.PS / 2, R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(3017);
   P.towns.forEach(t => { const m = t.lim; t.la = t.x + (m.i0 - 0.5) * T; t.lb = t.x + (m.i1 + 0.5) * T; t.lza = t.z + (m.j0 - 0.5) * T; t.lzb = t.z + (m.j1 + 0.5) * T;
     t.xa = t.x + (t.i0 - 0.5) * T; t.xb = t.x + (t.i1 + 0.5) * T; t.za = t.z + (t.j0 - 0.5) * T; t.zb = t.z + (t.j1 + 0.5) * T; });
@@ -1002,7 +1058,7 @@ await VYLD(); (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW
   C.blocks = []; C.plots = []; C.squares = []; let pid = 0;
   // 5 Dec (Dev: "have the city square in the middle"): the same number of blocks on every side of City Hall. The extra strips on the far sides
   // are left empty (their plot ids are skipped, so every other plot keeps its id).
-  const TRIM = /[?&]lt\b/.test(location.search), LIM = { i: 99, j: 99 }; if (TRIM) { const m = {}; C.districts.forEach(({ sx, sz }) => { for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue; m['i' + sz] = Math.max(m['i' + sz] ?? -1, i); }
+  const TRIM = NCLT, LIM = { i: 99, j: 99 }; if (TRIM) { const m = {}; C.districts.forEach(({ sx, sz }) => { for (let i = 0; i < 40; i++) { const z = C.cz + sz * (C.AV / 2 + C.ST + i * TZ), za = Math.min(z, z + sz * BW), zb = Math.max(z, z + sz * BW); if (za < C.za || zb > C.zb) continue; m['i' + sz] = Math.max(m['i' + sz] ?? -1, i); }
     for (let j = 0; j < 60; j++) { const x = C.cx + sx * (C.AV / 2 + C.ST + j * TX), xa = Math.min(x, x + sx * BD), xb = Math.max(x, x + sx * BD); if (xa < C.xa || xb > C.xb) continue; m['j' + sx] = Math.max(m['j' + sx] ?? -1, j); } });
     LIM.i = Math.min(m['i-1'], m['i1']); LIM.j = Math.min(m['j-1'], m['j1']); }
   // 5 Dec (Dev picked B): the new plot cut, on ONE test block first (the block that had NC41-NC50). Per side of the block, along the 120 m street:
@@ -1017,7 +1073,7 @@ await VYLD(); (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW
     const I = Math.min(LIM.i, Math.max(...cells.map(c => c.i))), J = Math.min(LIM.j, Math.max(...cells.map(c => c.j))), mi = I >> 1, mj = J >> 1; D.mi = mi; D.mj = mj;
     cells.forEach(c => { c.x = (c.xa + c.xb) / 2; c.z = (c.za + c.zb) / 2; c.D = D; if (c.i === mi && c.j >= mj && c.j <= mj + 2) { c.kind = ['shops', 'plaza', 'services'][c.j - mj]; c.open = true; C.blocks.push(c); C.squares.push(c); pid += 10; } });
     cells.forEach(c => { if (c.kind) return; if (c.i > LIM.i || c.j > LIM.j) { pid += 10; return; } const near = (c.i <= mi + 1 && c.j >= mj - 1 && c.j <= mj + 3) || (c.i === 0 && c.j <= mj + 3), byHall = Math.abs(c.x - C.cx) < C.RX + TX && Math.abs(c.z - C.cz) < C.RZ + TZ;   // open now: the band from the avenue to the District Square, and the blocks round City Hall
-      c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = near || byHall || /[?&]lt\b/.test(location.search); C.blocks.push(c);   // 5 Dec (Dev): the test game (&lt) opens the WHOLE New City; the live game keeps the first band
+      c.kind = hsh(c.i, c.j, 7 + D.di) < 0.08 && Math.abs(c.i - mi) + Math.abs(c.j - mj - 1) > 2 ? 'park' : 'homes'; c.open = near || byHall || NCLT; C.blocks.push(c);   // 5 Dec (Dev): the test game (&lt) opens the WHOLE New City; the live game keeps the first band
       if (c.kind === 'homes' && (TRIM || CUT.has(pid + 1)))   /* 6 Dec (Dev: "make all plots as those 6"): the test game cuts EVERY home block the new way */ { c.cut = cutPlots(c, pid + 1, D); pid += 10; if (c.open) C.plots.push(...c.cut); } else if (c.kind === 'homes') for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const p = { id: 'NC' + (++pid), x: c.xa + C.PD / 2 + r * C.PD, z: c.za + C.PW / 2 + u * C.PW, ry: r ? Math.PI / 2 : -Math.PI / 2, block: c, district: D.name }; if (c.open) C.plots.push(p); }
       else pid += 10; }); });
   C.open = C.blocks.filter(b => b.open);
@@ -1050,7 +1106,7 @@ await VYLD(); (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW
     C.open.forEach(b => { R(b.xa - C.ST, b.za - C.ST, b.xb + C.ST, b.za); R(b.xa - C.ST, b.zb, b.xb + C.ST, b.zb + C.ST); R(b.xa - C.ST, b.za, b.xa, b.zb); R(b.xb, b.za, b.xb + C.ST, b.zb); });   // streets
     const H = window.VIN_HWY; if (H) { R(H.x0, H.z - H.hw - 2, H.x1, H.z + H.hw + 2); H.cross.forEach(x => { R(x - H.cw - 2, H.cz0, x + H.cw + 2, H.cz1); R(x - H.ring - 2, H.z - H.ring - 2, x + H.ring + 2, H.z + H.ring + 2); }); } }
   console.log('new city:', C.blocks.length, 'blocks,', C.open.length, 'open,', C.plots.length, 'open home plots,', pid, 'in the full plan,', TH.length, 'things'); })();
-await VYLD(); if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color();
+await VYLD(); const NC_BUILD = () => { const C = VIN_CITY, Pp = [], Cc = [], cc = new THREE.Color(), ADD = o => (COZYG ? scene : NLG.city).add(NL_LIGHT(o));   // 14 Dec: a builder, run when you come near (the game runs it at once)
   const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
   const quad1 = (x0, z0, x1, z1, y, col) => { tri([x0, y, z0], [x0, y, z1], [x1, y, z1], col); tri([x0, y, z0], [x1, y, z1], [x1, y, z0], col); };
   const quad = (x0, z0, x1, z1, y, col) => { const nx = Math.max(1, Math.ceil(Math.abs(x1 - x0) / 40)), nz = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 40)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) quad1(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz, x0 + (x1 - x0) * (i + 1) / nx, z0 + (z1 - z0) * (j + 1) / nz, y, col); };
@@ -1115,21 +1171,21 @@ await VYLD(); if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THRE
     for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const x0 = b.xa + r * C.PD + 1, z0 = b.za + u * C.PW + 1; quad(x0, z0, x0 + C.PD - 2, z0 + C.PW - 2, YA, (r + u) % 2 ? '#9fcd6a' : '#a7d273');
       [[x0, z0], [x0 + C.PD - 2, z0], [x0, z0 + C.PW - 2], [x0 + C.PD - 2, z0 + C.PW - 2]].forEach(([a, c]) => box(0.4, 1, 0.4, a, YA, c, LINE)); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.receiveShadow = true; m.castShadow = true; m.userData.place = 'land'; scene.add(m);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.receiveShadow = true; m.castShadow = true; m.userData.place = 'land'; ADD(m);
   // the kit pieces as one mesh: the game asks for the near version (cozy2 section 1 calls this before it copies the map), the plain map the light one
   C.buildKit = lod => { if (C.layoutOnly || C.kitMesh || !window.VCK || !window.VCK.raw) return; const K = window.VCK, Kp = [], Kc = [], Y = YA - 0.15, MAP = lod >= 2, cache = new Map();
     C.things.forEach(([n, o, x, z, r]) => { if (MAP && /bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; const key = n + JSON.stringify(o); let R = cache.get(key); if (!R) { try { R = K.raw(n, Object.assign({}, o, { lod })); } catch (e) { return; } cache.set(key, R); }
       const c = Math.cos(r), s = Math.sin(r); ['main', 'glass', 'glow'].forEach(b => { const P = R[b].p, Q = R[b].c; for (let i = 0; i < P.length; i += 3) { const lx = P[i], lz = P[i + 2]; Kp.push(x + lx * c + lz * s, P[i + 1] + Y, z - lx * s + lz * c); Kc.push(Q[i], Q[i + 1], Q[i + 2]); } }); });
     const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
-    const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
+    const km = C.kitMesh = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; ADD(km); };
   if (!COZYG) { if (window.VCK && window.VCK.raw) C.buildKit(2); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=4dec'; sc.onload = () => C.buildKit(2); document.head.appendChild(sc); } } 
   // 4 Dec (Dev: "place it here in middle"): the cozy City Hall (map/vkit/toykit.js, soft cozy look) on the City Hall plaza, facing the first city (west). One group, 5 draws.
-  const SQS = /[?&]lt\b/.test(location.search);   // 7 Dec (Dev: "make city square building small a little"): TEST links only, City Hall 1.5 -> 1.25, corner buildings 0.85, the 16 shops 1.2 -> 1.0, each in its own spot
+  const SQS = NCLT;   // 7 Dec (Dev: "make city square building small a little"): TEST links only, City Hall 1.5 -> 1.25, corner buildings 0.85, the 16 shops 1.2 -> 1.0, each in its own spot
   C.hall = { x: C.cx, z: C.cz, r: -Math.PI / 2, s: SQS ? 1.25 : 1.5 };
   const loadJs = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   C.buildHall = lod => C.hallMesh ? Promise.resolve(C.hallMesh) : (window.VCK && window.VCK._h ? Promise.resolve() : loadJs('vkit/cozykit.js?v=4dec')).then(() => window.VCK.toy ? 0 : loadJs('vkit/toykit.js?v=5dec6')).then(() => {
     if (C.hallMesh) return C.hallMesh; VCK.toy.look('cozy'); const g = C.hallMesh = VCK.toy.cityHall({ lod: lod ? 1 : 0 }), H = C.hall;
-    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(g); scene.add(g);
+    g.position.set(H.x, YA + 0.08, H.z); g.rotation.y = H.r; g.scale.setScalar(H.s); g.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(g); ADD(g);
     try { C.buildSquare(lod || PHONE); } catch (e) { console.warn('city square', e); } return g; }).catch(e => console.warn('city hall', e));
   // 5 Dec (Dev's sketch + pictures): the City Square corner buildings: police, post office, hospital, transit, each filling its corner block.
   // (Dev: "first make those four, then we will talk": no shops / parks in the gaps yet.)
@@ -1164,11 +1220,11 @@ await VYLD(); if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THRE
     B.forEach((b, mi) => { if (!b[0].length) return; pos.set(b[0], at * 3); col.set(b[1], at * 3); G.addGroup(at, b[0].length / 3, mi); at += b[0].length / 3; });
     G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); G.computeVertexNormals(); G.computeBoundingSphere();
     const M = new THREE.Mesh(G, mats); M.castShadow = M.receiveShadow = true; root.add(M); C.sqMesh = root; C.sqTris = np / 9;
-    root.position.y = YA + 0.08; root.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(root); scene.add(root);
+    root.position.y = YA + 0.08; root.traverse(m => { if (m.isMesh) m.userData.place = 'land'; }); C.flatten(root); ADD(root);
     if (window.whenKit) whenKit(() => C.kitShops(KS, X, Z, root.position.y)); return root; };
   // the 16 shops (kit pieces, 32 x 30 m lots drawn 1.2x): every flat-colour part merged into 2 vertex-colour meshes, glass by material,
   // sign words kept as they are, all ink outlines in one line mesh. About 40 draws for all 16.
-  C.kitShops = (KS, X, Z, Y0) => { if (C.kitShopMesh || !window.VinlandKit) return; const K = window.VinlandKit, SC = /[?&]lt\b/.test(location.search) ? 1.0 : 1.2, out = new THREE.Group(), T = new THREE.Group();
+  C.kitShops = (KS, X, Z, Y0) => { if (C.kitShopMesh || !window.VinlandKit) return; const K = window.VinlandKit, SC = NCLT ? 1.0 : 1.2, out = new THREE.Group(), T = new THREE.Group();
     KS.forEach(([key, x, z, r, dz]) => { let g; try { g = K.make(key, {}); } catch (e) { console.warn('shop', key, e); return; }
       const h = new THREE.Group(); h.position.set(X + x, Y0, Z + z); h.rotation.y = r; g.scale.setScalar(SC); g.position.z = dz; h.add(g); T.add(h);
       const c = Math.cos(r), s = Math.sin(r); C.sqSolid.push({ x: X + x, z: Z + z, c, s, f: [-15 * SC, -9 * SC + dz, 7 * SC, 9 * SC + dz] }); });
@@ -1187,12 +1243,13 @@ await VYLD(); if (NEWLAND) { const C = VIN_CITY, Pp = [], Cc = [], cc = new THRE
     other.forEach(({ m, L }) => { const P = [], N = []; L.forEach(([g0, w]) => { const ge = g0.index ? g0.toNonIndexed() : g0.clone(); ge.applyMatrix4(w); if (!ge.attributes.normal) ge.computeVertexNormals(); P.push(ge.attributes.position.array); N.push(ge.attributes.normal.array); });
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(cat(P), 3)); G.setAttribute('normal', new THREE.BufferAttribute(cat(N), 3)); G.computeBoundingSphere(); const M = new THREE.Mesh(G, m); M.userData.place = 'land'; out.add(M); });
     if (lines.length && inkM) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(cat(lines), 3)); G.computeBoundingSphere(); out.add(new THREE.LineSegments(G, inkM)); }
-    scene.add(out); C.kitShopMesh = out; C.kitShopTris = out.children.reduce((t, m) => t + (m.isMesh ? m.geometry.attributes.position.count / 3 : 0), 0); };
+    ADD(out); C.kitShopMesh = out; C.kitShopTris = out.children.reduce((t, m) => t + (m.isMesh ? m.geometry.attributes.position.count / 3 : 0), 0); };
   { const f0 = C.free, H = C.hall, X = H.x, Z = H.z, k = H.s;   // walking: the hall body and its porch are solid (local footprint turned to face west)
     C.free = (x, z) => f0(x, z) && !(C.hallMesh && ((x > X - 1 * k && x < X + 12.2 * k && Math.abs(z - Z) < 12.7 * k) || (x > X - 6.6 * k && x < X - 1 * k && Math.abs(z - Z) < 5.3 * k)));
     const inSq = (x, z) => C.sqMesh && C.sqSolid.some(q => { const dx = x - q.x, dz = z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; return lx > q.f[0] && lx < q.f[2] && lz > q.f[1] && lz < q.f[3]; });
     const f1 = C.free; C.free = (x, z) => f1(x, z) && !inSq(x, z); }
-  if (!COZYG) C.buildHall(0); }
+  if (!COZYG) C.buildHall(0); };
+await VYLD(); const AREAS = []; if (COZYG) NC_BUILD(); else if (NEWLAND) AREAS.push({ name: 'city', g: NLG.city, box: [VIN_CITY.x0, VIN_CITY.x1, VIN_CITY.z0, VIN_CITY.z1], build: NC_BUILD });
 // ================= THE COUNTRYSIDE (Dev, 23 Nov: "our country is big"): farms, forests, lakes, villages and low hills out to the horizon =================
 // One painted ground (canvas texture, transparent over the built land, the river and the sea) + low-poly hills + instanced trees, barns and
 // village houses. No plots out here yet: new districts can grow into it later. Phones get fewer trees.
@@ -1269,7 +1326,7 @@ await VYLD(); (() => {
   const land = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.5 })); land.rotation.x = -Math.PI / 2; land.position.set((X0 + X1) / 2, 0.22, (Z0 + Z1) / 2);   // well above the base ground: no stripes from far away
   land.material.userData.cutout = true; land.receiveShadow = false; land.userData.place = 'land'; scene.add(land); pickables.push(land);
   // 29 Nov (Dev: "add it on the 3D map so people can see it"): Ranch Town on the map itself (streets, plots, Town Square, service buildings). The game draws its own, so only without ?cozy.
-  if (NEWLAND && !COZYG) { const B = VIN_RANCH.block, Pp = [], Cc = [], cc = new THREE.Color(), PH = B.PS / 2;
+  if (NEWLAND && !COZYG) AREAS.push({ name: 'ranch', g: NLG.ranch, box: [VIN_RANCH.cx - VIN_RANCH.a, VIN_RANCH.cx + VIN_RANCH.a, VIN_RANCH.cz - VIN_RANCH.b, VIN_RANCH.cz + VIN_RANCH.b], build: () => { const B = VIN_RANCH.block, Pp = [], Cc = [], cc = new THREE.Color(), PH = B.PS / 2, ADD = o => NLG.ranch.add(NL_LIGHT(o));   // 14 Dec: a builder, run when you come near
     const tri = (a, b, c, col) => { Pp.push(...a, ...b, ...c); cc.set(col); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
     const quad = (x0, z0, x1, z1, y, col) => { tri([x0, y, z0], [x0, y, z1], [x1, y, z1], col); tri([x0, y, z0], [x1, y, z1], [x1, y, z0], col); };
     const box = (w, h, d, x, y, z, col) => { const X = [x - w / 2, x + w / 2], Y = [y, y + h], Z = [z - d / 2, z + d / 2], v = (i, j, k) => [X[i], Y[j], Z[k]], f = (a, b, c, e) => { tri(a, b, c, col); tri(a, c, e, col); };
@@ -1305,14 +1362,14 @@ await VYLD(); (() => {
     P.farms.forEach(f => { rq(f.x, f.z, B.PS, B.PS, f.ry, 0.31, '#a7d273'); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const c = Math.cos(f.ry), s = Math.sin(f.ry), x = f.x + a * PH * c + b * PH * s, z = f.z - a * PH * s + b * PH * c; box(0.5, 1.2, 0.5, x, 0.3, z, '#f2efe6'); }); });
     P.woods.forEach(([x, z, r]) => { for (let q = 0; q < r / 3; q++) { const a = q * 2.4, d = Math.sqrt((q + 0.5) / (r / 3)) * r; tree(x + Math.cos(a) * d, z + Math.sin(a) * d, 1 + (q % 3) * 0.2); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
-    const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; scene.add(town);
+    const town = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); town.castShadow = true; town.receiveShadow = true; town.userData.place = 'land'; ADD(town);
     const kitGo = () => { const K = window.VCK, Kp = [], Kc = [], Y = 0.32, put = (name, o, x, z, rot) => { let r; try { r = K.raw(name, Object.assign({}, o, { lod: 2 })); } catch (e) { return; } const c = Math.cos(rot), sn = Math.sin(rot);
         ['main', 'glass', 'glow'].forEach(n => { const Pq = r[n].p, Cq = r[n].c; for (let i = 0; i < Pq.length; i += 3) { const lx = Pq[i], lz = Pq[i + 2]; Kp.push(x + lx * c + lz * sn, Pq[i + 1] + Y, z - lx * sn + lz * c); Kc.push(Cq[i], Cq[i + 1], Cq[i + 2]); } }); };
       kitQ.forEach(([kind, x, z, b]) => { if (kind === 'bridge') { put('bridge', b.road ? { len: Math.round(b.len), w: b.w, road: true } : { len: Math.round(b.len) }, x, z, Math.PI / 2); return; }
         K.blocks[kind]({ x, z }).forEach(([n, o, lx, lz, r]) => { if (/bench|bin|planter|streetLamp|bush|bunting/.test(n)) return; put(n, o, x + lx, z + lz, r); }); });
       const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(Kp, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3)); kg.computeVertexNormals();
-      const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; scene.add(km); };
-    if (window.VCK && window.VCK.blocks) kitGo(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=4dec'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo(); document.head.appendChild(sc); } }
+      const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); km.castShadow = true; km.receiveShadow = true; km.userData.place = 'land'; ADD(km); };
+    if (window.VCK && window.VCK.blocks) kitGo(); else { const sc = document.createElement('script'); sc.src = 'vkit/cozykit.js?v=4dec'; sc.onload = () => window.VCK && window.VCK.blocks && kitGo(); document.head.appendChild(sc); } } });
   // low hills (flat-shaded, green, pine forest on top)
   const hillMats = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), lo = new THREE.Color('#86ad5c'), hi = new THREE.Color('#5e8f45'), top = new THREE.Color('#9db86a');
   HILLS.forEach(([hx, hz, r, hh]) => { const g = new THREE.PlaneGeometry(r * 2.1, r * 2.1 / 1.3, 36, 28); g.rotateX(-Math.PI / 2); const P = g.attributes.position, col = [];
@@ -1338,6 +1395,13 @@ await VYLD(); (() => {
   barns.forEach(([x, y, z]) => houses.push([x - 26, 0, z + 18, 1]));
   box(houses, 9, 6, 9, '#f2e2c0'); roof(houses, 9, 4.5, 9, '#c8603f', 6);
 })();
+// 14 Dec (Dev: "the new areas load only when someone flies near them, like the airport"): the New City and the Countryside are built the first time
+// your view comes within 500 m of them (or within 1.5 km from high up, over 1.2 km), then kept; hidden again when you're far. The opening view of the town
+// never builds them. The cheap parts stay at the start: the ground colour under them, no old trees or farms on them, the highway.
+await VYLD(); if (AREAS.length) { const near = (A, x, z, m) => { const [x0, x1, z0, z1] = A.box; return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < m; };
+  setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused) || !window.__vinReady) return; try { const t = controls.target, c = camera.position, hi = c.y > 1200;   /* after the map is ready (controls and kick exist by then) */
+    AREAS.forEach(A => { if (!A.done && (near(A, t.x, t.z, 500) || (hi && near(A, t.x, t.z, 1500)))) { A.done = true; try { A.build(); } catch (e) { console.warn('map: area', A.name, e); } kick(1500); if (window.CPLOT) CPLOT.areaOn(A.name); }
+      if (A.done) { const v = near(A, t.x, t.z, 3500) || (hi && near(A, t.x, t.z, 5000)); if (A.g.visible !== v) { A.g.visible = v; kick(); } } }); } catch (e) { console.warn('map: areas', e); } }, 800); }
 
 await VYLD(); const spots = []; let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 await VYLD(); for (let i = 0; i < 160000 && spots.length < 11000; i++) {
@@ -5152,8 +5216,68 @@ await VYLD(); const eduLbls = [['School', 'bld', new THREE.Vector3(EDU.school.x,
   ['Villa Lane', 'area', new THREE.Vector3(60, 2, NORTH.zc - 20)], ['Business District', 'area', new THREE.Vector3(600, 2, -12)], ['Central Bridge', 'area', new THREE.Vector3(470, 2, -14)], ['Villa Lane', 'area', new THREE.Vector3(-60, 2, NORTH.zc - 20)], ['The Sea', 'area', new THREE.Vector3(60, 2, COAST.shore - 30)], ['Beach', 'area', new THREE.Vector3(-150, 2, COAST.shore + 22)], ['North-east district', 'area', new THREE.Vector3(96, 2, NORTH.zc - 70)], ['North-west district', 'area', new THREE.Vector3(-96, 2, NORTH.zc - 70)], ['Canal', 'area', new THREE.Vector3(0, 2, NORTH.zc + 100)], ['South district', 'area', new THREE.Vector3(-70, 2, 300)], ['South-east district', 'area', new THREE.Vector3(236, 2, 300)], ['North Shore', 'area', new THREE.Vector3(168, 2, -640)], ['North Shore', 'area', new THREE.Vector3(-168, 2, -640)], ['Transport Hub · coming soon', 'area', new THREE.Vector3(224, 2, NORTH.zc)], ['Planned land', 'area', new THREE.Vector3(-224, 2, NORTH.zc)], ['South-west district', 'area', new THREE.Vector3(-236, 2, 300)], ...[1, -1].flatMap(s => LANES.path.map(px => ['Garden Lane', 'area', new THREE.Vector3(s * px, 2, SOUTH.cross + 9)]))].map(([t, k, lp]) => {
   const el = document.createElement('div'); el.className = 'lbl ' + k; el.textContent = t; document.getElementById('labels').appendChild(el); return { el, lp }; });
 await VYLD(); function updateEduLabels() { const W = wrap.clientWidth, H = wrap.clientHeight;
-  eduLbls.forEach(l => { vv.copy(l.lp).project(camera); const d = camera.position.distanceTo(l.lp); const show = vv.z < 1 && Math.abs(vv.x) < 1.02 && Math.abs(vv.y) < 1.02 && d < (l.far || (narrow ? 230 : 320)) && (!l.far || !AIRP.g || AIRP.g.visible);   /* far: the airport's name shows from further away */
+  eduLbls.forEach(l => { vv.copy(l.lp).project(camera); const d = camera.position.distanceTo(l.lp); const show = vv.z < 1 && Math.abs(vv.x) < 1.02 && Math.abs(vv.y) < 1.02 && d < (l.far || (narrow ? 230 : 320)) && (!l.vis || l.vis());   /* far: the airport's name shows from further away */
     l.el.hidden = !show; if (show) { l.el.style.left = ((vv.x + 1) / 2 * W) + 'px'; l.el.style.top = ((1 - vv.y) / 2 * H) + 'px'; } }); }
+// ================= CLAIM A PLOT ON THE MAP (14 Dec, Dev: New City + Countryside public "together with 'Claim this plot'") =================
+// From the test map (map-test, 4-5 Dec), with today's rules: the real server claim (login, citizen, one free plot each until 10,000 followers, two at most,
+// founders never, taken = refused; nothing next door is kept since 9 Dec). Tap a home plot in the New City or a Countryside town/farm (only once that
+// area has loaded) = a card: Free → Claim this plot · Yours → "Build your home · coming soon" (the builder on the map comes next) · Claimed by @name.
+// Claimed plots get a warm tint and a little sign post; the "Claimed by @name" words show only for the nearest few (one cheap mesh for all the signs).
+await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', socApi = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
+  const CT = VIN_CITY, NTX = 2 * CT.PD + CT.ST, NTZ = 5 * CT.PW + CT.ST;
+  const NPL = (CT.plots || []).filter(p => !(Math.abs(p.block.x - CT.cx) < CT.RX + NTX && Math.abs(p.block.z - CT.cz) < CT.RZ + NTZ)), NBY = new Map(NPL.map(p => [p.id, p]));   // home plots only (not the big-shop blocks round City Hall)
+  const PL = VIN_RANCH.plotList(), PH2 = VIN_RANCH.block.PS / 2, plotOf = id => VIN_RANCH.byId.get(id) || NBY.get(id), areaOf = id => /^NC/.test(id) ? 'city' : 'ranch';
+  const whereOf = id => { const q = plotOf(id); return q ? (q.district ? 'New City · ' + q.district + ' · plot ' + q.id.slice(2) : (q.farm ? 'Countryside farm · plot ' + q.id : q.town + ' · plot ' + q.id)) : id; };
+  const half = q => /^NC/.test(q.id) ? [(q.w || 24) / 2, (q.d || 32) / 2] : [PH2, PH2];
+  const C = { rows: [], st: 'wait', busy: false, on: new Set() }, FOUND = ['_mrdevsingh', 'padhalikhajaatt'], TESTERS = ['devsinghbuilds'];
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.31), hv = new THREE.Vector3();
+  const hi = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a, 0, b))), new THREE.LineBasicMaterial({ color: 0xffd34d }));
+  hi.visible = false; hi.position.y = 0.6; scene.add(hi);
+  const LB = [];   // "Claimed by @name" words: [el, plot, area]
+  let over = { city: null, ranch: null }; const paint = () => { ['city', 'ranch'].forEach(ar => { if (over[ar]) { NLG[ar].remove(over[ar]); over[ar].traverse(o => o.geometry && o.geometry.dispose()); over[ar] = null; } });
+    LB.splice(0).forEach(([el]) => el.remove());
+    ['city', 'ranch'].forEach(ar => { if (!C.on.has(ar)) return; const rows = C.rows.filter(r => areaOf(r[0]) === ar && plotOf(r[0])); if (!rows.length) return;
+      const Pp = [], Cc = [], cc = new THREE.Color(), tri = (a, b, c) => { Pp.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) Cc.push(cc.r, cc.g, cc.b); };
+      const box = (q, lx, lz, w, h, d, y0) => { const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, y, b) => [q.x + (lx + a) * c + (lz + b) * sn, y, q.z - (lx + a) * sn + (lz + b) * c], X = [-w / 2, w / 2], Z = [-d / 2, d / 2], Y = [y0, y0 + h];
+        const f = (p1, p2, p3, p4) => { tri(p1, p2, p3); tri(p1, p3, p4); }; const P = (i, j, k) => v(X[i], Y[j], Z[k]);
+        f(P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), P(1, 1, 0)); f(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)); f(P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0)); f(P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1)); f(P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)); };
+      rows.forEach(([id, u]) => { const q = plotOf(id), [hx, hz] = half(q), c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, 0.37, q.z - a * sn + b * c];
+        cc.set('#e2a87e'); tri(v(-hx + 1.5, -hz + 1.5), v(-hx + 1.5, hz - 1.5), v(hx - 1.5, hz - 1.5)); tri(v(-hx + 1.5, -hz + 1.5), v(hx - 1.5, hz - 1.5), v(hx - 1.5, -hz + 1.5));   // the warm tint
+        const sx = -hx + 3, sz = -hz + 3; cc.set('#7a5236'); box(q, sx, sz, 0.35, 2.6, 0.35, 0.3); cc.set('#fbf6ec'); box(q, sx, sz, 3.2, 1.3, 0.25, 2.2); cc.set('#2e9c8a'); box(q, sx, sz, 3.4, 0.22, 0.3, 3.5);   // the sign: post, cream board, teal cap
+        const el = document.createElement('div'); el.className = 'lbl clm'; el.textContent = 'Claimed by @' + u; document.getElementById('labels').appendChild(el);
+        const lp = new THREE.Vector3(q.x + sx * c + sz * sn, 5.2, q.z - sx * sn + sz * c); LB.push([el, q, ar]); eduLbls.push({ el, lp, far: 220, vis: () => NLG[ar].visible && LB.length <= 600 }); });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
+      const m = over[ar] = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; m.castShadow = !FAST; NLG[ar].add(m); });
+    for (let i = eduLbls.length - 1; i >= 0; i--) if (eduLbls[i].vis && eduLbls[i].el && !eduLbls[i].el.isConnected) eduLbls.splice(i, 1);   // drop the words of the last paint
+    kick(); };
+  const load = () => socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { C.st = 'on'; C.rows = r.plots.filter(x => /^(RC|NC)/.test(x[0]) && plotOf(x[0]) && !FOUND.includes(String(x[1]).toLowerCase())); paint(); } else C.st = 'off'; }).catch(() => { C.st = 'net'; });
+  const inQ = (q, x, z) => { const [hx, hz] = half(q), dx = x - q.x, dz = z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return Math.abs(dx * c - dz * sn) < hx && Math.abs(dx * sn + dz * c) < hz; };
+  const at = (x, z) => (C.on.has('ranch') && PL.find(q => inQ(q, x, z))) || (C.on.has('city') && NPL.find(q => inQ(q, x, z))) || null;
+  const me = () => { const se = socSess(); return se ? String(se.user).toLowerCase() : ''; };
+  const goPlot = id => { const q = plotOf(id); if (q) tapPlot(q); };
+  function card(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), mine = m && !TESTERS.includes(m) && C.rows.filter(r => String(r[1]).toLowerCase() === m);
+    let st, act = '';
+    if (u) { st = u === m ? 'Yours' : 'Claimed by @' + esc(row[1]); if (u === m) act = `<button class="btn" disabled style="opacity:.6">Build your home · coming soon</button>`; }
+    else if (C.st === 'wait') st = 'Free · checking…';
+    else if (C.st !== 'on') st = 'Free · could not reach the server, try again in a minute';
+    else { st = 'Free'; act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : FOUND.includes(m) ? `<p class="p">Founder accounts don't get a plot.</p>`
+        : mine && mine.length >= 2 ? `<p class="p">Two plots is the most anyone can have.</p>` : mine && mine.length ? `<p class="p">One free plot each. Yours is ${esc(whereOf(mine[0][0]))}.</p><button class="btn ghost" id="cpMine">Go to my plot</button>` : `<button class="btn" id="cpClaim">Claim this plot</button>`; }
+    const nc = /^NC/.test(q.id), title = nc ? 'New City · ' + q.district + ' · plot ' + q.id.slice(2) : (q.farm ? 'Countryside farm · plot ' + q.id : q.town + ' · plot ' + q.id);
+    const size = nc ? `${q.w || 24} × ${q.d || 32} m${q.corner ? ' · corner plot' : ''}` : `${VIN_RANCH.block.PS} × ${VIN_RANCH.block.PS} m`;
+    show(nc ? q.district : (q.addr || 'The Countryside'), title, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>${size}</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}
+      <p class="p" style="margin-top:8px;opacity:.75">${u ? 'Soon you build your Dream Home right here on the map.' : 'Free for every citizen: one plot each until Vinland has 10,000 followers.'}</p>`);
+    const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); const g2 = document.getElementById('cpMine'); if (g2) g2.onclick = () => goPlot(mine[0][0]); }
+  function claim(q, b) { const se = socSess(); if (!se || C.busy) return; C.busy = true; b.disabled = true; b.textContent = 'Claiming…';
+    socApi({ action: 'land_claim', token: se.token, plot: q.id }).then(r => { C.busy = false;
+      if (r && r.ok) { C.rows.push([q.id, String(se.user).toLowerCase(), null]); paint(); card(q); return; }
+      const msg = r && r.error === 'taken' ? 'Someone just claimed it' : r && r.error === 'have' ? 'You already have your free plot' : r && r.error === 'max' ? 'Two plots is the most' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
+      b.textContent = msg; load().then(() => setTimeout(() => card(q), 1600)); }).catch(() => { C.busy = false; b.disabled = false; b.textContent = 'No internet, try again'; }); }
+  function tapPlot(q) { clearSelection(); stopTour(); const [hx, hz] = half(q); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; hi.scale.set(hx + 0.6, 1, hz + 0.6); hi.visible = true; card(q);
+    flyTo(new THREE.Vector3(q.x, 2, q.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); }
+  setInterval(() => { if (C.on.size && !document.hidden) load(); }, 120000);   // others' claims show within 2 minutes
+  return { tap() { if (!C.on.size) return false; const pt = ray.ray.intersectPlane(plane, hv); if (!pt) return false; const q = at(pt.x, pt.z); if (!q) { hi.visible = false; return false; } tapPlot(q); return true; },
+    hide() { hi.visible = false; }, areaOn(ar) { if (ar === 'reload') { load(); return; } if (C.on.has(ar)) return; C.on.add(ar); if (C.st === 'wait' && C.on.size === 1) load(); else paint(); }, state: C, plotOf, list: PL, nlist: NPL }; })(); } catch (e) { console.error('cplot', e); }
 // ================= VINLAND INTERNATIONAL (the airport): on the public map 14 Dec (Dev: "yes, build it ... exactly as you planned") =================
 // The same model and the same spot as the test game and the test 3D map (6 Dec, made in Blender: studio airport/build_intl.py, map/models/vinland_international.glb,
 // ~0.9 MB, ~45k triangles). Only loaded when you look at it (view centre within 1.2 km) or fly high over it (camera within 2 km, 400 m up), so the opening view
@@ -5175,7 +5299,7 @@ await VYLD(); async function airportLoad() { AIRP.busy = true;
     scene.add(g); AIRP.g = g; kick(1500); } catch (e) { console.warn('map: airport', e); } AIRP.busy = false; }
 await VYLD(); if (!COZYG) setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused)) return; const d = Math.hypot(camera.position.x - AIRP.x, camera.position.z - AIRP.z), t = Math.hypot(controls.target.x - AIRP.x, controls.target.z - AIRP.z);
   if (!AIRP.g && !AIRP.busy && (t < 1200 || (d < 2000 && camera.position.y > 400))) airportLoad();   /* looking at it, or a high view over it; never from the opening view of the town */ if (AIRP.g) { const v = Math.min(d, t) < 4000; if (AIRP.g.visible !== v) { AIRP.g.visible = v; kick(); } } }, 1000);
-await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland International'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(AIRP.x, 30, AIRP.z - 120), far: 1500 }); }
+await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland International'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(AIRP.x, 30, AIRP.z - 120), far: 1500, vis: () => !AIRP.g || AIRP.g.visible }); }
 await VYLD(); function airportCard() {
   return ['South of the town, by the river · Day ' + AIRP.day, 'Vinland International',
     `<p class="p">Asked for by citizens. The airport faces the town: a terminal with 12 gates and a glass front, a control tower, a long runway, cargo sheds, hangars, a fuel farm and its own fire station. Its roads join the town's streets.</p>
@@ -5794,6 +5918,7 @@ await VYLD(); renderer.domElement.addEventListener('pointerdown', e => { if (WAL
 await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.on || DRV.on) return; if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   const p = pickAt(e.clientX, e.clientY);
   if ((!p || typeof p === 'string') && stadiumAt(e.clientX, e.clientY)) { selectStadium(); return; }   // (18 Nov) the ground under it picks as 'land', so check the stadium first
+  if (window.CPLOT) { if ((p === 'land' || !p) && CPLOT.tap()) return; CPLOT.hide(); }   // 14 Dec: a New City / Countryside plot
   if (!p) return;
   if (p.home) { selectHome(p.home); return; }
   if (p.bld) { selectBuilding(p.bld); return; }
@@ -5938,6 +6063,7 @@ await VYLD(); const LAYOUT_CSV_URL = '';
 await VYLD(); const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 await VYLD(); const NOTICES_FALLBACK = `date,notice
+14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. The Dream Home builder comes next."
 14 Dec,"Vinland International is open, south of the town by the river: 12 gates, a control tower, a long runway and its own fire station. Asked for by @ashrithsai2, @ploib14 and @swety.offside. Tap it on the map."
 30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
 18 Nov,"Vice Arena is open: a neon gaming arcade in the Business District, right behind the Dance Studio, for the GTA 6 launch. Asked for by @t4nze."
