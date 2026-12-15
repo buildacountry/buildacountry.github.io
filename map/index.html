@@ -40,6 +40,7 @@ if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search) && /
 .lbl.cafe{pointer-events:auto;cursor:pointer;font-size:12.5px;background:#2f5d4a;color:#fff8ef;border-color:#2f5d4a;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .eprice{margin:12px 0 0;font-size:.85rem;color:var(--ink-dim)}.eprice b{font-size:1.35rem;color:var(--ink);margin-right:4px}
 .lbl.home.gone{opacity:.65;text-decoration:line-through}
+.lbl.home.hotd{background:#fff6d6;border:2px solid #d4a017;color:#5a3e0e;font-size:12.5px;flex-wrap:wrap;justify-content:center;max-width:190px;box-shadow:0 2px 10px rgba(160,110,10,.35)}.lbl.home.hotd b{color:#a8761c}.lbl .hotdt{flex-basis:100%;text-align:center;font-weight:800;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8761c}
 .lbl.home.villa{background:linear-gradient(110deg,#e0a82e 0%,#f2c94c 30%,#fff8dc 45%,#f2c94c 60%,#e0a82e 100%);background-size:250% 100%;animation:villaShine 3.2s ease-in-out infinite;border:1.5px solid #a8761c;color:#3a2606;font-size:14px;font-weight:700;padding:5px 13px;box-shadow:0 2px 8px rgba(168,118,28,.4)}.lbl.home.villa b{color:#7a4a08;letter-spacing:.04em}@keyframes villaShine{0%{background-position:100% 0}60%,100%{background-position:0 0}}@media (prefers-reduced-motion:reduce){.lbl.home.villa{animation:none}}.lbl.home.villa i{font-style:normal}
 .vip{display:flex;align-items:center;gap:8px;margin:2px 0 10px;padding:9px 12px;border-radius:12px;background:linear-gradient(135deg,#fff3c2,#f2c94c 60%,#e0a82e);border:1px solid #a8761c;color:#3a2606;font-weight:700;font-size:.9rem}
 .citizen.villa{background:linear-gradient(135deg,#fff8dc,#f6dc8a);border-color:#c9a23c}
@@ -601,6 +602,9 @@ function draw() {
     if (s >= 1.3) V.labels.forEach(l => { if (l[3] === 2) text(l[0], X(l[1]), Y(l[2]), '600 11px Poppins, sans-serif', '#14233f'); }); }
   if (V.me && V.me !== sel) { const x = X(V.me.x), y = Y(V.me.z); g.beginPath(); g.arc(x, y, Math.max(7, (V.me.bid ? 7 : 5) * s), 0, 7); g.lineWidth = 3; g.strokeStyle = '#c2552d'; g.stroke(); g.beginPath(); g.arc(x, y, Math.max(7, (V.me.bid ? 7 : 5) * s) + 3, 0, 7); g.lineWidth = 1.2; g.strokeStyle = '#fffdf6'; g.stroke(); }
   const tags = []; if (V.me && V.me !== sel && s < 2.6) tags.push(['You', X(V.me.x), Y(V.me.z) - Math.max(7, 5 * s) - 12, true, false]);
+  { const t = SOC.hotd && SOC.hotd.user ? V.byUser.get(SOC.hotd.user) : null;   // 15 Dec (Dev): Home of the day: a gold ring + label, for everyone
+    if (t) { const x = X(t.x), y = Y(t.z), r = Math.max(10, (t.bid ? 8 : 6) * s) + 3; g.beginPath(); g.arc(x, y, r, 0, 7); g.lineWidth = 4.5; g.strokeStyle = '#d4a017'; g.stroke(); g.beginPath(); g.arc(x, y, r + 3.5, 0, 7); g.lineWidth = 1.5; g.strokeStyle = '#fffdf6'; g.stroke();
+      if (t !== sel && x > -40 && x < W + 40 && y > 20 && y < H + 40) tags.push(['🏆 Home of the day', x, y - r - 12, true, true]); } }
   if (SOC.friends.size) SOC.friends.forEach(u => { const h = V.byUser.get(u); if (!h || h === sel) return; const x = X(h.x), y = Y(h.z); if (x < -20 || x > W + 20 || y < 40 || y > H + 20) return;   // only you see your own friends
     g.beginPath(); g.arc(x, y, Math.max(6, (h.bid ? 7 : 5) * s), 0, 7); g.lineWidth = 2.5; g.strokeStyle = '#c9a24a'; g.stroke(); if (s < 2.6 && s >= 1.2) tags.push(['💛 ' + h.shown, x, y - Math.max(7, 5 * s) - 12, false, true]); });
   SOC.parties.forEach(p => { const h = V.byUser.get(p.host); if (!h) return; const x = X(h.x), y = Y(h.z); if (x < -40 || x > W + 40 || y < 20 || y > H + 40) return; const r = Math.max(14, (h.bid ? 10 : 7.5) * s), live = partyLive(p), C = ['#e8473a', '#f2c14e', '#3f7fbf', '#5fbf6a', '#d88fb0', '#a084c8'];
@@ -629,7 +633,7 @@ const partyLive = p => { const t = Date.parse(p.start); return t <= Date.now() &
 const partyWhen = p => { const ms = Date.parse(p.start) - Date.now(); if (ms <= 0) return 'on now'; const m = Math.ceil(ms / 6e4); return m < 60 ? 'in ' + m + ' min' : m < 1440 ? 'in ' + Math.round(m / 60) + ' h' : 'in ' + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day' : ' days'); };
 async function socLoad() { const se = socSess();
   try { let r = await socApi(se ? { action: 'state', token: se.token } : { action: 'public' }); if (r && !r.ok && se) r = await socApi({ action: 'public' });
-    if (r && r.ok) { SOC.user = r.user || ''; SOC.parties = (r.parties || []).concat(r.mine ? [r.mine] : []).filter(p => Date.parse(p.start) + 36e5 > Date.now()); SOC.byHost = new Map(SOC.parties.map(p => [p.host, p])); SOC.friends = new Set(r.friends || []); SOC.knocked = new Set(r.knockedToday || []); SOC.shifts = r.shifts || []; }
+    if (r && r.ok) { SOC.user = r.user || ''; SOC.parties = (r.parties || []).concat(r.mine ? [r.mine] : []).filter(p => Date.parse(p.start) + 36e5 > Date.now()); SOC.byHost = new Map(SOC.parties.map(p => [p.host, p])); SOC.friends = new Set(r.friends || []); SOC.knocked = new Set(r.knockedToday || []); SOC.shifts = r.shifts || []; SOC.hotd = r.hotd || null; }
   } catch (e) {}
   wake(); if (V.sel && !c2.hidden) card(V.sel); if (window.VIN3D_API && window.VIN3D_API.party) window.VIN3D_API.party(); }
 async function socDo(body, okMsg) { const se = socSess(), kn = body.action === 'knock'; if (!se || (kn ? SOC.knocked.has(body.to) : SOC.busy)) return; if (!kn) SOC.busy = true;
@@ -642,6 +646,7 @@ async function socDo(body, okMsg) { const se = socSess(), kn = body.action === '
 function nbs2D(h) { if (h.villa) return []; const flat = !!h.bid;
   return V.homes.filter(o => o !== h && o.status === 'active' && !o.villa && (flat ? o.bid === h.bid : !o.bid)).map(o => [flat ? Math.abs((o.floor || 0) - (h.floor || 0)) + Math.abs(o.n - h.n) / 1000 : Math.hypot(o.x - h.x, o.z - h.z), o]).filter(e => flat || e[0] < 40).sort((a, b) => a[0] - b[0]).slice(0, 6).map(e => e[1]); }
 function socRows(h) { if (h.status !== 'active') return ''; const u = h.user.toLowerCase(), me = SOC.user, own = me && u === me, p = SOC.byHost.get(u); let out = '';
+  if (SOC.hotd && SOC.hotd.user === u) out += `<div class="soc"><span><b>🏆 Home of the day</b>${own ? 'Everyone sees a gold ring on your home today' : 'Picked today, by fair rotation'}</span></div>`;   // 15 Dec
   if (p) { const th = THEMES[p.theme] || ['🎉', 'Party'], live = partyLive(p), when = live ? 'On now' : new Date(p.start).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' · ' + partyWhen(p);
     out += `<div class="soc"><span><b>${th[0]} ${th[1]} here</b>${esc(when)}${own ? ' · ' + (p.count || 0) + ' coming' : ''}${live && p.guests && p.guests.length ? '<br>With ' + p.guests.slice(0, 6).map(g => '@' + esc(g)).join(', ') + (p.guests.length > 6 ? ' and more' : '') : ''}</span>${own || !me || !V.me ? '' : p.going ? `<button class="push" data-c="going" data-p="${p.id}" data-on="0">Going ✓</button>` : `<button class="push p" data-c="going" data-p="${p.id}" data-on="1">I'm going</button>`}</div>`; }
   if (me && !own) out += `<div class="soc"><span>${SOC.friends.has(u) ? 'You are friends 💛' : SOC.knocked.has(u) ? 'You knocked today' : 'Say hello to @' + esc(h.user)}</span>${SOC.knocked.has(u) ? '<span class="pill">Knocked 👋</span>' : `<button class="push p" data-c="knock" data-u="${esc(u)}">👋 Knock</button>`}</div>`;
@@ -2985,11 +2990,11 @@ await VYLD(); function updateLabels() { vv.copy(hallPos).project(camera); const 
   const W = wrap.clientWidth, H = wrap.clientHeight;
   const cardH = narrow && !card.hidden ? card.offsetHeight : 0;
   homes.forEach(h => { const sel = h === selected; const d = camera.position.distanceTo(h.lp);
-    if (!sel && d >= (h.villa ? (narrow ? 260 : 360) : (narrow ? 120 : 165))) { if (!h.el.hidden) h.el.hidden = true; return; }   // far from the camera: no tag, no work
+    if (!sel && d >= (h.villa || h.hotd ? (narrow ? 260 : 360) : (narrow ? 120 : 165))) { if (!h.el.hidden) h.el.hidden = true; return; }   // far from the camera: no tag, no work
     vv.copy(h.lp).project(camera);
-    const show = vv.z < 1 && Math.abs(vv.x) < 1.02 && Math.abs(vv.y) < 1.02 && (sel || d < (h.villa ? (narrow ? 260 : 360) : (narrow ? 120 : 165)));
+    const show = vv.z < 1 && Math.abs(vv.x) < 1.02 && Math.abs(vv.y) < 1.02 && (sel || d < (h.villa || h.hotd ? (narrow ? 260 : 360) : (narrow ? 120 : 165)));
     const py = (1 - vv.y) / 2 * H; const under = py < (narrow ? 250 : 90) || (cardH && py > H - cardH);
-    h.el.hidden = !show || (under && !sel); if (!h.el.hidden) { h.el.style.left = ((vv.x + 1) / 2 * W) + 'px'; h.el.style.top = ((1 - vv.y) / 2 * H) + 'px'; h.el.classList.toggle('sel', sel); h.el.style.zIndex = sel ? 3 : h.villa ? 2 : 1;
+    h.el.hidden = !show || (under && !sel); if (!h.el.hidden) { h.el.style.left = ((vv.x + 1) / 2 * W) + 'px'; h.el.style.top = ((1 - vv.y) / 2 * H) + 'px'; h.el.classList.toggle('sel', sel); h.el.style.zIndex = sel ? 3 : h.villa || h.hotd ? 2 : 1;
       if (h.villa) { const k = Math.max(0.72, Math.min(1, 1 - (d - 90) / 340)); h.el.style.transform = `translate(-50%, -100%) scale(${k.toFixed(2)})`; h.el.style.transformOrigin = '50% 100%'; } } });   // the villa tag shrinks with distance so it never looks bigger than the villa
   shops.concat(marketCorners).forEach(s => { const sel = s === selected; const d = camera.position.distanceTo(s.lp);
     if (!sel && d >= (narrow ? 95 : 130)) { if (!s.el.hidden) s.el.hidden = true; return; }
@@ -7603,6 +7608,18 @@ await VYLD(); function partyScene() { const S5 = window.VSOC, K = window.Vinland
     colourBatch(b, guests, (o, v) => { const k = hashStr(o.h.user), st = styleOf(o.h.user) || {}; return v === 0 ? st.shirt || SHIRTS[k % SHIRTS.length] : v === 1 ? st.skin || SKINS[(k >> 2) % SKINS.length] : st.hair || HAIRS[(k >> 4) % HAIRS.length]; }); PARTY.people = guests; }
   kick(900); }
 await VYLD(); setInterval(() => { if (!document.hidden && window.VSOC && window.VSOC.parties.length) partyScene(); }, 6e4);
+// 15 Dec (Dev): HOME OF THE DAY. One gold ring on the ground round today's home (one cheap mesh) and a gold label that shows from further away.
+const HOTD = { key: '', ring: null, h: null };
+await VYLD(); function hotdScene() { const S5 = window.VSOC, u = S5 && S5.hotd && S5.hotd.user ? String(S5.hotd.user).toLowerCase() : '', h = u ? homes.find(x => x.status === 'active' && x.user.toLowerCase() === u) : null, key = h ? u + '@' + h.x + ',' + h.z : '';
+  if (key === HOTD.key) return; HOTD.key = key;
+  if (HOTD.ring) { scene.remove(HOTD.ring); HOTD.ring.geometry.dispose(); HOTD.ring = null; }
+  if (HOTD.h && HOTD.h.el) { HOTD.h.hotd = false; HOTD.h.el.classList.remove('hotd'); const t = HOTD.h.el.querySelector('.hotdt'); if (t) t.remove(); } HOTD.h = null;
+  if (!h) { kick(300); return; }
+  const r = h.villa ? 15 : h.flat ? 11 : 7.5, ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 1.3, 56), new THREE.MeshBasicMaterial({ color: 0xe0a92e, transparent: true, opacity: 0.95, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.22, h.z); ring.renderOrder = 2; scene.add(ring); HOTD.ring = ring;
+  h.hotd = true; HOTD.h = h; if (h.el) { h.el.classList.add('hotd'); const t = document.createElement('span'); t.className = 'hotdt'; t.textContent = 'Home of the day'; h.el.prepend(t); }
+  kick(900); }
+await VYLD(); setInterval(() => { if (!document.hidden) try { hotdScene(); } catch (e) {} }, 3e4); setTimeout(() => { try { hotdScene(); } catch (e) {} }, 1500);   // also when the 3D map is ready after the social reply
 // STEP 8 (13 Nov): MOVING TRANSPORT (laptops only; phones do not draw it). A bus, a train and a ferry from the transport kit run on a 5-minute timetable:
 // they leave their home stop at :00, :05, :10… , reach the other end, and come back half way through. Nothing is added to the map layout: the bus uses the
 // real roads (a path found over the road boxes), the train the real track, the ferry the river between two bridges.
@@ -7675,7 +7692,7 @@ await VYLD(); { const pb = document.getElementById('playBtn'), me = () => { cons
 // TERRAIN TOOL (30 Nov): /map/?terrain (not with ?cozy, the game has its own). terrain_ed.js is downloaded only then and runs inside the map like builder.js.
 await VYLD(); if (/[?&]terrain\b/.test(location.search) && !/[?&]cozy\b/.test(location.search)) { const runT = code => eval(code); setTimeout(() => fetch('terrain_ed.js?v=' + Date.now(), { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => runT(t + '\n//# sourceURL=terrain_ed.js')).catch(e => { console.error(e); if (BOOT && BOOT.toast) BOOT.toast('The terrain tool could not load.', 5000); }), 300); }
 await VYLD(); if (window.VIN_EDIT) { const runB = code => eval(code); setTimeout(() => fetch('builder.js?v=1', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => runB(t + '\n//# sourceURL=builder.js')).catch(() => { if (BOOT && BOOT.toast) BOOT.toast('The Builder could not load (builder.js is missing).', 5000); }), 300); }
-await VYLD(); window.VIN3D_API = { wake: () => kick(900), looks: () => { try { homeLooks(); PARTY.key = ''; SHIFT.key = ''; shiftScene(); partyScene(); if (typeof buildPeople === 'function' && Object.keys(window.VLOOKS || {}).length) buildPeople(); } catch (e) {} }, party: () => { try { shiftScene(); } catch (e) {} try { partyScene(); if (selected && selected.status === 'active' && !PARTY.carded) { PARTY.carded = true; selectHome(selected); } } catch (e) {} },   // the open home card gets its Knock / party lines once the social state arrives
+await VYLD(); window.VIN3D_API = { wake: () => kick(900), looks: () => { try { homeLooks(); PARTY.key = ''; SHIFT.key = ''; shiftScene(); partyScene(); if (typeof buildPeople === 'function' && Object.keys(window.VLOOKS || {}).length) buildPeople(); } catch (e) {} }, party: () => { try { hotdScene(); } catch (e) {} try { shiftScene(); } catch (e) {} try { partyScene(); if (selected && selected.status === 'active' && !PARTY.carded) { PARTY.carded = true; selectHome(selected); } } catch (e) {} },   // the open home card gets its Knock / party lines once the social state arrives
   select: q => { q = String(q).replace(/^@/, '').toLowerCase(); const h = /^\d+$/.test(q) ? homes.find(x => x.n === +q) : homes.find(x => x.status !== 'hidden' && x.user.toLowerCase() === q); if (h) { if (narrow) setMin(false); selectHome(h); kick(2500); } return !!h; } };
 // Phones (13 Nov, step 4): 3D is for a look-around only. The heavy things (walk, drive, night, auto tour) run on laptops; here they show a small note.
 await VYLD(); if (PHONE && !OLDP) { const note = () => { if (BOOT && BOOT.toast) BOOT.toast('Best on laptop 💻 Walk, drive, night and the auto tour run on a laptop. On your phone, look around here or use the 2D map.', 4200); };
