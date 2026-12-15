@@ -62,6 +62,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
 .mp h2 { color: var(--br); } .warnb { box-shadow: inset 4px 0 0 var(--red); } .mrow { display: flex; justify-content: space-between; margin: 12px 0 4px; font-size: 14px; } .mrow span { color: var(--mut); }
 .mbar { position: relative; height: 12px; border-radius: 6px; background: #efe6d6; overflow: visible; } .mbar i { display: block; height: 100%; border-radius: 6px; background: var(--tl); } .mbar i.w { background: #e0a42b; } .mbar i.r { background: var(--red); }
 .mbar em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #c9b89c; } .mdays { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 14px; } .mdays span { flex: 1; height: 100%; display: flex; align-items: flex-end; } .mdays i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--tl); opacity: .8; }
+.hotd{border:2px solid #d4a017;background:#fffaf0}.hotd .hu{font-weight:800;font-size:26px;line-height:1.15;margin:4px 0 2px;overflow-wrap:anywhere}.hotd .hb{display:flex;gap:8px;margin-top:8px}.hotd .hb .cp{flex:1;margin-top:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -223,7 +224,10 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     const retDay = `<table><tr><th>First day</th><th>New</th><th>Day 1</th><th>Day 7</th><th>Day 30</th></tr>${(d.ret_days || []).slice(0, 31).map(r => `<tr><td>${esc(day(r.d))}</td><td>${fmt(r.n)}</td>${['r1', 'r7', 'r30'].map(k => `<td class="${r[k] == null ? 'dim' : ''}">${r[k] == null ? '–' : pct(r[k], r.n) + '%'}</td>`).join('')}</tr>`).join('')}</table>`;
     const loads = `<table><tr><th></th><th>Median</th><th>Slowest 10%</th></tr>${LOADS.map(([k, n]) => { const v = (d.loads || {})[k]; return `<tr><td>${n}<small>${v ? fmt(v.n) : '0'}</small></td><td>${v ? sec(v.med) : '–'}</td><td>${v ? sec(v.p90) : '–'}</td></tr>`; }).join('')}</table>`;
     const errs = (d.errors || []).length ? d.errors.map(e => `<div class="err"><b>${esc(e.m)}</b><small>${esc(e.f || '?')}:${esc(e.l || '?')} · ${fmt(e.n)}× · last ${esc(new Date(e.last).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></div>`).join('') : '<p class="note">No errors. 🎉</p>';
-    app.innerHTML = head + `
+    const ho = d.hotd, hotd = ho ? `<section class="card hotd"><h2>🏆 Home of the day · ${esc(new Date(ho.day + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}</h2>${ho.user ? `<p class="hu">@${esc(ho.user)}</p>${ho.opted_out ? '<p class="sub"><b>They switched it off today</b>, so the site and map show nobody. Skip today\'s story.</p>' : ''}
+        <div class="hb"><button class="cp" data-copy="@${esc(ho.user)}">Copy @name</button><a class="cp" href="../map/?home=${encodeURIComponent(ho.user)}" target="_blank" rel="noopener">Open on the map</a></div>` : '<p class="sub">Nobody picked yet (the citizens sheet could not be read). It tries again on the next visit.</p>'}
+        <p class="sub" style="margin-top:8px">Can be picked: ${ho.pool == null ? '–' : fmt(ho.pool)} (logged in, last 30 days) · round ${fmt(ho.round)} · ${ho.left == null ? '–' : fmt(ho.left)} still to come this round</p></section>` : '';
+    app.innerHTML = head + hotd + `
       <div class="tiles"><div class="tile"><b>${fmt(d.people)}</b><small>new players</small></div><div class="tile"><b>${fmt(d.sessions)}</b><small>visits</small></div><div class="tile"><b>${mins(d.session_med_s)}</b><small>typical visit</small></div></div>
       <div class="chips">${['*'].concat(srcs).map(k => `<button data-s="${esc(k)}" class="${S.src === k ? 'on' : ''}">${k === '*' ? 'All sources' : esc(k)} ${fmt((d.funnel[k] || {}).people)}</button>`).join('')}</div>
       <section class="card"><h2>Funnel</h2><p class="sub">New players whose first visit is in this range${S.src !== '*' ? ', from <b>' + esc(S.src) + '</b>' : ''}: ${fmt(f.people)}. Players who were already logged in skip the code steps.</p>${funnel}</section>
@@ -236,6 +240,7 @@ td { white-space: nowrap; text-align: right; padding: 7px 0; border-top: 1px sol
     wire(); }
 
   function wire() { wireTabs();
+    app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const t = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Copied ✓'; }).catch(() => prompt('Copy this:', t)); });   /* 15 Dec: Home of the day */
     app.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => { const se = sess(); if (!se || !confirm('Reset this shop name?')) return; b.disabled = true;   /* 10 Dec: shop names */
       const r = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'stats', token: se.token, reset_name: b.dataset.rn }) }).then(x => x.json()).catch(() => null);
       if (r && r.ok) { S.data = null; load(); } else b.disabled = false; });

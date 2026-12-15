@@ -77,6 +77,9 @@ ol.laws{padding:0;list-style:none;counter-reset:l}ol.laws li{counter-increment:l
 .hero{position:relative;margin:-16px -16px 14px;height:220px;overflow:hidden;border-bottom:3px solid var(--navy);background:#9fc4dc center 55%/cover no-repeat}
 .plate{position:absolute;left:12px;bottom:12px;display:flex;align-items:baseline;gap:8px;max-width:calc(100% - 24px);background:var(--navy);color:var(--goldlt);border:1.5px solid var(--gold);border-radius:12px;padding:6px 12px;font:500 12px var(--sans);box-shadow:0 3px 0 #08101f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plate b{font:700 16px var(--serif);color:var(--gold)}
 .bubble{position:absolute;left:14px;top:12px;background:#fff;border:1.5px solid var(--navy);border-radius:12px;padding:5px 11px;font:600 13px var(--sans);box-shadow:0 3px 0 var(--navy)}
+.doc.lob.hotd{border-color:#c9a23c;background:#fffaf0;box-shadow:0 0 0 2px #f2d98a inset,0 6px 14px -10px rgba(20,35,63,.5)}.hotdr{display:flex;align-items:center;gap:12px;margin-top:6px}.hotdr b{display:block;font-size:17px;overflow-wrap:anywhere}.hotdr small{color:var(--mute)}.hotdi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:#fff6d6;border:2px solid #c9a23c;flex:0 0 48px}.hotd .row .push{min-height:44px}.hotd .hotdk{flex:1;min-height:44px}
+.hotdsw{display:flex;align-items:center;gap:12px}.hotdsw b{display:block}.hotdsw small{color:var(--mute)}.tgl{flex:0 0 60px;width:60px;height:44px;border:0;background:none;position:relative;cursor:pointer;padding:0}.tgl:before{content:'';position:absolute;left:2px;top:6px;width:56px;height:32px;border-radius:16px;background:#cfc4ad;transition:background .18s}.tgl.on:before{background:#2b9b86}.tgl i{position:absolute;top:9px;left:5px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .18s}.tgl.on i{left:29px}
+.push.followc{background:#2b9b86;color:#fff;border-color:#1f7466;box-shadow:0 4px 0 #1f7466;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin-bottom:14px;padding:10px 16px;text-align:left;text-decoration:none;justify-content:flex-start}.followc>span:first-child{font-size:26px;line-height:1}.followc .ft{display:flex;flex-direction:column;gap:2px;min-width:0}.followc .ft b{font-size:16px}.followc .ft small{font-size:12.5px;font-weight:500;opacity:.9}
 .big3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}.big3.two{grid-template-columns:1fr 1fr}
 .big3 .push{flex-direction:column;gap:2px;min-height:84px;font-size:13.5px;text-align:center;line-height:1.2}.big3 .push span{font-size:26px;line-height:1}
 .doc.lob{border-radius:16px;padding:13px 15px}.doc.lob b{font:600 14.5px var(--sans);display:block}.doc.lob small{display:block;font-size:12px;color:var(--mute)}
@@ -496,13 +499,13 @@ function stampsOf(h) { const out = [], when = dayDate(h.joined).toUpperCase();
 const SOCIAL_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
 const socApi = body => fetch(SOCIAL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 const THEMES = { birthday: ['🎂', 'Birthday'], housewarming: ['🏡', 'Housewarming'], festival: ['🪔', 'Festival'], weekend: ['🎉', 'Weekend'], game: ['🎲', 'Game night'], beach: ['🏖️', 'Beach night'] };
-const SOC = { ready: false, knocks: [], friends: new Set(), knocked: new Set(), left: 20, parties: [], mine: null, stamps: [], others: {}, ask: '', nb: false, find: false, busy: false };
+const SOC = { hotd: null, hotdMine: [], hotdOff: false, hotdBusy: false, ready: false, knocks: [], friends: new Set(), knocked: new Set(), left: 20, parties: [], mine: null, stamps: [], others: {}, ask: '', nb: false, find: false, busy: false };
 const PS = { theme: 'birthday', day: 0, hour: -1, open: 'all', err: '' };
 async function socLoad() {
   const se = readSession();
   try { const r = await socApi(se ? { action: 'state', token: se.token } : { action: 'public' });
-    if (r && r.ok) { if (se && !SH.ready) shopLoad(); SOC.ready = true; SOC.parties = r.parties || []; SOC.knocks = r.knocks || []; SOC.friends = new Set(r.friends || []); SOC.knocked = new Set(r.knockedToday || []); SOC.left = r.left === undefined ? 20 : r.left; SOC.mine = r.mine || null; SOC.stamps = r.stamps || []; }
-    else if (r && r.error === 'no session') { SOC.knocks = []; SOC.friends = new Set(); SOC.mine = null; SOC.stamps = []; const p = await socApi({ action: 'public' }); if (p && p.ok) SOC.parties = p.parties || []; }
+    if (r && r.ok) { if (se && !SH.ready) shopLoad(); SOC.ready = true; SOC.parties = r.parties || []; SOC.knocks = r.knocks || []; SOC.friends = new Set(r.friends || []); SOC.knocked = new Set(r.knockedToday || []); SOC.left = r.left === undefined ? 20 : r.left; SOC.mine = r.mine || null; SOC.stamps = r.stamps || []; SOC.hotd = r.hotd || null; SOC.hotdMine = r.hotd_mine || []; SOC.hotdOff = !!r.hotd_off; }
+    else if (r && r.error === 'no session') { SOC.knocks = []; SOC.friends = new Set(); SOC.mine = null; SOC.stamps = []; const p = await socApi({ action: 'public' }); if (p && p.ok) { SOC.parties = p.parties || []; SOC.hotd = p.hotd || null; } }
   } catch (e) {}
   if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true);
 }
@@ -743,6 +746,7 @@ function homeTop(h) {   // small card with a 3D picture of their kind of home (f
   return `<a class="doc lob mehome" href="${mapLink(h)}" data-a="go-map"><img src="${thumbOf(h)}" alt="" width="76" height="76"><span style="flex:1;min-width:0"><small>Welcome home 👋</small><b class="no">${h.villa ? 'Villa ' + h.villa : '№ ' + num(h.cn || h.n)}</b><small>${esc(homeLine(h))}</small></span><span class="gold" aria-hidden="true">Map ›</span></a>`; }
 const BEACH = 96;
 function beachStrip() { if (!dataOK) return ''; const taken = homes.filter(h => h.status !== 'abandoned' && /^Beach Lane/.test(h.label || '')).length, left = Math.max(0, BEACH - taken);
+  if (!taken) return `<div class="doc lob beachst"><div class="pr"><span>🏖️ New: Beach Lane flats</span><span class="sub">By the sea</span></div></div>`;   // 15 Dec (Dev): "96 of 96 left" with an empty bar looked unwanted
   return `<div class="doc lob beachst"><div class="pr"><span>🏖️ Beach Lane</span><span class="gold">${left ? num(left) + ' of ' + BEACH + ' flats left' : 'All ' + BEACH + ' flats taken'}</span></div>${bar(taken / BEACH * 100, 'var(--terra)')}</div>`; }
 const bar = (pct, col) => `<div class="pbar2"><i style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%${col ? ';background:' + col : ''}"></i></div>`;
 function towerCard(h) { const left = Math.max(0, TOWER - live), st = h ? Math.min(10, stampsOf(h).length) : 0;
@@ -831,8 +835,20 @@ function landLoad() { if (LAND.busy || LAND.n >= 0) return; LAND.busy = true; so
 const freePlots = () => LAND.n < 0 ? -1 : Math.max(0, LAND_TOTAL - LAND.n);
 function mapCard(h, su) { landLoad(); const f = freePlots();
   return `<div class="mapcov"><a class="cov" href="map/" data-a="go-map" aria-label="Explore Vinland on the map"><span class="cvt"><b>Vinland</b><small>${dataOK ? num(live) + ' citizens' : 'Loading…'}${f >= 0 ? ' · ' + num(f) + ' free plots left' : ''}</small></span></a>
-    <div class="cvb"><a class="push y" href="map/" data-a="go-map">🗺️ Explore Vinland</a>${h ? `<a class="push" href="${mapLink(h)}" data-a="go-map">🏡 Find my home</a>` : su ? '' : `<button class="push" data-a="find-focus">🏡 Find my home</button>`}</div>
+    <div class="cvb"><a class="push y" href="map/" data-a="go-map">🗺️ Explore Vinland</a>${h ? `<a class="push" href="${mapLink(h)}" data-a="go-map">🏡 Find my home</a>` : ''}</div>
     ${h ? `<div class="cvme">🏡 Your home · ${esc(h.villa ? 'Villa Lane' : h.district || 'Vinland')} · <a href="${mapLink(h)}" data-a="go-map">Visit</a></div>` : ''}</div>`; }
+// 15 Dec (Dev): logged-out visitors from Instagram: how a new person gets a home, right under the map card
+const followCard = () => `<a class="push followc" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span><span class="ft"><b>Follow + comment HOME</b><small>Your free home shows up here in about a minute</small></span></a>`;
+// 15 Dec (Dev): HOME OF THE DAY. The server picks one active citizen's home at midnight India time (fair rotation, never founders,
+// hidden or opted-out people; coins and villas never count). Home tab card with Visit + Knock; gold ring + label on the map; a Mail row for the winner.
+const hotdDate = d => new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const hotdNew = () => { const me = session(), t = SOC.hotd; return me && t && t.user === me && store.get('vin_hotd_seen') !== t.day ? 1 : 0; };
+function hotdCard() { const t = SOC.hotd, h = t && t.user ? byUser.get(t.user) : null; if (!h) return '';
+  const me = session(), mine = me && me === h.user.toLowerCase(), where = h.villa ? h.area : (h.district || 'Vinland') + (h.area ? ' · ' + h.area : '');
+  return `<div class="doc lob hotd"><div class="cardh">🏆 Home of the day <small>${esc(hotdDate(t.day))}</small></div>
+    <div class="hotdr"><span class="hotdi" aria-hidden="true">🏡</span><span style="flex:1;min-width:0"><b>${mine ? 'Your home!' : '@' + esc(h.user)}</b><small>${h.villa ? 'Villa ' + h.villa : '№ ' + num(h.cn || h.n)} · ${esc(where)}</small></span></div>
+    ${mine ? '<p class="sub" style="margin:8px 0 0">Everyone sees a gold ring on your home today.</p>' : ''}
+    <div class="row" style="margin-top:10px"><a class="push" style="flex:1;text-decoration:none" href="${mapLink(h)}" data-a="go-map">🗺️ Visit</a>${mine ? '' : knockBtn(h.user, 'hotdk')}</div></div>`; }
 function claimCard() { const f = freePlots(); if (f <= 0) return '';
   return `<a class="doc lob claimc" href="map/?see=newcity" data-a="see-map"><div class="cardh">🌾 Claim your free plot <small>${num(f)} of ${num(LAND_TOTAL)} free</small></div><p class="sub" style="margin:2px 0 0">The New City and the Countryside are open. One free plot per citizen: tap a plot on the map to claim it.</p><span class="seel" style="display:inline-block;margin-top:8px">Go to the New City →</span></a>`; }
 function builtList() { if (!dataOK) return wait(); return `${(B => B.length ? `<div class="doc lob"><div class="k">🏗️ Built in Vinland · ${B.length}</div><p class="sub" style="margin:2px 0 6px">Everything the citizens asked for that's built now. Tap to fly there.</p>${B.map(d => { const k = seeOf(d.demand, SEE_DEM), dd = stDate(d.status), names = [...new Set((d.asked_by.match(/@[a-z0-9._]+/gi) || []).map(x => x.slice(1)))];
@@ -853,11 +869,11 @@ function newsCard() { const n = news()[0]; if (!n) return ''; const [hd] = headl
 const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
-    if (su && h) return `${mapCard(h, su)}${newsCard()}${buildsCard()}${claimCard()}${partiesCard()}${focusCard()}${neighboursCard(h)}${supportCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
+    if (su && h) return `${mapCard(h, su)}${hotdCard()}${newsCard()}${buildsCard()}${claimCard()}${partiesCard()}${focusCard()}${neighboursCard(h)}${supportCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
     if (su) return `
       <div class="doc lob" style="text-align:center">${(pd => pd && pd.user === su && pd.state === 'waiting' ? `<b class="h">You're in, @${esc(su)} 🙌</b><p class="sub">Every home is taken right now and new ones are being built. You're <b>#${num(pd.pos)}</b> in line: your home shows here the moment it's ready.</p>` : `<b class="h">${dataOK ? 'Your home is being built' : 'Opening Vinland…'}</b><p class="sub">${dataOK ? 'It shows here in a minute or two.' : 'One moment.'}</p>`)(pendGet())}${dataOK ? '<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="retry">Check again</button></div>' : ''}</div>
-      ${mapCard(null, su)}${newsCard()}${buildsCard()}${claimCard()}${partiesCard()}${focusCard()}${supportCard()}`;
-    return `<div class="doc lob" style="display:flex;gap:12px;align-items:center"><span class="vface">🔑</span><span style="flex:1;min-width:0"><b>Have a home here?</b><small>Log in with Instagram to see it on the map</small></span><button class="push g sm" data-a="code-me">Log in</button></div>${mapCard(null, '')}<div class="doc frame" id="findbox"><label class="h" for="q">Find a home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
+      ${mapCard(null, su)}${hotdCard()}${newsCard()}${buildsCard()}${claimCard()}${partiesCard()}${focusCard()}${supportCard()}`;
+    return `<div class="doc lob" style="display:flex;gap:12px;align-items:center"><span class="vface">🔑</span><span style="flex:1;min-width:0"><b>Have a home here?</b><small>Log in with Instagram to see it on the map</small></span><button class="push g sm" data-a="code-me">Log in</button></div>${mapCard(null, '')}${followCard()}<div class="doc frame" id="findbox"><label class="h" for="q">Find my home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
       <form class="field" data-a="find-form"><input id="q" type="search" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@yourusername" value="${esc(qText)}" enterkeyhint="search"><button class="push g" style="flex:0 0 96px" type="submit">${ic('search', 16)}Find</button></form>
       ${!dataOK ? `<p class="err">${loadErr ? 'We could not reach the citizens list. Check your internet and try again.' : 'Loading the citizens list…'}</p>${loadErr ? '<div class="row" style="margin-top:8px"><button class="push sm" data-a="retry">Try again</button></div>' : ''}` : ''}
       ${found ? homeCard(found) + `<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="code-me">This is me: log in</button></div>` : ''}
@@ -866,8 +882,7 @@ const P = {
         <p class="p" style="margin-top:8px">Comment <b>HOME</b> on any of our reels. Your home shows up right here in about a minute. (We can't reply in DMs right now, so just check here.)</p>
         <div class="row" style="margin-top:10px"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">Open @buildacountry</a></div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#e3eedb;color:#1f5446;font-size:13.5px"><span class="cldot"></span>Checking for your home… keep this page open</div></div>` : ''}</div>
-      ${beachStrip()}
-      <div class="big3 two"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span>Follow + comment HOME</a><a class="push" href="map/" data-a="go-map"><span>🗺️</span>3D map</a></div>
+      ${hotdCard()}${beachStrip()}
       ${newsCard()}${buildsCard()}${claimCard()}${partiesCard()}${focusCard()}${supportCard()}`;
   },
   ideas() {
@@ -897,11 +912,12 @@ const P = {
   mail() {   // 1 Dec: Mail = private messages with Vinland (Ask Vinland) + knocks on your door
     const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!se) return `<div class="mast"><b>Mail</b><span class="sub">Private messages with Vinland, and knocks from neighbours.</span></div><div class="doc lob" style="text-align:center"><p class="sub" style="margin:0 0 10px">Log in to see your mail.</p><button class="push g" data-a="code-me">Log in</button></div>`;
     if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
-    if (RQ.unseen) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
+    if (RQ.unseen) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); } if (hotdNew()) store.set('vin_hotd_seen', SOC.hotd.day);
     const nbs = h ? new Set(neighbours(h, 6).map(o => o.user.toLowerCase())) : new Set(); if (SOC.knocks.length) store.set('vin_knocks_seen', SOC.knocks.reduce((a, k) => k.at > a ? k.at : a, ''));
     if (RQ.mailView !== 'chat') { const last = RQ.asks[0], prev = last ? (last.reply || 'You: ' + last.text) : 'Ask us anything. We answer here.';
       return `<div class="mast"><b>Mail</b><span class="sub">Private. Only you can read this.</span></div><div class="doc lob">
         <button class="mrow" data-a="mail-chat"><span class="vface">V</span><span class="mt"><b>Vinland <span class="tag pv">Private</span></b><small>${esc(prev)}</small></span>${RQ.unseen ? '<i class="dot"></i>' : ''}</button>
+        ${(SOC.hotdMine || []).map(d => { const today = SOC.hotd && SOC.hotd.day === d, hh = h; return `<${hh ? `a href="${mapLink(hh)}" data-a="go-map"` : 'div'} class="mrow" style="text-decoration:none;color:inherit"><span class="mf">🏆</span><span class="mt"><b>Your home is Home of the day! 🏆</b><small>${esc(hotdDate(d))} · ${today ? 'Everyone sees a gold ring on your home today' : 'Your home had the gold ring all day'}</small></span></${hh ? 'a' : 'div'}>`; }).join('')}
         ${SOC.knocks.map(k => `<div class="mrow"><span class="mf">🚪</span><span class="mt"><b>@${esc(k.from)} knocked</b><small>${k.friend ? 'Your friend' : nbs.has(k.from) ? 'Your neighbour' : 'A citizen'} · ${esc(new Date(k.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</small></span>${SOC.ask === 'block:' + k.from ? `<button class="push sm" data-a="block" data-u="${esc(k.from)}">Block</button>` : `<button class="push g sm" data-a="knock" data-u="${esc(k.from)}">Knock back</button>`}</div>`).join('')}
         ${!SOC.knocks.length ? `<div class="mrow"><span class="mf">🚪</span><span class="mt"><b>No knocks yet</b><small>Knock on a neighbour's door in the game 👋</small></span></div>` : ''}</div>
         <button class="bigb" data-a="mail-chat">✉️ Message Vinland</button>`; }
@@ -978,7 +994,8 @@ const P = {
         <button class="mtile" data-a="sh-open" data-v="wallet"><span class="e">🪙</span><span><b>Wallet</b><small>${SH.ready ? num(SH.coins) + ' coins' : 'Your coins'}</small></span></button>
         <button class="mtile" data-a="sh-open" data-v="shop"><span class="e">🛍️</span><span><b>Shop</b><small>Looks and home decor</small></span></button></div>
       <div class="doc lob mlist"><a href="${PLAY_URL}" data-a="play">🏡 My home <span>›</span></a><button data-a="me-sec" data-v="friends">👥 Friends${fr.length ? ' · ' + fr.length : ''} <span>${ME.sec === 'friends' ? '⌄' : '›'}</span></button><button data-a="me-sec" data-v="stamps">🎖️ My stamps <span>${ME.sec === 'stamps' ? '⌄' : '›'}</span></button><button data-a="sup-open">💛 Support Vinland <span>›</span></button><button data-a="logout" class="out">Log out</button></div>
-      ${ME.sec === 'friends' ? friendsHTML : ME.sec === 'stamps' ? stampsHTML : ''}`; }
+      ${ME.sec === 'friends' ? friendsHTML : ME.sec === 'stamps' ? stampsHTML : ''}
+      <div class="doc lob hotdsw"><span style="flex:1;min-width:0"><b>🏆 Home of the day</b><small>${SOC.hotdOff ? 'Off: your home is never picked.' : 'On: your home can be picked one day. Everyone sees it on the map.'}</small></span><button class="tgl${SOC.hotdOff ? '' : ' on'}" role="switch" aria-checked="${!SOC.hotdOff}" aria-label="My home can be Home of the day" data-a="hotd-opt"><i></i></button></div>`; }
     if (su) return `<div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 18px var(--serif)">@${esc(su)}</b><small style="color:var(--goldlt)">${dataOK ? 'Your home is on its way: it shows here within about 5 minutes.' : 'Loading your home…'}</small></div>${soonHTML}${out}`;
     return `<div class="doc frame" style="text-align:center"><div style="font-size:30px">🔑</div><div id="clBox" style="margin-top:4px">${clHTML()}</div></div>
       <div class="doc lob"><label class="h" for="pq" style="font-size:16px">Look at a passport</label>
@@ -993,8 +1010,8 @@ function render(keepScroll) {
   const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su);
   { const top = $('.top'); let av = $('#topAv'); if (su && !av) { av = document.createElement('button'); av.id = 'topAv'; av.className = 'av'; av.dataset.a = 'tab'; av.dataset.t = 'me'; av.setAttribute('aria-label', 'Me'); av.textContent = '🙂'; top.prepend(av); }
     if (av) av.hidden = !su; $('#crest').hidden = !!su; top.querySelector('h1').textContent = su ? '@' + su : 'VINLAND'; top.querySelector('h1').parentElement.classList.toggle('who', !!su);
-    lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
-  $('#nav').innerHTML = TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
+    lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks() + hotdNew()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
+  $('#nav').innerHTML = TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks() + hotdNew()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
   scr.innerHTML = P[tab]();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -1208,6 +1225,9 @@ function supClose(fromHistory) { if (sup.hidden) return; sup.hidden = true; docu
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'tab') setTab(el.dataset.t);
+  else if (a === 'hotd-opt') { const se = readSession(); if (!se || SOC.hotdBusy) return; const off = !SOC.hotdOff; SOC.hotdOff = off; SOC.hotdBusy = true; render(true);   // instant; the server confirms
+    socApi({ action: 'hotd_opt', token: se.token, off }).then(r => { if (!(r && r.ok)) { SOC.hotdOff = !off; toast('That did not work. Try again.'); } else toast(off ? 'Your home won\'t be picked.' : 'Your home can be Home of the day.'); })
+      .catch(() => { SOC.hotdOff = !off; toast('No internet. Try again.'); }).finally(() => { SOC.hotdBusy = false; if (off && SOC.hotd && SOC.hotd.user === session()) SOC.hotd = null; render(true); }); }
   else if (a === 'me-sec') { ME.sec = ME.sec === el.dataset.v ? '' : el.dataset.v; render(true); }
   else if (a === 'mail-chat') { RQ.mailView = el.dataset.v || 'chat'; if (tab !== 'mail') setTab('mail'); else render(); }
   else if (a === 'town') { RQ.town = el.dataset.v; if (tab !== 'ideas') setTab('ideas'); else render(); }
