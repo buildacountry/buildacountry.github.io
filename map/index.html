@@ -104,6 +104,7 @@ body.panel-open .card,body.panel-open .infobtn,body.panel-open .controls,body.pa
 .lock>b{font-family:var(--display);font-size:1.35rem;font-weight:800}.lock>p{margin:0;font-size:.88rem;line-height:1.5;color:#4f463e}.lock small{font-size:.8rem;color:var(--ink-dim)}
 .lbl.area{font-size:11px;font-weight:600;background:#fff3c8;color:#6b4e0e;border:1px dashed #c9922e}
 .lbl.bld{font-size:12px;font-weight:700;background:#2f7a68;color:#fff;border-color:#2f7a68}
+.lbl.hotdl{background:#ffcb3d;color:#2b2420;border-color:#c99012;font-weight:800}
 .lbl.clm{font-size:10.5px;font-weight:700;padding:2px 7px;background:#fbf6ec;color:#2f5a50;border-color:#e2a87e}
 .notices{background:#fff8e6;border:1px solid #ecd9a8;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
 .notices .nh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}.notices .nh b{font-size:1.05rem}.notices .nh span{font-size:.78rem;color:var(--ink-dim)}
@@ -609,10 +610,11 @@ function draw() {
   if (s >= 2.6) { hs.forEach(h => { if (h.status !== 'abandoned') tags.push([h.shown, X(h.x), Y(h.z) - 7.4 * s / 2 - 9, h === sel, h.gold || h.villa]); }); bs.forEach(b => tags.push(['R' + b.bid + ' · ' + b.list.filter(h => h.status !== 'abandoned').length + ' homes', X(b.x), Y(b.z) - 11 * s / 2 - 9, sel && sel.bid === b.bid, false])); }
   else if (sel) tags.push([sel.bid ? 'R' + sel.bid : sel.shown, X(sel.x), Y(sel.z) - (sel.bid ? 11 : 7.4) * Math.max(s, 1.6) / 2 - 14, true, false]);
   if (NL && s >= 1.6) NL.q.forEach(q => { const u = NLC.by.get(q[0]); if (!u) return; const x = X(q[1]), y = Y(q[2]); if (x < -40 || x > W + 40 || y < 40 || y > H + 20) return; tags.push(['@' + u, x, y - 10, V.selPlot === q[0], false]); });   // 14 Dec: who claimed it
-  tags.sort((a, b) => (b[3] - a[3]) || (Math.hypot(a[1] - W / 2, a[2] - H / 2) - Math.hypot(b[1] - W / 2, b[2] - H / 2)));
+  if (V.hotd) { const h = V.hotd, x = X(h.x), y = Y(h.z), r = Math.max(9, 7 * s); if (x > -30 && x < W + 30 && y > -30 && y < H + 30) { g.beginPath(); g.arc(x, y, r, 0, 7); g.lineWidth = 3.2; g.strokeStyle = '#e0a91c'; g.stroke(); g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.lineWidth = 1.2; g.strokeStyle = 'rgba(224,169,28,.55)'; g.stroke(); tags.push(['🏆 Home of the day', x, y - r - 12, false, true, true]); } }   // 16 Dec: Home of the day
+  tags.sort((a, b) => ((b[5] ? 1 : 0) - (a[5] ? 1 : 0)) || (b[3] - a[3]) || (Math.hypot(a[1] - W / 2, a[2] - H / 2) - Math.hypot(b[1] - W / 2, b[2] - H / 2)));
   g.font = '600 11px Poppins, sans-serif'; const used = []; let n = 0;
   for (const t of tags) { if (n >= 80) break; const w = g.measureText(t[0]).width + 14, x = t[1] - w / 2, y = t[2] - 9; if (y < 56 || x + w < 0 || x > W) continue;
-    if (!t[3] && used.some(u => x < u[0] + u[2] + 3 && x + w + 3 > u[0] && y < u[1] + 21 && y + 21 > u[1])) continue; used.push([x, y, w]); n++;
+    if (!t[3] && !t[5] && used.some(u => x < u[0] + u[2] + 3 && x + w + 3 > u[0] && y < u[1] + 21 && y + 21 > u[1])) continue; used.push([x, y, w]); n++;
     rr(g, x, y, w, 18, 9); g.fillStyle = t[3] ? '#14233f' : t[4] ? '#f6e3a8' : 'rgba(255,250,240,.96)'; g.fill(); g.lineWidth = .8; g.strokeStyle = '#14233f'; g.stroke(); g.fillStyle = t[3] ? '#ecd9a4' : '#14233f'; g.fillText(t[0], t[1], y + 9.5); }
 }
 function loop() { if (mode === '2d' && V.dirty) draw(); if (mode === '2d') requestAnimationFrame(loop); else V.looping = false; }
@@ -625,6 +627,9 @@ const THEMES = { birthday: ['🎂', 'Birthday'], housewarming: ['🏡', 'Housewa
 const SOC = window.VSOC = { parties: [], byHost: new Map(), friends: new Set(), knocked: new Set(), user: '', busy: false };
 const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
 const socApi = body => fetch(SOCIAL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+// 16 Dec (Dev step 2b): HOME OF THE DAY. The server picks one active citizen a day (fair rotation, opt-out); 2D gets a gold ring + tag, 3D a gold ring + label.
+setTimeout(function hotd() { if (!V.homes || !V.homes.length) return setTimeout(hotd, 900); socApi({ action: 'hotd' }).then(r => { const u = r && r.ok && r.user ? String(r.user).toLowerCase() : ''; if (!u) return;
+  window.VIN_HOTD = u; V.hotd = V.homes.find(h => h.status === 'active' && h.user.toLowerCase() === u) || null; V.dirty = true; if (typeof draw === 'function' && V.ready) draw(); }).catch(() => {}); }, 1200);
 const partyLive = p => { const t = Date.parse(p.start); return t <= Date.now() && t + 36e5 > Date.now(); };
 const partyWhen = p => { const ms = Date.parse(p.start) - Date.now(); if (ms <= 0) return 'on now'; const m = Math.ceil(ms / 6e4); return m < 60 ? 'in ' + m + ' min' : m < 1440 ? 'in ' + Math.round(m / 60) + ' h' : 'in ' + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day' : ' days'); };
 async function socLoad() { const se = socSess();
@@ -5997,6 +6002,13 @@ await VYLD(); function addFacts(key) {
   if (!has(/votes/i)) add('Votes', `${d.count + d.likes} <span style="opacity:.65">(${d.count} asked${d.likes ? ' · ' + d.likes + ' likes' : ''})</span>`);
   dl.querySelectorAll('.fhome').forEach(b => b.onclick = () => { const h = homeOf(b.dataset.u); if (h) selectHome(h); });
 }
+await VYLD(); { let n = 0; const go = () => { if (!window.__vinReady || !window.VIN_HOTD) { if (++n < 60) setTimeout(go, 1000); return; }   // 16 Dec: HOME OF THE DAY in 3D
+  const h = homes.find(x => x.status === 'active' && x.user.toLowerCase() === window.VIN_HOTD); if (!h) return;
+  const m = new THREE.Mesh(new THREE.RingGeometry(8.2, 9.6, 48), new THREE.MeshBasicMaterial({ color: '#f2b52a', side: THREE.DoubleSide, transparent: true, opacity: .95 })); m.rotation.x = -Math.PI / 2; m.position.set(h.x, 0.62, h.z); scene.add(m);
+  const m2 = new THREE.Mesh(new THREE.RingGeometry(10.4, 10.9, 48), new THREE.MeshBasicMaterial({ color: '#f2b52a', side: THREE.DoubleSide, transparent: true, opacity: .55 })); m2.rotation.x = -Math.PI / 2; m2.position.set(h.x, 0.6, h.z); scene.add(m2);
+  const el = document.createElement('div'); el.className = 'lbl bld hotdl'; el.textContent = '🏆 Home of the day · @' + h.user; document.getElementById('labels').appendChild(el);
+  eduLbls.push({ el, lp: new THREE.Vector3(h.x, 14, h.z), far: 700, vis: () => true }); if (typeof kick === 'function') kick(); };
+  setTimeout(go, 1500); }
 await VYLD(); { const see = new URLSearchParams(location.search).get('see'); if (see && /^[a-z]{2,12}$/.test(see)) { let n = 0; const go = () => { if (!window.__vinReady || (/^(news|hub|gym|cars|gas|dance|daycare|shop|rest|pizza|arcade)$/.test(see) && !bigLots.size && n < 40) || !demands.length && n < 30) { if (++n < 120) setTimeout(go, 500); return; } try { placeTap(see); } catch (e) {} }; setTimeout(go, 600); } }   // 14 Dec: /map/?see=hospital etc. (Town board: "See it on the map")
 await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.on || DRV.on) return; if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   const p = pickAt(e.clientX, e.clientY);
