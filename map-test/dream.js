@@ -50,16 +50,19 @@
   #dhChip:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fffaf0}
   #dhPick{position:fixed;left:12px;right:12px;z-index:83;background:#fffaf0;border-radius:20px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:700 14px Poppins,system-ui}#dhPick[hidden]{display:none}
   #dhPick .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#dhPick .cd{border:2px solid #eadfca;background:#fff;border-radius:14px;padding:10px 4px;text-align:center;font:700 12.5px Poppins,system-ui}#dhPick .cd i{display:block;font-style:normal;font-size:26px}
-  #dhRoof{width:46px;height:30px;display:block;margin:0 auto 2px}.dh-on .lbl.clm{display:none}`;
+  #dhRoof{width:46px;height:30px;display:block;margin:0 auto 2px}body.dh-on > *:not(#scene):not(#vtoast):not(#dhT):not(#dhBar):not(#dhChip):not(#dhPick):not(#dhBack):not(.dhShare):not(script):not(style){visibility:hidden!important}body.dh-on #labels{display:none!important}
+  #dhBack{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;z-index:84;border:0;border-radius:18px;height:38px;padding:0 14px;background:rgba(255,250,240,.95);box-shadow:0 3px 10px rgba(0,0,0,.2);font:800 14px Poppins,system-ui;color:#2b2420}#dhBack[hidden]{display:none}
+  #dhChip.below{transform:translate(-50%,18px)}#dhChip.below:after{bottom:auto;top:-7px;border-top:0;border-bottom:7px solid #fffaf0}`;
   document.head.appendChild(css);
   const mk = (id, tag) => { const e = document.createElement(tag || 'div'); e.id = id; e.hidden = true; document.body.appendChild(e); return e; };
-  const tr = mk('dhT'), bar = mk('dhBar'), chip = mk('dhChip'), pick = mk('dhPick');
+  const tr = mk('dhT'), bar = mk('dhBar'), chip = mk('dhChip'), pick = mk('dhPick'), back = mk('dhBack', 'button'); back.textContent = '← Back';
+  back.addEventListener('click', () => { if (S.dirty && !S.sure) { S.sure = 1; toast('Not saved yet. Tap Back again to leave without saving'); setTimeout(() => { S.sure = 0; }, 3500); return; } close(); });
   const roofSvg = k => `<svg id="dhRoof" viewBox="0 0 46 30"><rect x="9" y="15" width="28" height="13" fill="#f3e3c8" stroke="#2b2420" stroke-width="1.5"/>${k === 'gable' ? '<path d="M6 16 L23 3 L40 16 Z" fill="#c0603c" stroke="#2b2420" stroke-width="1.5"/>' : k === 'hip' ? '<path d="M6 16 L16 5 L30 5 L40 16 Z" fill="#c0603c" stroke="#2b2420" stroke-width="1.5"/>' : '<rect x="7" y="11" width="32" height="5" fill="#3a3a3a" stroke="#2b2420" stroke-width="1.5"/>'}</svg>`;
   const sizeSvg = k => { const r = k === 'small' ? [16, 14, 14, 12] : k === 'medium' ? [12, 11, 22, 16] : [9, 10, 22, 18]; return `<svg viewBox="0 0 46 34" width="46" height="34"><rect x="1" y="1" width="44" height="32" rx="3" fill="#cfe3b4" stroke="#8aa86a"/><rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="#c0603c" stroke="#2b2420" stroke-width="1.2"/>${k === 'large' ? '<rect x="32" y="16" width="7" height="12" fill="#8d8a85" stroke="#2b2420" stroke-width="1.2"/>' : ''}</svg>`; };
   const toast = m => M.toast && M.toast(m, 2400);
 
   function draw() { if (!S.on) return; const R = S.rec, st = STEPS[S.step] ? STEPS[S.step][0] : 'save';
-    tr.classList.toggle('slim', SLIM(st)); chip.hidden = true; if (st !== 'garden') clearGhost();
+    tr.classList.toggle('slim', SLIM(st)); chip.hidden = true; if (S.grp) ring(null); if (st !== 'garden') clearGhost();
     if (SLIM(st)) return drawSlim(st);
     const chips = STEPS.map(([k, n], i) => `<button data-s="${i}" class="${i === S.step ? 'on' : S.seen.has(i) ? 'dn' : ''}">${i + 1} ${n}</button>`).join('');
     let body = '';
@@ -94,8 +97,8 @@
   // ================= the plot grid (1 m), rules =================
   const N = () => S.N, J0 = () => S.farm ? 0 : 2, J1 = () => S.farm ? 39 : 29;   // fence rows; the garden is inside them
   const inside = (i, j) => i >= 1 && i <= N() - 2 && j >= J0() + 1 && j <= J1() - 1;
-  const houseCells = b => { const s = new Set(); b.forEach(x => { for (let i = x[0]; i < x[2]; i++) for (let j = x[1]; j < x[3]; j++) s.add(i + ',' + j); }); return s; };
-  const door = () => { const x = S.rec.b[0]; return [Math.floor((x[0] + x[2]) / 2), x[3]]; };   // the door: middle of the main block's front wall
+  const houseCells = b => { const s = new Set(); b.forEach(x => { for (let i = x[0]; i <= x[2]; i++) for (let j = x[1]; j <= x[3]; j++) s.add(i + ',' + j); }); return s; };   // blocks include their last row and column (like the renderer)
+  const door = () => { const x = S.rec.b[0]; return [Math.floor((x[0] + x[2] + 1) / 2), x[3] + 1]; };   // the door: middle of the main block's front wall
   function doorPath() { const [di, dj] = door(), s = new Set(); for (let j = dj; j <= J1(); j++) { s.add((di - 1) + ',' + j); s.add(di + ',' + j); } return s; }   // 2 m wide, door → gate, kept clear
   function near(set, i, j) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (set.has((i + a) + ',' + (j + b))) return true; return false; }
   function occupied(skip) { const m = new Map(); S.items.forEach((it, n) => { if (n !== skip) G.cellsOf(it).forEach(([i, j]) => m.set(i + ',' + j, n)); }); return m; }
@@ -115,6 +118,10 @@
   // ================= ghost, dot grid, placing =================
   const okMat = new T.MeshBasicMaterial({ color: 0x3fbf7f, transparent: true, opacity: .55, depthWrite: false }), noMat = new T.MeshBasicMaterial({ color: 0xe5483a, transparent: true, opacity: .55, depthWrite: false });
   let ghostG = null;
+  // 16 Dec (Dev: "only OUR plot"): a soft cream veil over everything outside the fence, so the plot stands out (a near-square plot can't fill a tall phone screen both ways).
+  function veil(q) { const W = (q.w || N()) / 2 + .3, Dd = (S.farm ? 20 : 14) + .3, R = 600, g = new T.Group(), m = new T.MeshBasicMaterial({ color: 0xfbf3e4, transparent: true, opacity: .72, depthWrite: false });
+    [[-R, -R, R, -Dd], [-R, Dd, R, R], [-R, -Dd, -W, Dd], [W, -Dd, R, Dd]].forEach(([x0, z0, x1, z1]) => { const p = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), m); p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, .45, (z0 + z1) / 2); p.renderOrder = 5; g.add(p); });
+    return g; }
   function clearGhost() { if (ghostG && S.grp) S.grp.remove(ghostG); ghostG = null; S.ghost = null; S.start = null; bar.hidden = true; if (S.grp) M.kick(); }
   function showGhost(it) { if (ghostG) S.grp.remove(ghostG); const bad = why(it, S.moving ? -1 : undefined); S.ghost = { it, bad };
     ghostG = new T.Group(); const m = G.itemMesh(it, N()); m.traverse(o => { if (o.isMesh) o.material = bad ? noMat : okMat; }); m.position.y += .05; ghostG.add(m);
@@ -154,9 +161,14 @@
   const TURNS = it => { const d = G.DEF[it.k]; return d[2] === 'stretch' ? it.w !== it.d : d[2] === 'spot' && (d[0] !== d[1] || /barn|fountain|silo|cow|sheep|horse|pig|chicken|lamp/.test(it.k)); };
   function openChip(n) { const it = S.items[n]; S.chipN = n; const H = N() / 2, cs = G.cellsOf(it), cx = cs.reduce((a, c) => a + c[0] + .5, 0) / cs.length - H, cz = cs.reduce((a, c) => a + c[1] + .5, 0) / cs.length - H;
     S.grp.updateMatrixWorld(); const v = new T.Vector3(cx, 2.4, cz).applyMatrix4(S.grp.matrixWorld).project(M.camera), r = M.renderer.domElement.getBoundingClientRect();
-    chip.style.left = Math.min(r.width - 130, Math.max(130, (v.x + 1) / 2 * r.width)) + 'px'; chip.style.top = Math.max(80, (1 - v.y) / 2 * r.height) + 'px';
-    chip.innerHTML = `<button data-c="move">✥ Move</button>${TURNS(it) ? '<button data-c="turn">⟳ Turn</button>' : ''}<button class="rm" data-c="rm">🗑 Remove</button><button class="cx" data-c="x" aria-label="Close">✕</button>`; chip.hidden = false; }
-  chip.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = S.chipN, it = S.items[n]; chip.hidden = true; if (!it) return;
+        chip.innerHTML = `<button data-c="move">✥ Move</button><button class="rm" data-c="rm">🗑 Remove</button><button class="cx" data-c="x" aria-label="Close">✕</button>`;   // 16 Dec (Dev): Turn comes later with directional items
+    const top = new T.Vector3(cx, it.k === 'tree' ? 4.2 : it.k === 'barn' || it.k === 'silo' ? 5.5 : 1.4, cz).applyMatrix4(S.grp.matrixWorld).project(M.camera), py = (1 - top.y) / 2 * r.height, px = (top.x + 1) / 2 * r.width;
+    chip.style.left = Math.min(r.width - 110, Math.max(110, px)) + 'px'; chip.classList.toggle('below', py < 120); chip.style.top = (py < 120 ? (1 - v.y) / 2 * r.height : py) + 'px'; chip.hidden = false; ring(it); }
+  let ringG = null; function ring(it) { if (ringG) { S.grp.remove(ringG); ringG = null; } if (!it) { M.kick(); return; } const H = N() / 2, cs = G.cellsOf(it), is = cs.map(c => c[0]), js = cs.map(c => c[1]);
+    const x0 = Math.min(...is) - H - .3, x1 = Math.max(...is) + 1 - H + .3, z0 = Math.min(...js) - H - .3, z1 = Math.max(...js) + 1 - H + .3, y = .45, P = [x0, y, z0, x1, y, z0, x1, y, z0, x1, y, z1, x1, y, z1, x0, y, z1, x0, y, z1, x0, y, z0];
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); ringG = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xffcb3d })); ringG.position.y = .32; S.grp.add(ringG);
+    const fill = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), new T.MeshBasicMaterial({ color: 0xffcb3d, transparent: true, opacity: .28, depthWrite: false, side: T.DoubleSide })); fill.rotation.x = -Math.PI / 2; fill.position.set((x0 + x1) / 2, y - .02, (z0 + z1) / 2); ringG.add(fill); M.kick(); }
+  chip.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = S.chipN, it = S.items[n]; chip.hidden = true; ring(null); if (!it) return;
     if (b.dataset.c === 'rm') { snapshot(); S.items.splice(n, 1); rebuild(); draw(); }
     else if (b.dataset.c === 'turn') { const t = G.DEF[it.k][2] === 'spot' ? Object.assign({}, it, { turn: ((it.turn | 0) + 1) % 4 }) : Object.assign({}, it, { w: it.d, d: it.w }); const bad = why(t, n); if (bad) { toast(bad); return; } snapshot(); S.items[n] = t; rebuild(); draw(); }
     else if (b.dataset.c === 'move') { snapshot(); S.items.splice(n, 1); S.moving = { it, n }; S.sel = it.k; rebuild(); draw(); toast('Tap where it should go'); } });
@@ -182,26 +194,37 @@
   const cv = M.renderer.domElement;
   function cellAt(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, M.camera); if (!ray.ray.intersectPlane(plane, hit)) return null;
     const q = S.q, dx = hit.x - q.x, dz = hit.z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry), lx = dx * c - dz * sn, lz = dx * sn + dz * c, H = N() / 2; return [Math.floor(lx + H), Math.floor(lz + H)]; }
+  function onHouse(e) {   // a press on the walls or the roof counts, not only on the ground under the house
+    const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, M.camera); S.grp.updateMatrixWorld();
+    const inv = new T.Matrix4().copy(S.grp.matrixWorld).invert(), lr = ray.ray.clone().applyMatrix4(inv), H = N() / 2;
+    return S.rec.b.some(x => lr.intersectsBox(new T.Box3(new T.Vector3(x[0] - H, 0, x[1] - H), new T.Vector3(x[2] - H, 4 + x[4] * 3, x[3] - H)))); }
   cv.addEventListener('pointerdown', e => { if (!S.on || S.done) return; down = [e.clientX, e.clientY, performance.now()]; const c = cellAt(e); clearTimeout(lp);
-    if (c && houseCells(S.rec.b).has(c.join(','))) lp = setTimeout(() => { drag = { from: c, b: S.rec.b.map(x => x.slice()), shift: (S.houseShift || [0, 0]).slice() }; M.controls.enabled = false; snapshot(); clearGhost(); if (navigator.vibrate) navigator.vibrate(15); toast('Slide to move your house'); }, 450); }, true);
+    if (c && (houseCells(S.rec.b).has(c.join(',')) || onHouse(e))) lp = setTimeout(() => { drag = { from: c, b: S.rec.b.map(x => x.slice()), shift: (S.houseShift || [0, 0]).slice() }; M.controls.enabled = false; snapshot(); clearGhost(); if (navigator.vibrate) navigator.vibrate(15); toast('Slide to move your house'); }, 450); }, true);
   cv.addEventListener('pointermove', e => { if (!S.on) return; if (down && !drag && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 9) clearTimeout(lp);
     if (!drag) return; e.stopImmediatePropagation(); const c = cellAt(e); if (!c) return; const di = c[0] - drag.from[0], dj = c[1] - drag.from[1], nb = drag.b.map(x => [x[0] + di, x[1] + dj, x[2] + di, x[3] + dj, x[4], x[5]]);
     if (JSON.stringify(nb) === JSON.stringify(S.rec.b)) return; if (houseOK(nb)) { S.rec.b = nb; S.houseShift = [drag.shift[0] + di, drag.shift[1] + dj]; refence(); rebuild(); } else if (!drag.warned) { drag.warned = 1; toast('Your house stays inside the fence, 3 m from the front, 1 m from the garden'); } }, true);
   cv.addEventListener('pointerup', e => { if (!S.on) return; clearTimeout(lp); e.stopImmediatePropagation();
     if (drag) { drag = null; M.controls.enabled = true; down = null; draw(); return; }
     if (!down || S.done) { down = null; return; } const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 9 || performance.now() - down[2] > 600; down = null; if (moved) return;
-    chip.hidden = true; if (STEPS[S.step] && STEPS[S.step][0] === 'garden') { const c = cellAt(e); if (c) tapGarden(c[0], c[1]); } }, true);
+    if (!chip.hidden) { chip.hidden = true; ring(null); } if (STEPS[S.step] && STEPS[S.step][0] === 'garden') { const c = cellAt(e); if (c) tapGarden(c[0], c[1]); } }, true);
 
   // ================= camera =================
   function camFor(st) { const key = (SLIM(st) ? 'top' : 'front') + S.az; if (S.camKey === key) return; S.camKey = key; const q = S.q, k = S.farm ? 1.25 : 1;
-    if (SLIM(st)) { const a = q.ry + S.az * Math.PI / 2, fx = Math.sin(a), fz = Math.cos(a), asp = innerWidth / innerHeight, vf = M.camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * asp);
-      const across = (S.az % 2 ? (S.farm ? 40 : 28) : (q.w || N())) + 3, deep = (S.az % 2 ? (q.w || N()) : (S.farm ? 40 : 28)) + 3;   // the whole plot fits across, and above the slim tray
-      const dist = Math.max((across / 2) / Math.tan(hf / 2), (deep * .62) / Math.tan(vf * .78 / 2)) * .92, sh = -deep * .12;   // top-down ~60°; shift so the plot sits above the tray
-      M.flyTo(new T.Vector3(q.x + fx * sh, 0, q.z + fz * sh), new T.Vector3(fx * dist * .5, dist * .87, fz * dist * .5), 900); }
+    if (SLIM(st)) { const v = fitPlot(); M.flyTo(v.t, v.off, 900); }
     else { const fx = Math.sin(q.ry), fz = Math.cos(q.ry); M.flyTo(new T.Vector3(q.x + fx * 17 * k, 2, q.z + fz * 17 * k), new T.Vector3(fx * 42 * k, 74 * k, fz * 42 * k), 900); } }
+  function fitPlot() {   // 16 Dec (Dev): the plot fills the screen from the top (small margin) down to the slim tray. Top-down ~60°, from the side the turn button picks.
+    const q = S.q, a = q.ry + S.az * Math.PI / 2, f = new T.Vector3(Math.sin(a), 0, Math.cos(a)), EL = 60, ce = Math.cos(EL * Math.PI / 180), se = Math.sin(EL * Math.PI / 180), up = new T.Vector3(0, se, 0), H = N() / 2, c = Math.cos(q.ry), sn = Math.sin(q.ry);
+    const W = (q.w || N()) / 2, Dd = S.farm ? 20 : 14, corners = [[-W, -Dd], [W, -Dd], [W, Dd], [-W, Dd]].map(([x, z]) => new T.Vector3(q.x + x * c + z * sn, .3, q.z - x * sn + z * c)); void H;
+    const cam = M.camera.clone(), trayTop = -1 + 2 * (Math.min(.24, (tr.getBoundingClientRect().height || innerHeight * .17) / innerHeight) + 10 / innerHeight), topY = 1 - 2 * (60 / innerHeight), sideX = 1 - 2 * (10 / innerWidth);
+    let t = new T.Vector3(q.x, 0, q.z), dist = 70;
+    for (let n = 0; n < 40; n++) { cam.position.copy(t).addScaledVector(f, dist * ce).addScaledVector(up, dist); cam.lookAt(t); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+      const p = corners.map(v => v.clone().project(cam)), ys = p.map(v => v.y), xs = p.map(v => v.x), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const sy = (y1 - y0) / (topY - trayTop), sx = (x1 - x0) / (2 * sideX), sc = Math.max(sy, sx); dist *= Math.pow(sc, .8);
+      const mid = (y0 + y1) / 2, want = (topY + trayTop) / 2; t.addScaledVector(f, (want - mid) * dist * .35); }   // plot too low on screen → move the look point toward us
+    return { t, off: f.clone().multiplyScalar(dist * ce).add(new T.Vector3(0, dist * se, 0)) }; }
 
   // ================= the home on the plot =================
-  function rebuild() { if (S.house) { S.grp.remove(S.house); S.house.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
+  function rebuild() { if (S.house) S.dirty = true; if (S.house) { S.grp.remove(S.house); S.house.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
     S.rec.g = G.encode(S.items); S.house = window.VHOME(S.rec, N()); S.house.position.y = 0.32; S.grp.add(S.house); M.kick(); }
   function fresh() { const R = { v: 1, n: S.N, st: S.farm ? 'farm' : 'city', b: SIZES[S.farm ? 'farm' : 'city'].medium.map(x => x.slice()), r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', f: [], g: [] };
     if (S.farm) { R.wc = '#f7f5ef'; R.rc = '#b5543a'; R.dc = '#47684a'; R.fs = 'wood'; } else D.hsApply(R, 'suburb'); return R; }
@@ -210,14 +233,14 @@
       where: (farm ? (q.farm ? 'Countryside farm' : (q.town || 'Countryside')) : 'New City · ' + (q.district || '')) + ' · plot ' + (farm ? q.id : q.id.slice(2)) });
     S.rec = saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh(); S.rec.n = S.N; S.items = G.decode(S.rec.g);
     const base = SIZES[farm ? 'farm' : 'city'], m = S.rec.b; S.size = m.length > 1 ? 'large' : (m[0][4] > 1 ? 'medium' : 'small'); S.houseShift = [m[0][0] - base[S.size][0][0], m[0][1] - base[S.size][0][1]]; refence();
-    if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.updateMatrixWorld(); rebuild();
-    if (M.hideCard) M.hideCard(); document.body.classList.add('dh-on'); tr.hidden = false; draw(); }
-  function close(quiet) { const id = S.q && S.q.id; document.body.classList.remove('dh-on'); clearGhost(); S.on = false; S.done = false; S.moving = null; tr.hidden = true; chip.hidden = true; pick.hidden = true; bar.hidden = true; M.controls.enabled = true;
+    if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(veil(q)); S.grp.updateMatrixWorld(); rebuild();
+    if (M.hideCard) M.hideCard(); document.body.classList.add('dh-on'); back.hidden = false; tr.hidden = false; draw(); }
+  function close(quiet) { const id = S.q && S.q.id; document.body.classList.remove('dh-on'); back.hidden = true; S.dirty = false; clearGhost(); S.on = false; S.done = false; S.moving = null; tr.hidden = true; chip.hidden = true; pick.hidden = true; bar.hidden = true; M.controls.enabled = true;
     if (S.grp) { M.scene.remove(S.grp); S.grp.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); S.grp = null; S.house = null; } if (id && M.closed) M.closed(id); if (!quiet) M.kick(); }
   function save() { if (S.busy) return; const se = M.session(); if (!se) { toast('Log in first, then save your home'); return; } S.busy = true; draw(); S.rec.g = G.encode(S.items);
     const R = Object.assign({}, S.rec, { t0: Math.floor(Date.now() / 1000) * 1000 + (R0 => R0.hs ? 700 + D.HSTYLES.findIndex(h => h[0] === R0.hs) : 0)(S.rec) });
     M.api({ action: 'land_build', token: se.token, plot: S.q.id, rec: R }).then(r => { S.busy = false;
-      if (r && r.ok) { if (M.saved) M.saved(S.q.id, r.rec || R); S.done = true; drawDone(); }
+      if (r && r.ok) { if (M.saved) M.saved(S.q.id, r.rec || R); S.done = true; S.dirty = false; drawDone(); }
       else { draw(); toast(r && r.msg ? r.msg : 'Could not save, try again in a minute'); } }).catch(() => { S.busy = false; draw(); toast('No internet right now, try again'); }); }
   // ---------- after Save: share a story picture of the home (16 Dec, Dev) ----------
   function drawDone() { tr.innerHTML = `<div class="hd"><b>🏡 Saved!</b><small>${esc(S.where)}</small><button class="x" data-a="close" aria-label="Close">✕</button></div>
@@ -252,5 +275,5 @@
   css.textContent += `.dhShare{position:fixed;inset:0;z-index:95;background:rgba(20,16,12,.6);display:grid;place-items:center}.dhShare .dsb{position:relative;width:min(340px,88vw);background:#fffaf0;border-radius:22px;padding:12px;font:500 14px Poppins,system-ui}
     .dhShare img{display:block;width:100%;border-radius:14px}.dhShare .ft{display:flex;gap:8px;margin-top:10px}.dhShare .ft button{flex:1;min-height:48px;border-radius:16px;border:0;font:800 15px Poppins,system-ui}.dhShare .ft .b{background:#efe6d2}.dhShare .ft .s{background:#ffcb3d;box-shadow:0 4px 0 #c99012}
     .dhShare .x{position:absolute;top:-14px;right:-10px;width:38px;height:38px;border-radius:50%;border:0;background:#2b2420;color:#fff;font-size:17px}`;
-  window.VDH = { open, close, state: S, tapGarden, place, openChip, starter };   // also used by the preview screenshots
+  window.VDH = { open, close, state: S, tapGarden, place, openChip, starter, fitPlot };   // also used by the preview screenshots
 })();

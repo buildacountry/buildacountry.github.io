@@ -40,7 +40,10 @@
     else if (k === 'bush') put(g, 'ico', '#4f7d3e', 0, .38, 0, .45, .38, .45);
     else if (k === 'flowers') { put(g, 'box', '#6b4a32', 0, .06, 0, .86, .12, .86); [['#e86f8a', -.22, -.2], ['#f6d27a', .22, -.18], ['#ffffff', 0, .2], ['#c46dd6', -.24, .22], ['#ff8a5c', .24, .22]].forEach(([c, x, z]) => { put(g, 'cyl', '#4f7d3e', x, .25, z, .03, .3, .03); put(g, 'sph', c, x, .42, z, .1, .08, .1); }); }
     else if (k === 'lamp') { put(g, 'cyl', '#3a3a3a', 0, 1.1, 0, .06, 2.2, .06); put(g, 'box', '#f6d27a', 0, 2.3, 0, .26, .3, .26); put(g, 'cone', '#3a3a3a', 0, 2.52, 0, .24, .16, .24); }
-    else if (k === 'fountain') { put(g, 'cyl', '#c8c2b6', 0, .25, 0, .95, .5, .95); put(g, 'cyl', '#6cc3e0', 0, .46, 0, .78, .06, .78); put(g, 'cyl', '#c8c2b6', 0, .7, 0, .16, .9, .16); put(g, 'cyl', '#c8c2b6', 0, 1.15, 0, .38, .1, .38); put(g, 'cyl', '#bfe8f5', 0, 1.55, 0, .05, .8, .05, .8); put(g, 'sph', '#bfe8f5', 0, 1.95, 0, .12, .1, .12, .8); }
+    else if (k === 'fountain') {   // 16 Dec (Dev): water clearly visible: a wide blue pool in a low stone rim, a bowl, a tall jet and its splash
+      put(g, 'cyl', '#d9d3c7', 0, .18, 0, .98, .36, .98); put(g, 'cyl', '#2f9fd6', 0, .37, 0, .86, .04, .86); put(g, 'cyl', '#8fd8f2', 0, .4, 0, .55, .02, .55, .85);
+      put(g, 'cyl', '#d9d3c7', 0, .7, 0, .13, .7, .13); put(g, 'cyl', '#d9d3c7', 0, 1.08, 0, .42, .12, .42); put(g, 'cyl', '#2f9fd6', 0, 1.15, 0, .34, .03, .34);
+      put(g, 'cyl', '#bfeaff', 0, 1.75, 0, .07, 1.2, .07, .9); put(g, 'sph', '#e6f8ff', 0, 2.38, 0, .2, .14, .2, .9); [0, 1, 2, 3, 4, 5].forEach(n => { const a = n / 6 * Math.PI * 2; put(g, 'sph', '#bfeaff', Math.cos(a) * .3, 1.3, Math.sin(a) * .3, .07, .12, .07, .85); }); }
     else if (k === 'barn') { put(g, 'box', '#b5452f', 0, 1.5, 0, 3.6, 3, 3.6); const r = new T.Mesh(new T.CylinderGeometry(1, 1, 3.7, 3, 1), mat('#5b5f66')); r.rotation.z = Math.PI / 2; r.rotation.x = Math.PI / 6; r.scale.set(1, 1, 1); r.position.set(0, 3.45, 0); r.scale.set(1.25, 1, 2.1); g.add(r);
       put(g, 'box', '#f6f3ea', 0, 1.1, 1.81, 1.5, 2.2, .06); put(g, 'box', '#8a3b2a', 0, 1.05, 1.84, 1.2, 1.9, .04); }
     else if (k === 'silo') { put(g, 'cyl', '#c9ced2', 0, 2.2, 0, .85, 4.4, .85); put(g, 'sph', '#9aa3ab', 0, 4.4, 0, .86, .6, .86); }
