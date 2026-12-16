@@ -628,6 +628,9 @@ const SOC = window.VSOC = { parties: [], byHost: new Map(), friends: new Set(), 
 const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
 const socApi = body => fetch(SOCIAL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 // 16 Dec (Dev step 2b): HOME OF THE DAY. The server picks one active citizen a day (fair rotation, opt-out); 2D gets a gold ring + tag, 3D a gold ring + label.
+// 16 Dec (Dev step 2c): DAILY STREAK. Opening the map logged in counts as a day (the site does the same); a reward shows as a pop-up.
+setTimeout(() => { const se = socSess(); if (!se) return; socApi({ action: 'streak', token: se.token, tick: true }).then(r => { const g = r && r.ok && r.got || [];
+  g.forEach((x, i) => setTimeout(() => toast((x.at >= 30 ? '🏆 ' : '🔥 ') + x.at + '-day streak! +' + x.coins + ' coins' + (x.stamp === 'weekin' ? ' · new stamp: Week in Vinland' : x.stamp === 'days30' ? ' · new stamp: 30 days' : ''), 6000), i * 6200)); }).catch(() => {}); }, 2500);
 setTimeout(function hotd() { if (!V.homes || !V.homes.length) return setTimeout(hotd, 900); socApi({ action: 'hotd' }).then(r => { const u = r && r.ok && r.user ? String(r.user).toLowerCase() : ''; if (!u) return;
   window.VIN_HOTD = u; V.hotd = V.homes.find(h => h.status === 'active' && h.user.toLowerCase() === u) || null; V.dirty = true; if (typeof draw === 'function' && V.ready) draw(); }).catch(() => {}); }, 1200);
 const partyLive = p => { const t = Date.parse(p.start); return t <= Date.now() && t + 36e5 > Date.now(); };
