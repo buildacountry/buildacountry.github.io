@@ -6043,11 +6043,12 @@ window.VMAP = { scene, camera, controls, renderer, flyTo, kick: () => kick(), to
 // TEST (16 Dec): EVERYONE'S DREAM HOMES near you. Only plots that have a design ([3] in the server's land list), only within ~320 m of where you look,
 // at most 25 at a time; each design is asked for once (by id, 40 at most per call); the renderer (/map-test/dreamhome.js) loads only when one is near.
 window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); let busy = false, jsLoading = null;
-  const lib = () => window.VDREAM ? Promise.resolve() : (jsLoading = jsLoading || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/map-test/dreamhome.js?v=16dec'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }));
+  const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const lib = () => window.VHOME ? Promise.resolve() : (jsLoading = jsLoading || ld('/map-test/dreamhome.js?v=17dec').then(() => ld('/map-test/garden.js?v=17dec')));   // 17 Dec: + the 1 m garden
   const grpOf = id => NLG[/^NC/.test(id) ? 'city' : 'ranch'];
   function drop(id) { const g = on.get(id); if (!g) return; g.parent && g.parent.remove(g); g.traverse(o => o.geometry && o.geometry.dispose()); on.delete(id); }
   function place(id) { const q = CPLOT.plotOf(id), rec = got.get(id); if (!q || !rec || !window.VDREAM) return; drop(id); if (window.VDH && VDH.state.on && VDH.state.q && VDH.state.q.id === id) return;   // your plot while you design: the builder draws it
-    const g = VDREAM.mesh(rec, /^NC/.test(id) ? VDREAM.NC_HSC : 1); g.position.set(q.x, 0.32, q.z); g.rotation.y = q.ry; g.userData.dh = id; grpOf(id).add(NL_LIGHT(g)); on.set(id, g); kick(); }   // NL_LIGHT: the phone keeps no copy once it is on the graphics chip
+    const g = VHOME(rec, rec.n); g.position.set(q.x, 0.32, q.z); g.rotation.y = q.ry; g.userData.dh = id; grpOf(id).add(NL_LIGHT(g)); on.set(id, g); kick(); }   // NL_LIGHT: the phone keeps no copy once it is on the graphics chip
   function tick() { if (!window.CPLOT || !CPLOT.state.rows.length) return; const t = controls.target, R = 260;
     const near = CPLOT.state.rows.filter(r => r[3]).map(r => { const q = CPLOT.plotOf(r[0]); return q ? [r[0], Math.hypot(q.x - t.x, q.z - t.z)] : null; }).filter(x => x && x[1] < R).sort((a, b) => a[1] - b[1]).slice(0, 16).map(x => x[0]);
     const keep = new Set(near); [...on.keys()].forEach(id => { if (!keep.has(id)) drop(id); });
@@ -6060,8 +6061,8 @@ window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); 
   return { put(id, rec) { got.set(id, rec); const r = CPLOT.state.rows.find(x => x[0] === id); if (r) r[3] = 1; place(id); }, drop, place, count: () => on.size }; })();
 window.dreamOpen = q => { const go = () => { const saved = (window.VDH_SAVED || {})[q.id]; if (saved) return window.VDH.open(q, saved);
     VMAP.api({ action: 'land_designs', area: /^NC/.test(q.id) ? 'N' : 'R', ids: [q.id] }).then(r => window.VDH.open(q, r && r.ok && r.designs ? r.designs[q.id] : null)).catch(() => window.VDH.open(q, null)); };
-  if (window.VDH) return go(); VMAP.toast('Opening your Dream Home…', 2500); const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-  ld('/map-test/dreamhome.js?v=16dec').then(() => ld('/map-test/dream.js?v=16dec')).then(go).catch(() => VMAP.toast('Could not load the builder, try again')); };
+  if (window.VDH && window.VHOME) return go(); VMAP.toast('Opening your Dream Home…', 2500); const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  ld('/map-test/dreamhome.js?v=17dec').then(() => ld('/map-test/garden.js?v=17dec')).then(() => ld('/map-test/dream.js?v=17dec')).then(go).catch(() => VMAP.toast('Could not load the builder, try again')); };
 await VYLD(); window.VIN_FLY = (x, z, ox, oy, oz, ms = 1200) => flyTo(new THREE.Vector3(x, 0, z), new THREE.Vector3(ox, oy, oz), ms);   // 29 Nov: lets tests (and later the bus menu) fly the 3D map to a place
 await VYLD(); const viewAll = () => flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(150, 300, 330), 1400);
 await VYLD(); const viewWhole = () => { const n = wrap.clientWidth < wrap.clientHeight; flyTo(new THREE.Vector3(170, 0, -40), n ? new THREE.Vector3(250, 900, 380) : new THREE.Vector3(290, 760, 560), 1600); };   // the whole country, sea to south district
