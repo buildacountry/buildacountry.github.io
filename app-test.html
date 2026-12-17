@@ -1025,7 +1025,7 @@ function render(keepScroll) {
   { const top = $('.top'); let av = $('#topAv'); if (su && !av) { av = document.createElement('button'); av.id = 'topAv'; av.className = 'av'; av.dataset.a = 'tab'; av.dataset.t = 'me'; av.setAttribute('aria-label', 'Me'); av.textContent = '🙂'; top.prepend(av); }
     if (av) av.hidden = !su; $('#crest').hidden = !!su; top.querySelector('h1').textContent = su ? '@' + su : 'VINLAND'; top.querySelector('h1').parentElement.classList.toggle('who', !!su);
     lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
-  $('#nav').innerHTML = TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
+  navSet(TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join(''));
   scr.innerHTML = P[tab]();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -1348,7 +1348,7 @@ socLoad();
 // Tabs swap screens; the map lives in a layer that loads once in the background and stays alive (paused while hidden).
 // The phone's Back goes back through the tabs (and closes the Dream Home builder first). One loading screen at the start.
 const APP = { t0: performance.now(), frame: null, layer: null, ready: false, src: '', boot: document.getElementById('boot'), p: 0.06, siteOK: false, shown: false };
-APP.MAP = '/map-test/';   // TEST: the test map (has the app hooks); the live app will use /map/
+APP.MAP = '/map/';   // 18 Dec (Dev): rehearsal on the live map (it has the app hooks since #102)
 { const st = document.createElement('style'); st.textContent = `
 #mapL{position:fixed;left:0;right:0;top:0;z-index:4;background:#e8f0dc;visibility:hidden;pointer-events:none}
 #mapL.on{visibility:visible;pointer-events:auto}#mapL iframe{width:100%;height:100%;border:0;display:block;background:#e8f0dc}
@@ -1375,13 +1375,17 @@ addEventListener('message', e => { if (e.origin !== location.origin || !e.data |
   if (d.t === 'site') { const u = new URL(d.href || '', location.href), who = u.searchParams.get('u'), pp = u.searchParams.get('pp'), h = (u.hash || '').slice(1);   // the map asked for a site page
     if (who) { setTab('home'); find(who); } else if (pp) { setTab('home'); ppOpen(pp, 1); } else setTab(h || 'home'); } });
 function appView(t) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: '/app/' + t, title: 'App · ' + t }); } catch (e) {} }   // one page view per tab
+// the tab bar: built once; a switch only moves the highlight (rebuilding it on every tap kept old buttons alive on phones)
+function navSet(html) { const n = $('#nav'); if (!n) return; const key = html.replace(/ class="on"| class=""|aria-current="(page|false)"/g, '');
+  if (n.dataset.k !== key) { n.innerHTML = html; n.dataset.k = key; return; }
+  n.querySelectorAll('button[data-t]').forEach(b => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }); }
 // tabs: each switch is one Back step; the Map tab shows the live map instead of re-drawing a page
 P.maptab = () => '<div style="height:50vh"></div>';
 setTab = function (t, push) { t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; const was = tab;
   if (t !== was) { track('site-' + t); appView(t); } tab = t;
   if (push !== false && t !== was) try { history.pushState({ tab: t }, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {}
   const T0 = performance.now(); if (t === 'maptab') { if (!APP.src) mapLoad(''); mapShow(true); } else if (was === 'maptab' || document.body.classList.contains('mapon')) mapShow(false);
-  if (t === 'maptab') { $('#nav').innerHTML = TABS.map(x => `<button class="${x[0] === tab ? 'on' : ''}" data-a="tab" data-t="${x[0]}" aria-current="${x[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${x[1]}</i>${x[2]}</button>`).join(''); }
+  if (t === 'maptab') navSet($('#nav').innerHTML.replace(/ class="on"/g, ' class=""'));   // the Map tab: just move the highlight
   else render();
   requestAnimationFrame(() => requestAnimationFrame(() => { APP.lastSwitch = Math.round(performance.now() - T0); })); };   // test: how long a switch took (to the next painted frame)
 // links into the map (My home, See on map, Visit…) open inside the app; the game links stay pages of their own

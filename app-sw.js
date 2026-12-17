@@ -5,9 +5,9 @@
    On the first visit the app hands over the list of files it already loaded, so the second visit is fast too.
    Never kept: the citizens list, votes, saves, logins (other sites: Google Sheets, Supabase), counters.
    Off switch: open /app-test.html?nosw (removes this worker and its files). A new VERSION clears the old files. */
-const VERSION = 'vin-app-t2';
+const VERSION = 'vin-app-t3';
 const appClients = new Set();   // pages of the app (found when they open)
-const isAppUrl = u => u.pathname === '/app-test.html' || (u.pathname.startsWith('/map-test/') && u.searchParams.has('app'));
+const isAppUrl = u => u.pathname === '/app-test.html' || ((u.pathname.startsWith('/map/') || u.pathname.startsWith('/map-test/')) && u.searchParams.has('app'));   // 18 Dec: rehearsal uses the live /map/
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
