@@ -19,8 +19,12 @@
   const SIZE_NAMES = [['small', 'Small', '1 floor'], ['medium', 'Medium', '2 floors'], ['large', 'Large', '2 floors + garage']];
   const ROOFS = [['gable', 'Gable'], ['hip', 'Hip'], ['flat', 'Flat']];
   const FENCES = [['white', 'White', '#f6f3ea'], ['wood', 'Wood', '#9a6b43'], ['stone', 'Stone', '#b8b2a6'], ['hedge', 'Hedge', '#4f7d3e']];
-  const TOOLS = [['fence', '🚧', 'Fence'], ['path', '🟫', 'Path'], ['tree', '🌳', 'Trees'], ['bush', '🌿', 'Bushes'], ['flowers', '🌷', 'Flowers']];   // Round 2: Pool, Lamps, Eraser (+ Fields, Pond in the Countryside)
-  const MAX = { city: 80, farm: 120 };   // plants (later lamps + pools) count; fences and paths don't (asked Dev, 17 Dec)
+  const TOOLS = { city: [['fence', '🚧', 'Fence'], ['path', '🟫', 'Path'], ['tree', '🌳', 'Trees'], ['bush', '🌿', 'Bushes'], ['flowers', '🌷', 'Flowers'], ['lamp', '💡', 'Lamps'], ['pool', '🏊', 'Pool'], ['erase', '🧽', 'Eraser']],
+    farm: [['fence', '🚧', 'Fence'], ['path', '🟫', 'Path'], ['field', '🌾', 'Fields'], ['animal', '🐄', 'Animals'], ['barn', '🛖', 'Barn'], ['silo', '🛢️', 'Silo'], ['pond', '🪷', 'Pond'], ['tree', '🌳', 'Trees'], ['bush', '🌿', 'Bushes'], ['flowers', '🌷', 'Flowers'], ['lamp', '💡', 'Lamps'], ['erase', '🧽', 'Eraser']] };
+  const OPTS = { fence: [['fs', [['wood', 'Wood', '#9a6b43'], ['white', 'White', '#f6f3ea'], ['stone', 'Stone', '#b8b2a6'], ['hedge', 'Hedge', '#4f7d3e']]]],
+    field: [['crop', [['wheat', 'Wheat', '#e0b84a'], ['corn', 'Corn', '#5f9443'], ['veg', 'Veg', '#6fbf4a']]]],
+    animal: [['animal', [['cow', '🐄 Cow'], ['sheep', '🐑 Sheep'], ['horse', '🐎 Horse'], ['pig', '🐖 Pig'], ['chicken', '🐔 Chicken']]]] };
+  const MAX = { city: 80, farm: 120 };   // pieces: plants, lamps, animals, barns, silos, pools, ponds, fields (1 each). Fences and paths don't count
   const PAL = { wc: ['#f7f5ef', '#f3e6c4', '#c9dcef', '#cfe8d8', '#f2cfd4', '#f6e08a', '#c9c9c4', '#b5523a', '#e9d3ae', '#b9c7a3', '#d9d2ea', '#d8874f'],
     rc: ['#c8603f', '#b5543a', '#8a3b2a', '#d9a441', '#5b5f66', '#3a3a3a', '#3f6f8f', '#47684a', '#8a5a3a', '#7a5a9c'],
     dc: ['#47684a', '#3f5866', '#b5543a', '#c9922e', '#7a4f34', '#f6f3ea', '#2b2b2b', '#8fb7c9', '#e86f8a', '#2e9c8a'] };
@@ -65,7 +69,7 @@
 
   // ================= the trays =================
   function draw() { if (!S.on) return; const R = S.rec, st = STEPS[S.step] ? STEPS[S.step][0] : 'save';
-    tr.classList.toggle('slim', SLIM(st)); setBuild(SLIM(st));
+    tr.classList.toggle('slim', SLIM(st)); setBuild(SLIM(st), st === 'save');
     if (SLIM(st)) return drawSlim();
     const chips = STEPS.map(([k, n], i) => `<button data-s="${i}" class="${i === S.step ? 'on' : S.seen.has(i) ? 'dn' : ''}">${i + 1} ${n}</button>`).join('');
     let body = '';
@@ -81,21 +85,23 @@
     camFor(st); }
   const maxP = () => MAX[S.farm ? 'farm' : 'city'];
   function drawSlim() {
-    tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt">🌳 ${plantCount()}/${maxP()}</span>
+    tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt">🌳 ${pieces()}/${maxP()}</span>
       <button class="ib" data-a="mute" aria-label="Sound">${G3.SFX.muted ? '🔇' : '🔊'}</button><button class="ib" data-a="undo" aria-label="Undo" ${S.undo.length ? '' : 'disabled'}>↶</button><button class="dn2" data-a="done">Done</button></div>
-      <div class="row"><button class="so" data-a="starter">✨ Start me off</button>${TOOLS.map(([k, e, n]) => `<button class="tl${S.tool === k ? ' on' : ''}" data-tool="${k}"><i>${e}</i>${n}</button>`).join('')}</div>`;
+      <div class="row"><button class="so" data-a="starter">✨ Start me off</button>${TOOLS[S.farm ? 'farm' : 'city'].map(([k, e, n]) => `<button class="tl${S.tool === k ? ' on' : ''}" data-tool="${k}"><i>${e}</i>${n}</button>`).join('')}</div>`;
     drawFs(); camFor('garden'); }
-  function drawFs() { if (!S.on || S.tool !== 'fence' || !SLIM(STEPS[S.step] ? STEPS[S.step][0] : '')) { fsRow.hidden = true; return; }
-    fsRow.innerHTML = FENCES.map(([k, n, c]) => `<button data-fs="${k}" class="${S.rec.fs === k ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
+  function drawFs() { const o = OPTS[S.tool]; if (!S.on || !o || !SLIM(STEPS[S.step] ? STEPS[S.step][0] : '')) { fsRow.hidden = true; return; }   // the options for the tool in hand
+    const [key, list] = o[0], cur = key === 'fs' ? S.rec.fs : S.opt[key];
+    fsRow.innerHTML = list.map(([k, n, c]) => `<button data-k="${key}" data-v="${k}" class="${cur === k ? 'on' : ''}">${c ? `<i style="background:${c}"></i>` : ''}${n}</button>`).join('');
     fsRow.style.bottom = (innerHeight - tr.getBoundingClientRect().top + 10) + 'px'; fsRow.hidden = false; }
-  fsRow.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; if (b.dataset.fs !== S.rec.fs) { snapshot(); S.rec.fs = b.dataset.fs; garden(); S.dirty = true; } drawFs(); drawUndo(); });
-  function count(bump) { const c = tr.querySelector('.cnt'); if (!c) return; c.textContent = `🌳 ${plantCount()}/${maxP()}`; c.classList.toggle('full', plantCount() >= maxP());
+  fsRow.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; const k = b.dataset.k, v = b.dataset.v;
+    if (k === 'fs') { if (v !== S.rec.fs) { snapshot(); S.rec.fs = v; garden(); S.dirty = true; } } else S.opt[k] = v; drawFs(); drawUndo(); });
+  function count(bump) { const c = tr.querySelector('.cnt'); if (!c) return; c.textContent = `🌳 ${pieces()}/${maxP()}`; c.classList.toggle('full', pieces() >= maxP());
     if (bump && c.animate) c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 250 }); }   // no forced page layout (slow phones)
   function drawUndo() { const u = tr.querySelector('[data-a=undo]'); if (u) u.disabled = !S.undo.length; }
   tr.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; const R = S.rec, d = b.dataset; G3.SFX.wake();
     if (d.a === 'close') return close(); if (S.done || d.a === 'share') return;
     if (d.a === 'next') { S.step++; S.seen.add(S.step); return draw(); } if (d.a === 'back') { S.step = S.step === SAVE ? GARDEN : S.step - 1; return draw(); } if (d.a === 'save') return save();
-    if (d.a === 'done') { S.step = SAVE; return draw(); } if (d.a === 'undo') return undo();
+    if (d.a === 'done') return doneOrbit(); if (d.a === 'undo') return undo();
     if (d.a === 'mute') { G3.SFX.muted = !G3.SFX.muted; b.textContent = G3.SFX.muted ? '🔇' : '🔊'; return; }
     if (d.a === 'starter') return openStarter();
     if (d.tool) { S.tool = d.tool; tr.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === S.tool)); drawFs(); return; }
@@ -108,25 +114,27 @@
   // ================= the plot as a 1 m grid (cells i across, j toward the front gate; corners 0..N) =================
   const N = () => S.N, H = () => S.N / 2, W = () => S.N / 2, DD = () => S.farm ? 20 : 14;
   const J0 = () => S.farm ? 0 : 2, J1 = () => S.farm ? 39 : 29;
-  const FOOT = G3.FOOT, PLANTS = { tree: 1, bush: 1, flowers: 1 };
+  const FOOT = G3.FOOT, AREA = G3.AREA, BRUSH = { tree: 1, bush: 1, flowers: 1, lamp: 1, animal: 1 };
   function houseOK(b) { for (const x of b) if (x[0] < 2 || x[2] > N() - 3 || x[1] < J0() + 2 || x[3] > J1() - 4) return false; return true; }   // inside the fence + 1 m, at least 3 m of front garden
   const inPlot = (i, j) => i >= 0 && i < N() && j >= J0() && j <= J1();
   // who is on each cell (house, door path, path tiles, plants)
   function occ(skipPlant) { const o = new Map(); S.L.doorTiles().forEach(c => o.set(c[0] + ',' + c[1], 'door')); S.rec.pt.forEach(c => o.set(c[0] + ',' + c[1], 'path'));
-    S.rec.s.forEach(p => { if (p === skipPlant) return; const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); }); return o; }
+    S.rec.s.forEach(p => { if (p === skipPlant) return; const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); });
+    (S.rec.a || []).forEach(r => { for (let i = r[1]; i <= r[3]; i++) for (let j = r[2]; j <= r[4]; j++) o.set(i + ',' + j, r[0]); }); return o; }
   const free = (o, i, j) => inPlot(i, j) && !S.L.isHouse(i, j) && !o.has(i + ',' + j);
   function plantOK(k, i, j, o) { const f = FOOT[k] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) if (!free(o, i + a, j + b)) return false; return true; }
-  const plantCount = () => S.rec.s.filter(p => PLANTS[p[0]]).length;
+  const pieces = () => S.rec.s.length + (S.rec.a || []).length, plantCount = pieces;
   function dropBlocked() { S.L.live = false; S.L.set(S.rec, S.rec.b, S.house && S.house.userData.door); S.L.live = true;   // after the house moved: what's under it comes off
     const o0 = new Map(); S.L.doorTiles().forEach(c => o0.set(c[0] + ',' + c[1], 'door')); const n0 = S.rec.s.length + S.rec.pt.length;
     S.rec.pt = S.rec.pt.filter(c => !S.L.isHouse(c[0], c[1]) && !o0.has(c[0] + ',' + c[1]));
     const o = occ(); S.rec.s.forEach(p => { const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.delete((p[1] + a) + ',' + (p[2] + b)); });   // plants vs the house, door and paths only
     const keep = []; S.rec.s.forEach(p => { if (plantOK(p[0], p[1], p[2], o)) { keep.push(p); const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); } }); S.rec.s = keep;
     S.rec.fe = S.rec.fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2]));
+    S.rec.a = (S.rec.a || []).filter(r => { for (let i = r[1]; i <= r[3]; i++) for (let j = r[2]; j <= r[4]; j++) if (S.L.isHouse(i, j) || o0.has(i + ',' + j)) return false; return true; });
     const n = n0 - S.rec.s.length - S.rec.pt.length; if (n > 0) toast(n + ' piece' + (n > 1 ? 's were' : ' was') + ' in the way and came off'); }
-  const pack = () => JSON.stringify({ fe: S.rec.fe, pt: S.rec.pt, s: S.rec.s, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size });
+  const pack = () => JSON.stringify({ fe: S.rec.fe, pt: S.rec.pt, s: S.rec.s, a: S.rec.a, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size });
   function snapshot() { S.undo.push(pack()); if (S.undo.length > 20) S.undo.shift(); }
-  function restore(u, quiet) { const o = JSON.parse(u); Object.assign(S.rec, { fe: o.fe, pt: o.pt, s: o.s, b: o.b, fs: o.fs }); S.houseShift = o.sh; S.size = o.size; if (quiet) S.L.live = false; rebuild(); S.L.forgetGone(S.rec); S.L.live = true; }
+  function restore(u, quiet) { const o = JSON.parse(u); Object.assign(S.rec, { fe: o.fe, pt: o.pt, s: o.s, a: o.a || [], b: o.b, fs: o.fs }); S.houseShift = o.sh; S.size = o.size; if (quiet) S.L.live = false; rebuild(); S.L.forgetGone(S.rec); S.L.live = true; }
   function undo() { const u = S.undo.pop(); if (!u) return; restore(u, true); draw(); G3.SFX.pat(); }
 
   // ================= drawing: one finger =================
@@ -136,11 +144,13 @@
   const gridAt = p => [p[0] + H(), p[1] + H()];   // plot metres → grid units (cells / corners)
   function startStroke(x, y) { const p = localAt(x, y); if (!p) return; const g = gridAt(p), t = S.tool;
     S.stroke = { tool: t, pre: pack(), fx: x, fy: y, n: 0, last: g };
-    if (t === 'fence') { const a = [Math.max(0, Math.min(N(), Math.round(g[0]))), Math.max(J0(), Math.min(J1() + 1, Math.round(g[1])))]; Object.assign(S.stroke, { A: a, axis: null, base: S.rec.fe.slice(), done: [], live: [] }); }
+    if (t === 'pool' || t === 'pond' || t === 'field' || t === 'barn' || t === 'silo') { S.stroke.g0 = g; S.stroke.g1 = g; ghostAt(S.stroke); }
+    else if (t === 'fence') { const a = [Math.max(0, Math.min(N(), Math.round(g[0]))), Math.max(J0(), Math.min(J1() + 1, Math.round(g[1])))]; Object.assign(S.stroke, { A: a, axis: null, base: S.rec.fe.slice(), done: [], live: [] }); }
     else paintAt(S.stroke, g);
     hideHint(); loop(); }
   function stepStroke() { const st = S.stroke; if (!st) return; const p = localAt(st.fx, st.fy); if (!p) return; const g = gridAt(p);
     if (st.tool === 'fence') return fenceStep(st, g);
+    if (st.g0) { st.g1 = g; return ghostAt(st); }
     const a = st.last, d = Math.hypot(g[0] - a[0], g[1] - a[1]), n = Math.ceil(d / .4); for (let k = 1; k <= n; k++) paintAt(st, [a[0] + (g[0] - a[0]) * k / n, a[1] + (g[1] - a[1]) * k / n]); st.last = g; }   // fast finger: every cell in between too
   // FENCE: straight runs along grid lines, 90° turns (like Clash of Clans walls)
   function run(a, b) { const out = []; if (a[1] === b[1]) { for (let x = Math.min(a[0], b[0]); x < Math.max(a[0], b[0]); x++) out.push([x, a[1], 0]); } else for (let z = Math.min(a[1], b[1]); z < Math.max(a[1], b[1]); z++) out.push([a[0], z, 1]); return out; }
@@ -153,23 +163,58 @@
     st.live = run(st.A, tgt); S.rec.fe = st.base.concat(st.done, st.live); garden(); }
   // PATH tiles, PLANTS one per cell (a tree takes 2×2)
   function paintAt(st, g) { const k = st.tool, o = occ();
+    if (k === 'erase') return eraseAt(st, g);
     if (k === 'path') { const i = Math.floor(g[0]), j = Math.floor(g[1]); if (S.rec.pt.length >= 400 || !free(o, i, j)) return; S.rec.pt.push([i, j]); garden(); return; }
-    if (!PLANTS[k]) return; const f = FOOT[k] || 1, i = f === 2 ? Math.round(g[0]) - 1 : Math.floor(g[0]), j = f === 2 ? Math.round(g[1]) - 1 : Math.floor(g[1]);
-    if (plantCount() >= maxP()) { st.full = 1; return; }
-    if (!plantOK(k, i, j, o)) return; S.rec.s.push([k, i, j]); garden(); count(true); }
-  function endStroke() { const st = S.stroke; if (!st) return; S.stroke = null;
+    if (!BRUSH[k]) return; const kind = k === 'animal' ? S.opt.animal : k, f = FOOT[kind] || 1, i = f === 2 ? Math.round(g[0]) - 1 : Math.floor(g[0]), j = f === 2 ? Math.round(g[1]) - 1 : Math.floor(g[1]);
+    if (pieces() >= maxP()) { st.full = 1; return; }
+    if (kind === 'lamp' && S.rec.s.some(p => p[0] === 'lamp' && Math.hypot(p[1] - i, p[2] - j) < 3.9)) return;   // lamps: one every 4 m
+    if (!plantOK(kind, i, j, o)) return; S.rec.s.push([kind, i, j]); garden(); count(true); }
+  // ERASER: a brush that takes away whatever is under the finger (fence pieces near it too)
+  function eraseAt(st, g) { const i = Math.floor(g[0]), j = Math.floor(g[1]), R = S.rec, n0 = R.s.length + R.pt.length + R.fe.length + R.a.length;
+    R.s = R.s.filter(p => { const f = FOOT[p[0]] || 1; return !(i >= p[1] && i < p[1] + f && j >= p[2] && j < p[2] + f); });
+    R.a = R.a.filter(r => !(i >= r[1] && i <= r[3] && j >= r[2] && j <= r[4]));
+    R.pt = R.pt.filter(c => !(c[0] === i && c[1] === j));
+    R.fe = R.fe.filter(e => { const ax = e[0], az = e[1], bx = ax + (e[2] ? 0 : 1), bz = az + (e[2] ? 1 : 0), dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, (g[0] - ax) * dx + (g[1] - az) * dz)); return Math.hypot(g[0] - ax - dx * u, g[1] - az - dz * u) > .45; });
+    if (R.s.length + R.pt.length + R.fe.length + R.a.length < n0) { const x = g[0] - H(), z = g[1] - H(); S.L.live = false; garden(); S.L.live = true; S.L.forgetGone(R); S.L.puff(x, z, '#d9c9a3', 7); G3.SFX.pat(); buzz(); count(); loop(); } }
+  // RECTANGLES (pool, pond, field) and PLACING (barn, silo): a ghost shows the footprint, green = fits, red = doesn't; it lands when you lift your finger
+  function rectOf(st) { const k = st.tool; if (k === 'barn' || k === 'silo') { const f = FOOT[k], i = Math.round(st.g1[0] - f / 2), j = Math.round(st.g1[1] - f / 2); return [i, j, i + f - 1, j + f - 1]; }
+    const A = AREA[k === 'field' ? 'wheat' : k], c0 = [Math.floor(st.g0[0]), Math.floor(st.g0[1])], c1 = [Math.floor(st.g1[0]), Math.floor(st.g1[1])];
+    let i0 = Math.min(c0[0], c1[0]), i1 = Math.max(c0[0], c1[0]), j0 = Math.min(c0[1], c1[1]), j1 = Math.max(c0[1], c1[1]);
+    if (i1 - i0 + 1 < A.min) i1 = i0 + A.min - 1; if (j1 - j0 + 1 < A.min) j1 = j0 + A.min - 1;   // a tap gives the smallest one
+    const big = Math.max(A.max[0], A.max[1]), small = Math.min(A.max[0], A.max[1]), w = i1 - i0 + 1, d = j1 - j0 + 1, [mw, md] = w >= d ? [big, small] : [small, big];
+    if (w > mw) { if (c1[0] < c0[0]) i0 = i1 - mw + 1; else i1 = i0 + mw - 1; } if (d > md) { if (c1[1] < c0[1]) j0 = j1 - md + 1; else j1 = j0 + md - 1; } return [i0, j0, i1, j1]; }
+  function rectOK(r) { if (pieces() >= maxP()) return false; const o = occ(); for (let i = r[0]; i <= r[2]; i++) for (let j = r[1]; j <= r[3]; j++) if (!free(o, i, j)) return false; return true; }
+  function ghostAt(st) { const r = rectOf(st), ok = rectOK(r); st.rect = r; st.ok = ok; if (!S.ghost) { S.ghost = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); S.ghost.renderOrder = 7; S.grp.add(S.ghost); tagDio(); }
+    const w = r[2] - r[0] + 1, d = r[3] - r[1] + 1; S.ghost.visible = true; S.ghost.material.color.set(ok ? '#5fd35f' : '#e0533a'); S.ghost.scale.set(w, .25, d); S.ghost.position.set(r[0] - H() + w / 2, .65, r[1] - H() + d / 2);
+    const key = r.join(','); if (key !== st.gk) { st.gk = key; G3.SFX.pat(); } M.kick(); }
+  function landGhost(st) { if (S.ghost) S.ghost.visible = false; if (!st.rect) return; if (!st.ok) { toast(pieces() >= maxP() ? `Your garden is full (${maxP()} pieces)` : 'It doesn\'t fit there'); return; }
+    const [i0, j0, i1, j1] = st.rect, k = st.tool;
+    if (k === 'barn' || k === 'silo') { S.rec.s.push([k, i0, j0]); G3.SFX.thud(); }
+    else { S.rec.a.push([k === 'field' ? S.opt.crop : k, i0, j0, i1, j1]); if (k !== 'field') G3.SFX.water(); else G3.SFX.rustle(); }
+    garden(); count(true); }
+  function endStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (st.g0) landGhost(st);
     if (st.tool === 'fence') { const seen = new Set(), out = []; S.rec.fe.forEach(e => { const k = e.join(','); if (seen.has(k) || S.L.edgeBlocked(e[0], e[1], e[2])) return; seen.add(k); out.push(e); }); S.rec.fe = out.slice(0, 900); }
     if (st.full) toast(`Your garden is full (${maxP()} plants)`);
     if (st.pre !== pack()) { S.undo.push(st.pre); if (S.undo.length > 20) S.undo.shift(); S.dirty = true; }   // one stroke = one undo
-    garden(); drawUndo(); count(); }
-  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; restore(st.pre, true); count(); }   // a second finger came: it was a camera move after all
+    garden(); drawUndo(); count(); vel.set(0, 0, 0); if (building()) settle(); }
+  function doneOrbit() { if (S.orbiting) return; S.orbiting = true; if (S.stroke) endStroke(); if (S.gridG) S.gridG.visible = false; tr.hidden = true; fsRow.hidden = true; hideHint(); M.controls.enabled = false;
+    const t = M.controls.target.clone(), q = S.q, ctr = new T.Vector3(q.x, 0, q.z), off0 = M.camera.position.clone().sub(t), r0 = off0.length(), a0 = Math.atan2(off0.x, off0.z), el0 = Math.asin(off0.y / r0), r1 = (S.farm ? 62 : 50), el1 = .62, sweep = 2.3, T0 = performance.now(), D2 = 2600;
+    const f = now => { const u = Math.min(1, (now - T0) / D2), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, a = a0 + sweep * e, el = el0 + (el1 - el0) * e, r = r0 + (r1 - r0) * e;
+      const tg = t.clone().lerp(ctr, e); M.controls.target.copy(tg); M.camera.position.set(tg.x + Math.sin(a) * Math.cos(el) * r, tg.y + Math.sin(el) * r, tg.z + Math.cos(a) * Math.cos(el) * r); M.camera.lookAt(tg); M.kick(120);
+      if (u < 1) requestAnimationFrame(f); else { S.orbiting = false; S.step = SAVE; tr.hidden = false; draw(); } };
+    requestAnimationFrame(f); }
+  function settle() { clearTimeout(S.settleT); S.settleT = setTimeout(() => { if (!building() || S.stroke || g2) return; const v = fitPlot(); M.flyTo(v.t, v.off, 1000); }, 250); }   // after a stroke: ease back to the centred view (~1 s)
+  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (S.ghost) S.ghost.visible = false; restore(st.pre, true); count(); }   // a second finger came: it was a camera move after all
   // pieces popping in: sound, puff, buzz
   let lastRustle = 0, lastBuzz = 0;
   const buzz = () => { const t = performance.now(); if (navigator.vibrate && t - lastBuzz > 45) { lastBuzz = t; try { navigator.vibrate(5); } catch (e) {} } };   // Android only; iPhones skip quietly
   function onPiece(kind, n, x, z) { const t = performance.now(), st = S.stroke;
     if (kind === 'post') { if (st && st.tool === 'fence') G3.SFX.tok(st.n++ % 14); else if (t - lastRustle > 50) { lastRustle = t; G3.SFX.tok(n % 12); } S.L.puff(x, z, '#d9c9a3', 3); buzz(); return; }   // "tok", a step higher each piece
     if (kind === 'tile') { if (t - lastRustle > 45) { lastRustle = t; G3.SFX.pat(); } S.L.puff(x, z, '#e3d3b0', 3); buzz(); return; }
-    if (t - lastRustle > 55) { lastRustle = t; G3.SFX.rustle(); } S.L.puff(x, z, kind === 'flowers' ? '#f2a7bd' : '#7aab55', kind === 'tree' ? 6 : 4); buzz(); }
+    if (kind === 'barn' || kind === 'silo') { S.L.puff(x, z, '#d9c9a3', 10); buzz(); return; }
+    if (kind === 'pool' || kind === 'pond' || kind === 'wheat' || kind === 'corn' || kind === 'veg') { S.L.puff(x, z, kind === 'pool' || kind === 'pond' ? '#bfeaff' : '#d9c9a3', 8); buzz(); return; }
+    if (kind === 'lamp') { if (t - lastRustle > 50) { lastRustle = t; G3.SFX.tok(9); } S.L.puff(x, z, '#fff2b0', 4); buzz(); return; }
+    if (t - lastRustle > 55) { lastRustle = t; G3.SFX.rustle(); } S.L.puff(x, z, kind === 'flowers' ? '#f2a7bd' : G3.ANIMAL[kind] ? '#e8e1d0' : '#7aab55', kind === 'tree' ? 6 : 4); buzz(); }
 
   // ================= the camera: two fingers (pan, pinch, twist); follows the finger while drawing =================
   const ptrs = new Map(); let g2 = null, lock = false, houseDrag = null, lp = null, press = null, vel = new T.Vector3(), lastT = 0, looping = false;
@@ -202,14 +247,14 @@
     return S.rec.b.some(b => lr.intersectsBox(new T.Box3(new T.Vector3(b[0] - h, 0, b[1] - h), new T.Vector3(b[2] + 1 - h, 4 + b[4] * 3, b[3] + 1 - h)))); }
   function cellAt(x, y) { const p = localAt(x, y); return p ? [Math.floor(p[0] + H()), Math.floor(p[1] + H())] : null; }
   const building = () => S.on && !S.done && STEPS[S.step] && SLIM(STEPS[S.step][0]);
-  function setBuild(on) { M.controls.enabled = !on; if (!on) { ptrs.clear(); g2 = null; if (S.stroke) endStroke(); } farClip(on); diorama(on); }
+  function setBuild(on, keepDio) { M.controls.enabled = !on; if (!on) { ptrs.clear(); g2 = null; if (S.stroke) endStroke(); } farClip(on || keepDio); diorama(on || keepDio); if (S.gridG) S.gridG.visible = !!on; }
   // 17 Dec: DIORAMA while drawing: the rest of the map goes away and your plot sits on a soft base (Tiny Glade feel). The map draws ~3.9 million
   // triangles here otherwise (most of its big meshes are never culled), far too much for a budget phone while you paint. Card steps keep the full map.
   const DL = 5;   // the diorama's own render layer
   function diorama(on) { if (!S.grp) return; const c = M.camera;
     if (on && !S.dio) { S.dio = { mask: c.layers.mask, sh: [] }; c.layers.set(DL);   // the camera sees only layer 5: your plot (the map can switch its areas on and off, it doesn't matter)
       M.scene.traverse(o => { if (o.isLight) { o.layers.enable(DL); if (o.shadow && o.shadow.camera) { S.dio.sh.push([o.shadow.camera, o.shadow.camera.layers.mask]); o.shadow.camera.layers.set(DL); } } });
-      if (S.veilM) S.veilM.opacity = 1; if (S.dioG) S.dioG.visible = true; (S.vPlanes || []).forEach(p => { p.position.y = BASE; }); if (S.gridG) S.gridG.visible = true; tagDio(); M.kick(); }
+      if (S.veilM) S.veilM.opacity = 1; if (S.dioG) S.dioG.visible = true; (S.vPlanes || []).forEach(p => { p.position.y = BASE; }); tagDio(); M.kick(); }
     else if (!on && S.dio) { c.layers.mask = S.dio.mask; S.dio.sh.forEach(([sc, m]) => { sc.layers.mask = m; }); S.dio = null; if (S.veilM) S.veilM.opacity = .72; if (S.dioG) S.dioG.visible = false; (S.vPlanes || []).forEach(p => { p.position.y = .45; }); if (S.gridG) S.gridG.visible = false; M.kick(); } }
   function tagDio() { if (S.dio && S.grp) S.grp.traverse(o => o.layers.enable(DL)); }
   function farClip(on) { const c = M.camera; if (on && !S.far0) { S.far0 = c.far; c.far = 420; c.updateProjectionMatrix(); } else if (!on && S.far0) { c.far = S.far0; S.far0 = 0; c.updateProjectionMatrix(); } }   // building: draw only ~400 m round your plot (much lighter on budget phones)
@@ -239,24 +284,33 @@
 
   // ================= "Start me off" =================
   function openStarter() { pick.style.bottom = (innerHeight - tr.getBoundingClientRect().top + 10) + 'px';
-    pick.innerHTML = `Start me off with a ready garden<div style="font:600 12px Poppins,system-ui;color:#7a6a58">It replaces your garden now. You can change everything after (or Undo).</div><div class="cards"><button class="cd" data-p="cosy"><i>🌳</i>Cosy</button><button class="cd" data-p="x"><i>✕</i>Not now</button></div>`; pick.hidden = false; }
+    pick.innerHTML = `Start me off with a ready garden<div style="font:600 12px Poppins,system-ui;color:#7a6a58">It replaces your garden now. You can change everything after (or Undo).</div><div class="cards"><button class="cd" data-p="cosy"><i>🌳</i>Cosy</button>${S.farm ? '<button class="cd" data-p="farm"><i>🐄</i>Farm</button>' : '<button class="cd" data-p="party"><i>🏊</i>Party</button>'}<button class="cd" data-p="x"><i>✕</i>Not now</button></div>`; pick.hidden = false; }
   pick.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick.hidden = true; if (b.dataset.p !== 'x') starter(b.dataset.p); });
-  function starter() { snapshot(); const R = S.rec, n = N(), j0 = J0(), j1 = J1(), fe = [];
+  function starter(kind) { snapshot(); const R = S.rec, n = N(), j0 = J0(), j1 = J1(), fe = [];
     for (let x = 0; x < n; x++) fe.push([x, j0, 0], [x, j1 + 1, 0]); for (let z = j0; z <= j1; z++) fe.push([0, z, 1], [n, z, 1]);   // a fence all round (the gate comes by itself)
-    R.fe = fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2])); R.s = []; R.pt = []; S.L.live = false; garden(); S.L.live = true;
-    const dc = S.L.doorCol(), dr = S.L.doorRow() + 1;
-    for (let i = dc + 1; i <= Math.min(n - 4, dc + 7); i++) R.pt.push([i, dr + 3]); for (let j = dr + 3; j <= j1 - 3; j++) R.pt.push([Math.min(n - 4, dc + 7), j]);   // a tile path off the door path
-    R.pt = R.pt.filter(c => !S.L.isHouse(c[0], c[1])); garden();
-    const plan = []; for (let i = 1; i <= n - 3; i += 3) plan.push(['tree', i, j0 + 1]);   // trees along the back
-    for (let j = j0 + 5; j <= j1 - 4; j += 3) { plan.push(['tree', 1, j]); plan.push(['tree', n - 3, j]); }   // and down the sides
-    for (let j = dr + 1; j <= j1 - 1; j += 2) { plan.push(['bush', dc - 1, j]); plan.push(['bush', dc + 1, j]); }   // bushes along the door path
-    for (let i = 1; i <= n - 2; i++) plan.push(['flowers', i, j1]);   // flowers along the front fence
-    const o = occ(), ok = []; plan.forEach(p => { if (ok.length >= maxP() - 4 || !plantOK(p[0], p[1], p[2], o)) return; ok.push(p); const f = FOOT[p[0]]; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); });
+    R.fe = fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2])); R.s = []; R.pt = []; R.a = []; S.L.live = false; garden(); S.L.live = true;
+    const dc = S.L.doorCol(), dr = S.L.doorRow() + 1, o = occ(), ok = [], fit = p => { if (ok.length >= maxP() - 2 || !plantOK(p[0], p[1], p[2], o)) return; ok.push(p); const f = FOOT[p[0]]; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); };
+    const tiles = (list) => list.forEach(c => { if (!S.L.isHouse(c[0], c[1]) && !o.has(c[0] + ',' + c[1]) && c[0] >= 0 && c[0] < n) { R.pt.push(c); o.set(c[0] + ',' + c[1], 'path'); } });
+    const area = (k, i0, jj0, i1, jj1) => { for (let i = i0; i <= i1; i++) for (let j = jj0; j <= jj1; j++) if (!inPlot(i, j) || S.L.isHouse(i, j) || o.has(i + ',' + j)) return; R.a.push([k, i0, jj0, i1, jj1]); for (let i = i0; i <= i1; i++) for (let j = jj0; j <= jj1; j++) o.set(i + ',' + j, k); };
+    if (kind === 'party' && !S.farm) {   // a pool with lamps round it, a path to it, flowers
+      const pi0 = Math.min(n - 9, dc + 4), pj0 = dr + 3; tiles([...Array(pi0 - dc - 1).keys()].map(k => [dc + 1 + k, pj0 + 2])); area('pool', pi0, pj0, pi0 + 5, pj0 + 3);
+      [[pi0 - 1, pj0 - 1], [pi0 + 6, pj0 - 1], [pi0 - 1, pj0 + 4], [pi0 + 6, pj0 + 4]].forEach(c => fit(['lamp', c[0], c[1]])); for (let j = dr + 1; j <= j1; j += 4) { fit(['lamp', dc - 1, j]); }
+      for (let i = 1; i <= n - 3; i += 3) fit(['tree', i, j0 + 1]); for (let i = 1; i < dc - 1; i++) fit(['flowers', i, j1]); for (let i = 2; i < dc - 2; i += 2) fit(['bush', i, dr + 2]); }
+    else if (kind === 'farm' && S.farm) {   // a barn and silo at the back, fields, animals, a path
+      fit(['barn', 2, j0 + 2]); fit(['silo', 7, j0 + 2]); area('wheat', n - 12, j0 + 2, n - 3, j0 + 7); area('veg', n - 12, j1 - 8, n - 4, j1 - 3);
+      tiles([...Array(dc - 3).keys()].map(k => [3 + k, j0 + 7])); for (let j = j0 + 8; j <= j1 - 4; j++) tiles([[3, j]]);
+      [['cow', 5, 20], ['cow', 7, 22], ['sheep', 9, 19], ['sheep', 10, 23], ['horse', 6, 26], ['pig', 12, 26], ['chicken', 8, 29], ['chicken', 9, 30], ['chicken', 11, 29]].forEach(p => fit(p));
+      for (let i = 1; i <= n - 3; i += 4) fit(['tree', i, j1 - 1]); }
+    else {   // cosy: trees round the edge, bushes by the door path, flowers at the front, a little path
+      tiles([...Array(7).keys()].map(k => [dc + 1 + k, dr + 3])); tiles([...Array(Math.max(0, j1 - 3 - dr - 3)).keys()].map(k => [dc + 7, dr + 4 + k]));
+      for (let i = 1; i <= n - 3; i += 3) fit(['tree', i, j0 + 1]); for (let j = j0 + 5; j <= j1 - 4; j += 3) { fit(['tree', 1, j]); fit(['tree', n - 3, j]); }
+      for (let j = dr + 1; j <= j1 - 1; j += 2) { fit(['bush', dc - 1, j]); fit(['bush', dc + 1, j]); } for (let i = 1; i <= n - 2; i++) fit(['flowers', i, j1]); }
+    garden(); if (R.a.some(a => a[0] === 'pool' || a[0] === 'pond')) G3.SFX.water();
     let k = 0; const drip = () => { if (!S.on) return; for (let m = 0; m < 2 && k < ok.length; m++) S.rec.s.push(ok[k++]); garden(); count(true); if (k < ok.length) setTimeout(drip, 45); else { S.dirty = true; drawUndo(); } };   // a little wave of pops
     drip(); }
 
   // ================= camera for the steps =================
-  function camFor(st) { const key = (SLIM(st) ? 'top' : 'front') + S.az; if (S.camKey === key) return; S.camKey = key; const q = S.q, k = S.farm ? 1.25 : 1;
+  function camFor(st) { if (st === 'save') return; const key = (SLIM(st) ? 'top' : 'front') + S.az; if (S.camKey === key) return; S.camKey = key; const q = S.q, k = S.farm ? 1.25 : 1;
     if (SLIM(st)) { const v = fitPlot(); M.flyTo(v.t, v.off, 900); }
     else { const fx = Math.sin(q.ry), fz = Math.cos(q.ry); M.flyTo(new T.Vector3(q.x + fx * 17 * k, 2, q.z + fz * 17 * k), new T.Vector3(fx * 42 * k, 74 * k, fz * 42 * k), 900); } }
   function fitPlot() {   // 17 Dec (Dev): the plot fills the space between the top and the tray. It is near-square and the phone is tall, so the sides run off a little (at most ~6% each side); drag to the edge or use two fingers to see them
@@ -291,7 +345,11 @@
   function gridLines() { const n = N(), j0 = J0(), j1 = J1() + 1, h = H(), a = [], b = [];
     for (let x = 0; x <= n; x++) (x % 4 ? a : b).push(x - h, 0, j0 - h, x - h, 0, j1 - h);
     for (let z = j0; z <= j1; z++) ((z - j0) % 4 ? a : b).push(-h, 0, z - h, n - h, 0, z - h);
-    const g = new T.Group(); [[a, .17], [b, .36]].forEach(([v, op]) => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x24461a, transparent: true, opacity: op, depthWrite: false }))); });
+    const g = new T.Group(), cv2 = document.createElement('canvas'); cv2.width = n; cv2.height = j1 - j0; const x2 = cv2.getContext('2d');   // soft checkered grass (Clash of Clans): alternate 1 m squares a shade apart
+    for (let i = 0; i < n; i++) for (let j = 0; j < j1 - j0; j++) { x2.fillStyle = (i + j) % 2 ? '#93cb58' : '#9fd462'; x2.fillRect(i, j, 1, 1); }
+    const tx = new T.CanvasTexture(cv2); tx.magFilter = T.NearestFilter; tx.minFilter = T.NearestFilter; tx.generateMipmaps = false;
+    const ck = new T.Mesh(new T.PlaneGeometry(n, j1 - j0).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: tx })); ck.position.set(0, -.012, (j0 + j1) / 2 - h); g.add(ck);
+    [[a, .06], [b, .13]].forEach(([v, op]) => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x24461a, transparent: true, opacity: op, depthWrite: false }))); });
     g.position.y = .535; g.visible = false; g.renderOrder = 2; return g; }
   function showHint() { hint.textContent = '☝️ One finger builds  ·  ✌️ Two fingers move the view'; hint.style.opacity = 1; hint.hidden = false; clearTimeout(S.hintT); S.hintT = setTimeout(hideHint, 6000); }
   function hideHint() { if (hint.hidden) return; hint.style.opacity = 0; setTimeout(() => { hint.hidden = true; }, 500); }
@@ -300,13 +358,13 @@
   function garden() { if (!S.L) return; S.L.set(S.rec, S.rec.b, S.house && S.house.userData.door); tagDio(); M.kick(); if (S.L.busy()) loop(); }
   function rebuild() { if (S.house) S.dirty = true; if (S.house) { S.grp.remove(S.house); S.house.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
     S.house = D.mesh(Object.assign({}, S.rec, { g: [], f: [], nodp: 1 }), 1); S.house.position.y = 0.32; S.grp.add(S.house); garden(); }
-  function fresh() { const R = { v: 3, n: S.N, st: S.farm ? 'farm' : 'city', b: SIZES[S.farm ? 'farm' : 'city'].medium.map(x => x.slice()), r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', fe: [], pt: [], s: [] };
+  function fresh() { const R = { v: 3, n: S.N, st: S.farm ? 'farm' : 'city', b: SIZES[S.farm ? 'farm' : 'city'].medium.map(x => x.slice()), r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'wood', fe: [], pt: [], s: [], a: [] };
     if (S.farm) { R.wc = '#f7f5ef'; R.rc = '#b5543a'; R.dc = '#47684a'; R.fs = 'wood'; } else D.hsApply(R, 'suburb'); return R; }
   function open(q, saved) { if (S.on) close(true); const farm = !/^NC/.test(q.id);
-    Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null,
+    Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null, opt: { crop: 'wheat', animal: 'cow' }, orbiting: false,
       where: (farm ? (q.farm ? 'Countryside farm' : (q.town || 'Countryside')) : 'New City · ' + (q.district || '')) + ' · plot ' + (farm ? q.id : q.id.slice(2)) });
     const R = saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh();
-    if (R.v !== 3 || !R.fe) { R.v = 3; R.fe = []; R.pt = []; R.s = []; if (!R.fs || R.fs === 'none') R.fs = farm ? 'wood' : 'white'; delete R.g; delete R.f; delete R.fl; delete R.pl; }   // old test gardens are not carried over (Dev, 17 Dec)
+    if (!Array.isArray(R.a)) R.a = []; if (R.v !== 3 || !R.fe) { R.v = 3; R.fe = []; R.pt = []; R.s = []; R.a = []; if (!R.fs || R.fs === 'none') R.fs = 'wood'; delete R.g; delete R.f; delete R.fl; delete R.pl; }   // old test gardens are not carried over (Dev, 17 Dec)
     S.rec = R; S.rec.n = S.N;
     const base = SIZES[farm ? 'farm' : 'city'], m = S.rec.b; S.size = m.length > 1 ? 'large' : (m[0][4] > 1 ? 'medium' : 'small'); S.houseShift = [m[0][0] - base[S.size][0][0], m[0][1] - base[S.size][0][1]];
     if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(veil(q)); S.gridG = gridLines(); S.grp.add(S.gridG);
@@ -314,7 +372,11 @@
     if (M.hideCard) M.hideCard(); document.body.classList.add('dh-on'); back.hidden = false; tr.hidden = false; draw(); }
   function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
     if (S.grp) { M.scene.remove(S.grp); S.grp.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); if (S.L) S.L.dispose(); S.grp = null; S.house = null; S.L = null; } if (id && M.closed) M.closed(id); if (!quiet) M.kick(); }
-  function save() { if (S.busy) return; toast('Test map: saving drawn gardens comes in Round 2 (it needs the server update)'); }
+  function save() { if (S.busy) return; const se = M.session(); if (!se) { toast('Log in first, then save your home'); return; } S.busy = true; draw();
+    const R = Object.assign({}, S.rec, { v: 3, t0: Math.floor(Date.now() / 1000) * 1000 + (S.rec.hs ? 700 + D.HSTYLES.findIndex(h => h[0] === S.rec.hs) : 0) }); delete R._open;
+    M.api({ action: 'land_build', token: se.token, plot: S.q.id, rec: R }).then(r => { S.busy = false;
+      if (r && r.ok) { if (M.saved) M.saved(S.q.id, r.rec || R); S.done = true; S.dirty = false; drawDone(); }
+      else { draw(); toast(r && r.msg ? r.msg : 'Could not save, try again in a minute'); } }).catch(() => { S.busy = false; draw(); toast('No internet right now, try again'); }); }
   const _draw = draw; draw = function () { const was = S.inGarden; _draw(); S.inGarden = building(); if (S.inGarden && !was && !S.hinted) { S.hinted = 1; showHint(); } };   // eslint-disable-line no-func-assign
 
   // ---------- after Save: share a story picture of the home (16 Dec, Dev) ----------
