@@ -86,7 +86,7 @@
   const maxP = () => MAX[S.farm ? 'farm' : 'city'];
   function drawSlim() {
     tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt">🌳 ${pieces()}/${maxP()}</span>
-      <button class="ib" data-a="mute" aria-label="Sound">${G3.SFX.muted ? '🔇' : '🔊'}</button><button class="ib" data-a="undo" aria-label="Undo" ${S.undo.length ? '' : 'disabled'}>↶</button><button class="dn2" data-a="done">Done</button></div>
+      <button class="ib" data-a="mute" aria-label="Sound">${G3.SFX.muted ? '🔇' : '🔊'}</button><button class="ib" data-a="fit" aria-label="Fit the whole plot">⤢</button><button class="ib" data-a="undo" aria-label="Undo" ${S.undo.length ? '' : 'disabled'}>↶</button><button class="dn2" data-a="done">Done</button></div>
       <div class="row"><button class="so" data-a="starter">✨ Start me off</button>${TOOLS[S.farm ? 'farm' : 'city'].map(([k, e, n]) => `<button class="tl${S.tool === k ? ' on' : ''}" data-tool="${k}"><i>${e}</i>${n}</button>`).join('')}</div>`;
     drawFs(); camFor('garden'); }
   function drawFs() { const o = OPTS[S.tool]; if (!S.on || !o || !SLIM(STEPS[S.step] ? STEPS[S.step][0] : '')) { fsRow.hidden = true; return; }   // the options for the tool in hand
@@ -104,6 +104,7 @@
     if (d.a === 'done') return doneOrbit(); if (d.a === 'undo') return undo();
     if (d.a === 'mute') { G3.SFX.muted = !G3.SFX.muted; b.textContent = G3.SFX.muted ? '🔇' : '🔊'; return; }
     if (d.a === 'starter') return openStarter();
+    if (d.a === 'fit') { const v = fitPlot(); M.flyTo(v.t, v.off, 700); return; }   // only when tapped (Dev, 17 Dec)
     if (d.tool) { S.tool = d.tool; tr.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === S.tool)); drawFs(); return; }
     if (d.s) { S.step = +d.s; S.seen.add(S.step); return draw(); }
     if (d.hs) { D.hsApply(R, d.hs); delete R.ds; }
@@ -146,11 +147,12 @@
     S.stroke = { tool: t, pre: pack(), fx: x, fy: y, n: 0, last: g };
     if (t === 'pool' || t === 'pond' || t === 'field' || t === 'barn' || t === 'silo') { S.stroke.g0 = g; S.stroke.g1 = g; ghostAt(S.stroke); }
     else if (t === 'fence') { const a = [Math.max(0, Math.min(N(), Math.round(g[0]))), Math.max(J0(), Math.min(J1() + 1, Math.round(g[1])))]; Object.assign(S.stroke, { A: a, axis: null, base: S.rec.fe.slice(), done: [], live: [] }); }
-    else paintAt(S.stroke, g);
+    else if (BRUSH[t]) rowStart(S.stroke, g); else paintAt(S.stroke, g);
     hideHint(); loop(); }
   function stepStroke() { const st = S.stroke; if (!st) return; const p = localAt(st.fx, st.fy); if (!p) return; const g = gridAt(p);
     if (st.tool === 'fence') return fenceStep(st, g);
     if (st.g0) { st.g1 = g; return ghostAt(st); }
+    if (BRUSH[st.tool]) return rowStep(st, g);
     const a = st.last, d = Math.hypot(g[0] - a[0], g[1] - a[1]), n = Math.ceil(d / .4); for (let k = 1; k <= n; k++) paintAt(st, [a[0] + (g[0] - a[0]) * k / n, a[1] + (g[1] - a[1]) * k / n]); st.last = g; }   // fast finger: every cell in between too
   // FENCE: straight runs along grid lines, 90° turns (like Clash of Clans walls)
   function run(a, b) { const out = []; if (a[1] === b[1]) { for (let x = Math.min(a[0], b[0]); x < Math.max(a[0], b[0]); x++) out.push([x, a[1], 0]); } else for (let z = Math.min(a[1], b[1]); z < Math.max(a[1], b[1]); z++) out.push([a[0], z, 1]); return out; }
@@ -162,6 +164,19 @@
       st.done.push(...run(A, tgt)); st.A = tgt; st.axis = st.axis === 'x' ? 'z' : 'x'; tgt = st.axis === 'x' ? [Math.round(fx), tgt[1]] : [tgt[0], Math.round(fz)]; }
     st.live = run(st.A, tgt); S.rec.fe = st.base.concat(st.done, st.live); garden(); }
   // PATH tiles, PLANTS one per cell (a tree takes 2×2)
+  // ROWS (17 Dec, Dev): trees, bushes, flowers, lamps and animals go in straight rows like the fence: the stroke locks to a line
+  // (across or down, 90° turns), one item per step along it: 1 m, a tree every 2 m, a lamp every 4 m. Blocked spots are skipped.
+  const rowKind = st => st.tool === 'animal' ? S.opt.animal : st.tool, rowStepLen = k => k === 'lamp' ? 4 : FOOT[k] || 1;
+  function rowStart(st, g) { const k = rowKind(st), f = FOOT[k] || 1, A = f === 2 ? [Math.round(g[0]) - 1, Math.round(g[1]) - 1] : [Math.floor(g[0]), Math.floor(g[1])];
+    Object.assign(st, { kind: k, f, step: rowStepLen(k), A, axis: null, did: new Set([0]) }); placeRow(st, A); }
+  function placeRow(st, c) { const k = st.kind; if (pieces() >= maxP()) { st.full = 1; return; } if (k === 'lamp' && S.rec.s.some(p => p[0] === 'lamp' && Math.hypot(p[1] - c[0], p[2] - c[1]) < 3.9)) return;
+    if (!plantOK(k, c[0], c[1], occ())) return; S.rec.s.push([k, c[0], c[1]]); garden(); count(true); }
+  function rowStep(st, g) { const A = st.A, cx = A[0] + st.f / 2, cz = A[1] + st.f / 2, dx = g[0] - cx, dz = g[1] - cz;   // measured from the middle of the row's first item
+    if (!st.axis) { if (Math.max(Math.abs(dx), Math.abs(dz)) < .6) return; st.axis = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z'; }
+    const along = st.axis === 'x' ? dx : dz, perp = st.axis === 'x' ? Math.abs(dz) : Math.abs(dx), n = Math.round(along / st.step), dir = st.axis === 'x' ? [1, 0] : [0, 1];
+    const at = m => [A[0] + dir[0] * m * st.step, A[1] + dir[1] * m * st.step];
+    for (let m = Math.min(0, n); m <= Math.max(0, n); m++) if (!st.did.has(m)) { st.did.add(m); placeRow(st, at(m)); }
+    if (perp > 1.1 + st.step / 2 && n) { st.A = at(n); st.axis = st.axis === 'x' ? 'z' : 'x'; st.did = new Set([0]); } }   // the finger went round a corner: a new row from the last item
   function paintAt(st, g) { const k = st.tool, o = occ();
     if (k === 'erase') return eraseAt(st, g);
     if (k === 'path') { const i = Math.floor(g[0]), j = Math.floor(g[1]); if (S.rec.pt.length >= 400 || !free(o, i, j)) return; S.rec.pt.push([i, j]); garden(); return; }
@@ -196,14 +211,13 @@
     if (st.tool === 'fence') { const seen = new Set(), out = []; S.rec.fe.forEach(e => { const k = e.join(','); if (seen.has(k) || S.L.edgeBlocked(e[0], e[1], e[2])) return; seen.add(k); out.push(e); }); S.rec.fe = out.slice(0, 900); }
     if (st.full) toast(`Your garden is full (${maxP()} plants)`);
     if (st.pre !== pack()) { S.undo.push(st.pre); if (S.undo.length > 20) S.undo.shift(); S.dirty = true; }   // one stroke = one undo
-    garden(); drawUndo(); count(); vel.set(0, 0, 0); if (building()) settle(); }
+    garden(); drawUndo(); count(); vel.set(0, 0, 0); }
   function doneOrbit() { if (S.orbiting) return; S.orbiting = true; if (S.stroke) endStroke(); if (S.gridG) S.gridG.visible = false; tr.hidden = true; fsRow.hidden = true; hideHint(); M.controls.enabled = false;
     const t = M.controls.target.clone(), q = S.q, ctr = new T.Vector3(q.x, 0, q.z), off0 = M.camera.position.clone().sub(t), r0 = off0.length(), a0 = Math.atan2(off0.x, off0.z), el0 = Math.asin(off0.y / r0), r1 = (S.farm ? 62 : 50), el1 = .62, sweep = 2.3, T0 = performance.now(), D2 = 2600;
     const f = now => { const u = Math.min(1, (now - T0) / D2), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, a = a0 + sweep * e, el = el0 + (el1 - el0) * e, r = r0 + (r1 - r0) * e;
       const tg = t.clone().lerp(ctr, e); M.controls.target.copy(tg); M.camera.position.set(tg.x + Math.sin(a) * Math.cos(el) * r, tg.y + Math.sin(el) * r, tg.z + Math.cos(a) * Math.cos(el) * r); M.camera.lookAt(tg); M.kick(120);
       if (u < 1) requestAnimationFrame(f); else { S.orbiting = false; S.step = SAVE; tr.hidden = false; draw(); } };
     requestAnimationFrame(f); }
-  function settle() { clearTimeout(S.settleT); S.settleT = setTimeout(() => { if (!building() || S.stroke || g2) return; const v = fitPlot(); M.flyTo(v.t, v.off, 1000); }, 250); }   // after a stroke: ease back to the centred view (~1 s)
   function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (S.ghost) S.ghost.visible = false; restore(st.pre, true); count(); }   // a second finger came: it was a camera move after all
   // pieces popping in: sound, puff, buzz
   let lastRustle = 0, lastBuzz = 0;

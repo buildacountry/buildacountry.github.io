@@ -22,7 +22,7 @@
   function look(k, i, j) { const h = hash(KIND[k] || 9, i, j), f = FOOT[k] || 1; return { size: k === 'lamp' || BIG[k] ? 1 : .88 + rnd(h, 1) * .24, rot: ANIMAL[k] ? rnd(h, 2) * Math.PI * 2 : k === 'lamp' || BIG[k] ? 0 : (rnd(h, 2) - .5) * .8, dx: (rnd(h, 3) - .5) * .14 * f, dz: (rnd(h, 4) - .5) * .14 * f, h }; }   // a small turn (±23°) and size, a nudge inside its cell
 
   // ---------- shared shapes ----------
-  const geo = { box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 8), cone: new T.ConeGeometry(1, 1, 6), ico: new T.IcosahedronGeometry(1, 0), sph: new T.SphereGeometry(1, 8, 6), plane: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), circ: new T.CircleGeometry(.5, 20).rotateX(-Math.PI / 2) };
+  const geo = { box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 8), cone: new T.ConeGeometry(1, 1, 6), ico: new T.IcosahedronGeometry(1, 0), sph: new T.SphereGeometry(1, 8, 6), plane: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), cup: new T.CylinderGeometry(1, .5, 1, 6, 1, true), mound: new T.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), circ: new T.CircleGeometry(.5, 20).rotateX(-Math.PI / 2) };
   // path tile quarters: a tile = 4 quarters; an outside corner is rounded; outside edges get a darker rim (see drawPaths)
   function quarter(ex, ez, r) { const s = new T.Shape(), X = .5 + ex, Z = .5 + ez; s.moveTo(0, 0); s.lineTo(X, 0); if (r) { s.lineTo(X, -(Z - r)); s.quadraticCurveTo(X, -Z, X - r, -Z); } else s.lineTo(X, -Z); s.lineTo(0, -Z); s.lineTo(0, 0);
     const g = new T.ShapeGeometry(s, 4); g.rotateX(-Math.PI / 2); return g; }   // drawn in (x, -z), laid flat facing up: covers x 0..X, z 0..Z
@@ -78,6 +78,7 @@
     function drawPlants(s, t) { const by = {}; Object.keys(PARTS).forEach(k => { by[k] = []; });
       s.forEach(p => { const k = p[0]; if (!by[k]) return; const f = FOOT[k], x = p[1] + f / 2 - H, z = p[2] + f / 2 - H, t0 = isNew(k + ':' + p[1] + ',' + p[2], x, z, k, by[k].length);
         by[k].push({ x, z, t0, L: look(k, p[1], p[2]) }); });
+      drawBeds(by.flowers || [], t); delete by.flowers;
       Object.keys(by).forEach(k => { const list = by[k];
         PARTS[k].forEach((pt, n) => { const m = im(k + n, pt[0], pt[1], list.length + (opt.static ? 0 : 60)); m.count = list.length;
           list.forEach((o, i) => { const L = o.L, [ax, ay] = popS((t - o.t0) / 180), c = Math.cos(L.rot), sn = Math.sin(L.rot), sz = L.size, lx = pt[2] * sz * ax, lz = pt[4] * sz * ax;
@@ -89,6 +90,29 @@
         if (!g) { g = window.VGARDEN.itemMesh({ k: p[0], i: p[1], j: p[2], turn: 0 }, N); g.traverse(o => { o.layers.mask = grp.layers.mask; }); g.userData.t0 = isNew('b:' + key, p[1] + FOOT[p[0]] / 2 - H, p[2] + FOOT[p[0]] / 2 - H, p[0], 0); grp.add(g); big.set(key, g); }
         const [ax, ay] = popS((t - g.userData.t0) / 220); g.scale.set(ax + 1e-4, ay + 1e-4, ax + 1e-4); });
       big.forEach((g, k) => { if (!seenB.has(k)) { grp.remove(g); big.delete(k); } }); }
+    // ---- FLOWER BEDS (17 Dec, Dev): no random turn, size or nudge. Each cell = a tidy bed: soil, 3 x 3 flowers in neat rows, all the same height.
+    // Beds next to each other join into one long bed (one shared stone edge round the outside). Colours repeat in a fixed order along a row.
+    const BED = ['#e86f8a', '#f6d27a', '#ffffff', '#c46dd6', '#ff8a5c'];
+    // a bed square: a leafy mound (little soil shows), 5 tulips in 2 staggered rows (zig-zag) on short stems; edge only where the bed ends
+    const cupM = new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide });   // open tulip cups: both sides show
+    const ZIG = [[-.3, -.2], [0, -.2], [.3, -.2], [-.15, .18], [.15, .18]];
+    function drawBeds(list, t) { const has = new Set(list.map(o => Math.round(o.x - .5 + H) + ',' + Math.round(o.z - .5 + H))), edges = [], fl = [];
+      const soil = im('bedSoil', 'box', '#3a7031', list.length + 60), mo = im('bedMound', 'mound', '#3f7d34', list.length + 60), mo2 = im('bedMound2', 'mound', '#4f9a3e', list.length + 60); soil.count = mo.count = mo2.count = list.length;
+      list.forEach((o, n) => { const i = Math.round(o.x - .5 + H), j = Math.round(o.z - .5 + H), [, ay] = popS((t - o.t0) / 180), sy = Math.max(1e-4, ay); tmpQ.identity();
+        tmpP.set(o.x, .09 * sy, o.z); tmpS.set(1.001, .18 * sy, 1.001); soil.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS));
+        tmpP.set(o.x, .14, o.z); tmpS.set(.5, .18 * sy + 1e-4, .5); mo.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS));   // the leafy mound (overlaps its neighbours, so a row is one green bed)
+        tmpP.set(o.x + .08, .16, o.z - .06); tmpS.set(.36, .2 * sy + 1e-4, .36); mo2.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS));
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => { if (!has.has((i + dx) + ',' + (j + dz))) edges.push([o.x + dx * .45, o.z + dz * .45, dx ? 0 : 1, sy]); });
+        const c = BED[((i + j) % BED.length + BED.length) % BED.length];   // fixed order along a row
+        ZIG.forEach(([a2, b2]) => fl.push([o.x + a2, o.z + b2, c, sy])); });
+      soil.instanceMatrix.needsUpdate = mo.instanceMatrix.needsUpdate = mo2.instanceMatrix.needsUpdate = true;
+      const ed = im('bedEdge', 'box', '#cfc6b4', edges.length + 120); ed.count = edges.length;
+      edges.forEach((e, n) => { tmpP.set(e[0], .13 * e[3], e[1]); tmpQ.identity(); tmpS.set(e[2] ? 1.12 : .13, .26 * e[3] + 1e-4, e[2] ? .13 : 1.12); ed.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS)); }); ed.instanceMatrix.needsUpdate = true;
+      const st = im('bedStem', 'box', '#3f7d34', fl.length + 300), cp = im('bedCup', 'cup', null, fl.length + 300); st.count = cp.count = fl.length; cp.material = cupM;
+      fl.forEach((f, n) => { tmpQ.identity(); tmpP.set(f[0], .34 * f[3], f[1]); tmpS.set(.035, .24 * f[3] + 1e-4, .035); st.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS));
+        tmpP.set(f[0], .51 * f[3], f[1]); tmpS.set(.085 * f[3] + 1e-4, .14 * f[3] + 1e-4, .085 * f[3] + 1e-4); cp.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS)); cp.setColorAt(n, col.set(f[2])); });   // a tulip cup on a short stem
+      st.instanceMatrix.needsUpdate = true; cp.instanceMatrix.needsUpdate = true; cp.instanceColor.needsUpdate = true;
+      ['bedStem0', 'bedBloom'].forEach(k => { if (inst[k]) inst[k].count = 0; }); }
     // ---- pools, ponds, fields: drag a rectangle; water fills up, crops grow row by row ----
     const waterM = new T.MeshLambertMaterial({ color: '#2f9fd6', transparent: true, opacity: .82 }), pondM = new T.MeshLambertMaterial({ color: '#3d8fc0', transparent: true, opacity: .88 });
     function areaMesh(a) { const [k, i0, j0, i1, j1] = a, w = i1 - i0 + 1, d = j1 - j0 + 1, g = new T.Group(), add = (gm, c, x, y, z, sx, sy, sz, m) => { const o = new T.Mesh(geo[gm], m || mat(c)); o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
