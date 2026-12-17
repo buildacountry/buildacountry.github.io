@@ -78,6 +78,7 @@
     function drawPlants(s, t) { const by = {}; Object.keys(PARTS).forEach(k => { by[k] = []; });
       s.forEach(p => { const k = p[0]; if (!by[k]) return; const f = FOOT[k], x = p[1] + f / 2 - H, z = p[2] + f / 2 - H, t0 = isNew(k + ':' + p[1] + ',' + p[2], x, z, k, by[k].length);
         by[k].push({ x, z, t0, L: look(k, p[1], p[2]) }); });
+      drawBeds(by.flowers || [], t); delete by.flowers;
       Object.keys(by).forEach(k => { const list = by[k];
         PARTS[k].forEach((pt, n) => { const m = im(k + n, pt[0], pt[1], list.length + (opt.static ? 0 : 60)); m.count = list.length;
           list.forEach((o, i) => { const L = o.L, [ax, ay] = popS((t - o.t0) / 180), c = Math.cos(L.rot), sn = Math.sin(L.rot), sz = L.size, lx = pt[2] * sz * ax, lz = pt[4] * sz * ax;
@@ -89,6 +90,23 @@
         if (!g) { g = window.VGARDEN.itemMesh({ k: p[0], i: p[1], j: p[2], turn: 0 }, N); g.traverse(o => { o.layers.mask = grp.layers.mask; }); g.userData.t0 = isNew('b:' + key, p[1] + FOOT[p[0]] / 2 - H, p[2] + FOOT[p[0]] / 2 - H, p[0], 0); grp.add(g); big.set(key, g); }
         const [ax, ay] = popS((t - g.userData.t0) / 220); g.scale.set(ax + 1e-4, ay + 1e-4, ax + 1e-4); });
       big.forEach((g, k) => { if (!seenB.has(k)) { grp.remove(g); big.delete(k); } }); }
+    // ---- FLOWER BEDS (17 Dec, Dev): no random turn, size or nudge. Each cell = a tidy bed: soil, 3 x 3 flowers in neat rows, all the same height.
+    // Beds next to each other join into one long bed (one shared stone edge round the outside). Colours repeat in a fixed order along a row.
+    const BED = ['#e86f8a', '#f6d27a', '#ffffff', '#c46dd6', '#ff8a5c'];
+    function drawBeds(list, t) { const has = new Set(list.map(o => Math.round(o.x - .5 + H) + ',' + Math.round(o.z - .5 + H))), edges = [], blooms = [];
+      const soil = im('bedSoil', 'box', '#6b4a32', list.length + 60); soil.count = list.length;
+      list.forEach((o, n) => { const i = Math.round(o.x - .5 + H), j = Math.round(o.z - .5 + H), [, ay] = popS((t - o.t0) / 180), sy = Math.max(1e-4, ay);
+        tmpP.set(o.x, .07 * sy, o.z); tmpQ.identity(); tmpS.set(1.001, .14 * sy, 1.001); soil.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS));
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => { if (!has.has((i + dx) + ',' + (j + dz))) edges.push([o.x + dx * .45, o.z + dz * .45, dx ? 0 : 1, sy]); });   // an edge only where the bed ends
+        const c = BED[((i + j) % BED.length + BED.length) % BED.length];   // fixed order along a row (and down a column)
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) blooms.push([o.x + a * .27, o.z + b * .27, c, sy]); });
+      soil.instanceMatrix.needsUpdate = true;
+      const ed = im('bedEdge', 'box', '#cfc6b4', edges.length + 120); ed.count = edges.length;
+      edges.forEach((e, n) => { tmpP.set(e[0], .1 * e[3], e[1]); tmpQ.identity(); tmpS.set(e[2] ? 1.1 : .12, .2 * e[3] + 1e-4, e[2] ? .12 : 1.1); ed.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS)); }); ed.instanceMatrix.needsUpdate = true;
+      const st = im('bedStem', 'box', '#4f8a3c', blooms.length + 300), bl = im('bedBloom', 'sph', null, blooms.length + 300); st.count = bl.count = blooms.length;
+      blooms.forEach((b, n) => { tmpQ.identity(); tmpP.set(b[0], .22 * b[3], b[1]); tmpS.set(.07, .2 * b[3] + 1e-4, .07); st.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS));
+        tmpP.set(b[0], .36 * b[3], b[1]); tmpS.set(.11 * b[3] + 1e-4, .09 * b[3] + 1e-4, .11 * b[3] + 1e-4); bl.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS)); bl.setColorAt(n, col.set(b[2])); });
+      st.instanceMatrix.needsUpdate = true; bl.instanceMatrix.needsUpdate = true; bl.instanceColor.needsUpdate = true; }
     // ---- pools, ponds, fields: drag a rectangle; water fills up, crops grow row by row ----
     const waterM = new T.MeshLambertMaterial({ color: '#2f9fd6', transparent: true, opacity: .82 }), pondM = new T.MeshLambertMaterial({ color: '#3d8fc0', transparent: true, opacity: .88 });
     function areaMesh(a) { const [k, i0, j0, i1, j1] = a, w = i1 - i0 + 1, d = j1 - j0 + 1, g = new T.Group(), add = (gm, c, x, y, z, sx, sy, sz, m) => { const o = new T.Mesh(geo[gm], m || mat(c)); o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
