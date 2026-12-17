@@ -485,7 +485,7 @@ async function start3D() {
   catch (e) { started3d = false; hideLoad(); if (mode === '3d') { setMode('2d'); toast('3D could not start here. Showing the quick 2D map.'); } }
 }
 // Speed check on phones (only when the person has not chosen a view): the 3D map reports its real frame times for the first moments.
-function frameTime(ms) { if (judged || !PHONE || qs.get('view') || /[?&]life\b/.test(location.search) || LS.get('vin_map_mode') || LS.get('vin_map_auto')) return; samples.push(ms);
+function frameTime(ms) { if (judged || !PHONE || (window.VDH && window.VDH.state.on) || qs.get('view') || /[?&]life\b/.test(location.search) || LS.get('vin_map_mode') || LS.get('vin_map_auto')) return; samples.push(ms);
   if (samples.length < 45) return; judged = true; const s = samples.slice(8).sort((a, b) => a - b), med = s[s.length >> 1];
   if (med > 50) { LS.set('vin_map_auto', '2d'); setMode('2d'); toast('3D is slow on this phone, so here is the quick 2D map. Tap 3D any time.'); } else LS.set('vin_map_auto', '3d'); }
 
@@ -571,7 +571,10 @@ function draw() {
     if (NL && s > .5) { const me = SOC.user || (socSess() ? String(socSess().user).toLowerCase() : ''); g.lineWidth = Math.max(.6, Math.min(1.2, s * .3)); g.strokeStyle = '#9fb27a';   // 14 Dec: the plots (claimed ones warm, yours ringed)
       for (const q of NL.q) { const r = Math.max(q[3], q[4]) / 2; if (q[1] + r < wx0 || q[1] - r > wx1 || q[2] + r < wz0 || q[2] - r > wz1) continue; const u = NLC.by.get(q[0]), c = Math.cos(q[5]), sn = Math.sin(q[5]), hw = q[3] / 2 - 1.2, hd = q[4] / 2 - 1.2;
         const v = (a, b) => [X(q[1] + a * c + b * sn), Y(q[2] - a * sn + b * c)], P = [v(-hw, -hd), v(hw, -hd), v(hw, hd), v(-hw, hd)]; g.beginPath(); g.moveTo(...P[0]); P.slice(1).forEach(p => g.lineTo(...p)); g.closePath();
-        g.fillStyle = u ? '#e2a87e' : '#e3efcb'; g.fill(); if (s > 1.1) { g.strokeStyle = u && u === me ? '#c2552d' : '#9fb27a'; g.lineWidth = u && u === me ? 2.4 : Math.max(.6, Math.min(1.2, s * .3)); g.stroke(); } } }
+        g.fillStyle = u ? '#e2a87e' : '#e3efcb'; g.fill(); if (s > 1.1) { g.strokeStyle = u && u === me ? '#c2552d' : '#9fb27a'; g.lineWidth = u && u === me ? 2.4 : Math.max(.6, Math.min(1.2, s * .3)); g.stroke(); }
+        if (u && NLC.dh && NLC.dh.has(q[0]) && s > .8) { const hs = Math.min(q[3], q[4]) * .42, x = X(q[1]), k = hs * s, y = Y(q[2]) + k * .55;   /* below the name tag */   // a Dream Home here: a small house (walls + roof)
+          g.fillStyle = '#fbf6ec'; g.fillRect(x - k * .5, y - k * .1, k, k * .6); g.fillStyle = '#c0603c'; g.beginPath(); g.moveTo(x - k * .65, y - k * .05); g.lineTo(x, y - k * .6); g.lineTo(x + k * .65, y - k * .05); g.closePath(); g.fill();
+          g.lineWidth = 1; g.strokeStyle = '#5a3a28'; g.strokeRect(x - k * .5, y - k * .1, k, k * .6); } } }
     g.lineWidth = Math.max(.7, Math.min(1.4, s * .25)); g.strokeStyle = '#8a7a5a';
     for (const q of MD.places) { if (q[1] > wx1 || q[1] + q[3] < wx0 || q[2] > wz1 || q[2] + q[4] < wz0) continue; rr(g, X(q[1]), Y(q[2]), q[3] * s, q[4] * s, Math.min(5, 2 * s)); g.fillStyle = '#ead7ae'; g.fill(); if (s > .8) g.stroke(); }
     if (s > 1.5) { const w = 5.4 * s; g.strokeStyle = '#14233f'; for (const q of MD.slots) { if (q[0] < wx0 - 6 || q[0] > wx1 + 6 || q[1] < wz0 - 6 || q[1] > wz1 + 6) continue; rr(g, X(q[0]) - w / 2, Y(q[1]) - w / 2, w, w, Math.min(3, w * .2)); g.fillStyle = '#4f9c95'; g.fill(); g.stroke(); } }
@@ -697,13 +700,13 @@ function stadiumCard2D() { V.sel = null; wake();
   c2.hidden = false; const b = document.getElementById('penPlay2'); if (b) b.onclick = () => window.VinPenStart('pen'); const k = document.getElementById('crkPlay2'); if (k) k.onclick = () => window.VinPenStart('cricket'); }
 // 14 Dec: claim a plot from the 2D map (the same server claim as the 3D card). Founders never; one free plot each until 10,000 followers; two at most.
 const NL_FOUND = ['_mrdevsingh', 'padhalikhajaatt'], NL_TEST = ['devsinghbuilds'];
-function nlLoad() { NLC.t = performance.now(); NLC.st = 'loading'; return socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { NLC.by = new Map(r.plots.filter(x => /^(RC|NC)/.test(x[0]) && !NL_FOUND.includes(String(x[1]).toLowerCase())).map(x => [x[0], String(x[1]).toLowerCase()])); NLC.st = 'on'; } else NLC.st = 'off'; wake(); })
+function nlLoad() { NLC.t = performance.now(); NLC.st = 'loading'; return socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { NLC.by = new Map(r.plots.filter(x => /^(RC|NC)/.test(x[0]) && !NL_FOUND.includes(String(x[1]).toLowerCase())).map(x => [x[0], String(x[1]).toLowerCase()])); NLC.dh = new Set(r.plots.filter(x => x[3]).map(x => x[0])); NLC.st = 'on'; } else NLC.st = 'off'; wake(); })
   .catch(() => { NLC.st = 'net'; wake(); }).finally(() => { setTimeout(() => { if (NLC.st !== 'loading') NLC.st = 'wait'; }, 1000); }); }
 function nlWhere(q) { const id = q[0]; if (/^NC/.test(id)) { const t = NL.t.slice().filter(l => l[3] === 0 && !/^The /.test(l[0])).sort((a, b) => Math.hypot(a[1] - q[1], a[2] - q[2]) - Math.hypot(b[1] - q[1], b[2] - q[2]))[0]; return ['New City' + (t ? ' · ' + t[0] : ''), 'Plot ' + id.slice(2)]; }
   const t = NL.t.filter(l => l[3] === 0 && !/^The /.test(l[0])).sort((a, b) => Math.hypot(a[1] - q[1], a[2] - q[2]) - Math.hypot(b[1] - q[1], b[2] - q[2]))[0]; return ['The Countryside' + (t && Math.hypot(t[1] - q[1], t[2] - q[2]) < 450 ? ' · ' + t[0] : ''), 'Plot ' + id]; }
 function plotCard2D(q) { V.sel = null; V.selPlot = q[0]; wake(); const u = NLC.by.get(q[0]), se = socSess(), m = se ? String(se.user).toLowerCase() : '', mine = m && !NL_TEST.includes(m) ? [...NLC.by].filter(([, o]) => o === m).map(([id]) => id) : [], [k, t] = nlWhere(q);
   let st, act = '';
-  if (u) { st = u === m ? 'Yours' : 'Claimed by @' + esc(u); if (u === m) act = '<button class="push p" disabled style="opacity:.6">Build your home · coming soon</button>'; }
+  if (u) { st = u === m ? 'Yours' : 'Claimed by @' + esc(u); if (u === m) act = `<button class="push p" data-c="dream" data-id="${esc(q[0])}">🏡 Build your Dream Home</button>`; }
   else if (NLC.st === 'loading' || (NLC.st === 'wait' && !NLC.by.size && !NLC.t)) st = 'Free · checking…';
   else if (NLC.st === 'off' || NLC.st === 'net') st = 'Free · could not reach the server, try again in a minute';
   else { st = 'Free'; act = !se ? '<a class="push p" href="../#me" target="_blank" rel="noopener">Log in to claim</a>' : NL_FOUND.includes(m) ? '' : mine.length >= 2 ? '' : mine.length ? `<button class="push" data-c="myplot" data-id="${esc(mine[0])}">Go to my plot</button>` : '<button class="push p" id="nlClaim">Claim this plot</button>'; }
@@ -738,6 +741,8 @@ function init2D() {
   V.cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); }, { passive: false });
   V.el.addEventListener('click', e => { const z = e.target.closest('[data-z]'); if (z) { zoomAt(+z.dataset.z > 0 ? 1.6 : 1 / 1.6, V.W / 2, V.H / 2); return; }
     const c = e.target.closest('[data-c]'); if (!c) return; const a = c.dataset.c;
+    if (a === 'dream') { const id = c.dataset.id; c.disabled = true; c.textContent = 'Opening 3D…'; setMode('3d', true); let n = 0;   // the builder needs 3D; budget phones start in 2D
+      const go = () => { if (window.dreamOpen && window.CPLOT && window.__vinReady && window.VMAP) { const q = CPLOT.plotOf(id); if (q) window.dreamOpen(q); return; } if (++n < 80) setTimeout(go, 400); }; setTimeout(go, 600); return; }
     if (a === 'myplot') { const q = NL && NL.q.find(x => x[0] === c.dataset.id); if (q) { V.cx = q[1]; V.cz = q[2] + 40 / Math.max(V.s, 2); V.s = Math.max(V.s, 2.4); clampV(); plotCard2D(q); } return; }   // 14 Dec
     if (a === 'close') { V.selPlot = null; card(null); } else if (a === 'pick') { const h = V.homes.find(x => x.n === +c.dataset.n); if (h) { if (!h.bid || !V.sel || V.sel.bid !== h.bid) goTo(h); card(h); } }
     else if (a === 'knock') socDo({ action: 'knock', to: c.dataset.u });
@@ -5230,7 +5235,7 @@ await VYLD(); function updateEduLabels() { const W = wrap.clientWidth, H = wrap.
 // ================= CLAIM A PLOT ON THE MAP (14 Dec, Dev: New City + Countryside public "together with 'Claim this plot'") =================
 // From the test map (map-test, 4-5 Dec), with today's rules: the real server claim (login, citizen, one free plot each until 10,000 followers, two at most,
 // founders never, taken = refused; nothing next door is kept since 9 Dec). Tap a home plot in the New City or a Countryside town/farm (only once that
-// area has loaded) = a card: Free → Claim this plot · Yours → "Build your home · coming soon" (the builder on the map comes next) · Claimed by @name.
+// area has loaded) = a card: Free → Claim this plot · Yours → "Build your Dream Home" (the builder, live 18 Dec) · Claimed by @name.
 // Claimed plots get a warm tint and a little sign post; the "Claimed by @name" words show only for the nearest few (one cheap mesh for all the signs).
 await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', socApi = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
   const socSess = () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } };
@@ -5251,10 +5256,10 @@ await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = '
       const box = (q, lx, lz, w, h, d, y0) => { const c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, y, b) => [q.x + (lx + a) * c + (lz + b) * sn, y, q.z - (lx + a) * sn + (lz + b) * c], X = [-w / 2, w / 2], Z = [-d / 2, d / 2], Y = [y0, y0 + h];
         const f = (p1, p2, p3, p4) => { tri(p1, p2, p3); tri(p1, p3, p4); }; const P = (i, j, k) => v(X[i], Y[j], Z[k]);
         f(P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), P(1, 1, 0)); f(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)); f(P(1, 0, 0), P(0, 0, 0), P(0, 1, 0), P(1, 1, 0)); f(P(1, 0, 1), P(1, 0, 0), P(1, 1, 0), P(1, 1, 1)); f(P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)); };
-      rows.forEach(([id, u]) => { const q = plotOf(id), [hx, hz] = half(q), c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, 0.37, q.z - a * sn + b * c];
+      rows.forEach(([id, u, , dh]) => { const q = plotOf(id), [hx, hz] = half(q), c = Math.cos(q.ry), sn = Math.sin(q.ry), v = (a, b) => [q.x + a * c + b * sn, 0.37, q.z - a * sn + b * c];
         cc.set('#e2a87e'); tri(v(-hx + 1.5, -hz + 1.5), v(-hx + 1.5, hz - 1.5), v(hx - 1.5, hz - 1.5)); tri(v(-hx + 1.5, -hz + 1.5), v(hx - 1.5, hz - 1.5), v(hx - 1.5, -hz + 1.5));   // the warm tint
         const sx = -hx + 3, sz = -hz + 3; cc.set('#7a5236'); box(q, sx, sz, 0.35, 2.6, 0.35, 0.3); cc.set('#fbf6ec'); box(q, sx, sz, 3.2, 1.3, 0.25, 2.2); cc.set('#2e9c8a'); box(q, sx, sz, 3.4, 0.22, 0.3, 3.5);   // the sign: post, cream board, teal cap
-        const el = document.createElement('div'); el.className = 'lbl clm'; el.textContent = 'Claimed by @' + u; document.getElementById('labels').appendChild(el);
+        const el = document.createElement('div'); el.className = 'lbl clm'; el.textContent = dh ? '🏡 @' + u + "'s Dream Home" : 'Claimed by @' + u; document.getElementById('labels').appendChild(el);
         const lp = new THREE.Vector3(q.x + sx * c + sz * sn, 5.2, q.z - sx * sn + sz * c); LB.push([el, q, ar]); eduLbls.push({ el, lp, far: 220, vis: () => NLG[ar].visible && LB.length <= 600 }); });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
       const m = over[ar] = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; m.castShadow = !FAST; NLG[ar].add(m); });
@@ -5267,7 +5272,7 @@ await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = '
   const goPlot = id => { const q = plotOf(id); if (q) tapPlot(q); };
   function card(q) { const row = C.rows.find(r => r[0] === q.id), u = row && String(row[1]).toLowerCase(), m = me(), mine = m && !TESTERS.includes(m) && C.rows.filter(r => String(r[1]).toLowerCase() === m);
     let st, act = '';
-    if (u) { st = u === m ? 'Yours' : 'Claimed by @' + esc(row[1]); if (u === m) act = `<button class="btn" disabled style="opacity:.6">Build your home · coming soon</button>`; }
+    if (u) { st = u === m ? 'Yours' : 'Claimed by @' + esc(row[1]); if (u === m) act = `<button class="btn" id="cpBuild">🏡 ${row[3] ? 'Edit my' : 'Build your'} Dream Home</button>`; else if (row[3]) { st = '🏡 @' + esc(row[1]) + "'s Dream Home"; act = `<a class="btn" href="../?u=${encodeURIComponent(row[1])}" style="text-decoration:none;text-align:center">👋 Visit @${esc(row[1])}</a>`; } }
     else if (C.st === 'wait') st = 'Free · checking…';
     else if (C.st !== 'on') st = 'Free · could not reach the server, try again in a minute';
     else { st = 'Free'; act = !socSess() ? `<a class="btn" href="../#me" target="_blank" rel="noopener">Log in to claim</a>` : FOUND.includes(m) ? `<p class="p">Founder accounts don't get a plot.</p>`
@@ -5275,8 +5280,8 @@ await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = '
     const nc = /^NC/.test(q.id), title = nc ? 'New City · ' + q.district + ' · plot ' + q.id.slice(2) : (q.farm ? 'Countryside farm · plot ' + q.id : q.town + ' · plot ' + q.id);
     const size = nc ? `${q.w || 24} × ${q.d || 32} m${q.corner ? ' · corner plot' : ''}` : `${VIN_RANCH.block.PS} × ${VIN_RANCH.block.PS} m`;
     show(nc ? q.district : (q.addr || 'The Countryside'), title, `<dl class="facts"><dt>Status</dt><dd>${st}</dd><dt>Size</dt><dd>${size}</dd></dl>${act ? `<div class="row2" style="margin-top:10px">${act}</div>` : ''}
-      <p class="p" style="margin-top:8px;opacity:.75">${u ? 'Soon you build your Dream Home right here on the map.' : 'Free for every citizen: one plot each until Vinland has 10,000 followers.'}</p>`);
-    const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); const g2 = document.getElementById('cpMine'); if (g2) g2.onclick = () => goPlot(mine[0][0]); }
+      <p class="p" style="margin-top:8px;opacity:.75">${u ? (u === m ? 'Design your home right here: style, size, colours, roof, garden and fence. Free.' : row[3] ? 'Built with the Dream Home builder.' : 'Their Dream Home is coming.') : 'Free for every citizen: one plot each until Vinland has 10,000 followers.'}</p>`);
+    const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); const bb = document.getElementById('cpBuild'); if (bb) bb.onclick = () => window.dreamOpen && window.dreamOpen(q); const g2 = document.getElementById('cpMine'); if (g2) g2.onclick = () => goPlot(mine[0][0]); }
   function claim(q, b) { const se = socSess(); if (!se || C.busy) return; C.busy = true; b.disabled = true; b.textContent = 'Claiming…';
     socApi({ action: 'land_claim', token: se.token, plot: q.id }).then(r => { C.busy = false;
       if (r && r.ok) { C.rows.push([q.id, String(se.user).toLowerCase(), null]); paint(); card(q); return; }
@@ -6029,6 +6034,34 @@ await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.
 // ---------- camera ----------
 await VYLD(); let fly = null, touring = false;
 await VYLD(); function flyTo(t, off, ms = 1200) { fly = { t0: performance.now(), ms, fT: controls.target.clone(), tT: t, fP: camera.position.clone(), tP: t.clone().add(off) }; }
+// DREAM HOME IN PLACE (live 18 Dec; tested on /map-test/ 16-17 Dec). The builder (/map/dream.js + /map/dreamhome.js, the game's house renderer) loads only when you open it.
+window.VMAP = { scene, camera, controls, renderer, flyTo, kick: ms => kick(ms), toast: (m, ms) => { const t = document.getElementById('vtoast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, ms || 4200); },
+  session: () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } },
+  api: body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()), hideCard: () => closeCard(),
+  saved: (id, rec) => { (window.VDH_SAVED = window.VDH_SAVED || {})[id] = rec; if (window.DH3) DH3.put(id, rec); if (window.CPLOT) CPLOT.areaOn('reload'); }, closed: id => { if (window.DH3) DH3.place(id); } };
+// EVERYONE'S DREAM HOMES near you. Only plots that have a design ([3] in the server's land list), only within ~320 m of where you look,
+// at most 25 at a time; each design is asked for once (by id, 40 at most per call); the renderer (/map/dreamhome.js) loads only when one is near.
+window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); let busy = false, jsLoading = null;
+  const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const lib = () => window.VHOME ? Promise.resolve() : (jsLoading = jsLoading || ld('/map/dreamhome.js?v=18dec').then(() => ld('/map/garden.js?v=18dec')).then(() => ld('/map/garden3.js?v=18dec')));   // 17 Dec: + the drawn garden (v3)
+  const grpOf = id => NLG[/^NC/.test(id) ? 'city' : 'ranch'];
+  function drop(id) { const g = on.get(id); if (!g) return; g.parent && g.parent.remove(g); g.traverse(o => o.geometry && o.geometry.dispose()); on.delete(id); }
+  function place(id) { const q = CPLOT.plotOf(id), rec = got.get(id); if (!q || !rec || !window.VDREAM) return; drop(id); if (window.VDH && VDH.state.on && VDH.state.q && VDH.state.q.id === id) return;   // your plot while you design: the builder draws it
+    const g = VHOME(rec, rec.n); g.position.set(q.x, 0.32, q.z); g.rotation.y = q.ry; g.userData.dh = id; grpOf(id).add(NL_LIGHT(g)); on.set(id, g); kick(); }   // NL_LIGHT: the phone keeps no copy once it is on the graphics chip
+  function tick() { if (!window.CPLOT || !CPLOT.state.rows.length) return; const t = controls.target, R = 260;
+    const near = CPLOT.state.rows.filter(r => r[3]).map(r => { const q = CPLOT.plotOf(r[0]); return q ? [r[0], Math.hypot(q.x - t.x, q.z - t.z)] : null; }).filter(x => x && x[1] < R).sort((a, b) => a[1] - b[1]).slice(0, 16).map(x => x[0]);
+    const keep = new Set(near); [...on.keys()].forEach(id => { if (!keep.has(id)) drop(id); });
+    const need = near.filter(id => !got.has(id) && !asked.has(id));
+    if (need.length && !busy) { busy = true; const byA = { N: need.filter(id => /^NC/.test(id)), R: need.filter(id => /^RC/.test(id)) };
+      Promise.all(Object.entries(byA).filter(([, l]) => l.length).map(([a, l]) => { l.slice(0, 40).forEach(id => asked.add(id)); return VMAP.api({ action: 'land_designs', area: a, ids: l.slice(0, 40) }).then(r => { if (r && r.ok && r.designs) Object.entries(r.designs).forEach(([id, rec]) => { if (rec && Array.isArray(rec.b)) got.set(id, rec); }); }); }))
+        .catch(() => {}).finally(() => { busy = false; }); }
+    const ready = near.filter(id => got.has(id) && !on.has(id)); if (ready.length) lib().then(() => ready.slice(0, 3).forEach(place)).catch(() => {}); }   // 3 a tick, so the phone never stalls
+  setInterval(tick, 1200);
+  return { put(id, rec) { got.set(id, rec); const r = CPLOT.state.rows.find(x => x[0] === id); if (r) r[3] = 1; place(id); }, drop, place, count: () => on.size }; })();
+window.dreamOpen = q => { const go = () => { const saved = (window.VDH_SAVED || {})[q.id]; if (saved) return window.VDH.open(q, saved);
+    VMAP.api({ action: 'land_designs', area: /^NC/.test(q.id) ? 'N' : 'R', ids: [q.id] }).then(r => window.VDH.open(q, r && r.ok && r.designs ? r.designs[q.id] : null)).catch(() => window.VDH.open(q, null)); };
+  if (window.VDH && window.VHOME) return go(); VMAP.toast('Opening your Dream Home…', 2500); const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  ld('/map/dreamhome.js?v=18dec').then(() => ld('/map/garden.js?v=18dec')).then(() => ld('/map/garden3.js?v=18dec')).then(() => ld('/map/dream.js?v=18dec2')).then(go).catch(() => VMAP.toast('Could not load the builder, try again')); };
 await VYLD(); window.VIN_FLY = (x, z, ox, oy, oz, ms = 1200) => flyTo(new THREE.Vector3(x, 0, z), new THREE.Vector3(ox, oy, oz), ms);   // 29 Nov: lets tests (and later the bus menu) fly the 3D map to a place
 await VYLD(); const viewAll = () => flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(150, 300, 330), 1400);
 await VYLD(); const viewWhole = () => { const n = wrap.clientWidth < wrap.clientHeight; flyTo(new THREE.Vector3(170, 0, -40), n ? new THREE.Vector3(250, 900, 380) : new THREE.Vector3(290, 760, 560), 1600); };   // the whole country, sea to south district
@@ -6138,7 +6171,7 @@ await VYLD(); const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 await VYLD(); const NOTICES_FALLBACK = `date,notice
 15 Dec,"Vinland Raceway is open next to the New City: a 1.7 km track (the Fjord Loop) with two grandstands, the pits, the paddock and a fan zone. It won the vote on 6 Dec as an F1 and MotoGP track, asked for by @no.sh_ig. Tap it on the map."
-14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. The Dream Home builder comes next. Farmers: claim a Countryside plot now, farming comes later."
+14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. Then tap your plot and press Build your Dream Home (free). Farmers: claim a Countryside plot now, farming comes later."
 14 Dec,"Vinland International is open, south of the town by the river: 12 gates, a control tower, a long runway and its own fire station. Asked for by @ashrithsai2, @ploib14 and @swety.offside. Tap it on the map."
 30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
 18 Nov,"Vice Arena is open: a neon gaming arcade in the Business District, right behind the Dance Studio, for the GTA 6 launch. Asked for by @t4nze."
