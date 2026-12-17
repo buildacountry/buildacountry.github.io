@@ -234,7 +234,7 @@ function dreamMesh(rec, hsc = 1) {   // hsc (6 Dec, Dev: "houses look tiny next 
       if (h2 < 0.3 * GROW) { const fx = cx + 0.28, fz = cz + 0.22; box(fx - 0.02, Y0, fz - 0.02, fx + 0.02, Y0 + 0.36, fz + 0.02, '#4f8a42'); box(fx - 0.08, Y0 + 0.34, fz - 0.08, fx + 0.08, Y0 + 0.44, fz + 0.08, ['#f2c14e', '#d88fb0', '#f6f3ea', '#a084c8'][Math.floor(h1 * 4)]); } } });
   // garden: path tiles, then the auto path from the door to the gate (Tiny Glade: it grows by itself)
   const taken = new Set(rec.g.filter(x => x[0] !== 'path').map(x => x[1] + ',' + x[2])), pathT = new Set(rec.g.filter(x => x[0] === 'path').map(x => x[1] + ',' + x[2]));
-  if (door) { const di = Math.max(0, Math.min(N - 1, Math.floor(door.x + H2))); let j = Math.floor(door.z + H2); for (; j <= JR(N)[1] - 1; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - H2 + 0.5, j - H2 + 0.5)) pathT.add(di + ',' + j);
+  if (door && !rec.nodp) { const di = Math.max(0, Math.min(N - 1, Math.floor(door.x + H2)));   // 17 Dec: grid gardens (v3) draw their own tiled door path let j = Math.floor(door.z + H2); for (; j <= JR(N)[1] - 1; j++) if (!fset.has(di + ',' + j) && !taken.has(di + ',' + j) && !inBlock(di - H2 + 0.5, j - H2 + 0.5)) pathT.add(di + ',' + j);
     const gi = [H2 - 1, H2].sort((a, b) => Math.abs(a - di) - Math.abs(b - di))[0], lj = JR(N)[1] - 1; for (let i = Math.min(di, gi); i <= Math.max(di, gi); i++) if (!fset.has(i + ',' + lj) && !taken.has(i + ',' + lj)) pathT.add(i + ',' + lj); }
   blob(pathT, 0.56, 0.95, Y0, Y0 + 0.045, CAB ? '#c9ad7f' : '#e3d3b0', 9);   // 28 Nov: one soft winding path, not square tiles
   pathT.forEach(sk => { const [i, j] = sk.split(',').map(Number), cx = tx(i) + 0.5, cz = tz(j) + 0.5, h1 = hsh(i, j, 3), h2 = hsh(i, j, 4);

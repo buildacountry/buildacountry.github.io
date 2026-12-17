@@ -68,5 +68,5 @@
   function gardenMesh(items, N) { const g = new T.Group(); items.forEach(it => g.add(itemMesh(it, N))); return g; }
   window.VGARDEN = { DEF, LIST, MAX, fp, cellsOf, encode, decode, itemMesh, gardenMesh };
   // a whole home for the map: the house + fence from the game's renderer (no garden), then this garden. Houses are not scaled up any more (the garden is exact).
-  window.VHOME = (rec, N) => { const h = window.VDREAM.mesh(Object.assign({}, rec, { g: [] }), 1), g = gardenMesh(decode(rec.g), N || rec.n); g.position.y = 0.02; h.add(g); return h; };
+  window.VHOME = (rec, N) => { if (rec && rec.v === 3 && window.VG3) return window.VG3.home(rec, N || rec.n); const h = window.VDREAM.mesh(Object.assign({}, rec, { g: [] }), 1), g = gardenMesh(decode(rec.g), N || rec.n); g.position.y = 0.02; h.add(g); return h; };
 })();
