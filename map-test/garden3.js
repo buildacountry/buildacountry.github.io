@@ -1,146 +1,130 @@
-/* Vinland · DREAM HOME GARDEN v3 · DRAW TO BUILD (17 Dec, Dev) · TEST MAP ONLY (/map-test/).
-   Fences and paths are LINES, plants are SPOTS on a hidden 0.5 m grid. Each plant's size, turn and tiny nudge come from its spot (a hash),
-   so nothing extra is stored. Everything is drawn with instanced meshes (one draw per part), so painting 50+ trees stays smooth on budget phones.
-   rec (v3, plot space in half-metres, 0 .. 2N):
-     fl: [[x0, z0, x1, z1, ...], ...]  fence lines        fs: 'white' | 'wood' | 'stone' | 'hedge'
-     pl: [[x0, z0, x1, z1, ...], ...]  path lines (drawn as soft curves)
-     s:  [[kind, x, z], ...]           plants: tree, bush, flowers
-   Rules the renderer applies itself (so they follow the house when it moves): nothing on the house, the door path (door → front) always clear,
-   a gate where a fence crosses the door path. */
+/* Vinland · DREAM HOME GARDEN v3 · GRID, Clash of Clans style (17 Dec, Dev) · TEST MAP ONLY (/map-test/).
+   A 1 m grid. Fences run along grid lines (straight, 90° turns), posts on grid corners; paths are 1 m tiles; plants sit one per cell
+   (a tree takes 2×2), with a small turn and size from their cell (a hash), so nothing extra is stored and it never looks robotic.
+   Instanced meshes everywhere (one draw per part), so a full garden stays light on budget phones.
+   rec (v3), all whole numbers in plot cells (i across, j toward the front gate; corners 0..N):
+     fs: 'white' | 'wood' | 'stone' | 'hedge'
+     fe: [[x, z, d], ...]    fence pieces: one 1 m edge from corner (x, z), d 0 = along x, d 1 = along z
+     pt: [[i, j], ...]       path tiles
+     s:  [[kind, i, j], ...] tree (2×2, i j = its corner cell), bush, flowers (1×1)
+   Rules the renderer applies itself, so they follow the house when it moves: nothing on the house; the door path (door → front) is tiles;
+   a fence piece that crosses the door path becomes a gate. */
 (function () {
   'use strict';
   const T = window.THREE; if (!T) return;
-  const U = 0.5;
-  // ---------- a stable random from a spot ----------
+  // ---------- a stable random from a cell ----------
   function hash(a, b, c) { let h = 2166136261 ^ a; h = Math.imul(h ^ b, 16777619); h = Math.imul(h ^ c, 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return h >>> 0; }
   const rnd = (h, n) => ((hash(h, n, 7) & 0xffff) / 65535);
   const KIND = { tree: 1, bush: 2, flowers: 3 };
-  function look(k, x, z) { const h = hash(KIND[k] || 9, x, z); return { size: (k === 'tree' ? .8 : .85) + rnd(h, 1) * (k === 'tree' ? .45 : .35), rot: rnd(h, 2) * Math.PI * 2, dx: (rnd(h, 3) - .5) * .4, dz: (rnd(h, 4) - .5) * .4, h }; }
-  const RAD = { tree: 1.0, bush: .5, flowers: .38 };   // how much room a plant needs (times its size)
-  const BRUSH = { tree: 1.7, bush: 1.1, flowers: .9 };   // the brush: plants land within this of the finger
+  const FOOT = { tree: 2, bush: 1, flowers: 1 };
+  function look(k, i, j) { const h = hash(KIND[k] || 9, i, j), f = FOOT[k] || 1; return { size: .88 + rnd(h, 1) * .24, rot: (rnd(h, 2) - .5) * .8, dx: (rnd(h, 3) - .5) * .14 * f, dz: (rnd(h, 4) - .5) * .14 * f, h }; }   // a small turn (±23°) and size, a nudge inside its cell
 
   // ---------- shared shapes ----------
-  const geo = { box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 8), cone: new T.ConeGeometry(1, 1, 7), ico: new T.IcosahedronGeometry(1, 0), sph: new T.SphereGeometry(1, 7, 5), disc: new T.CylinderGeometry(1, 1, 1, 14) };
+  const geo = { box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 8), ico: new T.IcosahedronGeometry(1, 0), sph: new T.SphereGeometry(1, 8, 6) };
+  // path tile quarters: a tile = 4 quarters; an outside corner is rounded; outside edges get a darker rim (see drawPaths)
+  function quarter(ex, ez, r) { const s = new T.Shape(), X = .5 + ex, Z = .5 + ez; s.moveTo(0, 0); s.lineTo(X, 0); if (r) { s.lineTo(X, -(Z - r)); s.quadraticCurveTo(X, -Z, X - r, -Z); } else s.lineTo(X, -Z); s.lineTo(0, -Z); s.lineTo(0, 0);
+    const g = new T.ShapeGeometry(s, 4); g.rotateX(-Math.PI / 2); return g; }   // drawn in (x, -z), laid flat facing up: covers x 0..X, z 0..Z
+  const RIM = .1;
+  Object.assign(geo, { qTop: quarter(0, 0, 0), qTopR: quarter(0, 0, .24), qB: quarter(0, 0, 0), qBx: quarter(RIM, 0, 0), qBz: quarter(0, RIM, 0), qBR: quarter(RIM, RIM, .24 + RIM) });
   Object.values(geo).forEach(g => { g.userData.keep = true; });
-  const mats = {}; const mat = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ color: c }));
+  const mats = {}; const mat = (c, ds) => mats[c + (ds ? 'd' : '')] || (mats[c + (ds ? 'd' : '')] = new T.MeshLambertMaterial({ color: c, side: ds ? T.DoubleSide : T.FrontSide }));
   const white = new T.MeshLambertMaterial({ color: 0xffffff });
-  // a plant = parts; each part: [geometry, colour (or null = per-instance colour), x, y, z, sx, sy, sz]
+  // a plant = parts: [geometry, colour (null = per-plant colour), x, y, z, sx, sy, sz] (a tree is sized for its 2×2)
   const PARTS = {
-    tree: [['cyl', '#7a5236', 0, .9, 0, .17, 1.8, .17], ['ico', '#5f9443', 0, 2.35, 0, .95, .9, .95], ['ico', '#7aab55', .15, 3.05, -.1, .68, .68, .68]],
-    bush: [['ico', '#4f7d3e', 0, .36, 0, .5, .4, .5], ['ico', '#5f9443', .18, .5, .1, .3, .26, .3]],
-    flowers: [['disc', '#6b4a32', 0, .05, 0, .42, .1, .42], ['sph', null, -.18, .3, -.14, .11, .09, .11], ['sph', null, .17, .34, -.12, .11, .09, .11], ['sph', null, 0, .38, .17, .11, .09, .11], ['sph', null, -.16, .28, .16, .1, .08, .1], ['sph', null, .2, .3, .14, .1, .08, .1],
-      ['cyl', '#4f7d3e', 0, .17, 0, .2, .3, .2]] };
+    tree: [['cyl', '#7a5236', 0, .75, 0, .2, 1.5, .2], ['ico', '#3f7a35', 0, 2.1, 0, 1.15, 1.05, 1.15], ['ico', '#5a9442', .12, 2.9, -.08, .8, .78, .8]],
+    bush: [['sph', '#9ccb57', -.16, .28, .06, .36, .3, .36], ['sph', '#b4d96a', .2, .26, -.1, .32, .27, .32], ['sph', '#8bbd4a', .02, .42, .02, .3, .28, .3]],   // low, round and light: never mistaken for a tree
+    flowers: [['box', '#7a5236', 0, .07, 0, .84, .14, .84], ['sph', null, -.22, .3, -.2, .13, .11, .13], ['sph', null, .2, .32, -.18, .13, .11, .13], ['sph', null, 0, .34, .1, .13, .11, .13],
+      ['sph', null, -.2, .29, .22, .12, .1, .12], ['sph', null, .22, .3, .22, .12, .1, .12], ['box', '#4f7d3e', 0, .2, 0, .6, .12, .6]] };
   const BLOOM = ['#e86f8a', '#f6d27a', '#ffffff', '#c46dd6', '#ff8a5c', '#ffb3c7', '#8fb7ff'];
-  const FENCE = {   // post: [w, h, colour]; rails: [[y, h, thickness]]; pickets: spacing; gap: posts every … m
-    white: { post: [.16, 1.05, '#fbf8f0'], rails: [[.35, .09, .08], [.8, .1, .1]], rc: '#fbf8f0', pick: .24, gap: 1.5, gc: '#dcd6c8' },
-    wood: { post: [.16, 1.1, '#7a5236'], rails: [[.4, .12, .07], [.86, .12, .07]], rc: '#9a6b43', gap: 1.6, gc: '#6b4a32' },
-    stone: { post: [.5, .95, '#a8a296'], rails: [[.36, .72, .36]], rc: '#c2bcae', gap: 1.8, gc: '#7a5236' },
-    hedge: { post: [.85, 1.15, '#4f7d3e'], rails: [[.55, 1.1, .8]], rc: '#5a8a45', gap: 1.0, gc: '#7a5236' } };
+  const FENCE = {   // post: [width, height, colour]; rails: [[y, height, thickness]]; pick: pickets per metre (white)
+    white: { post: [.2, 1.08, '#fdfbf4'], rails: [[.36, .12, .1], [.8, .13, .12]], rc: '#fdfbf4', pick: 3, gc: '#e2dccd' },
+    wood: { post: [.2, 1.12, '#7a5236'], rails: [[.4, .14, .1], [.86, .14, .1]], rc: '#9a6b43', gc: '#6b4a32' },
+    stone: { post: [.55, .95, '#a8a296'], rails: [[.37, .74, .38]], rc: '#c2bcae', gc: '#7a5236' },
+    hedge: { post: [.86, 1.16, '#4f7d3e'], rails: [[.56, 1.12, .82]], rc: '#5a8a45', gc: '#7a5236' } };
 
   // ---------- one garden on one plot ----------
-  // Layer(N, farm): .set(rec, b) draws everything; while drawing, pieces that are new pop in (squash and stretch) and call onPiece(kind, n, x, z).
   function Layer(N, farm, opt) {
-    opt = opt || {}; const H = N / 2, D = farm ? 20 : 14, grp = new T.Group(), CAP = opt.static ? 0 : 1;
-    const inst = {}, known = new Map(), anim = [], self = { grp, set, update, busy: () => anim.length > 0, puff, dispose, onPiece: null, H, D };
+    opt = opt || {}; const H = N / 2, J0 = farm ? 0 : 2, J1 = farm ? N - 1 : 29, grp = new T.Group();
+    const inst = {}, known = new Map(), anim = [], self = { grp, set, update, busy: () => anim.length > 0, puff, dispose, onPiece: null, H, J0, J1, N };
     const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpP = new T.Vector3(), Y = new T.Vector3(0, 1, 0), col = new T.Color();
-    function im(key, g, color, cap) { let m = inst[key]; if (m && m.instanceMatrix.count >= cap) return m;   // grow by remaking (rare)
-      if (m) { grp.remove(m); m.dispose(); } m = new T.InstancedMesh(geo[g], color ? mat(color) : white, Math.max(8, cap)); m.count = 0; m.frustumCulled = false; if (!color) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(8, cap) * 3).fill(1), 3); m.instanceColor.setUsage(T.DynamicDrawUsage); } m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.layers.mask = grp.layers.mask; grp.add(m); inst[key] = m; return m; }
-    // the house, the door and the door path, in plot metres
-    let houses = [], door = [0, 0];
-    const inHouse = (x, z, m) => houses.some(r => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m);
-    const inCorr = (x, z, m) => Math.abs(x - door[0]) < 1 + m && z > door[1] - .3 && z < D + 1.5;
-    self.inHouse = inHouse; self.inCorr = inCorr;
-    // ---- pop: 0 → stretched tall and thin → squash → settle (~150 ms) ----
-    function popS(t) { if (t >= 1) return [1, 1]; if (t < .55) { const u = t / .55; return [.55 + .35 * u, 1.25 * u]; } const u = (t - .55) / .45, sy = 1 + .25 * Math.cos(u * Math.PI) * (1 - u); return [1 - (sy - 1) * .6, sy]; }
+    function im(key, g, color, cap, ds) { let m = inst[key]; if (m && m.instanceMatrix.count >= cap) return m;
+      if (m) { grp.remove(m); m.dispose(); } m = new T.InstancedMesh(geo[g], color ? mat(color, ds) : white, Math.max(8, cap)); m.count = 0; m.frustumCulled = false;
+      if (!color) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(8, cap) * 3).fill(1), 3); m.instanceColor.setUsage(T.DynamicDrawUsage); }
+      m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.layers.mask = grp.layers.mask; grp.add(m); inst[key] = m; return m; }
+    // the house (cells) and the door path (tiles from the door to the front)
+    let house = new Set(), doorT = [], doorCol = -1, doorRow = 99;
+    const isHouse = (i, j) => house.has(i + ',' + j);
+    self.isHouse = isHouse; self.doorTiles = () => doorT; self.doorCol = () => doorCol; self.doorRow = () => doorRow;
+    // ---- pop: 0 → tall and thin → squash → settle (~150 ms) ----
+    function popS(t) { if (t >= 1) return [1, 1]; if (t < 0) return [0, 0]; if (t < .55) { const u = t / .55; return [.55 + .35 * u, 1.25 * u]; } const u = (t - .55) / .45, sy = 1 + .25 * Math.cos(u * Math.PI) * (1 - u); return [1 - (sy - 1) * .6, sy]; }
     const now = () => performance.now();
-    function isNew(key, x, z, kind, n) { if (opt.static) return 0; if (known.has(key)) return known.get(key); const t0 = self.live ? now() : -1e9; known.set(key, t0); if (t0 > 0) { anim.push(t0); if (self.onPiece) self.onPiece(kind, n, x, z); } return t0; }
+    let until = 0;
+    function isNew(key, x, z, kind, n) { if (opt.static) return -1e9; if (known.has(key)) return known.get(key); const t0 = self.live ? now() : -1e9; known.set(key, t0); if (t0 > 0) { anim.push(t0); until = Math.max(until, t0 + 260); if (self.onPiece) self.onPiece(kind, n, x, z); } return t0; }
+    const cx = i => i + .5 - H, cz = j => j + .5 - H;
     // ---- plants ----
-    let pUntil = 0, fUntil = 0, pKey = '', fKey = '';   // redraw only what changed, or what is still popping
-    let pBy = null;
-    function putPlant(k, o, i) { const L = o.L, [ax, ay] = o.a, c = Math.cos(L.rot), sn = Math.sin(L.rot), sz = L.size;
-      PARTS[k].forEach((pt, n) => { const m = inst[k + n], lx = pt[2] * sz * ax, lz = pt[4] * sz * ax;
-        tmpP.set(o.x + L.dx + lx * c + lz * sn, pt[3] * sz * ay + .02, o.z + L.dz - lx * sn + lz * c); tmpQ.setFromAxisAngle(Y, L.rot); tmpS.set(pt[5] * sz * ax, pt[6] * sz * ay, pt[7] * sz * ax);
-        m.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); m.instanceMatrix.needsUpdate = true; if (!pt[1] && o.fresh) { m.setColorAt(i, col.set(BLOOM[(L.h >>> (n * 3)) % BLOOM.length])); m.instanceColor.needsUpdate = true; } }); }
-    function drawPlants(s) { const t = now(), key = JSON.stringify(s) + houses + door;
-      if (key === pKey) { if (t > pUntil || !pBy) return null;   // nothing new: only the plants still popping move
-        Object.keys(pBy).forEach(k => pBy[k].forEach((o, i) => { if (t - o.t0 < 230) { o.a = popS((t - o.t0) / 180); putPlant(k, o, i); } })); return null; }
-      pKey = key; const by = { tree: [], bush: [], flowers: [] }, seen = new Set();
-      s.forEach(p => { const k = p[0]; if (!by[k]) return; const x = p[1] * U - H, z = p[2] * U - H; if (inHouse(x, z, .2) || inCorr(x, z, 0)) return;
-        const key2 = k + ':' + p[1] + ',' + p[2]; seen.add(key2); const t0 = isNew(key2, x, z, k, by[k].length); if (t0 > 0) pUntil = Math.max(pUntil, t0 + 230); by[k].push({ x, z, t0, L: look(k, p[1], p[2]), a: popS((t - t0) / 180), fresh: 1 }); });
-      Object.keys(by).forEach(k => { const list = by[k]; PARTS[k].forEach((pt, n) => { const m = im(k + n, pt[0], pt[1], list.length * CAP + (opt.static ? list.length : 40)); m.count = list.length; });
-        list.forEach((o, i) => putPlant(k, o, i)); list.forEach(o => { o.fresh = 0; }); });
-      pBy = by; return seen; }
-    // ---- fences: posts every ~1.5 m along each line; none on the house; a gate where a line crosses the door path ----
-    // openIdx: the line being drawn right now: its loose end has no post yet (posts appear behind the finger, at fixed steps, so they never jump)
-    function fencePieces(fl, fs, openIdx) { const F = FENCE[fs] || FENCE.white, posts = [], segs = [], gates = [];
-      fl.forEach((ln, li) => { const P = []; for (let k = 0; k + 1 < ln.length; k += 2) P.push([ln[k] * U - H, ln[k + 1] * U - H]); if (P.length < 2) return;
-        let prev = null;
-        const add = (x, z) => { const cur = !inHouse(x, z, .25) && !inCorr(x, z, .05) ? [x, z] : null;
-          if (prev && cur) { const mx = (prev[0] + x) / 2, mz = (prev[1] + z) / 2; if (!inHouse(mx, mz, .1) && !inCorr(mx, mz, 0)) segs.push([prev[0], prev[1], x, z]); }
-          if (cur) posts.push(cur); prev = cur; };
-        for (let k = 0; k + 1 < P.length; k++) { const [x0, z0] = P[k], [x1, z1] = P[k + 1], len = Math.hypot(x1 - x0, z1 - z0); if (len < .01) continue;
-          const open = li === openIdx && k === P.length - 2, n = Math.floor(len / F.gap), at = d => add(x0 + (x1 - x0) * d / len, z0 + (z1 - z0) * d / len);
-          for (let q = k ? 1 : 0; q <= n; q++) { const d = q * F.gap; if (d > 0 && !open && len - d < .45 * F.gap) continue; at(d); }
-          if (!open && len - n * F.gap > .01) at(len);
-          const dx = door[0]; if ((x0 - dx) * (x1 - dx) < 0) { const ux = (x1 - x0) / len, uz = (z1 - z0) / len, zc = z0 + (dx - x0) * uz / ux;   // crosses the door path: a gate
-            if (Math.abs(ux) > .3 && zc > door[1] && zc < D + 1.5) gates.push([dx, zc, ux, uz]); } } });
-      return { F, posts, segs, gates }; }
-    let gateG = null, gateKey = '', pathKey = '';
-    function drawFence(fl, fs, openIdx) { const t = now(), key = JSON.stringify(fl) + fs + openIdx + houses + door; if (key === fKey && t > fUntil) return null; fKey = key;
-      const { F, posts, segs, gates } = fencePieces(fl, fs, openIdx), seen = new Set();
-      const pm = im('post', 'box', F.post[2], posts.length + 60); pm.material = mat(F.post[2]); pm.count = posts.length;
-      const tAt = (x, z, kind, n) => { const key = 'f:' + x.toFixed(2) + ',' + z.toFixed(2); seen.add(key); return isNew(key, x, z, kind, n); };
-      const postT = posts.map((p, i) => tAt(p[0], p[1], 'post', i)); postT.forEach(t0 => { if (t0 > 0) fUntil = Math.max(fUntil, t0 + 260); });
-      posts.forEach((p, i) => { const [ax, ay] = popS((now() - postT[i]) / 150); tmpP.set(p[0], F.post[1] * ay / 2 + .02, p[1]); tmpQ.identity(); tmpS.set(F.post[0] * ax, F.post[1] * ay, F.post[0] * ax); pm.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); });
+    function drawPlants(s, t) { const by = { tree: [], bush: [], flowers: [] };
+      s.forEach(p => { const k = p[0]; if (!by[k]) return; const f = FOOT[k], x = p[1] + f / 2 - H, z = p[2] + f / 2 - H, t0 = isNew(k + ':' + p[1] + ',' + p[2], x, z, k, by[k].length);
+        by[k].push({ x, z, t0, L: look(k, p[1], p[2]) }); });
+      Object.keys(by).forEach(k => { const list = by[k];
+        PARTS[k].forEach((pt, n) => { const m = im(k + n, pt[0], pt[1], list.length + (opt.static ? 0 : 60)); m.count = list.length;
+          list.forEach((o, i) => { const L = o.L, [ax, ay] = popS((t - o.t0) / 180), c = Math.cos(L.rot), sn = Math.sin(L.rot), sz = L.size, lx = pt[2] * sz * ax, lz = pt[4] * sz * ax;
+            tmpP.set(o.x + L.dx + lx * c + lz * sn, pt[3] * sz * ay + .01, o.z + L.dz - lx * sn + lz * c); tmpQ.setFromAxisAngle(Y, L.rot); tmpS.set(pt[5] * sz * ax + 1e-4, pt[6] * sz * ay + 1e-4, pt[7] * sz * ax + 1e-4);
+            m.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); if (!pt[1]) m.setColorAt(i, col.set(BLOOM[(L.h >>> (n * 3)) % BLOOM.length])); });
+          m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); }); }
+    // ---- fences on grid lines ----
+    const edgeCells = (x, z, d) => d === 0 ? [[x, z - 1], [x, z]] : [[x - 1, z], [x, z]];
+    self.edgeBlocked = (x, z, d) => edgeCells(x, z, d).some(c => isHouse(c[0], c[1]));
+    function fenceParts(fe) { const E = new Map();
+      fe.forEach(e => { const [x, z, d] = e, k = x + ',' + z + ',' + d; if (E.has(k) || self.edgeBlocked(x, z, d)) return; E.set(k, { x, z, d, gate: d === 0 && x === doorCol && z > doorRow && z <= J1 + 1 }); });   // across the door path: a gate
+      const deg = new Map(), addC = (x, z, d, g) => { const k = x + ',' + z, o = deg.get(k) || { n: 0, d: [], g: 0, x, z }; o.n++; o.d.push(d); if (g) o.g = 1; deg.set(k, o); };
+      E.forEach(e => { addC(e.x, e.z, e.d, e.gate); addC(e.x + (e.d ? 0 : 1), e.z + (e.d ? 1 : 0), e.d, e.gate); });
+      const posts = []; deg.forEach(o => { if (o.n !== 2 || o.d[0] !== o.d[1] || o.g || (o.x + o.z) % 2 === 0) posts.push(o); });   // ends, corners, gates, and every 2 m
+      return { E: [...E.values()], posts }; }
+    let gateG = null, gateKey = '';
+    function postT(o) { const k = 'p:' + o.x + ',' + o.z; if (!known.has(k)) known.set(k, self.live && !opt.static ? now() : -1e9); return known.get(k); }
+    function drawFence(fe, fs, t) { const F = FENCE[fs] || FENCE.white, { E, posts } = fenceParts(fe), rails = E.filter(e => !e.gate), gates = E.filter(e => e.gate), tm = new Map();
+      E.forEach(e => tm.set(e, isNew('e:' + e.x + ',' + e.z + ',' + e.d, e.x + (e.d ? 0 : .5) - H, e.z + (e.d ? .5 : 0) - H, 'post', 0)));
+      const pm = im('post', 'box', F.post[2], posts.length + 80); pm.material = mat(F.post[2]); pm.count = posts.length;
+      posts.forEach((o, i) => { const [ax, ay] = popS((t - postT(o)) / 150); tmpP.set(o.x - H, F.post[1] * ay / 2 + .01, o.z - H); tmpQ.identity(); tmpS.set(F.post[0] * ax + 1e-4, F.post[1] * ay + 1e-4, F.post[0] * ax + 1e-4); pm.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); });
       pm.instanceMatrix.needsUpdate = true;
-      const seg = (s) => { const key = 'f:' + s[2].toFixed(2) + ',' + s[3].toFixed(2), t0 = known.has(key) ? known.get(key) : -1e9; return popS((now() - t0 - 60) / 150); };
-      F.rails.forEach((r, n) => { const m = im('rail' + n, 'box', F.rc, segs.length + 60); m.material = mat(F.rc); m.count = segs.length;
-        segs.forEach((s, i) => { const dx = s[2] - s[0], dz = s[3] - s[1], len = Math.hypot(dx, dz), [ax, ay] = seg(s); tmpP.set((s[0] + s[2]) / 2, r[0] * ay + .02, (s[1] + s[3]) / 2); tmpQ.setFromAxisAngle(Y, Math.atan2(-dz, dx)); tmpS.set(len, r[1] * ay, r[2] * ax); m.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); });
+      F.rails.forEach((r, n) => { const m = im('rail' + n, 'box', F.rc, rails.length + 120); m.material = mat(F.rc); m.count = rails.length;
+        rails.forEach((e, i) => { const [ax, ay] = popS((t - tm.get(e) - 40) / 150); tmpP.set(e.x + (e.d ? 0 : .5) - H, r[0] * ay + .01, e.z + (e.d ? .5 : 0) - H); tmpQ.setFromAxisAngle(Y, e.d ? Math.PI / 2 : 0); tmpS.set(1.02, r[1] * ay + 1e-4, r[2] * ax + 1e-4); m.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); });
         m.instanceMatrix.needsUpdate = true; });
       for (let n = F.rails.length; inst['rail' + n]; n++) inst['rail' + n].count = 0;
-      { const pk = []; if (F.pick) segs.forEach(s => { const dx = s[2] - s[0], dz = s[3] - s[1], len = Math.hypot(dx, dz), n = Math.floor(len / F.pick); for (let q = 1; q < n; q++) pk.push([s[0] + dx * q / n, s[1] + dz * q / n, Math.atan2(-dz, dx), s]); });
-        const m = im('pick', 'box', '#f6f3ea', pk.length + 100); m.count = pk.length;
-        pk.forEach((p, i) => { const [ax, ay] = seg(p[3]); tmpP.set(p[0], .45 * ay + .02, p[1]); tmpQ.setFromAxisAngle(Y, p[2]); tmpS.set(.09 * ax, .95 * ay, .05); m.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); }); m.instanceMatrix.needsUpdate = true; }
-      const gk = JSON.stringify(gates) + fs; if (gk === gateKey) return seen; gateKey = gk;
-      if (gateG) { grp.remove(gateG); gateG = null; }   // the gate: a few meshes, not instanced (there is only ever one or two)
-      if (gates.length) { gateG = new T.Group(); gates.forEach(([cx, cz, ux, uz]) => { const t = 1.05 / Math.abs(ux), e = [[cx - ux * t, cz - uz * t], [cx + ux * t, cz + uz * t]];
-          e.forEach(([x, z]) => { const p = new T.Mesh(geo.box, mat(F.post[2])); p.position.set(x, .62, z); p.scale.set(.22, 1.24, .22); gateG.add(p); });
-          const leaf = new T.Mesh(geo.box, mat(F.gc)); leaf.position.set(cx, .5, cz); leaf.scale.set(2 * t - .25, .7, .06); leaf.rotation.y = Math.atan2(-uz, ux); gateG.add(leaf); });
-        gateG.traverse(o => { o.layers.mask = grp.layers.mask; }); grp.add(gateG); }
-      return seen; }
-    // ---- paths: soft curves (Catmull-Rom through the drawn points), 1.2 m wide; split where they would cross the house ----
-    let pathMesh = null; const pathMat = new T.MeshLambertMaterial({ color: '#e3c99a' }), pathEdge = new T.MeshLambertMaterial({ color: '#cfb07c' });
-    function ribbon(pts, w, y, out) { for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2;
-        const pa = k ? pts[k - 1] : a, ax = a[0] - pa[0], az = a[1] - pa[1], AL = Math.hypot(ax, az) || L, mx = k ? -(az / AL + dz / L) : -dz / L * 2, mz = k ? (ax / AL + dx / L) : dx / L * 2, ml = Math.hypot(mx, mz) || 1;
-        const n0x = mx / ml * w / 2, n0z = mz / ml * w / 2; void nx; void nz;
-        const nb = k + 2 < pts.length ? pts[k + 2] : b, bx = nb[0] - b[0], bz = nb[1] - b[1], BL = Math.hypot(bx, bz) || L, qx = k + 2 < pts.length ? -(dz / L + bz / BL) : -dz / L * 2, qz = k + 2 < pts.length ? (dx / L + bx / BL) : dx / L * 2, ql = Math.hypot(qx, qz) || 1, n1x = qx / ql * w / 2, n1z = qz / ql * w / 2;
-        out.push(a[0] + n0x, y, a[1] + n0z, a[0] - n0x, y, a[1] - n0z, b[0] + n1x, y, b[1] + n1z, b[0] + n1x, y, b[1] + n1z, a[0] - n0x, y, a[1] - n0z, b[0] - n1x, y, b[1] - n1z); } }
-    function disc(x, z, r, y, out) { for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, b = (k + 1) / 10 * Math.PI * 2; out.push(x, y, z, x + Math.cos(b) * r, y, z + Math.sin(b) * r, x + Math.cos(a) * r, y, z + Math.sin(a) * r); } }
-    function smooth(P) { if (P.length < 3) return P; const c = new T.CatmullRomCurve3(P.map(p => new T.Vector3(p[0], 0, p[1])), false, 'centripetal'), L = c.getLength(), n = Math.max(2, Math.ceil(L / .3)); return c.getSpacedPoints(n).map(v => [v.x, v.z]); }
-    const pathPts = []; self.pathPts = pathPts;
-    function drawPaths(pl) { const pk = JSON.stringify(pl) + door + houses; if (pk === pathKey) return; pathKey = pk; pathPts.length = 0; const top = [], edge = [];
-      const lines = [[[door[0], door[1]], [door[0], D]]].concat(pl.map(ln => { const P = []; for (let k = 0; k + 1 < ln.length; k += 2) P.push([ln[k] * U - H, ln[k + 1] * U - H]); return P; }));
-      lines.forEach((P, li) => { if (!P.length) return; let run = [];
-        const flush = () => { if (run.length && !li) { const [a, b] = [run[0], run[run.length - 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5); for (let k = 0; k <= n; k++) pathPts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); run = []; return; }   // the door path: the house renderer draws it; here it only keeps plants off
-          if (run.length) { const sm = run.length > 1 ? smooth(run) : run; sm.forEach(p => pathPts.push(p)); if (sm.length > 1) { ribbon(sm, li ? 1.2 : 1.5, .06, top); ribbon(sm, li ? 1.45 : 1.75, .04, edge); } disc(sm[0][0], sm[0][1], li ? .6 : .75, .061, top); disc(sm[sm.length - 1][0], sm[sm.length - 1][1], li ? .6 : .75, .061, top); disc(sm[0][0], sm[0][1], li ? .72 : .87, .041, edge); disc(sm[sm.length - 1][0], sm[sm.length - 1][1], li ? .72 : .87, .041, edge); } run = []; };
-        P.forEach(p => { if (inHouse(p[0], p[1], li ? .3 : -.2)) flush(); else run.push(p); }); flush(); });
-      if (pathMesh) { grp.remove(pathMesh); pathMesh.children.forEach(m => m.geometry.dispose()); }
-      pathMesh = new T.Group(); [[top, pathMat], [edge, pathEdge]].forEach(([a, m]) => { if (!a.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); const me = new T.Mesh(g, m); pathMesh.add(me); });
-      pathMesh.children.forEach(m => { m.material.side = T.DoubleSide; m.layers.mask = grp.layers.mask; }); pathMesh.layers.mask = grp.layers.mask; grp.add(pathMesh); }
+      { const m = im('pick', 'box', '#fdfbf4', (F.pick ? rails.length * F.pick : 0) + 200); m.count = F.pick ? rails.length * F.pick : 0;
+        if (F.pick) rails.forEach((e, i) => { const [ax, ay] = popS((t - tm.get(e) - 60) / 150); for (let q = 0; q < F.pick; q++) { const u = (q + .5) / F.pick; tmpP.set(e.x + (e.d ? 0 : u) - H, .48 * ay + .01, e.z + (e.d ? u : 0) - H); tmpQ.setFromAxisAngle(Y, e.d ? Math.PI / 2 : 0); tmpS.set(.1 * ax + 1e-4, .96 * ay + 1e-4, .06); m.setMatrixAt(i * F.pick + q, tmpM.compose(tmpP, tmpQ, tmpS)); } });
+        m.instanceMatrix.needsUpdate = true; }
+      const gk = JSON.stringify(gates.map(e => [e.x, e.z])) + fs; if (gk !== gateKey) { gateKey = gk; if (gateG) grp.remove(gateG); gateG = null;
+        if (gates.length) { gateG = new T.Group(); gates.forEach(e => { const leaf = new T.Mesh(geo.box, mat(F.gc)); leaf.position.set(e.x + .5 - H, .5, e.z - H); leaf.scale.set(.86, .72, .07); gateG.add(leaf);
+            const bar = new T.Mesh(geo.box, mat(fs === 'hedge' || fs === 'stone' ? '#7a5236' : F.post[2])); bar.position.set(e.x + .5 - H, .5, e.z - H + .02); bar.scale.set(.95, .09, .09); bar.rotation.z = .62; gateG.add(bar); });
+          gateG.traverse(o => { o.layers.mask = grp.layers.mask; }); grp.add(gateG); } } }
+    // ---- path tiles (the door path is tiles too); neighbours join, outer corners are rounded, outer edges get a darker rim ----
+    function drawPaths(pt, t) { const T2 = new Map(); doorT.forEach(c => T2.set(c[0] + ',' + c[1], c)); pt.forEach(c => { if (!isHouse(c[0], c[1])) T2.set(c[0] + ',' + c[1], c); });
+      const has = (i, j) => T2.has(i + ',' + j), top = [[], []], base = [[], [], [], []];   // top: square, rounded; base: square, +x rim, +z rim, rounded rim
+      T2.forEach(c => { const [i, j] = c, t0 = isNew('t:' + i + ',' + j, cx(i), cz(j), 'tile', 0), s = Math.max(1e-4, popS((t - t0) / 150)[1]);
+        [[1, 1, 0], [1, -1, 1], [-1, -1, 2], [-1, 1, 3]].forEach(([qx, qz, r]) => { const nx = has(i + qx, j), nz = has(i, j + qz), o = { i, j, r, s };   // each quarter = the +x+z quarter turned r × 90° (no mirroring)
+          const ax = r % 2 ? nz : nx, az = r % 2 ? nx : nz;   // turned 90°: the piece's own x side faces the world's z side
+          top[!nx && !nz ? 1 : 0].push(o); base[!nx && !nz ? 3 : !ax ? 1 : !az ? 2 : 0].push(o); }); });
+      const put = (key, g, c, list, y) => { const m = im(key, g, c, list.length + 200); m.count = list.length;
+        list.forEach((o, n) => { tmpP.set(cx(o.i), y, cz(o.j)); tmpQ.setFromAxisAngle(Y, o.r * Math.PI / 2); tmpS.set(o.s, 1, o.s); m.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS)); }); m.instanceMatrix.needsUpdate = true; };
+      put('pTop', 'qTop', '#ecd3a3', top[0], .075); put('pTopR', 'qTopR', '#ecd3a3', top[1], .075);
+      put('pB', 'qB', '#c9a671', base[0], .05); put('pBx', 'qBx', '#c9a671', base[1], .05); put('pBz', 'qBz', '#c9a671', base[2], .05); put('pBR', 'qBR', '#c9a671', base[3], .05); }
     // ---- puffs: a few leaves / dust specks where a piece lands ----
     let pUsed = 0; const puffs = []; function puff(x, z, c, n) { if (opt.static) return; for (let k = 0; k < (n || 5); k++) { const a = Math.random() * Math.PI * 2, s = .6 + Math.random() * .9; puffs.push({ x, z, y: .3, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 1.2 + Math.random() * 1.2, t0: now(), c }); } anim.push(now()); }
-    function drawPuffs() { const t = now(); for (let k = puffs.length - 1; k >= 0; k--) if (t - puffs[k].t0 > 380) puffs.splice(k, 1);
+    function drawPuffs(t) { for (let k = puffs.length - 1; k >= 0; k--) if (t - puffs[k].t0 > 380) puffs.splice(k, 1);
       const m = im('puff', 'ico', null, 120); m.count = Math.min(120, puffs.length); pUsed = puffs.length;
       puffs.slice(0, 120).forEach((p, i) => { const u = (t - p.t0) / 1000, s = .13 * (1 - (t - p.t0) / 380); tmpP.set(p.x + p.vx * u, p.y + p.vy * u - 4 * u * u, p.z + p.vz * u); tmpQ.identity(); tmpS.set(s, s, s); m.setMatrixAt(i, tmpM.compose(tmpP, tmpQ, tmpS)); m.setColorAt(i, col.set(p.c)); });
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    // ---- all of it ----
-    let last = null;
-    function set(rec, b, dr) { last = [rec, b, dr]; houses = b.map(x => [x[0] - H, x[1] - H, x[2] + 1 - H, x[3] + 1 - H]); door = dr ? [dr.x, dr.z] : [(b[0][0] + b[0][2] + 1) / 2 - H, b[0][3] + 1 - H];   // dr = the house renderer's own door
-      const s1 = drawPlants(rec.s || []), s2 = drawFence(rec.fl || [], rec.fs, rec._open); drawPaths(rec.pl || []);
-      if (s1) for (const k of known.keys()) if (k.indexOf('f:') !== 0 && !s1.has(k)) known.delete(k);   // plants: 'tree:12,30'; fence posts: 'f:x,z'
-      if (s2) for (const k of known.keys()) if (k.indexOf('f:') === 0 && !s2.has(k)) known.delete(k); }   // gone pieces pop again if they come back
-    function update() { const t = now(); while (anim.length && t - anim[0] > 420) anim.shift(); if (last) { const [r, b] = last; drawPlants(r.s || []); drawFence(r.fl || [], r.fs, r._open); if (puffs.length || pUsed) drawPuffs(); } return anim.length > 0; }
-    function dispose() { Object.values(inst).forEach(m => m.dispose && m.dispose()); if (pathMesh) pathMesh.children.forEach(m => m.geometry.dispose()); }
+    // ---- all of it (only redraws what changed, or what is still popping) ----
+    let last = null, key0 = '';
+    function set(rec, b, dr) { last = [rec, b, dr]; house = new Set(); b.forEach(x => { for (let i = x[0]; i <= x[2]; i++) for (let j = x[1]; j <= x[3]; j++) house.add(i + ',' + j); });
+      doorCol = dr ? Math.floor(dr.x + H) : Math.floor((b[0][0] + b[0][2] + 1) / 2); doorRow = dr ? Math.round(dr.z + H) - 1 : b[0][3]; doorT = []; for (let j = doorRow + 1; j <= J1; j++) if (!isHouse(doorCol, j)) doorT.push([doorCol, j]);
+      const k = JSON.stringify([rec.fe, rec.fs, rec.pt, rec.s, b, doorCol, doorRow]); if (k === key0 && now() > until) return; key0 = k; draw(now()); }
+    function draw(t) { const rec = last[0]; drawPlants(rec.s || [], t); drawFence(rec.fe || [], rec.fs, t); drawPaths(rec.pt || [], t); }
+    function update() { const t = now(); while (anim.length && t - anim[0] > 420) anim.shift(); if (last && t <= until + 30) draw(t); if (puffs.length || pUsed) drawPuffs(t); return anim.length > 0; }
+    self.forgetGone = rec => { const keep = new Set(); (rec.s || []).forEach(p => keep.add(p[0] + ':' + p[1] + ',' + p[2])); (rec.fe || []).forEach(e => keep.add('e:' + e[0] + ',' + e[1] + ',' + e[2])); (rec.pt || []).forEach(c => keep.add('t:' + c[0] + ',' + c[1])); doorT.forEach(c => keep.add('t:' + c[0] + ',' + c[1]));
+      for (const k of known.keys()) if (!k.startsWith('p:') && !keep.has(k)) known.delete(k); };   // removed pieces pop again if they come back
+    function dispose() { Object.values(inst).forEach(m => m.dispose && m.dispose()); }
     return self; }
 
   // ---------- sounds: made on the phone (no files), quiet, with a mute ----------
@@ -157,6 +141,6 @@
     return { tok, rustle, pat, wake: ctx, get muted() { return muted; }, set muted(v) { muted = !!v; try { localStorage.setItem('vin_dh_mute', v ? '1' : '0'); } catch (e) {} if (v && ac) { ac.close(); ac = null; } } }; })();
 
   // a whole v3 home for the map (everyone's homes): the house from the game's renderer + this garden, no animation
-  function home(rec, N) { const h = window.VDREAM.mesh(Object.assign({}, rec, { g: [], f: [] }), 1), L = Layer(N || rec.n, rec.st === 'farm', { static: true }); L.set(rec, rec.b, h.userData.door); L.grp.position.y = .2; h.add(L.grp); return h; }   // .2 = the top of the house renderer's lawn
-  window.VG3 = { U, Layer, look, RAD, BRUSH, SFX, home, hash };
+  function home(rec, N) { const h = window.VDREAM.mesh(Object.assign({}, rec, { g: [], f: [], nodp: 1 }), 1), L = Layer(N || rec.n, rec.st === 'farm', { static: true }); L.set(rec, rec.b, h.userData.door); L.grp.position.y = .2; h.add(L.grp); return h; }   // .2 = the top of the house renderer's lawn
+  window.VG3 = { Layer, look, FOOT, SFX, home, hash };
 })();

@@ -74,14 +74,14 @@
     else if (st === 'size') body = `<p class="q">How big? <span style="font-weight:600">Long-press the house to move it.</span></p><div class="cards">${SIZE_NAMES.map(([k, n, s]) => `<button class="cd${S.size === k ? ' on' : ''}" data-sz="${k}"><i>${sizeSvg(k)}</i>${n}<small>${s}</small></button>`).join('')}</div>`;
     else if (st === 'color') { const row = (lab, key) => `<p class="q">${lab}</p><div class="sw">${PAL[key].map(c => `<button data-c="${key}" data-v="${c}" class="${R[key] === c ? 'on' : ''}" style="background:${c}" aria-label="${lab} ${c}"></button>`).join('')}</div>`; body = row('Walls', 'wc') + row('Roof', 'rc') + row('Door', 'dc'); }
     else if (st === 'roof') body = `<p class="q">Roof shape</p><div class="cards">${ROOFS.map(([k, n]) => `<button class="cd${R.r === k ? ' on' : ''}" data-r="${k}">${roofSvg(k)}${n}</button>`).join('')}</div>`;
-    else body = `<p class="q" style="font-size:14px;color:#2b2420">Your Dream Home is ready: ${R.s.length} plant${R.s.length === 1 ? '' : 's'}${R.fl.length ? ', a ' + R.fs + ' fence' : ''}${R.pl.length ? ', ' + R.pl.length + ' path' + (R.pl.length > 1 ? 's' : '') : ''}.</p>`;
+    else body = `<p class="q" style="font-size:14px;color:#2b2420">Your Dream Home is ready: ${R.s.length} plant${R.s.length === 1 ? '' : 's'}${R.fe.length ? ', ' + R.fe.length + ' m of ' + R.fs + ' fence' : ''}${R.pt.length ? ', ' + R.pt.length + ' path tiles' : ''}.</p>`;
     tr.innerHTML = `<div class="hd"><b>🏡 Dream Home</b><small>${esc(S.where)}</small><button class="x" data-a="close" aria-label="Close">✕</button></div>${st === 'save' ? '' : `<div class="st">${chips}</div>`}<div class="bd">${body}</div>
       <div class="ft">${S.step ? '<button class="b" data-a="back">‹ Back</button>' : ''}${st === 'save' ? `<button class="s" data-a="save">${S.busy ? 'Saving…' : '✓ Save my home'}</button>` : '<button class="n" data-a="next">Next ›</button>'}</div>`;
     { const on = tr.querySelector('.st .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     camFor(st); }
   const maxP = () => MAX[S.farm ? 'farm' : 'city'];
   function drawSlim() {
-    tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt">🌳 ${S.rec.s.length}/${maxP()}</span>
+    tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt">🌳 ${plantCount()}/${maxP()}</span>
       <button class="ib" data-a="mute" aria-label="Sound">${G3.SFX.muted ? '🔇' : '🔊'}</button><button class="ib" data-a="undo" aria-label="Undo" ${S.undo.length ? '' : 'disabled'}>↶</button><button class="dn2" data-a="done">Done</button></div>
       <div class="row"><button class="so" data-a="starter">✨ Start me off</button>${TOOLS.map(([k, e, n]) => `<button class="tl${S.tool === k ? ' on' : ''}" data-tool="${k}"><i>${e}</i>${n}</button>`).join('')}</div>`;
     drawFs(); camFor('garden'); }
@@ -89,7 +89,7 @@
     fsRow.innerHTML = FENCES.map(([k, n, c]) => `<button data-fs="${k}" class="${S.rec.fs === k ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
     fsRow.style.bottom = (innerHeight - tr.getBoundingClientRect().top + 10) + 'px'; fsRow.hidden = false; }
   fsRow.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; if (b.dataset.fs !== S.rec.fs) { snapshot(); S.rec.fs = b.dataset.fs; garden(); S.dirty = true; } drawFs(); drawUndo(); });
-  function count(bump) { const c = tr.querySelector('.cnt'); if (!c) return; c.textContent = `🌳 ${S.rec.s.length}/${maxP()}`; c.classList.toggle('full', S.rec.s.length >= maxP());
+  function count(bump) { const c = tr.querySelector('.cnt'); if (!c) return; c.textContent = `🌳 ${plantCount()}/${maxP()}`; c.classList.toggle('full', plantCount() >= maxP());
     if (bump && c.animate) c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 250 }); }   // no forced page layout (slow phones)
   function drawUndo() { const u = tr.querySelector('[data-a=undo]'); if (u) u.disabled = !S.undo.length; }
   tr.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; const R = S.rec, d = b.dataset; G3.SFX.wake();
@@ -105,82 +105,70 @@
     if (d.c) R[d.c] = d.v; if (d.r) R.r = d.r;
     rebuild(); draw(); });
 
-  // ================= the plot, in metres (x right, z toward the front gate), hidden 0.5 m grid =================
-  const U = G3.U, N = () => S.N, H = () => S.N / 2, W = () => S.N / 2, DD = () => S.farm ? 20 : 14;
-  const snapU = v => Math.round(v / U) * U, toH = v => Math.round((v + H()) / U), fromH = h => h * U - H();
+  // ================= the plot as a 1 m grid (cells i across, j toward the front gate; corners 0..N) =================
+  const N = () => S.N, H = () => S.N / 2, W = () => S.N / 2, DD = () => S.farm ? 20 : 14;
   const J0 = () => S.farm ? 0 : 2, J1 = () => S.farm ? 39 : 29;
+  const FOOT = G3.FOOT, PLANTS = { tree: 1, bush: 1, flowers: 1 };
   function houseOK(b) { for (const x of b) if (x[0] < 2 || x[2] > N() - 3 || x[1] < J0() + 2 || x[3] > J1() - 4) return false; return true; }   // inside the fence + 1 m, at least 3 m of front garden
-  const segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l)) : 0; return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
-  function fenceSegs() { const out = []; S.rec.fl.forEach(ln => { for (let k = 0; k + 3 < ln.length; k += 2) out.push([fromH(ln[k]), fromH(ln[k + 1]), fromH(ln[k + 2]), fromH(ln[k + 3])]); }); if (S.stroke && S.stroke.tool === 'fence' && S.stroke.live) { const v = S.stroke.V, e = S.stroke.live; out.push([v[v.length - 1][0], v[v.length - 1][1], e[0], e[1]]); } return out; }
-  // can a plant grow at (hx, hz)? (no pop-ups: a blocked spot just doesn't grow)
-  function plantOK(k, hx, hz, o) { o = o || {}; const L = G3.look(k, hx, hz), r = G3.RAD[k] * L.size, x = fromH(hx) + L.dx, z = fromH(hz) + L.dz, m = r * .8 + .3;
-    if (x < -W() + m || x > W() - m || z < -DD() + m || z > DD() - m) return false;
-    if (S.L.inHouse(x, z, r * .7 + .3) || S.L.inCorr(x, z, r * .6)) return false;
-    for (const s of o.fs || fenceSegs()) if (segD(x, z, s[0], s[1], s[2], s[3]) < r * .6 + .25) return false;
-    for (const p of S.L.pathPts) if (Math.hypot(x - p[0], z - p[1]) < .62 + r * .55) return false;
-    if (o.free) return true;
-    if (S.rec.s.length >= maxP()) return false;
-    for (const p of S.rec.s) { if (p[1] === hx && p[2] === hz) return false; const Lo = G3.look(p[0], p[1], p[2]), ro = G3.RAD[p[0]] * Lo.size; if (Math.hypot(x - fromH(p[1]) - Lo.dx, z - fromH(p[2]) - Lo.dz) < (r + ro) * .82) return false; }
-    return true; }
-  function dropBlocked() { S.L.live = false; S.L.set(S.rec, S.rec.b, S.house && S.house.userData.door); S.L.live = true; const fs = fenceSegs(), keep = S.rec.s.filter(p => plantOK(p[0], p[1], p[2], { free: true, fs })), n = S.rec.s.length - keep.length; S.rec.s = keep; if (n) toast(n + ' plant' + (n > 1 ? 's were' : ' was') + ' in the way and came off'); }
-  function snapshot() { S.undo.push(JSON.stringify({ fl: S.rec.fl, pl: S.rec.pl, s: S.rec.s, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size })); if (S.undo.length > 20) S.undo.shift(); }
-  function restore(u, quiet) { const o = JSON.parse(u); Object.assign(S.rec, { fl: o.fl, pl: o.pl, s: o.s, b: o.b, fs: o.fs }); S.houseShift = o.sh; S.size = o.size; if (quiet) S.L.live = false; rebuild(); S.L.live = true; }
+  const inPlot = (i, j) => i >= 0 && i < N() && j >= J0() && j <= J1();
+  // who is on each cell (house, door path, path tiles, plants)
+  function occ(skipPlant) { const o = new Map(); S.L.doorTiles().forEach(c => o.set(c[0] + ',' + c[1], 'door')); S.rec.pt.forEach(c => o.set(c[0] + ',' + c[1], 'path'));
+    S.rec.s.forEach(p => { if (p === skipPlant) return; const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); }); return o; }
+  const free = (o, i, j) => inPlot(i, j) && !S.L.isHouse(i, j) && !o.has(i + ',' + j);
+  function plantOK(k, i, j, o) { const f = FOOT[k] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) if (!free(o, i + a, j + b)) return false; return true; }
+  const plantCount = () => S.rec.s.filter(p => PLANTS[p[0]]).length;
+  function dropBlocked() { S.L.live = false; S.L.set(S.rec, S.rec.b, S.house && S.house.userData.door); S.L.live = true;   // after the house moved: what's under it comes off
+    const o0 = new Map(); S.L.doorTiles().forEach(c => o0.set(c[0] + ',' + c[1], 'door')); const n0 = S.rec.s.length + S.rec.pt.length;
+    S.rec.pt = S.rec.pt.filter(c => !S.L.isHouse(c[0], c[1]) && !o0.has(c[0] + ',' + c[1]));
+    const o = occ(); S.rec.s.forEach(p => { const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.delete((p[1] + a) + ',' + (p[2] + b)); });   // plants vs the house, door and paths only
+    const keep = []; S.rec.s.forEach(p => { if (plantOK(p[0], p[1], p[2], o)) { keep.push(p); const f = FOOT[p[0]] || 1; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); } }); S.rec.s = keep;
+    S.rec.fe = S.rec.fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2]));
+    const n = n0 - S.rec.s.length - S.rec.pt.length; if (n > 0) toast(n + ' piece' + (n > 1 ? 's were' : ' was') + ' in the way and came off'); }
+  const pack = () => JSON.stringify({ fe: S.rec.fe, pt: S.rec.pt, s: S.rec.s, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size });
+  function snapshot() { S.undo.push(pack()); if (S.undo.length > 20) S.undo.shift(); }
+  function restore(u, quiet) { const o = JSON.parse(u); Object.assign(S.rec, { fe: o.fe, pt: o.pt, s: o.s, b: o.b, fs: o.fs }); S.houseShift = o.sh; S.size = o.size; if (quiet) S.L.live = false; rebuild(); S.L.forgetGone(S.rec); S.L.live = true; }
   function undo() { const u = S.undo.pop(); if (!u) return; restore(u, true); draw(); G3.SFX.pat(); }
 
   // ================= drawing: one finger =================
   const ray = new T.Raycaster(), ndc = new T.Vector2(), gplane = new T.Plane(new T.Vector3(0, 1, 0), -0.52), hitV = new T.Vector3(), cv = M.renderer.domElement;
   function worldAt(x, y) { const r = cv.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, M.camera); return ray.ray.intersectPlane(gplane, hitV) ? hitV.clone() : null; }
   function localAt(x, y) { const w = worldAt(x, y); if (!w) return null; const q = S.q, dx = w.x - q.x, dz = w.z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return [dx * c - dz * sn, dx * sn + dz * c]; }
-  const clampP = p => [Math.max(-W(), Math.min(W(), p[0])), Math.max(-DD(), Math.min(DD(), p[1]))];
-  function joinTo(p, skipLine) { let best = null, bd = .9; S.rec.fl.forEach((ln, li) => { if (li === skipLine) return; for (let k = 0; k + 1 < ln.length; k += 2) { const v = [fromH(ln[k]), fromH(ln[k + 1])], d = Math.hypot(v[0] - p[0], v[1] - p[1]); if (d < bd) { bd = d; best = v; } } });
-    if (!best) { const e = []; if (Math.abs(p[0] + W()) < .5) e.push(-W()); if (Math.abs(p[0] - W()) < .5) e.push(W()); const ez = []; if (Math.abs(p[1] + DD()) < .5) ez.push(-DD()); if (Math.abs(p[1] - DD()) < .5) ez.push(DD()); if (e.length || ez.length) best = [e.length ? e[0] : p[0], ez.length ? ez[0] : p[1]]; }
-    return best; }
-  const A45 = Math.PI / 4;
-  function snapDir(dx, dz) { const a = Math.atan2(dz, dx), s = Math.round(a / A45) * A45; return Math.abs(a - s) < 0.21 ? [Math.cos(s), Math.sin(s)] : [dx / Math.hypot(dx, dz), dz / Math.hypot(dx, dz)]; }   // within ~12° of a straight or 45° line: snap to it
-  function startStroke(x, y) { const p0 = localAt(x, y); if (!p0) return; const p = clampP(p0), t = S.tool;
-    S.stroke = { tool: t, pre: JSON.stringify({ fl: S.rec.fl, pl: S.rec.pl, s: S.rec.s, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size }), fx: x, fy: y, posts: 0, tTry: 0, got: 0, t0: performance.now() };
-    if (t === 'fence') { const j = joinTo(p) || [snapU(p[0]), snapU(p[1])]; S.stroke.V = [j]; S.stroke.live = null; S.stroke.trail = []; S.stroke.idx = S.rec.fl.length; S.rec.fl.push(j.map(toH)); S.rec._open = S.stroke.idx; }
-    else if (t === 'path') { S.stroke.raw = [p]; S.stroke.idx = S.rec.pl.length; S.rec.pl.push([toH(p[0]), toH(p[1])]); S.stroke.len = 0; }
+  const gridAt = p => [p[0] + H(), p[1] + H()];   // plot metres → grid units (cells / corners)
+  function startStroke(x, y) { const p = localAt(x, y); if (!p) return; const g = gridAt(p), t = S.tool;
+    S.stroke = { tool: t, pre: pack(), fx: x, fy: y, n: 0, last: g };
+    if (t === 'fence') { const a = [Math.max(0, Math.min(N(), Math.round(g[0]))), Math.max(J0(), Math.min(J1() + 1, Math.round(g[1])))]; Object.assign(S.stroke, { A: a, axis: null, base: S.rec.fe.slice(), done: [], live: [] }); }
+    else paintAt(S.stroke, g);
     hideHint(); loop(); }
-  function stepStroke(now) { const st = S.stroke; if (!st) return; const p0 = localAt(st.fx, st.fy); if (!p0) return; const p = clampP(p0);
-    if (st.tool === 'fence') return fenceStep(st, p);
-    if (st.tool === 'path') return pathStep(st, p);
-    brushStep(st, p0, now); }
-  function fenceStep(st, p) { const V = st.V, a = V[V.length - 1], d = Math.hypot(p[0] - a[0], p[1] - a[1]); if (d < .3 && !st.live) return;
-    if (!st.dir && d > 1.2) st.dir = snapDir(p[0] - a[0], p[1] - a[1]);
-    if (st.dir) { const proj = (p[0] - a[0]) * st.dir[0] + (p[1] - a[1]) * st.dir[1], perp = Math.abs((p[0] - a[0]) * st.dir[1] - (p[1] - a[1]) * st.dir[0]);
-      if ((perp > 1.4 && proj > 1) || proj < -.6) {   // the finger turned: a corner where the straight part ended
-        const L = Math.max(U, snapU(Math.max(proj, 0))), c = clampP([snapU(a[0] + st.dir[0] * L), snapU(a[1] + st.dir[1] * L)]);
-        if (Math.hypot(c[0] - a[0], c[1] - a[1]) > .4 && V.length < 40) { V.push(c); st.dir = null; st.live = p; }
-      } else st.live = [a[0] + st.dir[0] * Math.max(0, proj), a[1] + st.dir[1] * Math.max(0, proj)]; }
-    else st.live = p;
-    liveFence(st); garden(); }
-  function liveFence(st) { const v = st.V.concat(st.live ? [st.live] : []); S.rec.fl[st.idx] = v.flatMap(q => [(q[0] + H()) / U, (q[1] + H()) / U]); }   // while drawing: exact (unsnapped) so posts stay put
-  function pathStep(st, p) { const raw = st.raw, a = raw[raw.length - 1], d = Math.hypot(p[0] - a[0], p[1] - a[1]); if (d < .35) return; raw.push(p); st.len += d;
-    if (raw.length > 400) return;
-    let P = raw; for (let it = 0; it < 2; it++) { const o = [P[0]]; for (let k = 0; k + 1 < P.length; k++) { const A = P[k], B = P[k + 1]; o.push([A[0] * .75 + B[0] * .25, A[1] * .75 + B[1] * .25], [A[0] * .25 + B[0] * .75, A[1] * .25 + B[1] * .75]); } o.push(P[P.length - 1]); P = o; }   // Chaikin: wobbles out
-    P = rdp(P, .28); const out = []; P.forEach(q => { const h = [toH(q[0]), toH(q[1])], l = out.length; if (!l || out[l - 2] !== h[0] || out[l - 1] !== h[1]) out.push(h[0], h[1]); }); S.rec.pl[st.idx] = out.slice(0, 160);
-    if (st.len - (st.lastPat || 0) > 1.1) { st.lastPat = st.len; G3.SFX.pat(); S.L.puff(p[0], p[1], '#e3d3b0', 3); buzz(); } garden(); }
-  function rdp(P, e) { if (P.length < 3) return P; let md = 0, mi = 0; const a = P[0], b = P[P.length - 1]; for (let k = 1; k < P.length - 1; k++) { const d = segD(P[k][0], P[k][1], a[0], a[1], b[0], b[1]); if (d > md) { md = d; mi = k; } }
-    return md > e ? rdp(P.slice(0, mi + 1), e).slice(0, -1).concat(rdp(P.slice(mi), e)) : [a, b]; }
-  function brushStep(st, p, now) { const k = st.tool, gap = k === 'tree' ? 70 : 45; if (now - st.tTry < gap) return; st.tTry = now;   // slow drag = more tries on the same spot = denser
-    if (S.rec.s.length >= maxP()) { st.full = 1; return; }
-    const fs = fenceSegs(); for (let n = 0; n < 3; n++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * G3.BRUSH[k], hx = toH(p[0] + Math.cos(a) * r), hz = toH(p[1] + Math.sin(a) * r);
-      if (plantOK(k, hx, hz, { fs })) { S.rec.s.push([k, hx, hz]); st.got++; garden(); count(true); break; } } }
+  function stepStroke() { const st = S.stroke; if (!st) return; const p = localAt(st.fx, st.fy); if (!p) return; const g = gridAt(p);
+    if (st.tool === 'fence') return fenceStep(st, g);
+    const a = st.last, d = Math.hypot(g[0] - a[0], g[1] - a[1]), n = Math.ceil(d / .4); for (let k = 1; k <= n; k++) paintAt(st, [a[0] + (g[0] - a[0]) * k / n, a[1] + (g[1] - a[1]) * k / n]); st.last = g; }   // fast finger: every cell in between too
+  // FENCE: straight runs along grid lines, 90° turns (like Clash of Clans walls)
+  function run(a, b) { const out = []; if (a[1] === b[1]) { for (let x = Math.min(a[0], b[0]); x < Math.max(a[0], b[0]); x++) out.push([x, a[1], 0]); } else for (let z = Math.min(a[1], b[1]); z < Math.max(a[1], b[1]); z++) out.push([a[0], z, 1]); return out; }
+  function fenceStep(st, g) { const fx = Math.max(0, Math.min(N(), g[0])), fz = Math.max(J0(), Math.min(J1() + 1, g[1])), A = st.A;
+    if (!st.axis) { const dx = fx - A[0], dz = fz - A[1]; if (Math.max(Math.abs(dx), Math.abs(dz)) < .6) return; st.axis = Math.abs(dx) >= Math.abs(dz) ? 'x' : 'z'; }
+    let tgt = st.axis === 'x' ? [Math.round(fx), A[1]] : [A[0], Math.round(fz)];
+    const perp = st.axis === 'x' ? Math.abs(fz - A[1]) : Math.abs(fx - A[0]);
+    if (perp > 1.1 && (tgt[0] !== A[0] || tgt[1] !== A[1])) {   // the finger went round a corner: keep this run, turn 90°
+      st.done.push(...run(A, tgt)); st.A = tgt; st.axis = st.axis === 'x' ? 'z' : 'x'; tgt = st.axis === 'x' ? [Math.round(fx), tgt[1]] : [tgt[0], Math.round(fz)]; }
+    st.live = run(st.A, tgt); S.rec.fe = st.base.concat(st.done, st.live); garden(); }
+  // PATH tiles, PLANTS one per cell (a tree takes 2×2)
+  function paintAt(st, g) { const k = st.tool, o = occ();
+    if (k === 'path') { const i = Math.floor(g[0]), j = Math.floor(g[1]); if (S.rec.pt.length >= 400 || !free(o, i, j)) return; S.rec.pt.push([i, j]); garden(); return; }
+    if (!PLANTS[k]) return; const f = FOOT[k] || 1, i = f === 2 ? Math.round(g[0]) - 1 : Math.floor(g[0]), j = f === 2 ? Math.round(g[1]) - 1 : Math.floor(g[1]);
+    if (plantCount() >= maxP()) { st.full = 1; return; }
+    if (!plantOK(k, i, j, o)) return; S.rec.s.push([k, i, j]); garden(); count(true); }
   function endStroke() { const st = S.stroke; if (!st) return; S.stroke = null;
-    if (st.tool === 'fence') { let V = st.V.slice(); if (st.live) { let e = [snapU(st.live[0]), snapU(st.live[1])]; const j = joinTo(e, st.idx) || (V.length > 2 && Math.hypot(e[0] - V[0][0], e[1] - V[0][1]) < 1.2 ? V[0] : null); if (j) e = j; e = clampP(e); if (Math.hypot(e[0] - V[V.length - 1][0], e[1] - V[V.length - 1][1]) > .4) V.push(e); }
-      delete S.rec._open; if (V.length < 2) S.rec.fl.splice(st.idx, 1); else S.rec.fl[st.idx] = V.flatMap(v => [toH(v[0]), toH(v[1])]);
-      S.L.live = false; garden(); S.L.live = true; dropBlocked(); garden(); }   // settle on the hidden grid without popping again
-    if (st.tool === 'path' && S.rec.pl[st.idx] && S.rec.pl[st.idx].length < 4) S.rec.pl.splice(st.idx, 1);
+    if (st.tool === 'fence') { const seen = new Set(), out = []; S.rec.fe.forEach(e => { const k = e.join(','); if (seen.has(k) || S.L.edgeBlocked(e[0], e[1], e[2])) return; seen.add(k); out.push(e); }); S.rec.fe = out.slice(0, 900); }
     if (st.full) toast(`Your garden is full (${maxP()} plants)`);
-    if (st.pre !== JSON.stringify({ fl: S.rec.fl, pl: S.rec.pl, s: S.rec.s, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size })) { S.undo.push(st.pre); if (S.undo.length > 20) S.undo.shift(); S.dirty = true; }   // one stroke = one undo
+    if (st.pre !== pack()) { S.undo.push(st.pre); if (S.undo.length > 20) S.undo.shift(); S.dirty = true; }   // one stroke = one undo
     garden(); drawUndo(); count(); }
-  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; delete S.rec._open; restore(st.pre, true); count(); }   // a second finger came: it was a camera move after all
+  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; restore(st.pre, true); count(); }   // a second finger came: it was a camera move after all
   // pieces popping in: sound, puff, buzz
   let lastRustle = 0, lastBuzz = 0;
   const buzz = () => { const t = performance.now(); if (navigator.vibrate && t - lastBuzz > 45) { lastBuzz = t; try { navigator.vibrate(5); } catch (e) {} } };   // Android only; iPhones skip quietly
-  function onPiece(kind, n, x, z) { const t = performance.now();
-    if (kind === 'post') { if (S.stroke && S.stroke.tool === 'fence') G3.SFX.tok(S.stroke.posts++); else if (t - lastRustle > 50) { lastRustle = t; G3.SFX.tok(n % 12); } S.L.puff(x, z, '#d9c9a3', 4); buzz(); return; }
+  function onPiece(kind, n, x, z) { const t = performance.now(), st = S.stroke;
+    if (kind === 'post') { if (st && st.tool === 'fence') G3.SFX.tok(st.n++ % 14); else if (t - lastRustle > 50) { lastRustle = t; G3.SFX.tok(n % 12); } S.L.puff(x, z, '#d9c9a3', 3); buzz(); return; }   // "tok", a step higher each piece
+    if (kind === 'tile') { if (t - lastRustle > 45) { lastRustle = t; G3.SFX.pat(); } S.L.puff(x, z, '#e3d3b0', 3); buzz(); return; }
     if (t - lastRustle > 55) { lastRustle = t; G3.SFX.rustle(); } S.L.puff(x, z, kind === 'flowers' ? '#f2a7bd' : '#7aab55', kind === 'tree' ? 6 : 4); buzz(); }
 
   // ================= the camera: two fingers (pan, pinch, twist); follows the finger while drawing =================
@@ -221,8 +209,8 @@
   function diorama(on) { if (!S.grp) return; const c = M.camera;
     if (on && !S.dio) { S.dio = { mask: c.layers.mask, sh: [] }; c.layers.set(DL);   // the camera sees only layer 5: your plot (the map can switch its areas on and off, it doesn't matter)
       M.scene.traverse(o => { if (o.isLight) { o.layers.enable(DL); if (o.shadow && o.shadow.camera) { S.dio.sh.push([o.shadow.camera, o.shadow.camera.layers.mask]); o.shadow.camera.layers.set(DL); } } });
-      if (S.veilM) S.veilM.opacity = 1; if (S.plinth) S.plinth.visible = true; tagDio(); M.kick(); }
-    else if (!on && S.dio) { c.layers.mask = S.dio.mask; S.dio.sh.forEach(([sc, m]) => { sc.layers.mask = m; }); S.dio = null; if (S.veilM) S.veilM.opacity = .72; if (S.plinth) S.plinth.visible = false; M.kick(); } }
+      if (S.veilM) S.veilM.opacity = 1; if (S.dioG) S.dioG.visible = true; (S.vPlanes || []).forEach(p => { p.position.y = BASE; }); if (S.gridG) S.gridG.visible = true; tagDio(); M.kick(); }
+    else if (!on && S.dio) { c.layers.mask = S.dio.mask; S.dio.sh.forEach(([sc, m]) => { sc.layers.mask = m; }); S.dio = null; if (S.veilM) S.veilM.opacity = .72; if (S.dioG) S.dioG.visible = false; (S.vPlanes || []).forEach(p => { p.position.y = .45; }); if (S.gridG) S.gridG.visible = false; M.kick(); } }
   function tagDio() { if (S.dio && S.grp) S.grp.traverse(o => o.layers.enable(DL)); }
   function farClip(on) { const c = M.camera; if (on && !S.far0) { S.far0 = c.far; c.far = 420; c.updateProjectionMatrix(); } else if (!on && S.far0) { c.far = S.far0; S.far0 = 0; c.updateProjectionMatrix(); } }   // building: draw only ~400 m round your plot (much lighter on budget phones)
   cv.addEventListener('pointerdown', e => { if (!S.on || S.done) return;
@@ -253,15 +241,17 @@
   function openStarter() { pick.style.bottom = (innerHeight - tr.getBoundingClientRect().top + 10) + 'px';
     pick.innerHTML = `Start me off with a ready garden<div style="font:600 12px Poppins,system-ui;color:#7a6a58">It replaces your garden now. You can change everything after (or Undo).</div><div class="cards"><button class="cd" data-p="cosy"><i>🌳</i>Cosy</button><button class="cd" data-p="x"><i>✕</i>Not now</button></div>`; pick.hidden = false; }
   pick.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick.hidden = true; if (b.dataset.p !== 'x') starter(b.dataset.p); });
-  function starter() { snapshot(); const w = W() - .5, d = DD() - .5, R = S.rec, x = R.b[0], dz = x[3] + 1 - H(), dx = (x[0] + x[2] + 1) / 2 - H();
-    R.fl = [[-w, -d, w, -d, w, d, -w, d, -w, -d].map(toH)]; R.pl = [[dx + 1.5, dz + 2.5, dx + 4, dz + 3.2, dx + 6.5, dz + 5.5, w - 3, d - 2.5].map(toH)]; R.s = []; S.L.live = false; garden(); S.L.live = true;
-    const plan = [], fs = fenceSegs(), add = (k, px, pz) => plan.push([k, toH(px), toH(pz)]);
-    for (let px = -w + 2; px <= w - 2; px += 3.2) add('tree', px, -d + 1.8);   // trees along the back
-    for (let pz = -d + 6; pz <= d - 3; pz += 4) { add('tree', -w + 1.8, pz); add('tree', w - 1.8, pz + 1.5); }   // and down the sides
-    for (let pz = dz + 1.5; pz <= d - 1; pz += 1.5) { add('bush', dx - 2, pz); add('bush', dx + 2, pz); }   // bushes along the door path
-    for (let px = -w + 1.2; px <= w - 1.2; px += 1.1) add('flowers', px, d - 1.1);   // flowers along the front fence
-    for (let px = -w + 4; px <= dx - 4; px += 1.6) add('flowers', px, dz + 4);
-    let n = 0; const ok = plan.filter(p => { if (n >= maxP() - 4) return false; if (plantOK(p[0], p[1], p[2], { fs })) { S.rec.s.push(p); n++; return true; } return false; }); S.rec.s = [];
+  function starter() { snapshot(); const R = S.rec, n = N(), j0 = J0(), j1 = J1(), fe = [];
+    for (let x = 0; x < n; x++) fe.push([x, j0, 0], [x, j1 + 1, 0]); for (let z = j0; z <= j1; z++) fe.push([0, z, 1], [n, z, 1]);   // a fence all round (the gate comes by itself)
+    R.fe = fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2])); R.s = []; R.pt = []; S.L.live = false; garden(); S.L.live = true;
+    const dc = S.L.doorCol(), dr = S.L.doorRow() + 1;
+    for (let i = dc + 1; i <= Math.min(n - 4, dc + 7); i++) R.pt.push([i, dr + 3]); for (let j = dr + 3; j <= j1 - 3; j++) R.pt.push([Math.min(n - 4, dc + 7), j]);   // a tile path off the door path
+    R.pt = R.pt.filter(c => !S.L.isHouse(c[0], c[1])); garden();
+    const plan = []; for (let i = 1; i <= n - 3; i += 3) plan.push(['tree', i, j0 + 1]);   // trees along the back
+    for (let j = j0 + 5; j <= j1 - 4; j += 3) { plan.push(['tree', 1, j]); plan.push(['tree', n - 3, j]); }   // and down the sides
+    for (let j = dr + 1; j <= j1 - 1; j += 2) { plan.push(['bush', dc - 1, j]); plan.push(['bush', dc + 1, j]); }   // bushes along the door path
+    for (let i = 1; i <= n - 2; i++) plan.push(['flowers', i, j1]);   // flowers along the front fence
+    const o = occ(), ok = []; plan.forEach(p => { if (ok.length >= maxP() - 4 || !plantOK(p[0], p[1], p[2], o)) return; ok.push(p); const f = FOOT[p[0]]; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); });
     let k = 0; const drip = () => { if (!S.on) return; for (let m = 0; m < 2 && k < ok.length; m++) S.rec.s.push(ok[k++]); garden(); count(true); if (k < ok.length) setTimeout(drip, 45); else { S.dirty = true; drawUndo(); } };   // a little wave of pops
     drip(); }
 
@@ -269,37 +259,57 @@
   function camFor(st) { const key = (SLIM(st) ? 'top' : 'front') + S.az; if (S.camKey === key) return; S.camKey = key; const q = S.q, k = S.farm ? 1.25 : 1;
     if (SLIM(st)) { const v = fitPlot(); M.flyTo(v.t, v.off, 900); }
     else { const fx = Math.sin(q.ry), fz = Math.cos(q.ry); M.flyTo(new T.Vector3(q.x + fx * 17 * k, 2, q.z + fz * 17 * k), new T.Vector3(fx * 42 * k, 74 * k, fz * 42 * k), 900); } }
-  function fitPlot() {   // the whole plot fills the width above the tray (a near-square plot can't fill a tall screen both ways); outside the fence is faded
+  function fitPlot() {   // 17 Dec (Dev): the plot fills the space between the top and the tray. It is near-square and the phone is tall, so the sides run off a little (at most ~6% each side); drag to the edge or use two fingers to see them
     const q = S.q, a = q.ry + S.az * Math.PI / 2, f = new T.Vector3(Math.sin(a), 0, Math.cos(a)), EL = 60, ce = Math.cos(EL * Math.PI / 180), se = Math.sin(EL * Math.PI / 180), up = new T.Vector3(0, se, 0), c = Math.cos(q.ry), sn = Math.sin(q.ry);
-    const w = W(), Dd = DD(), corners = [[-w, -Dd], [w, -Dd], [w, Dd], [-w, Dd]].map(([x, z]) => new T.Vector3(q.x + x * c + z * sn, .3, q.z - x * sn + z * c));
+    const w = W(), Dd = DD(), corners = [[-w, -Dd], [w, -Dd], [w, Dd + 2.5], [-w, Dd + 2.5]].map(([x, z]) => new T.Vector3(q.x + x * c + z * sn, .3, q.z - x * sn + z * c));
     const cam = M.camera.clone(), trayTop = -1 + 2 * (Math.min(.24, (tr.getBoundingClientRect().height || innerHeight * .17) / innerHeight) + 10 / innerHeight), topY = 1 - 2 * (60 / innerHeight), sideX = 1 - 2 * (10 / innerWidth);
     let t = new T.Vector3(q.x, 0, q.z), dist = 70;
     for (let n = 0; n < 40; n++) { cam.position.copy(t).addScaledVector(f, dist * ce).addScaledVector(up, dist); cam.lookAt(t); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
       const p = corners.map(v => v.clone().project(cam)), ys = p.map(v => v.y), xs = p.map(v => v.x), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
-      const sy = (y1 - y0) / (topY - trayTop), sx = (x1 - x0) / (2 * sideX), sc = Math.max(sy, sx); dist *= Math.pow(sc, .8);
+      const sy = (y1 - y0) / (topY - trayTop), sx = (x1 - x0) / (2 * sideX * 1.12), sc = Math.max(sy, sx); dist *= Math.pow(sc, .8);
       const mid = (y0 + y1) / 2, want = (topY + trayTop) / 2; t.addScaledVector(f, (want - mid) * dist * .35); }
     return { t, off: f.clone().multiplyScalar(dist * ce).add(new T.Vector3(0, dist * se, 0)) }; }
+  const BASE = -2.2;   // the bottom of the diorama base
   function veil(q) { const w = (q.w || N()) / 2 + .3, Dd = DD() + .3, R = 600, g = new T.Group(), m = S.veilM = new T.MeshBasicMaterial({ color: 0xfbf3e4, transparent: true, opacity: .72, depthWrite: false });
-    const pl = S.plinth = new T.Mesh(new T.BoxGeometry(2 * W() + 1.6, 1.6, 2 * DD() + 1.6), new T.MeshLambertMaterial({ color: '#cfae80' })); pl.position.y = -.5; pl.visible = false; g.add(pl);   // the diorama base
-    [[-R, -R, R, -Dd], [-R, Dd, R, R], [-R, -Dd, -w, Dd], [w, -Dd, R, Dd]].forEach(([x0, z0, x1, z1]) => { const p = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), m); p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, .45, (z0 + z1) / 2); p.renderOrder = 5; g.add(p); });
+    const dio = S.dioG = new T.Group(); dio.visible = false; g.add(dio);   // shown only in build mode
+    const L = (c) => new T.MeshLambertMaterial({ color: c }), box = (w2, h, d2, c, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w2, h, d2), L(c)); b.position.set(x, y, z); dio.add(b); return b; };
+    const PW = 2 * W() + 1.4, ST = 6.5, z0 = -DD() - .7, z1 = DD() + .7 + ST, PD = z1 - z0, zc = (z0 + z1) / 2;
+    box(PW, .3 - BASE - .9, PD, '#8a5a36', 0, (BASE + .9 + .3) / 2, zc);   // soil (its top stays under the lawn)
+    box(PW + .02, .9, PD + .02, '#6e4529', 0, BASE + .45, zc);   // darker bottom band (a chunky edge)
+    box(PW - .02, .06, .7, '#5d8a3c', 0, .5, -DD() - .35); box(.7, .06, 2 * DD() + .7, '#5d8a3c', -W() - .35, .5, 0); box(.7, .06, 2 * DD() + .7, '#5d8a3c', W() + .35, .5, 0);   // grass rim round the plot
+    box(PW - .02, .08, 1.6, '#e4ddd0', 0, .52, DD() + 1.5);   // the pavement
+    box(PW - .02, .06, .25, '#c9c1b2', 0, .56, DD() + .78);   // kerb by the fence
+    box(PW - .02, .06, ST - 1.9, '#7b8088', 0, .47, DD() + 2.3 + (ST - 1.9) / 2);   // the road
+    for (let x = -W() + 1; x < W(); x += 3) box(1.5, .02, .16, '#f2e6c8', x, .51, DD() + 2.3 + (ST - 1.9) / 2);   // centre dashes
+    // a soft shadow under the base
+    const cvs = document.createElement('canvas'); cvs.width = cvs.height = 128; const gx = cvs.getContext('2d'); gx.filter = 'blur(10px)'; gx.fillStyle = 'rgba(60,40,20,.55)'; gx.fillRect(22, 22, 84, 84);
+    const sh = new T.Mesh(new T.PlaneGeometry(PW * 1.35, PD * 1.35), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cvs), transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.set(.8, BASE + .02, zc + 1.5); sh.renderOrder = 6; dio.add(sh);
+    S.vPlanes = [];
+    [[-R, -R, R, -Dd], [-R, Dd, R, R], [-R, -Dd, -w, Dd], [w, -Dd, R, Dd]].forEach(([x0, zz0, x1, zz1]) => { const p = new T.Mesh(new T.PlaneGeometry(x1 - x0, zz1 - zz0), m); p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, .45, (zz0 + zz1) / 2); p.renderOrder = 5; g.add(p); S.vPlanes.push(p); });
     return g; }
-  function showHint() { hint.textContent = '☝️ One finger draws  ·  ✌️ Two fingers move the view'; hint.style.opacity = 1; hint.hidden = false; clearTimeout(S.hintT); S.hintT = setTimeout(hideHint, 6000); }
+  // the build grid: soft 1 m lines, a little stronger every 4 m; only while building (never on the map)
+  function gridLines() { const n = N(), j0 = J0(), j1 = J1() + 1, h = H(), a = [], b = [];
+    for (let x = 0; x <= n; x++) (x % 4 ? a : b).push(x - h, 0, j0 - h, x - h, 0, j1 - h);
+    for (let z = j0; z <= j1; z++) ((z - j0) % 4 ? a : b).push(-h, 0, z - h, n - h, 0, z - h);
+    const g = new T.Group(); [[a, .17], [b, .36]].forEach(([v, op]) => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x24461a, transparent: true, opacity: op, depthWrite: false }))); });
+    g.position.y = .535; g.visible = false; g.renderOrder = 2; return g; }
+  function showHint() { hint.textContent = '☝️ One finger builds  ·  ✌️ Two fingers move the view'; hint.style.opacity = 1; hint.hidden = false; clearTimeout(S.hintT); S.hintT = setTimeout(hideHint, 6000); }
   function hideHint() { if (hint.hidden) return; hint.style.opacity = 0; setTimeout(() => { hint.hidden = true; }, 500); }
 
   // ================= the home on the plot =================
   function garden() { if (!S.L) return; S.L.set(S.rec, S.rec.b, S.house && S.house.userData.door); tagDio(); M.kick(); if (S.L.busy()) loop(); }
   function rebuild() { if (S.house) S.dirty = true; if (S.house) { S.grp.remove(S.house); S.house.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); }
-    S.house = D.mesh(Object.assign({}, S.rec, { g: [], f: [] }), 1); S.house.position.y = 0.32; S.grp.add(S.house); garden(); }
-  function fresh() { const R = { v: 3, n: S.N, st: S.farm ? 'farm' : 'city', b: SIZES[S.farm ? 'farm' : 'city'].medium.map(x => x.slice()), r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', fl: [], pl: [], s: [] };
+    S.house = D.mesh(Object.assign({}, S.rec, { g: [], f: [], nodp: 1 }), 1); S.house.position.y = 0.32; S.grp.add(S.house); garden(); }
+  function fresh() { const R = { v: 3, n: S.N, st: S.farm ? 'farm' : 'city', b: SIZES[S.farm ? 'farm' : 'city'].medium.map(x => x.slice()), r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'white', fe: [], pt: [], s: [] };
     if (S.farm) { R.wc = '#f7f5ef'; R.rc = '#b5543a'; R.dc = '#47684a'; R.fs = 'wood'; } else D.hsApply(R, 'suburb'); return R; }
   function open(q, saved) { if (S.on) close(true); const farm = !/^NC/.test(q.id);
     Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null,
       where: (farm ? (q.farm ? 'Countryside farm' : (q.town || 'Countryside')) : 'New City · ' + (q.district || '')) + ' · plot ' + (farm ? q.id : q.id.slice(2)) });
     const R = saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh();
-    if (R.v !== 3) { R.v = 3; R.fl = []; R.pl = []; R.s = []; if (!R.fs || R.fs === 'none') R.fs = farm ? 'wood' : 'white'; delete R.g; delete R.f; }   // old (v1) test gardens are not carried over (Dev, 17 Dec)
+    if (R.v !== 3 || !R.fe) { R.v = 3; R.fe = []; R.pt = []; R.s = []; if (!R.fs || R.fs === 'none') R.fs = farm ? 'wood' : 'white'; delete R.g; delete R.f; delete R.fl; delete R.pl; }   // old test gardens are not carried over (Dev, 17 Dec)
     S.rec = R; S.rec.n = S.N;
     const base = SIZES[farm ? 'farm' : 'city'], m = S.rec.b; S.size = m.length > 1 ? 'large' : (m[0][4] > 1 ? 'medium' : 'small'); S.houseShift = [m[0][0] - base[S.size][0][0], m[0][1] - base[S.size][0][1]];
-    if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(veil(q));
+    if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(veil(q)); S.gridG = gridLines(); S.grp.add(S.gridG);
     S.L = G3.Layer(S.N, farm); S.L.grp.position.y = .52; S.L.onPiece = onPiece; S.grp.add(S.L.grp); S.grp.updateMatrixWorld(); rebuild(); S.L.live = true; S.dirty = false;
     if (M.hideCard) M.hideCard(); document.body.classList.add('dh-on'); back.hidden = false; tr.hidden = false; draw(); }
   function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
