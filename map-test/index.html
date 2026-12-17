@@ -202,7 +202,7 @@ body.walking #cchip, body.panel-open #cchip, body.searching2d #cchip, body.walki
   --display: "Bricolage Grotesque", "Poppins", system-ui, sans-serif; --body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif; }
 html, body { height: 100%; }
 body { background: var(--sky); color: var(--ink); font-family: var(--body); overflow: hidden; }
-#scene { position: fixed; inset: 0; } #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#scene { position: fixed; inset: 0; background: #dceef8; } #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; background: #dceef8; transition: opacity .35s; } #scene canvas.v3wait { opacity: 0; }   /* 18 Dec: never a black screen: sky colour until the first real 3D frame, then a short fade */
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .lbl { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
 .lbl.open { background: rgba(200,96,63,.12); color: #7a2f18; border: 1px dashed var(--terracotta); }
@@ -493,7 +493,8 @@ async function start3D(bg) {
       let draft = null; if (EDITING) try { const d = JSON.parse(localStorage.getItem('vin_layout_draft') || 'null'); if (d && d.base === window.VIN_LAYOUT_BASE && d.layout) draft = d.layout; else localStorage.removeItem('vin_layout_draft'); } catch (e) {}   // the Builder's autosave only counts if the site layout has not changed since
       window.VIN_LAYOUT = draft || site || { v: 1, objects: [], ground: [], roads: [], places: [], prefabs: {} }; window.VIN_LAYOUT_DRAFT = !!draft; }
     progress(40, 'Building the land…'); await nextPaint(); await nextPaint();
-    await window.VIN3D(); window.__vin3D = true; window.__vinBG = false; if (APPM) { chip3D(false); if (APP3.want) { APP3.want = false; setMode('3d', true); } } }   // 18 Dec: the 3D world is built
+    await window.VIN3D(); if (window.__vinBG && window.VMAP) { await VYLD(); try { const r = VMAP.renderer, gl = r.getContext(); r.compile(VMAP.scene, VMAP.camera); r.render(VMAP.scene, VMAP.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); r.domElement.classList.remove('v3wait'); } catch (e) {} }   // warm up out of sight
+    window.__vin3D = true; window.__vinBG = false; if (APPM) { chip3D(false); if (APP3.want) { APP3.want = false; setMode('3d', true); } } }   // 18 Dec: the 3D world is built
   catch (e) { started3d = false; hideLoad(); window.__vinBG = false; if (APPM) chip3D(false); if (mode === '3d' || (APPM && APP3.want)) { APP3.want = false; setMode('2d'); toast('3D could not start here. Showing the quick 2D map.'); } }
 }
 // 18 Dec (Dev, one app): inside the app the Map tab never shows a loading screen. 3D builds in the background (in small pieces, so 2D stays smooth):
@@ -6188,6 +6189,8 @@ await VYLD(); let last = performance.now();
 await VYLD(); const RUN = { until: 0, lastDraw: 0, lastTags: 0, tagsFor: null, homes: false, shown: 0, wasBusy: false, stopped: false, lastMove: 0, cam: new Float64Array(6) };
 await VYLD(); window.VIN3D_KICK = () => kick(1500);
 await VYLD(); const kick = (ms = 700) => { RUN.until = Math.max(RUN.until, performance.now() + ms); if (RUN.stopped && !(BOOT && BOOT.paused) && !window.PEN_ON && !window.VIN_APPHIDE) { RUN.stopped = false; last = performance.now(); requestAnimationFrame(frame); } };
+await VYLD(); function v3sync() { try { const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) {} renderer.domElement.classList.remove('v3wait'); }   // waits until the frame is really drawn, then shows the canvas
+renderer.domElement.classList.add('v3wait');
 await VYLD(); window.VIN_KICK = kick;   // 18 Dec (TEST): the app's Map tab wakes the 3D loop (after kick exists)
 await VYLD(); controls.addEventListener('change', () => kick(350));
 await VYLD(); ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click', 'resize'].forEach(ev => window.addEventListener(ev, () => kick(), { passive: true, capture: true }));
@@ -6220,7 +6223,7 @@ await VYLD(); function frame(now) { if (window.VIN_APPHIDE) { RUN.stopped = true
   if (!panelOpen && RUN.homes && due) {
     updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); renderer.render(scene, camera);
     if (moving || !FAST || now - RUN.lastTags >= 100 || RUN.tagsFor !== selected) { RUN.lastTags = now; RUN.tagsFor = selected; if (!window.__czGame) { updateLabels(); updateLayoutLabels(); updateEduLabels(); updateSupTags(); } if (window.__vinPerf) window.__vinPerf.tags++; }
-    if (BOOT) { if (RUN.wasBusy && moving && RUN.shown > 2) BOOT.frameTime(now - RUN.lastDraw); if (++RUN.shown === 2) BOOT.ready(); }
+    if (BOOT) { if (RUN.wasBusy && moving && RUN.shown > 2) BOOT.frameTime(now - RUN.lastDraw); if (++RUN.shown === 2) { v3sync(); BOOT.ready(); } }
     RUN.lastDraw = now; RUN.wasBusy = moving;
   } else RUN.wasBusy = false;
   if (BOOT && BOOT.paused) { RUN.stopped = true; return; }   // 2D is showing: the 3D loop sleeps until someone switches back
