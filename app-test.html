@@ -1348,7 +1348,7 @@ socLoad();
 // Tabs swap screens; the map lives in a layer that loads once in the background and stays alive (paused while hidden).
 // The phone's Back goes back through the tabs (and closes the Dream Home builder first). One loading screen at the start.
 const APP = { t0: performance.now(), frame: null, layer: null, ready: false, src: '', boot: document.getElementById('boot'), p: 0.06, siteOK: false, shown: false };
-APP.MAP = '/map-test/';   // TEST: the test map (has the app hooks); the live app will use /map/
+APP.MAP = '/map/';   // 18 Dec (Dev): rehearsal on the live map (it has the app hooks since #102)
 { const st = document.createElement('style'); st.textContent = `
 #mapL{position:fixed;left:0;right:0;top:0;z-index:4;background:#e8f0dc;visibility:hidden;pointer-events:none}
 #mapL.on{visibility:visible;pointer-events:auto}#mapL iframe{width:100%;height:100%;border:0;display:block;background:#e8f0dc}
