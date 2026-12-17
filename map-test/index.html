@@ -6035,6 +6035,47 @@ await VYLD(); renderer.domElement.addEventListener('pointerup', e => { if (WALK.
 // ---------- camera ----------
 await VYLD(); let fly = null, touring = false;
 await VYLD(); function flyTo(t, off, ms = 1200) { fly = { t0: performance.now(), ms, fT: controls.target.clone(), tT: t, fP: camera.position.clone(), tP: t.clone().add(off) }; }
+// 18 Dec (Dev): THE 3.9M TRIANGLES. About 30 huge InstancedMeshes (homes, trees, road pieces: thousands of copies each, map-wide) can't be culled by three.js,
+// so every copy was drawn every frame (~4M triangles, even behind the camera). Fix, no visual change: each one is split into map tiles (~15k triangles each);
+// a tile is drawn only when it is in front of the camera and its pieces are bigger than about a pixel. The original stays where it is, undrawn (layer 1),
+// so taps / picks keep working exactly as before. If the map's own code changes an original (count, matrices, colours), its tiles are rebuilt;
+// anything that changes all the time (moving cars, people) is left alone. ?nochunk = off (to compare), ?fps = a small FPS / triangles counter.
+window.VCHUNK = (() => { if (/[?&]nochunk\b/.test(location.search)) return null;
+  const MINT = 30000, TGT = 12000, MINTILE = 120, list = [], skip = new WeakSet(), wait = new Map(), m4 = new THREE.Matrix4(), col = new THREE.Color();
+  ray.layers.enable(1);   // taps still find the (undrawn) originals
+  const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  function unchunk(st) { st.tiles.forEach(t => { st.im.remove(t); t.dispose(); }); st.tiles = []; st.im.layers.set(0); }
+  function build(st) { const im = st.im, n = im.count, g = im.geometry; st.tiles.forEach(t => { im.remove(t); t.dispose(); }); st.tiles = [];
+    st.ver = im.instanceMatrix.version; st.cver = im.instanceColor ? im.instanceColor.version : -1; st.count = n; if (!n) return;
+    if (!g.boundingSphere) g.computeBoundingSphere(); const gr = g.boundingSphere.radius, gc = g.boundingSphere.center, a = im.instanceMatrix.array, P = [];
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n; i++) { const o = i * 16, sx = Math.hypot(a[o], a[o + 1], a[o + 2]), sy = Math.hypot(a[o + 4], a[o + 5], a[o + 6]), sz = Math.hypot(a[o + 8], a[o + 9], a[o + 10]), x = a[o + 12], z = a[o + 14];
+      P.push([x, a[o + 13], z, Math.max(sx, sy, sz)]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const tg = tris(g), cells = [], side = Math.max(x1 - x0, z1 - z0) + 1;   // split a square in four while it is heavy (forests, dense streets), down to ~120 m
+    (function split(ids, sx, sz, sd) { if (ids.length * tg <= TGT || sd <= MINTILE) { if (ids.length) cells.push(ids); return; } const h = sd / 2, q = [[], [], [], []];
+      ids.forEach(i => q[(P[i][0] >= sx + h ? 1 : 0) + (P[i][2] >= sz + h ? 2 : 0)].push(i)); split(q[0], sx, sz, h); split(q[1], sx + h, sz, h); split(q[2], sx, sz + h, h); split(q[3], sx + h, sz + h, h); })([...Array(n).keys()], x0, z0, side);
+    cells.forEach(ids => { const t = new THREE.InstancedMesh(g, im.material, ids.length); t.frustumCulled = false; t.castShadow = im.castShadow; t.receiveShadow = im.receiveShadow; t.renderOrder = im.renderOrder;
+      let cx = 0, cy = 0, cz = 0, ms = 0; ids.forEach((i, j) => { m4.fromArray(a, i * 16); t.setMatrixAt(j, m4); if (im.instanceColor) { im.getColorAt(i, col); t.setColorAt(j, col); } cx += P[i][0]; cy += P[i][1]; cz += P[i][2]; ms = Math.max(ms, P[i][3]); });
+      cx /= ids.length; cy /= ids.length; cz /= ids.length; let r = 0; ids.forEach(i => { r = Math.max(r, Math.hypot(P[i][0] - cx, P[i][1] - cy, P[i][2] - cz)); });
+      t.userData.tile = true; t.userData.sph = new THREE.Sphere(new THREE.Vector3(cx + gc.x * ms, cy + gc.y * ms, cz + gc.z * ms), r + (gr + gc.length()) * ms); t.userData.size = gr * ms; im.add(t); st.tiles.push(t); });
+    im.layers.set(1); }   // the original: not drawn, still tappable
+  function scan() { const now = performance.now(); if (!(camera.layers.mask & 1)) return;   // the Dream Home builder is on (camera sees only its plot): look again later
+    scene.traverse(o => { if (!o.isInstancedMesh || o.userData.tile || skip.has(o) || list.some(st => st.im === o)) return;
+      if (o.count * tris(o.geometry) < MINT) return; if (o.instanceMatrix.usage === THREE.DynamicDrawUsage || !(o.layers.mask & 1)) { skip.add(o); return; }
+      const w = wait.get(o), v = o.instanceMatrix.version + ':' + o.count; if (!w) { wait.set(o, [v, now]); return; } if (w[0] !== v) { wait.set(o, [v, now]); return; }   // only once it has stayed still for 4 s
+      if (now - w[1] < 4000) return; wait.delete(o); const st = { im: o, tiles: [], changes: [] }; build(st); list.push(st); });
+    list.slice().forEach(st => { const im = st.im; if (!im.parent) { unchunk(st); list.splice(list.indexOf(st), 1); return; }
+      if (im.instanceMatrix.version !== st.ver || im.count !== st.count || (im.instanceColor ? im.instanceColor.version : -1) !== st.cver) {   // the map changed it: rebuild (or give up if it keeps changing)
+        st.changes = st.changes.filter(t => now - t < 30000); st.changes.push(now); if (st.changes.length > 3) { unchunk(st); list.splice(list.indexOf(st), 1); skip.add(im); } else build(st); } }); }
+  setInterval(scan, 1500);
+  const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(), r0 = renderer.render.bind(renderer);
+  renderer.render = (s, cam) => { if (list.length && cam.isPerspectiveCamera) { pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); fr.setFromProjectionMatrix(pm);
+      const ppu = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)), cp = cam.position;
+      for (const st of list) { const mw = st.im.matrixWorld; for (const t of st.tiles) { sph.copy(t.userData.sph).applyMatrix4(mw); let v = fr.intersectsSphere(sph); if (v) { const d = Math.max(1, sph.center.distanceTo(cp) - sph.radius); v = t.userData.size * ppu / d > .8; } t.visible = v; } } }   // in view, and bigger than ~a pixel
+    r0(s, cam); };
+  return { list, stats: () => ({ meshes: list.length, tiles: list.reduce((a, st) => a + st.tiles.length, 0), drawn: list.reduce((a, st) => a + st.tiles.filter(t => t.visible).length, 0) }) }; })();
+if (/[?&]fps\b/.test(location.search)) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 120px);z-index:9999;background:rgba(0,0,0,.72);color:#fff;font:700 12px/1.35 monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre';
+  document.documentElement.appendChild(el); let n = 0, t0 = performance.now(); const f = now => { n++; if (now - t0 >= 1000) { const i = renderer.info.render; el.textContent = `${Math.round(n * 1000 / (now - t0))} fps\n${(i.triangles / 1e6).toFixed(2)}M tris\n${i.calls} draws\n${window.VCHUNK ? 'tiles ON' : 'tiles OFF'}`; n = 0; t0 = now; } requestAnimationFrame(f); }; requestAnimationFrame(f); }   // test: ?fps
 // TEST MAP (16 Dec): DREAM HOME IN PLACE. The builder (/map-test/dream.js + /map-test/dreamhome.js, the game's house renderer) loads only when you open it.
 window.VMAP = { scene, camera, controls, renderer, flyTo, kick: ms => kick(ms), toast: (m, ms) => { const t = document.getElementById('vtoast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, ms || 4200); },
   session: () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } },
