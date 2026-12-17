@@ -415,8 +415,14 @@ const PHONE = (matchMedia('(hover: none) and (pointer: coarse)').matches && !mat
 const WEAK = PHONE && ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
 const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })();
 // Which view opens: the person's own choice wins; else laptop = 3D; phone = what the speed check found last time, or a first guess from the phone's memory / cores.
-const EDITING = /[?&]edit\b/.test(location.search) && !PHONE; window.VIN_EDIT = EDITING;   // the Vinland Builder: /map/?edit, laptop only
-function pickMode() { if (EDITING || (/[?&]life\b/.test(location.search) && (!PHONE || /[?&](game|phone)\b/.test(location.search))) || /[?&](cozy|terrain)\b/.test(location.search)) return '3d';   // ?life = Life in Vinland (the game) always opens in 3D
+const EDITING = /[?&]edit\b/.test(location.search) && !PHONE; window.VIN_EDIT = EDITING;
+const APPM = window.VIN_APPM = /[?&]app\b/.test(location.search) && window.parent !== window;   // 18 Dec (TEST): inside the one-app shell (/app-test.html): starts in 2D, no "← Vinland", pauses when its tab is hidden
+const appSay = m => { if (APPM) try { window.parent.postMessage(Object.assign({ vin: 1 }, m), location.origin); } catch (e) {} }; window.VIN_APPSAY = appSay;
+window.VIN_APP = { hide() { window.VIN_APPHIDE = true; }, show() { window.VIN_APPHIDE = false; if (window.VIN_KICK) window.VIN_KICK(1500); try { wake(); } catch (e) {} } };
+if (APPM) { const st = document.createElement('style'); st.textContent = '#backBtn,.vback{display:none!important}'; document.head.appendChild(st);
+  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; }   // links to the site (Me, Visit @name…) switch the app's tab instead of loading the site in here
+    if (u.origin !== location.origin || !/^\/(index\.html)?$/.test(u.pathname)) return; e.preventDefault(); e.stopPropagation(); appSay({ t: 'site', href: u.search + u.hash }); }, true); }   // the Vinland Builder: /map/?edit, laptop only
+function pickMode() { if (APPM && !qs.get('view')) return '2d'; if (EDITING || (/[?&]life\b/.test(location.search) && (!PHONE || /[?&](game|phone)\b/.test(location.search))) || /[?&](cozy|terrain)\b/.test(location.search)) return '3d';   // ?life = Life in Vinland (the game) always opens in 3D
   const v = qs.get('view'); if (v === '2d' || v === '3d') return v; if (!hasGL || !ST) return hasGL ? '3d' : '2d';
   if (PHONE) return '2d';   // 13 Nov (step 4): phones always open in Maps mode (instant, never lags). 3D is one tap away, for a look-around.
   const c = LS.get('vin_map_mode'); return c === '2d' ? '2d' : '3d'; }
@@ -755,7 +761,7 @@ function init2D() {
     const all = [...V.byUser.keys()], hit = all.filter(u => u.startsWith(k)).concat(all.filter(u => !u.startsWith(k) && u.includes(k))).slice(0, 6);
     document.body.classList.add('searching2d'); r2.innerHTML = hit.length ? hit.map(u => `<button data-c="find" data-u="${esc(u)}">@${esc(V.byUser.get(u).user)} <span>№ ${V.byUser.get(u).villa ? 'Villa' : V.byUser.get(u).n}</span></button>`).join('') : '<p>No home with that name yet. Follow @buildacountry and comment HOME.</p>'; r2.hidden = false; });
   q2.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = r2.querySelector('button'); if (b) b.click(); } });
-  const use = t => { if (!okCSV(t)) return; build2D(t); if (wantHome && !V.sel) { const h = /^\d+$/.test(wantHome) ? V.homes.find(x => x.n === +wantHome) : V.byUser.get(wantHome); if (h) { goTo(h, 4.2); card(h); } }
+  const use = t => { if (!okCSV(t)) return; build2D(t); if (!V.appSaid) { V.appSaid = 1; requestAnimationFrame(() => appSay({ t: 'ready' })); } if (wantHome && !V.sel) { const h = /^\d+$/.test(wantHome) ? V.homes.find(x => x.n === +wantHome) : V.byUser.get(wantHome); if (h) { goTo(h, 4.2); card(h); } }
     else if (!wantHome && V.me && !V.opened) { V.opened = true; goTo(V.me, 3.4); } wake(); };
   use(C.text); C.subs.push(use); refresh().then(t => { if (!V.ready && !t) toast('We could not reach the citizens list. Check your internet and try again.'); });
 }
@@ -6161,10 +6167,11 @@ await VYLD(); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matc
 await VYLD(); let last = performance.now();
 await VYLD(); const RUN = { until: 0, lastDraw: 0, lastTags: 0, tagsFor: null, homes: false, shown: 0, wasBusy: false, stopped: false, lastMove: 0, cam: new Float64Array(6) };
 await VYLD(); window.VIN3D_KICK = () => kick(1500);
-await VYLD(); const kick = (ms = 700) => { RUN.until = Math.max(RUN.until, performance.now() + ms); if (RUN.stopped && !(BOOT && BOOT.paused) && !window.PEN_ON) { RUN.stopped = false; last = performance.now(); requestAnimationFrame(frame); } };
+await VYLD(); const kick = (ms = 700) => { RUN.until = Math.max(RUN.until, performance.now() + ms); if (RUN.stopped && !(BOOT && BOOT.paused) && !window.PEN_ON && !window.VIN_APPHIDE) { RUN.stopped = false; last = performance.now(); requestAnimationFrame(frame); } };
+await VYLD(); window.VIN_KICK = kick;   // 18 Dec (TEST): the app's Map tab wakes the 3D loop (after kick exists)
 await VYLD(); controls.addEventListener('change', () => kick(350));
 await VYLD(); ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click', 'resize'].forEach(ev => window.addEventListener(ev, () => kick(), { passive: true, capture: true }));
-await VYLD(); function frame(now) {
+await VYLD(); function frame(now) { if (window.VIN_APPHIDE) { RUN.stopped = true; return; }   // the app shows another tab: no drawing, no battery
   if (window.PEN_ON) { RUN.stopped = true; return; }   // the penalty game is open: the map sleeps
   if (window.__czGame && window.VCOZY && VCOZY.phase === 'running') { RUN.stopped = true;   // 9 Dec (Dev: lag): in the game the map is only data: once the game runs, the map's own loop (its walkers, traffic, lights) sleeps
     if (!RUN.freed) { RUN.freed = true; const out = []; scene.traverse(o => { if (o.isMesh || o.isLine || o.isPoints || o.isSprite) out.push(o); });   // and the map's own 3D leftovers (never drawn in the game) are freed

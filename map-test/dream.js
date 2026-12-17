@@ -374,7 +374,11 @@
     S.house = D.mesh(Object.assign({}, S.rec, { g: [], f: [], nodp: 1 }), 1); S.house.position.y = 0.32; S.grp.add(S.house); garden(); }
   function fresh() { const R = { v: 3, n: S.N, st: S.farm ? 'farm' : 'city', b: SIZES[S.farm ? 'farm' : 'city'].medium.map(x => x.slice()), r: 'gable', wc: '#f3e2a0', rc: '#b5543a', dc: '#3f5866', fs: 'wood', fe: [], pt: [], s: [], a: [] };
     if (S.farm) { R.wc = '#f7f5ef'; R.rc = '#b5543a'; R.dc = '#47684a'; R.fs = 'wood'; } else D.hsApply(R, 'suburb'); return R; }
-  function open(q, saved) { if (S.on) close(true); const farm = !/^NC/.test(q.id);
+  // 18 Dec (Dev, one app): the phone's Back closes the builder first (asks once if not saved); inside the app the tab bar hides while you build
+  addEventListener('popstate', () => { if (S.ignorePop) { S.ignorePop = false; return; } if (!S.on || !S.hist) return;
+    if (S.dirty && !S.sure && !S.done) { S.sure = 1; toast('Not saved yet. Press Back again to leave without saving'); setTimeout(() => { S.sure = 0; }, 3500); try { history.pushState({ dh: 1 }, ''); } catch (e) {} return; }
+    S.hist = false; close(); });
+  function open(q, saved) { if (S.on) close(true); const farm = !/^NC/.test(q.id); if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: true }); if (!S.hist) { try { history.pushState({ dh: 1 }, ''); S.hist = true; } catch (e) {} }
     Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null, opt: { crop: 'wheat', animal: 'cow' }, orbiting: false,
       where: (farm ? (q.farm ? 'Countryside farm' : (q.town || 'Countryside')) : 'New City · ' + (q.district || '')) + ' · plot ' + (farm ? q.id : q.id.slice(2)) });
     const R = saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh();
@@ -384,7 +388,7 @@
     if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(veil(q)); S.gridG = gridLines(); S.grp.add(S.gridG);
     S.L = G3.Layer(S.N, farm); S.L.grp.position.y = .52; S.L.onPiece = onPiece; S.grp.add(S.L.grp); S.grp.updateMatrixWorld(); rebuild(); S.L.live = true; S.dirty = false;
     if (M.hideCard) M.hideCard(); document.body.classList.add('dh-on'); back.hidden = false; tr.hidden = false; draw(); }
-  function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
+  function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: false }); if (S.hist && !quiet) { S.hist = false; S.ignorePop = true; try { history.back(); } catch (e) { S.ignorePop = false; } } document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
     if (S.grp) { M.scene.remove(S.grp); S.grp.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); if (S.L) S.L.dispose(); S.grp = null; S.house = null; S.L = null; } if (id && M.closed) M.closed(id); if (!quiet) M.kick(); }
   function save() { if (S.busy) return; const se = M.session(); if (!se) { toast('Log in first, then save your home'); return; } S.busy = true; draw();
     const R = Object.assign({}, S.rec, { v: 3, t0: Math.floor(Date.now() / 1000) * 1000 + (S.rec.hs ? 700 + D.HSTYLES.findIndex(h => h[0] === S.rec.hs) : 0) }); delete R._open;
