@@ -301,6 +301,11 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 <script data-goatcounter="https://buildacountry.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
+<div id="boot" style="position:fixed;inset:0;z-index:99;background:#14233f;display:grid;place-items:center;transition:opacity .35s;color:#f6ecd6;text-align:center;font-family:system-ui,sans-serif">
+  <div style="width:min(300px,80vw)"><div style="font-size:46px;line-height:1">🏛️</div><div style="font:800 34px/1.1 Georgia,serif;letter-spacing:.14em;margin:10px 0 4px">VINLAND</div>
+  <div style="font-size:13px;opacity:.75">A country built by its followers</div>
+  <div style="margin:26px 0 8px;height:10px;border-radius:99px;background:rgba(246,236,214,.18);overflow:hidden"><i style="display:block;height:100%;width:6%;border-radius:99px;background:#c9a24a;transition:width .25s"></i></div>
+  <div class="bp" style="font-weight:700;font-size:14px">Building Vinland… 6%</div><div class="bs" style="font-size:12.5px;opacity:.75;margin-top:6px;min-height:16px"></div><div class="bt" style="font-size:13px;margin-top:22px;min-height:36px;line-height:1.4;transition:opacity .18s;opacity:0"></div></div></div>
 <div class="app">
   <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Login</button><button class="coinp" id="coinBtn" data-a="sh-open" data-v="wallet" hidden>🪙 <span id="coinN">0</span></button><button class="bellp" id="bellBtn" data-a="tab" data-t="mail" aria-label="Mail" hidden>🔔<i id="bellDot" hidden></i></button></header>
   <main class="scr" id="scr"><p class="load">Opening Vinland…</p></main>
@@ -1019,7 +1024,7 @@ function render(keepScroll) {
   { const top = $('.top'); let av = $('#topAv'); if (su && !av) { av = document.createElement('button'); av.id = 'topAv'; av.className = 'av'; av.dataset.a = 'tab'; av.dataset.t = 'me'; av.setAttribute('aria-label', 'Me'); av.textContent = '🙂'; top.prepend(av); }
     if (av) av.hidden = !su; $('#crest').hidden = !!su; top.querySelector('h1').textContent = su ? '@' + su : 'VINLAND'; top.querySelector('h1').parentElement.classList.toggle('who', !!su);
     lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
-  $('#nav').innerHTML = TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join('');
+  navSet(TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join(''));
   scr.innerHTML = P[tab]();
   window.scrollTo(0, keepScroll ? y : 0);
 }
@@ -1338,6 +1343,76 @@ if (readSession()) setTimeout(() => { if (!RQ.loaded && !RQ.busy) { RQ.busy = tr
 let wantPP = ''; try { wantPP = new URLSearchParams(location.search).get('pp') || ''; } catch (e) {}   // index.html?pp=username opens that citizen's passport (from Vinland Maps)
 const openWantedPP = () => { if (wantPP && dataOK) { const u = wantPP; wantPP = ''; ppOpen(u, 1); } }; openWantedPP();   // index.html?u=username opens that home card
 socLoad();
+// =================== ONE-APP SHELL (live 18 Dec, Dev; tested as /app-test.html 17-18 Dec) ===================
+// Tabs swap screens; the map lives in a layer that loads once in the background and stays alive (paused while hidden).
+// The phone's Back goes back through the tabs (and closes the Dream Home builder first). One loading screen at the start.
+const APP = { t0: performance.now(), frame: null, layer: null, ready: false, src: '', boot: document.getElementById('boot'), p: 0.06, siteOK: false, shown: false };
+APP.MAP = '/map/';   // the live map (app hooks since #102)
+{ const st = document.createElement('style'); st.textContent = `
+#mapL{position:fixed;left:0;right:0;top:0;z-index:4;background:#e8f0dc;visibility:hidden;pointer-events:none}
+#mapL.on{visibility:visible;pointer-events:auto}#mapL iframe{width:100%;height:100%;border:0;display:block;background:#e8f0dc}
+#mapL .mw{position:absolute;inset:0;display:grid;place-items:center;font:700 15px var(--sans);color:#2b2420;background:#f6ecd6}#mapL.rd .mw{display:none}
+body.mapon{overflow:hidden}body.mapon .top{visibility:hidden}
+body.dhb .nav{display:none!important}`; document.head.appendChild(st); }
+function appBoot(p, msg) { APP.p = Math.max(APP.p, Math.min(1, p)); const b = APP.boot; if (!b) return;
+  b.querySelector('i').style.width = Math.round(APP.p * 100) + '%'; b.querySelector('.bp').textContent = 'Building Vinland… ' + Math.round(APP.p * 100) + '%';
+  if (msg) b.querySelector('.bs').textContent = msg; }
+function appBootDone(why) { if (APP.shown || !APP.boot) return; APP.shown = true; appBoot(1); const b = APP.boot; APP.bootMs = Math.round(performance.now());   // from the tap on the link (navigation start) APP.bootWhy = why;
+  setTimeout(() => { b.style.opacity = 0; setTimeout(() => b.remove(), 380); }, 120); }
+function mapLayer() { if (APP.layer) return APP.layer; const l = document.createElement('div'); l.id = 'mapL'; l.innerHTML = '<div class="mw">Opening the map…</div>';
+  const f = document.createElement('iframe'); f.title = 'Vinland map'; f.setAttribute('allow', 'fullscreen'); f.addEventListener('load', () => { APP.loads = (APP.loads || 0) + 1; }); l.prepend(f); document.body.appendChild(l); APP.layer = l; APP.frame = f; fitLayer(); return l; }
+function fitLayer() { if (!APP.layer) return; const n = document.getElementById('nav'), r = n && n.getBoundingClientRect(); APP.layer.style.bottom = document.body.classList.contains('dhb') || !r ? '0px' : Math.max(0, innerHeight - r.top + 6) + 'px'; }
+addEventListener('resize', fitLayer);
+function mapLoad(search) { mapLayer(); try { const w = APP.frame.contentWindow; if (APP.ready && w && w.VIN_NAV) { w.VIN_NAV(search || ''); return false; } } catch (e) {}   // Day 2: instant
+  const q = (search || '').replace(/^\?/, ''), src = APP.MAP + '?' + (q ? q + '&' : '') + (/[?&]no3dpre\b/.test(location.search) ? 'no3dpre&' : '') + 'app'; if (src === APP.src) return false; APP.src = src; APP.ready = false; APP.layer.classList.remove('rd'); let w = null; try { w = APP.frame.contentWindow && APP.frame.contentWindow.location.href !== 'about:blank' ? APP.frame.contentWindow : null; } catch (e) {}
+  if (w) w.location.replace(src); else APP.frame.src = src; return true; }   // replace: a new map address adds no Back step. ?no3dpre (test): no 3D preload
+function mapShow(on) { mapLayer(); APP.layer.classList.toggle('on', on); document.body.classList.toggle('mapon', on); fitLayer();
+  try { const w = APP.frame.contentWindow; if (w && w.VIN_APP) w.VIN_APP[on ? 'show' : 'hide'](); } catch (e) {} }
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.vin) return; const d = e.data;
+  if (d.t === 'ready') { APP.ready = true; APP.readyMs = Math.round(performance.now()); if (APP.layer) APP.layer.classList.add('rd'); if (!APP.layer.classList.contains('on')) mapShow(false); appBootDone('map ready'); }
+  if (d.t === 'builder') { document.body.classList.toggle('dhb', !!d.on); fitLayer(); }
+  if (d.t === 'site') { const u = new URL(d.href || '', location.href), who = u.searchParams.get('u'), pp = u.searchParams.get('pp'), h = (u.hash || '').slice(1);   // the map asked for a site page
+    if (who) { setTab('home'); find(who); } else if (pp) { setTab('home'); ppOpen(pp, 1); } else setTab(h || 'home'); } });
+function appView(t) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: '/app/' + t, title: 'App · ' + t }); } catch (e) {} }   // one page view per tab
+// the tab bar: built once; a switch only moves the highlight (rebuilding it on every tap kept old buttons alive on phones)
+function navSet(html) { const n = $('#nav'); if (!n) return; const key = html.replace(/ class="on"| class=""|aria-current="(page|false)"/g, '');
+  if (n.dataset.k !== key) { n.innerHTML = html; n.dataset.k = key; return; }
+  n.querySelectorAll('button[data-t]').forEach(b => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }); }
+// tabs: each switch is one Back step; the Map tab shows the live map instead of re-drawing a page
+P.maptab = () => '<div style="height:50vh"></div>';
+setTab = function (t, push) { t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; const was = tab;
+  if (t !== was) { track('site-' + t); appView(t); } tab = t;
+  if (push !== false && t !== was) try { history.pushState({ tab: t }, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {}
+  const T0 = performance.now(); if (t === 'maptab') { if (!APP.src) mapLoad(''); mapShow(true); } else if (was === 'maptab' || document.body.classList.contains('mapon')) mapShow(false);
+  if (t === 'maptab') navSet($('#nav').innerHTML.replace(/ class="on"/g, ' class=""'));   // the Map tab: just move the highlight
+  else render();
+  requestAnimationFrame(() => requestAnimationFrame(() => { APP.lastSwitch = Math.round(performance.now() - T0); })); };   // test: how long a switch took (to the next painted frame)
+// links into the map (My home, See on map, Visit…) open inside the app; the game links stay pages of their own
+document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; }
+  if (u.origin !== location.origin || !/^\/map\/?$/.test(u.pathname) || /[?&](cozy|life|edit)\b/.test(u.search)) return;
+  e.preventDefault(); track(a.dataset.a || 'app-map-link'); mapLoad(u.search); setTab('maptab'); }, true);
+// the loading screen: the site's data, the first page, then the 2D map (if the map takes long, Home shows and the map finishes behind)
+const TIPS = ['Tap any home on the map to see whose it is.', 'Claim a free plot, then build your Dream Home on it. It’s free.', 'Come back every day to keep your streak going.',
+  'Got an idea for Vinland? Post it in Town and ask citizens to support it.', 'Switch the map between 2D and 3D with the buttons at the top.', 'Every day one citizen’s home becomes Home of the day.',
+  'Your passport collects stamps as you take part.', 'Saved your Dream Home? Share it with the 📸 button.', 'Search any @name on the map to find their home.', 'Every building in Vinland was asked for by a citizen.'];
+{ let k = Math.floor(Math.random() * TIPS.length); const el = APP.boot && APP.boot.querySelector('.bt'); const nx = () => { if (APP.shown || !el) return; el.style.opacity = 0; setTimeout(() => { el.textContent = '💡 ' + TIPS[k++ % TIPS.length]; el.style.opacity = 1; }, 180); setTimeout(nx, 2600); }; nx(); }
+(function bootWatch() { const w = () => { if (APP.shown) return; const el = (performance.now() - APP.t0) / 1000;
+    if (dataOK && !APP.siteOK) { APP.siteOK = performance.now(); appBoot(.55, `Day ${dayNumber()} · ${num(live)} citizens`); if (!APP.src) mapLoad(tab === 'maptab' ? location.search : ''); }
+    if (APP.siteOK) { const k = (performance.now() - APP.siteOK) / 1000; appBoot(.55 + .4 * (1 - Math.exp(-k / 1.6))); if (k > 2.5) return appBootDone('site ready, map still loading'); }
+    else appBoot(.06 + .45 * (1 - Math.exp(-el / 2)));
+    if (el > 9) return appBootDone('cap');
+    setTimeout(w, 80); }; w(); })();
+{ const q = new URLSearchParams(location.search); if (q.get('home') || q.get('shop') || q.get('see') || q.get('plot')) { tab = 'maptab'; mapLoad(location.search); } }   // old-style links (?home= ?see= ?plot=) open the map tab there
+if (tab === 'maptab') setTab('maptab', false);
+window.VIN_SHELL = APP;   // test numbers
+appView(tab);
+if ('serviceWorker' in navigator) { if (/[?&]nosw\b/.test(location.search)) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); }
+  else addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+    const urls = new Set([location.href.split('#')[0]]), add = w => { try { w.performance.getEntriesByType('resource').forEach(x => { if (x.name.startsWith(location.origin) && !/\/functions\/|goatcounter/.test(x.name)) urls.add(x.name); }); } catch (e) {} };
+    add(window); try { const w = APP.frame && APP.frame.contentWindow; if (w) { add(w); urls.add(APP.frame.src); } } catch (e) {}
+    setTimeout(() => { try { const w = APP.frame && APP.frame.contentWindow; if (w) add(w); } catch (e) {} reg.active && reg.active.postMessage({ t: 'keep', urls: [...urls] }); }, 4000);   // the files of the first visit, kept for the next
+  }).catch(() => {}), 1500)); }
+
 load().then(() => { openWantedPP(); if (qText && !found && !miss && dataOK && tab === 'home') find(qText); });
 if (window.__vinHook) window.__vinHook(code => eval(code));   // only the build tools set this (tools/social_shots.py)
 if (window.__vinKey) { const k = window.__vinKey; window.__vinKey = null; LR.home = !!window.__vinFromHome; loginWithKey(k); } else checkSession();
