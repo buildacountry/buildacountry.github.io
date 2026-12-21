@@ -979,6 +979,12 @@ await VYLD(); VIN_FOREST.d = (x, z) => { const F = VIN_FOREST, u = (x - F.cx) / 
 // curving country lanes with fields, hedgerows, woods and orchards behind them, two wooden bridges. Every town has the same basics round its square.
 // Test link only (?hud). The game (cozy2.js 6j) and this map both draw from this one plan. Plot ids start 'RC' (the old 'R' test claims reset).
 await VYLD(); const RIVER_C = window.RIVER_C = z => 472 + RIVER_MX(z), RIVER_H = window.RIVER_H = z => 48 + RIVER_WD(z) * 0.75;
+// 19 Dec (Dev's screenshot, the arrow): THE SPORTS & EVENTS DISTRICT, on the strip south of the highway, across from the airport, between the
+// highway and the farms. The Raceway (the same Fjord Loop) runs along the highway with its grandstands facing it; the Arena, its plaza and the parking
+// sit at the roundabout end, with an access road off the south road. Orchard Road and its 6 farm plots (RC1093-RC1098, unclaimed) moved south to make room.
+await VYLD(); const VIN_SPORT = window.VIN_SPORT = { race: { x: 1039, z: 1546, ry: -Math.PI / 2, box: [660, 1412, 1290, 1764] }, hub: [1428, 1594, 1282, 1562],
+  hall: [1462, 1522, 1330, 1375], plaza: [1428, 1594, 1282, 1418], park: [1428, 1594, 1452, 1562], road: [1594, 1428, 1426, 1444], orchardZ: 1880 };
+VIN_SPORT.out = (x, z, m) => [VIN_SPORT.race.box, VIN_SPORT.hub].some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);   // inside the district (plus a margin)
 await VYLD(); const VIN_RANCH = window.VIN_RANCH = { cx: 230, cz: 2790, a: 1330, b: 1470, n: 5, name: 'Vinland Countryside' };
 await VYLD(); VIN_RANCH.d = (x, z) => { const F = VIN_RANCH, u = (x - F.cx) / F.a, v = (z - F.cz) / F.b, r = Math.pow(Math.abs(u) ** F.n + Math.abs(v) ** F.n, 1 / F.n), t = Math.atan2(v, u);
   const w = r / (1 + 0.05 * (0.5 * Math.sin(3 * t + 0.4) + 0.32 * Math.sin(7 * t + 2.1) + 0.18 * Math.sin(13 * t + 4.2)) + 0.012 * Math.sin(29 * t + 2));
@@ -1041,15 +1047,27 @@ await VYLD(); (() => { const P = VIN_RANCH, B = P.block, T = B.TP, PH = B.PS / 2
         [-1, 1].forEach(side => { const nx = -uz * side, nz = ux * side, off = w + 4 + PH, x = x1 + ux * s + nx * off, z = z1 + uz * s + nz * off;
           if (!free(x, z, PH * 1.42, PH - 1) || [[-PH, -PH], [PH, -PH], [-PH, PH], [PH, PH]].some(([a, b]) => P.d(x + a, z + b) > 0.95)) return;
           const ry = Math.atan2(-nx, -nz); const f = { x, z, ry, road: name, n: ++n }; F.push(f); }); } } });
+  // 19 Dec (Dev): the Sports & Events district needs the land where Orchard Road ran. The farms above were made exactly as before (so every plot keeps
+  // its id); now Orchard Road (z 1700) moves south to z 1880, Orchard Lane starts from it, and its 6 farm plots move with it: same ids, same 40 x 40 m,
+  // same order and side of the road, same addresses. Everything after this (fields, woods) is laid out around their new places.
+  { const OZ = VIN_SPORT.orchardZ, li = L.findIndex(l => l[2] === 'Orchard Road'), lj = L.findIndex(l => l[2] === 'Orchard Lane');
+    L[li] = [[[1600, OZ], [700, OZ]], 3.4, 'Orchard Road', false]; L[lj] = [bend([1185, OZ], [1185, BH.za - e], -0.05, 3), 3.4, 'Orchard Lane', false];
+    SEG.length = 0; L.forEach(([pts, w]) => { for (let q = 0; q < pts.length - 1; q++) SEG.push([...pts[q], ...pts[q + 1], w]); });
+    const off = 3.4 + 4 + PH, NEW = { 'Orchard Road': { 1: [1330, 1], 2: [1187, -1], 3: [1039, 1], 4: [899, 1], 5: [792, 1] }, 'Orchard Lane': { 1: [-1, 1962] } };   // [x, side] (1 = south of the road); the lane farm: [side, z]
+    F.forEach(f => { const m = NEW[f.road] && NEW[f.road][f.n]; if (!m) return;
+      if (f.road === 'Orchard Road') { f.x = m[0]; f.z = OZ + m[1] * off; f.ry = m[1] > 0 ? Math.PI : 0; }   // the front gate faces the road
+      else { let xl = 1185, best = 1e9; for (let x = 1100; x <= 1270; x += 0.5) { const d = laneD(x, m[1]); if (d < best) { best = d; xl = x; } }   // where the (gently bending) lane is at that z
+        f.x = xl + m[0] * off; f.z = m[1]; f.ry = m[0] < 0 ? Math.PI / 2 : -Math.PI / 2; }
+      f.moved = '19 Dec'; }); }
   // 30 Nov (Dev: "make them systematically, not over other farm land, no bends"): the fields sit on one straight grid, east-west and north-south,
   // with a farm track between them. A field only goes where it fits whole: off the lanes, the towns, the farm plots and the river. Neighbours share crops in strips.
-  const GX = 116, GZ = 136, TR = 7, X0 = P.cx - P.a, Z0 = P.cz - P.b, near = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 0.1; x += (x1 - x0) / 4) for (let z = z0; z <= z1 + 0.1; z += (z1 - z0) / 4) { if (P.d(x, z) > 0.93 || inTown(x, z, 10) || laneD(x, z) < 5) return true; } return F.some(o => o.x > x0 - 30 && o.x < x1 + 30 && o.z > z0 - 30 && o.z < z1 + 30); };
+  const GX = 116, GZ = 136, TR = 7, X0 = P.cx - P.a, Z0 = P.cz - P.b, near = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 0.1; x += (x1 - x0) / 4) for (let z = z0; z <= z1 + 0.1; z += (z1 - z0) / 4) { if (P.d(x, z) > 0.93 || inTown(x, z, 10) || laneD(x, z) < 5 || VIN_SPORT.out(x, z, 12)) return true; } return F.some(o => o.x > x0 - 30 && o.x < x1 + 30 && o.z > z0 - 30 && o.z < z1 + 30); };
   for (let i = 0; i * GX < 2 * P.a; i++) for (let j = 0; j * GZ < 2 * P.b; j++) { const x0 = X0 + i * GX + TR / 2, z0 = Z0 + j * GZ + TR / 2, strip = ((i / 2 | 0) * 7 + j * 3) % CROPS.length;
     const parts = near(x0, z0, x0 + GX - TR, z0 + GZ - TR) ? [[x0, z0, x0 + GX - TR, z0 + GZ / 2 - TR], [x0, z0 + GZ / 2, x0 + GX - TR, z0 + GZ - TR]] : [[x0, z0, x0 + GX - TR, z0 + GZ - TR]];   // a field that does not fit whole tries as two halves
     parts.forEach(([a, b, c, d], q) => { if (near(a, b, c, d)) return; const w = c - a, dd = d - b; FL.push({ x: (a + c) / 2, z: (b + d) / 2, w, d: dd, ry: 0, r: Math.hypot(w, dd) / 2, crop: CROPS[(strip + (R() < 0.25 ? 1 + q : 0)) % CROPS.length] }); }); }
   // woods: soft clumps of trees in the meadow the farms left free; a few big ones near the edges
   const W = P.woods = []; for (let i = 0; i < 900 && W.length < 26; i++) { const x = P.cx + (R() - 0.5) * 2 * P.a, z = P.cz + (R() - 0.5) * 2 * P.b, r = 22 + R() * (P.d(x, z) > 0.75 ? 70 : 35);
-    if (P.d(x, z) > 0.94 || inLim(x, z, r + 20) || laneD(x, z) < r * 0.8 + 6 || F.some(f => Math.hypot(f.x - x, f.z - z) < r + 34) || FL.some(f => Math.hypot(f.x - x, f.z - z) < r + f.r * 0.8) || W.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 40)) continue; W.push([x, z, r]); }
+    if (P.d(x, z) > 0.94 || VIN_SPORT.out(x, z, r + 12) || inLim(x, z, r + 20) || laneD(x, z) < r * 0.8 + 6 || F.some(f => Math.hypot(f.x - x, f.z - z) < r + 34) || FL.some(f => Math.hypot(f.x - x, f.z - z) < r + f.r * 0.8) || W.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + r + 40)) continue; W.push([x, z, r]); }
   // farm plots get ids after the town plots (the game numbers them); addresses: "Farm 3, River Road"
   console.log('countryside:', P.towns.length, 'towns,', F.length, 'farms,', FL.length, 'fields,', W.length, 'woods,', L.length, 'lanes'); })();
 // 30 Nov (Dev's sketch, the black lines): THE VINLAND HIGHWAY past the north edge of the first city, with two big roundabouts as the gateways and a
@@ -1293,7 +1311,7 @@ await VYLD(); const AREAS = []; if (COZYG) NC_BUILD(); else if (NEWLAND) AREAS.p
 await VYLD(); (() => {
   const X0 = -8000, X1 = 8000, Z0 = -830, Z1 = 15000, W = X1 - X0, D = Z1 - Z0, N = 2048, px = x => (x - X0) / W * N, pz = z => (z - Z0) / D * N;
   const R = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(2026);
-  const KEEP = [[-1160, 1500, -830, 1260]];   // built land: left clear ((Dev, 30 Nov) Power & Water removed, its box [480, 960, 1000, 1820] is countryside again) (the river corridor follows its bends)
+  const KEEP = [[-1160, 1500, -830, 1260], [600, 1610, 1262, 1800]];   // + 19 Dec: the Sports & Events district   // built land: left clear ((Dev, 30 Nov) Power & Water removed, its box [480, 960, 1000, 1820] is countryside again) (the river corridor follows its bends)
   const NAP = [0, 0, 0, 0];   // (Dev, 24 Nov) the old Nap Valley is gone: the west side is plain farmland until Nap Valley is planned again
   const inKeep = (x, z, m = 0) => (x > NAP[0] - m && x < NAP[1] + m && z > NAP[2] - m && z < NAP[3] + m) || KEEP.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m) || (z < 9000 && Math.abs(x - 430 - RIVER_MX(z)) < 110 + RIVER_WD(z) + m);
   const HILLS = [[4300, 4800, 1500, 220], [-1200, 9800, 3000, 380], [5200, 10200, 2100, 300], [-6200, 8200, 1400, 240]];   // x, z, radius, height ((Dev, 24 Nov) the west hills and the lone west mountain removed: plain land)
@@ -5347,20 +5365,20 @@ await VYLD(); function airportCard() {
     `<p class="p">Asked for by citizens. The airport faces the town: a terminal with 12 gates and a glass front, a control tower, a long runway, cargo sheds, hangars, a fuel farm and its own fire station. Its roads join the town's streets.</p>
      <p class="p">No flights yet. Where should the first plane go? Tell us under our latest reel.</p>
      <dl class="facts"><dt>Opened</dt><dd>Day ${AIRP.day}</dd><dt>Asked by</dt><dd>${esc(AIRP.asked)}</dd><dt>Gates</dt><dd>12 · 1 runway</dd></dl>`]; }
-// ================= VINLAND RACEWAY · THE FJORD LOOP (14 Dec, Dev: his outlined field between the x 1600 road and the New City; layout + look from Dev's Gemini pictures) =================
+// ================= VINLAND RACEWAY · THE FJORD LOOP (19 Dec: moved to the Sports & Events district opposite the airport, turned along the highway, see VIN_SPORT. 14 Dec, Dev: first built in his outlined field between the x 1600 road and the New City; layout + look from Dev's Gemini pictures) =================
 // One model made by script (studio raceway/build_raceway.py): Kenney Racing Kit grandstands, pit garages, start gantry, flags, tents, F1 cars, floodlights, trees
 // + low-poly bits in the kit's colours (pit building with roof terrace and a round race-control tower, team trucks, car park, wooden entrance arch, footbridges,
 // crowd, run-off, gravel, tyre walls, fences, kerbs, a fan zone with a big screen). map/models/vinland_raceway.glb (~1.1 MB, ~70k triangles, the airport's format).
 // Loads only when you look at it (or fly high over it), never from the opening view; tap = its card.
-await VYLD(); const RACE = { x: 1862, z: 420, day: 45, asked: 'the vote of 6 Dec ("an F1 track and a MotoGP track") · @no.sh_ig', g: null, busy: false };
+await VYLD(); const RACE = { x: VIN_SPORT.race.x, z: VIN_SPORT.race.z, ry: VIN_SPORT.race.ry, day: 45, asked: 'the vote of 6 Dec ("an F1 track and a MotoGP track") · @no.sh_ig', g: null, busy: false };
 await VYLD(); async function raceLoad() { RACE.busy = true;
-  try { const buf = await (await fetch('models/vinland_raceway.glb?v=14dec')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+  try { const buf = await (await fetch('models/vinland_raceway.glb?v=19dec')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
       J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), Q = (J.nodes[0].scale || [0.01])[0];
     const MAT = { vin_main: new THREE.MeshLambertMaterial({ vertexColors: true }), vin_glass: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
     const g = new THREE.Group();
     J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
       const po = at(pa), ps = J.bufferViews[pa.bufferView].byteStride || 6, co = at(ca), n = ia.count, I = ia.componentType === 5125 ? new Uint32Array(buf, at(ia), n) : new Uint16Array(buf, at(ia), n), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, q = co + v * 4; P[i * 3] = RACE.x + dv.getInt16(o, true) * Q; P[i * 3 + 1] = dv.getInt16(o + 2, true) * Q; P[i * 3 + 2] = RACE.z + dv.getInt16(o + 4, true) * Q;
+      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, q = co + v * 4; const lx = dv.getInt16(o, true) * Q, lz = dv.getInt16(o + 4, true) * Q, rc = Math.cos(RACE.ry), rs = Math.sin(RACE.ry); P[i * 3] = RACE.x + lx * rc + lz * rs; P[i * 3 + 1] = dv.getInt16(o + 2, true) * Q; P[i * 3 + 2] = RACE.z - lx * rs + lz * rc;   // 19 Dec: turned along the highway
         for (let j = 0; j < 3; j++) C[i * 3 + j] = Math.pow(dv.getUint8(q + j) / 255, 1 / 2.2); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere();
       const name = J.materials[pr.material].name, m = new THREE.Mesh(geo, MAT[name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !FAST && name === 'vin_main'; m.matrixAutoUpdate = false;
@@ -5368,9 +5386,15 @@ await VYLD(); async function raceLoad() { RACE.busy = true;
     scene.add(g); RACE.g = g; kick(1500); } catch (e) { console.warn('map: raceway', e); } RACE.busy = false; }
 await VYLD(); if (!COZYG) setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused)) return; const d = Math.hypot(camera.position.x - RACE.x, camera.position.z - RACE.z), t = Math.hypot(controls.target.x - RACE.x, controls.target.z - RACE.z);
   if (!RACE.g && !RACE.busy && (t < 900 || (d < 2000 && camera.position.y > 400))) raceLoad(); if (RACE.g) { const v = Math.min(d, t) < 4000; if (RACE.g.visible !== v) { RACE.g.visible = v; kick(); } } }, 1000);
-await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland Raceway'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(1880, 26, 320), far: 1400, vis: () => !RACE.g || RACE.g.visible }); }
+// 19 Dec: the Arena end of the Sports & Events district: the shared plaza, the parking and the access road off the south road.
+// The Arena hall itself (arena/build_arena.py, map/models/vinland_arena.glb) goes on VIN_SPORT.hall after Dev's OK on its renders.
+await VYLD(); if (!COZYG) { const S = VIN_SPORT, g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c }), box = (r, y0, h, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(r[1] - r[0]), h, Math.abs(r[3] - r[2])), M(c)); m.position.set((r[0] + r[1]) / 2, y0 + h / 2, (r[2] + r[3]) / 2); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); g.add(m); return m; };
+  box(S.plaza, 0.25, 0.3, 0xe6d8b8); box(S.park, 0.25, 0.3, 0x67676c); box(S.road, 0.24, 0.3, 0x6b6b70);
+  for (let x = S.park[0] + 8; x < S.park[1] - 4; x += 5.5) [S.park[2] + 6, S.park[3] - 22].forEach(z => box([x, x + 0.4, z, z + 16], 0.56, 0.02, 0xf2f2f2));   // parking lines
+  scene.add(g); }
+await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland Raceway'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(RACE.x + 100, 26, RACE.z + 18), far: 1400, vis: () => !RACE.g || RACE.g.visible }); }
 await VYLD(); function raceCard() {
-  return ['Next to the New City · Day ' + RACE.day, 'Vinland Raceway',
+  return ['Opposite the airport · Day ' + RACE.day, 'Vinland Raceway',
     `<p class="p">The Fjord Loop: won the citizens' vote on 6 Dec as "an F1 track and a MotoGP track". 1.7 km of sweeping corners, a chicane, a fast S and a tight hairpin, with the start straight by the pits.</p>
      <p class="p">Main grandstand and car park by the entrance arch, a hairpin grandstand, the paddock with the team trucks and a fan zone with a big screen. No races yet: who should race first? Tell us under our latest reel.</p>
      <dl class="facts"><dt>Opened</dt><dd>Day ${RACE.day}</dd><dt>Asked by</dt><dd>${esc(RACE.asked)}</dd><dt>Track</dt><dd>1.7 km · 19 m wide</dd></dl>`]; }
@@ -6000,7 +6024,7 @@ await VYLD(); function placeTap0(p) {   // 14 Dec: the place cards, used by a ta
   if (p === 'embassy') { clearSelection(); stopTour(); const c = embassyCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(EMB.x, 4, EMB.z), narrow ? new THREE.Vector3(EMB.x + 40, 70, EMB.z + 100) : new THREE.Vector3(EMB.x + 30, 48, EMB.z + 80)); return true; }
   if (p === 'train') { clearSelection(); stopTour(); const c = trainCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(TRAIN.x, 4, TRAIN.z), narrow ? new THREE.Vector3(TRAIN.x - 150, 90, TRAIN.z + 60) : new THREE.Vector3(TRAIN.x - 120, 60, TRAIN.z + 50)); return true; }
   if (p === 'airport') { clearSelection(); stopTour(); const c = airportCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(AIRP.x, 4, AIRP.z - 150), narrow ? new THREE.Vector3(-260, 420, -520) : new THREE.Vector3(-220, 300, -420)); return true; }   // 14 Dec: the airport, seen from the town side
-  if (p === 'raceway') { clearSelection(); stopTour(); const c = raceCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(1850, 4, 420), narrow ? new THREE.Vector3(-380, 560, 560) : new THREE.Vector3(-360, 400, 460)); return true; }   // 14 Dec
+  if (p === 'raceway') { clearSelection(); stopTour(); const c = raceCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(RACE.x + 60, 4, RACE.z - 40), narrow ? new THREE.Vector3(-300, 600, -620) : new THREE.Vector3(-280, 430, -520)); return true; }   // 19 Dec: seen from the highway side. 14 Dec
   if (p === 'bus') { clearSelection(); stopTour(); const c = busCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(BUS.x, 4, BUS.z), narrow ? new THREE.Vector3(BUS.x - 80, 80, BUS.z + 100) : new THREE.Vector3(BUS.x - 70, 55, BUS.z + 80)); return true; }
   if (p === 'dsquare') { clearSelection(); stopTour(); const c = dsquareCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(1060, 4, 0), narrow ? new THREE.Vector3(860, 210, 200) : new THREE.Vector3(880, 150, 170)); return true; }
   if (p === 'power') { clearSelection(); stopTour(); const c = powerCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(720, 4, 1210), narrow ? new THREE.Vector3(720, 330, 1530) : new THREE.Vector3(720, 240, 1460)); return true; }
@@ -6200,7 +6224,8 @@ await VYLD(); const LAYOUT_CSV_URL = '';
 await VYLD(); const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 await VYLD(); const NOTICES_FALLBACK = `date,notice
-15 Dec,"Vinland Raceway is open next to the New City: a 1.7 km track (the Fjord Loop) with two grandstands, the pits, the paddock and a fan zone. It won the vote on 6 Dec as an F1 and MotoGP track, asked for by @no.sh_ig. Tap it on the map."
+19 Dec,"Vinland Raceway has moved to the new Sports & Events district, opposite the airport, across the highway. Same track, same grandstands, now running along the highway. The Vinland Arena (the vote winner of 13 Dec) is being built next to it. Six farm plots on Orchard Road moved a little south to make room; none of them was claimed."
+15 Dec,"Vinland Raceway is open opposite the airport: a 1.7 km track (the Fjord Loop) with two grandstands, the pits, the paddock and a fan zone. It won the vote on 6 Dec as an F1 and MotoGP track, asked for by @no.sh_ig. Tap it on the map."
 14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. Then tap your plot and press Build your Dream Home (free). Farmers: claim a Countryside plot now, farming comes later."
 14 Dec,"Vinland International is open, south of the town by the river: 12 gates, a control tower, a long runway and its own fire station. Asked for by @ashrithsai2, @ploib14 and @swety.offside. Tap it on the map."
 30 Nov,"Power & Water south of Riverside has been taken down. It will be built again in a new spot. Its two engineers keep their place on the waiting list."
@@ -6251,7 +6276,8 @@ await VYLD(); const DEMANDS_FALLBACK = `emoji,demand,count,likes,asked_by,status
 🎨,Arts centre,2,1,@izabella_maria20 +1,"Built (Day 11, dance studio in the Business District)"
 👟,Shoe / sports store,3,0,@chayce_nathe +2,Opened as a shop
 ⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Being rebuilt (taken down 30 Nov, new spot to come)"
-🏎️,Race track,1,6,@no.sh_ig,"Built (Day 45, Vinland Raceway)"
+🏎️,Race track,1,6,@no.sh_ig,"Built (Day 45, Vinland Raceway, opposite the airport)"
+🥊,Boxing arena,1,7,@rafi___004,"Being built (won the vote 13 Dec; Sports & Events district, opposite the airport)"
 🚒,Fire station,2,0,@bhaskar_26.01 +1,"Built (Day 8, next to the Police HQ)"
 🗡️,Adventurer's guild,1,1,@vaibhav.4t,Waiting
 🔭,Space observatory,1,0,@havriellepontigon,Waiting
