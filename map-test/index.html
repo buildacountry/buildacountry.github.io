@@ -5425,7 +5425,7 @@ await VYLD(); function raceCard() {
      <dl class="facts"><dt>Opened</dt><dd>Day ${RACE.day}</dd><dt>Asked by</dt><dd>${esc(RACE.asked)}</dd><dt>Track</dt><dd>1.7 km · 19 m wide</dd></dl>
      <p class="p"><a class="btn" href="#" onclick="window.VIN_RACE && VIN_RACE(); return false">🏁 Race (test)</a></p>`]; }
 // 21 Dec (TEST MAP ONLY): racing Round 1. Race mode is its own file, loaded only when Race is tapped (map-test/race/race.js + its track and car files).
-window.VIN_RACE = () => import('/map-test/race/race2.js?v=22dec').then(m => m.start()).catch(e => console.warn('race', e));   // 22 Dec: build 1 of the feel rework (own three.js r170 + cannon-es, loaded only here)
+window.VIN_RACE = () => import('/map-test/race/race2.js?v=22dec2').then(m => m.start()).catch(e => console.warn('race', e));   // 22 Dec: race mode (own three.js r170 + car.js, loaded only here)
 // ================= BIG BUSINESSES on the Commercial Lane lots (sheet: shop column "B1".."B12", staff "staff B11") =================
 // Each lot is 27 x 40 m; buildings are drawn in a local frame where +z is the front (it faces the canal walk).
 await VYLD(); function carModel(p, x, z, ry, col) {
