@@ -5388,11 +5388,35 @@ await VYLD(); async function raceLoad() { RACE.busy = true;
 await VYLD(); if (!COZYG) setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused)) return; const d = Math.hypot(camera.position.x - RACE.x, camera.position.z - RACE.z), t = Math.hypot(controls.target.x - RACE.x, controls.target.z - RACE.z);
   if (!RACE.g && !RACE.busy && (t < 900 || (d < 2000 && camera.position.y > 400))) raceLoad(); if (RACE.g) { const v = Math.min(d, t) < 4000; if (RACE.g.visible !== v) { RACE.g.visible = v; kick(); } } }, 1000);
 // 19 Dec: the Arena end of the Sports & Events district: the shared plaza, the parking and the access road off the south road.
-// The Arena hall itself (arena/build_arena.py, map/models/vinland_arena.glb) goes on VIN_SPORT.hall after Dev's OK on its renders.
 await VYLD(); if (!COZYG) { const S = VIN_SPORT, g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c }), box = (r, y0, h, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(r[1] - r[0]), h, Math.abs(r[3] - r[2])), M(c)); m.position.set((r[0] + r[1]) / 2, y0 + h / 2, (r[2] + r[3]) / 2); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); g.add(m); return m; };
   box(S.plaza, 0.25, 0.3, 0xe6d8b8); box(S.park, 0.25, 0.3, 0x67676c); box(S.road, 0.24, 0.3, 0x6b6b70);
   for (let x = S.park[0] + 8; x < S.park[1] - 4; x += 5.5) [S.park[2] + 6, S.park[3] - 22].forEach(z => box([x, x + 0.4, z, z + 16], 0.56, 0.02, 0xf2f2f2));   // parking lines
   scene.add(g); }
+// ================= THE VINLAND ARENA (21 Dec, Dev OK'd the renders): the boxing arena of the 13 Dec vote, at the roundabout end of the district.
+// Built in code (studio arena/build_arena.py): a 60 x 45 m hall, the lit VINLAND ARENA sign facing the highway, and a ring with seats under an open
+// glass lantern (so it shows from above). map/models/vinland_arena.glb, 125 KB, the Raceway's format; loads only when you look that way; tap = its card.
+await VYLD(); const ARENA = { x: (VIN_SPORT.hall[0] + VIN_SPORT.hall[1]) / 2, z: (VIN_SPORT.hall[2] + VIN_SPORT.hall[3]) / 2, day: 51, asked: 'the vote of 13 Dec · @rafi___004', g: null, busy: false };
+await VYLD(); async function arenaLoad() { ARENA.busy = true;
+  try { const buf = await (await fetch('models/vinland_arena.glb?v=21dec')).arrayBuffer(), dv = new DataView(buf), jl = dv.getUint32(12, true),
+      J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), b0 = 20 + jl + 8, at = a => b0 + (J.bufferViews[a.bufferView].byteOffset || 0) + (a.byteOffset || 0), Q = (J.nodes[0].scale || [0.01])[0];
+    const MAT = { vin_main: new THREE.MeshLambertMaterial({ vertexColors: true }), vin_glass: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 46 }), vin_glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+    const g = new THREE.Group();
+    J.meshes[0].primitives.forEach(pr => { const pa = J.accessors[pr.attributes.POSITION], ca = J.accessors[pr.attributes.COLOR_0], ia = J.accessors[pr.indices];
+      const po = at(pa), ps = J.bufferViews[pa.bufferView].byteStride || 6, co = at(ca), n = ia.count, I = ia.componentType === 5125 ? new Uint32Array(buf, at(ia), n) : new Uint16Array(buf, at(ia), n), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const v = I[i], o = po + v * ps, q = co + v * 4; P[i * 3] = ARENA.x + dv.getInt16(o, true) * Q; P[i * 3 + 1] = 0.5 + dv.getInt16(o + 2, true) * Q; P[i * 3 + 2] = ARENA.z + dv.getInt16(o + 4, true) * Q;
+        for (let j = 0; j < 3; j++) C[i * 3 + j] = Math.pow(dv.getUint8(q + j) / 255, 1 / 2.2); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere();
+      const name = J.materials[pr.material].name, m = new THREE.Mesh(geo, MAT[name] || MAT.vin_main); m.receiveShadow = true; m.castShadow = !FAST && name === 'vin_main'; m.matrixAutoUpdate = false;
+      if (name === 'vin_main') { m.userData.place = 'arena'; pickables.push(m); } g.add(m); });
+    scene.add(g); ARENA.g = g; kick(1500); } catch (e) { console.warn('map: arena', e); } ARENA.busy = false; }
+await VYLD(); if (!COZYG) setInterval(() => { if (document.hidden || (window.VIN_BOOT && VIN_BOOT.paused)) return; const d = Math.hypot(camera.position.x - ARENA.x, camera.position.z - ARENA.z), t = Math.hypot(controls.target.x - ARENA.x, controls.target.z - ARENA.z);
+  if (!ARENA.g && !ARENA.busy && (t < 800 || (d < 1800 && camera.position.y > 350))) arenaLoad(); if (ARENA.g) { const v = Math.min(d, t) < 3000; if (ARENA.g.visible !== v) { ARENA.g.visible = v; kick(); } } }, 1000);
+await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland Arena'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(ARENA.x, 30, ARENA.z), far: 1200 }); }
+await VYLD(); function arenaCard() {
+  return ['Opposite the airport · Day ' + ARENA.day, 'Vinland Arena',
+    `<p class="p">The boxing arena you voted for on 13 Dec: a big hall for fights and events, with a ring in the middle, seats all round and a light rig above it. Look down through the glass roof to see the ring.</p>
+     <p class="p">It stands at the roundabout end of the Sports & Events district, next to the Raceway, with its own plaza and parking.</p>
+     <dl class="facts"><dt>Opened</dt><dd>Day ${ARENA.day}</dd><dt>Asked by</dt><dd>${esc(ARENA.asked)}</dd><dt>Hall</dt><dd>60 × 45 m · 1 ring</dd></dl>`]; }
 await VYLD(); if (!COZYG) { const el = document.createElement('div'); el.className = 'lbl bld'; el.textContent = 'Vinland Raceway'; document.getElementById('labels').appendChild(el); eduLbls.push({ el, lp: new THREE.Vector3(RACE.x + 100, 26, RACE.z + 18), far: 1400, vis: () => !RACE.g || RACE.g.visible }); }
 await VYLD(); function raceCard() {
   return ['Opposite the airport · Day ' + RACE.day, 'Vinland Raceway',
@@ -6025,6 +6049,7 @@ await VYLD(); function placeTap0(p) {   // 14 Dec: the place cards, used by a ta
   if (p === 'embassy') { clearSelection(); stopTour(); const c = embassyCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(EMB.x, 4, EMB.z), narrow ? new THREE.Vector3(EMB.x + 40, 70, EMB.z + 100) : new THREE.Vector3(EMB.x + 30, 48, EMB.z + 80)); return true; }
   if (p === 'train') { clearSelection(); stopTour(); const c = trainCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(TRAIN.x, 4, TRAIN.z), narrow ? new THREE.Vector3(TRAIN.x - 150, 90, TRAIN.z + 60) : new THREE.Vector3(TRAIN.x - 120, 60, TRAIN.z + 50)); return true; }
   if (p === 'airport') { clearSelection(); stopTour(); const c = airportCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(AIRP.x, 4, AIRP.z - 150), narrow ? new THREE.Vector3(-260, 420, -520) : new THREE.Vector3(-220, 300, -420)); return true; }   // 14 Dec: the airport, seen from the town side
+  if (p === 'arena') { clearSelection(); stopTour(); const c = arenaCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(ARENA.x, 4, ARENA.z), narrow ? new THREE.Vector3(-110, 150, -210) : new THREE.Vector3(-100, 110, -170)); return true; }
   if (p === 'raceway') { clearSelection(); stopTour(); const c = raceCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(RACE.x + 60, 4, RACE.z - 40), narrow ? new THREE.Vector3(-300, 600, -620) : new THREE.Vector3(-280, 430, -520)); return true; }   // 19 Dec: seen from the highway side. 14 Dec
   if (p === 'bus') { clearSelection(); stopTour(); const c = busCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(BUS.x, 4, BUS.z), narrow ? new THREE.Vector3(BUS.x - 80, 80, BUS.z + 100) : new THREE.Vector3(BUS.x - 70, 55, BUS.z + 80)); return true; }
   if (p === 'dsquare') { clearSelection(); stopTour(); const c = dsquareCard(); show(c[0], c[1], c[2]); flyTo(new THREE.Vector3(1060, 4, 0), narrow ? new THREE.Vector3(860, 210, 200) : new THREE.Vector3(880, 150, 170)); return true; }
@@ -6266,6 +6291,7 @@ await VYLD(); const LAYOUT_CSV_URL = '';
 await VYLD(); const NOTICES_CSV_URL = '';
 // Official notices: only you write these (in the sheet's "notices" tab); nobody can reply on the website.
 await VYLD(); const NOTICES_FALLBACK = `date,notice
+21 Dec,"The Vinland Arena is open in the Sports & Events district, opposite the airport, next to the Raceway: the boxing arena you voted for on 13 Dec, with a ring inside and seats all round. Tap it on the map."
 19 Dec,"Vinland Raceway has moved to the new Sports & Events district, opposite the airport, across the highway. Same track, same grandstands, now running along the highway. The Vinland Arena (the vote winner of 13 Dec) is being built next to it. Six farm plots on Orchard Road moved a little south to make room; none of them was claimed."
 15 Dec,"Vinland Raceway is open opposite the airport: a 1.7 km track (the Fjord Loop) with two grandstands, the pits, the paddock and a fan zone. It won the vote on 6 Dec as an F1 and MotoGP track, asked for by @no.sh_ig. Tap it on the map."
 14 Dec,"The New City and the Countryside are open on the map. Every citizen can claim one plot for free: tap a free plot in the New City or a Countryside town and press Claim this plot. The Dream Home builder comes next. Farmers: claim a Countryside plot now, farming comes later."
@@ -6319,7 +6345,7 @@ await VYLD(); const DEMANDS_FALLBACK = `emoji,demand,count,likes,asked_by,status
 👟,Shoe / sports store,3,0,@chayce_nathe +2,Opened as a shop
 ⚡,Power & water (pumping station + solar),2,1,@hritu_raj_hajong +1,"Being rebuilt (taken down 30 Nov, new spot to come)"
 🏎️,Race track,1,6,@no.sh_ig,"Built (Day 45, Vinland Raceway, opposite the airport)"
-🥊,Boxing arena,1,7,@rafi___004,"Being built (won the vote 13 Dec; Sports & Events district, opposite the airport)"
+🥊,Boxing arena,1,7,@rafi___004,"Built (Day 51, Vinland Arena, opposite the airport)"
 🚒,Fire station,2,0,@bhaskar_26.01 +1,"Built (Day 8, next to the Police HQ)"
 🗡️,Adventurer's guild,1,1,@vaibhav.4t,Waiting
 🔭,Space observatory,1,0,@havriellepontigon,Waiting
