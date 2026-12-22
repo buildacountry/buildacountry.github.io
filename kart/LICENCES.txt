@@ -1,0 +1,3 @@
+engine.wav, skid.wav, impact.wav: Kenney, Starter Kit Racing (github.com/KenneyNL/Starter-Kit-Racing), CC0, converted to mono WAV.
+three.module.min.js: three.js r170, MIT.
+Everything else (karts, drivers, track, world, music, effects, code): made for Vinland. Track shape: the Fjord Loop.
