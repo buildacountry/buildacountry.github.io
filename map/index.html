@@ -169,6 +169,11 @@ body .controls { top: auto !important; }
 #modeSw { position: fixed; z-index: 45; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 72px); display: flex; padding: 3px; background: #fffaf0; border: 1px solid rgba(80,60,40,.16); border-radius: 12px; box-shadow: 0 4px 12px -6px rgba(60,40,20,.35); }
 #modeSw button { border: 0; background: none; color: #2f2b28; min-width: 46px; height: 38px; border-radius: 9px; font: 600 13px Poppins, sans-serif; cursor: pointer; } #modeSw button[aria-pressed=true] { background: #2f2b28; color: #fbf6ec; }
 #cchip { position: fixed; z-index: 45; left: 120px; top: calc(env(safe-area-inset-top, 0px) + 72px); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 6px; background: #fffaf0; border: 1px solid rgba(80,60,40,.16); border-radius: 12px; box-shadow: 0 4px 12px -6px rgba(60,40,20,.35); color: #2f2b28; font: 500 13px Poppins, sans-serif; white-space: nowrap; }
+#goBar { position: fixed; z-index: 44; left: 0; right: 62px; top: calc(env(safe-area-inset-top, 0px) + 126px); display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 12px 8px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+#goBar::-webkit-scrollbar { display: none; }
+#goBar a, #goBar button { flex: none; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid rgba(80,60,40,.16); border-radius: 12px; background: #fffaf0; color: #2f2b28; font: 600 13px Poppins, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 0 4px 12px -6px rgba(60,40,20,.35); }
+#goBar a:first-child { background: #ffc446; border-color: #d99a1c; }
+body.walking #goBar, body.panel-open #goBar, body.searching2d #goBar { display: none; }
 #cchip img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; } #cchip b { font-weight: 700; font-variant-numeric: tabular-nums; }
 body.walking #cchip, body.panel-open #cchip, body.searching2d #cchip, body.walking #modeSw, body.panel-open #modeSw, body.searching2d #modeSw, body.searching2d #v2d .z2 { display: none; }
 #vtoast { position: fixed; z-index: 55; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); max-width: min(92vw, 420px); background: #2f2b28; color: #fbf6ec; font: 500 13px/1.4 Poppins, sans-serif; padding: 10px 14px; border-radius: 12px; text-align: center; }
@@ -395,6 +400,7 @@ if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) doc
   <div id="c2" hidden aria-live="polite"></div></div>
 <div id="cchip" aria-live="polite"><img src="../thumb-house.jpg" alt="" width="28" height="28"><b id="cchipN">…</b><span>citizens</span></div>
 <div id="modeSw" role="group" aria-label="Map view"><button data-m="2d" aria-pressed="false">2D</button><button data-m="3d" aria-pressed="false">3D</button></div>
+<nav id="goBar" aria-label="Things to do"><a href="../race/" target="_top">🏁 Race</a><button data-g="pen">⚽ Penalties</button><button data-g="cricket">🏏 Cricket</button><button data-g="newcity">🌾 Free plots</button><button data-g="arena">🥊 Arena</button><button data-g="beach">🏖️ Beach</button></nav>
 <div id="vload" hidden><div class="vbox"><svg width="44" height="55" viewBox="0 0 80 100" aria-hidden="true"><path d="M40 4L6 18v36c0 20 14 32 34 42 20-10 34-22 34-42V18z" fill="none" stroke="#c9a24a" stroke-width="4" stroke-linejoin="round"/><path d="M40 20l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#c9a24a"/><path d="M28 62V44h-3v-8h6v4h5v-4h8v4h5v-4h6v8h-3v18" fill="#c9a24a"/><path d="M10 66c8-6 14-6 22 0s14 6 22 0 10-5 16-2M16 78c7-5 12-5 18 0s11 5 17 0 8-4 12-3" fill="none" stroke="#c9a24a" stroke-width="5" stroke-linejoin="round"/></svg>
   <b>Building Vinland…</b><small>Starting…</small><div class="bar"><i></i></div><button type="button">Open the quick 2D map instead</button></div></div>
 <div id="vtoast" hidden role="status"></div>
@@ -421,6 +427,7 @@ window.VIN_NAV = search => { const p = new URLSearchParams(search || ''); p.dele
   const home = (p.get('home') || p.get('shop') || '').trim().replace(/^@/, '').toLowerCase(), see = p.get('see'), plot = p.get('plot');
   if (home) { if (window.__vin3D && mode === '3d' && window.VIN3D_HOME) window.VIN3D_HOME(); else if (V.ready) { const h = /^\d+$/.test(home) ? V.homes.find(x => x.n === +home) : V.byUser.get(home); if (h) { goTo(h, 4.2); card(h); } } }
   if (see || plot) { if (window.__vin3D) { setMode('3d', true); if (see && window.VIN3D_SEE) window.VIN3D_SEE(see); if (plot && window.CPLOT && CPLOT.goPlot) CPLOT.goPlot(plot); } else want3D(); }
+  const pl = p.get('play'); if (pl === 'pen' || pl === 'cricket') { window.VinPenStart(pl); return; }
   if (!home && !see && !plot && V.me && mode === '2d') { goTo(V.me, 3.4); card(V.me); } };
 window.VIN_APP = { hide() { window.VIN_APPHIDE = true; }, show() { window.VIN_APPHIDE = false; if (window.VIN_KICK) window.VIN_KICK(1500); try { wake(); } catch (e) {} } };
 if (APPM) { const st = document.createElement('style'); st.textContent = 'html body.app-in #backBtn, html body.app-in #v2d .b2 a.vback{display:none!important}'; document.documentElement.classList.add('app-in'); if (document.body) document.body.classList.add('app-in'); else document.addEventListener('DOMContentLoaded', () => document.body.classList.add('app-in')); document.head.appendChild(st);
@@ -713,6 +720,7 @@ window.VinPenStart = async (game = 'pen') => { if (window.PEN_ON) return; const 
   try { if (!window.THREE) await penJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); if (!window.VinlandKit) await penJS('kit.js?v=5dec'); if (!window[G[0]]) await penJS(G[1]); }
   catch (e) { toast('The game could not load. Check your internet and try again.'); return; }
   const se = socSess(), lk = se && window.VLOOKS ? window.VLOOKS[String(se.user).toLowerCase()] : null; window.PEN_ON = true;
+  try { localStorage.setItem('vin_stadium', new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })); } catch (e) {}   // the lobby's Today card ticks this off
   window[G[0]].open({ api: socApi, session: se, look: lk || null, teamOf: penTeamOf, teamSize: penTeamSize, onClose: () => { window.PEN_ON = false; if (window.VIN3D_KICK) window.VIN3D_KICK(); } }); };
 function stadiumCard2D() { V.sel = null; wake();
   c2.innerHTML = `<button class="x" data-c="close" aria-label="Close">×</button><div class="k">Riverside · next to the Business District</div><div class="t">Vinland National Stadium</div>
@@ -775,7 +783,7 @@ function init2D() {
     const all = [...V.byUser.keys()], hit = all.filter(u => u.startsWith(k)).concat(all.filter(u => !u.startsWith(k) && u.includes(k))).slice(0, 6);
     document.body.classList.add('searching2d'); r2.innerHTML = hit.length ? hit.map(u => `<button data-c="find" data-u="${esc(u)}">@${esc(V.byUser.get(u).user)} <span>№ ${V.byUser.get(u).villa ? 'Villa' : V.byUser.get(u).n}</span></button>`).join('') : '<p>No home with that name yet. Follow @buildacountry and comment HOME.</p>'; r2.hidden = false; });
   q2.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = r2.querySelector('button'); if (b) b.click(); } });
-  const use = t => { if (!okCSV(t)) return; build2D(t); if (!V.appSaid) { V.appSaid = 1; requestAnimationFrame(() => appSay({ t: 'ready' })); if (APPM) { const bench = () => { const r = []; for (let k = 0; k < 3; k++) { const t = performance.now(); let x = 0; for (let i = 0; i < 400000; i++) x += Math.sqrt(i * 1.1) % 7; r.push(performance.now() - t + (x < 0 ? 1 : 0)); } return r.sort((a, b) => a - b)[1]; };
+  const use = t => { if (!okCSV(t)) return; build2D(t); if (!V.appSaid) { V.appSaid = 1; requestAnimationFrame(() => appSay({ t: 'ready' })); if (/^(pen|cricket)$/.test(qs.get('play') || '')) window.VinPenStart(qs.get('play')); if (APPM) { const bench = () => { const r = []; for (let k = 0; k < 3; k++) { const t = performance.now(); let x = 0; for (let i = 0; i < 400000; i++) x += Math.sqrt(i * 1.1) % 7; r.push(performance.now() - t + (x < 0 ? 1 : 0)); } return r.sort((a, b) => a - b)[1]; };
       const ms = window.VIN_BENCH = bench(), ok = hasGL && !(navigator.connection && navigator.connection.saveData) && (!navigator.deviceMemory || navigator.deviceMemory >= 4) && ms < 11; if (ok && !/[?&]no3dpre\b/.test(location.search)) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => bg3D(), { timeout: 4000 }), 2500); } } if (wantHome && !V.sel) { const h = /^\d+$/.test(wantHome) ? V.homes.find(x => x.n === +wantHome) : V.byUser.get(wantHome); if (h) { goTo(h, 4.2); card(h); } }
     else if (!wantHome && V.me && !V.opened) { V.opened = true; goTo(V.me, 3.4); } wake(); };   // 18 Dec (app): slow phones (speed check) skip the 3D preload
   use(C.text); C.subs.push(use); refresh().then(t => { if (!V.ready && !t) toast('We could not reach the citizens list. Check your internet and try again.'); });
@@ -799,6 +807,7 @@ const api = window.VIN_BOOT = { paused: false, PHONE, toast, citizensText, refre
   ready() { if (!window.__vinReady) window.__vinReady = performance.now(); hideLoad(); },
   fail(msg) { hideLoad(); setMode('2d'); toast(msg || '3D could not start here. Showing the quick 2D map.'); } };
 if (/[?&]edit\b/.test(location.search) && PHONE) setTimeout(() => toast('Builder works on laptop. Open this page on a laptop to edit the map.', 6000), 1200);
+if (window.__czGame || /[?&](cozy|life|edit|game|film)\b/.test(location.search)) $('#goBar').remove(); else $('#goBar').addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (!g) return; const k = g.dataset.g; if (k === 'pen' || k === 'cricket') window.VinPenStart(k); else if (APPM || window.__vin3D) window.VIN_NAV('?see=' + k); else { try { history.replaceState(null, '', location.pathname + '?see=' + k); } catch (er) {} setMode('3d', true); } });
 $('#modeSw').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m, true); });
 $('#vload button').addEventListener('click', () => { hideLoad(); setMode('2d', true); });
 if (!ST) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:0;display:grid;place-items:center;font:16px sans-serif">The map could not load. Refresh to try again.</p>'); return; }
@@ -2413,8 +2422,8 @@ await VYLD(); function fxArea(r) {   // film mode: every home near the screen ce
   const c = controls.target, list = []; FX.reg.forEach((e, k) => { const x = e.m.elements[12], z = e.m.elements[14], d = Math.hypot(x - c.x, z - c.z); if (d < r) list.push([d, k]); });
   list.sort((p, q) => p[0] - q[0]); list.slice(0, 160).forEach(([d, k], i) => fxPlay(k, 0.3 + d * 0.018 + (i % 3) * 0.05)); return list.length; }
 await VYLD(); window.VinBuildFX = { play: k => fxPlay(k, 0), area: fxArea, key: fxKey, live: () => FX.live.length,
-  manual: on => { FX.manual = !!on; }, step: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; renderer.render(scene, camera); },
-  shot: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };   // step(): frame-exact renders for the reel clip
+  manual: on => { FX.manual = !!on; }, step: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; cullPass(); renderer.render(scene, camera); },
+  shot: dt => { FX.manual = false; fxFrame(dt); FX.manual = true; cullPass(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };   // step(): frame-exact renders for the reel clip
 // ?film=1: a "Build this area" button for filming (hides itself while the wave plays); ?fps=1: a small FPS counter for phone tests
 await VYLD(); const FXQ = (() => { try { return new URLSearchParams(location.search); } catch (e) { return { get: () => null }; } })();
 await VYLD(); if (FXQ.get('film')) { const b = document.createElement('button'); b.textContent = '🏗 Build this area';
@@ -6029,7 +6038,8 @@ await VYLD(); CONTENT.edu = ['South of town', 'Education District',
   `<p class="p">Our first school stands here. More places to learn will come here later, when citizens ask for them and vote for them.</p>`];
 
 // ---------- picking ----------
-await VYLD(); const ray = new THREE.Raycaster(), m2 = new THREE.Vector2(); let down = null, hoverFlag = false;
+await VYLD(); const ray = new THREE.Raycaster(); ray.layers.enable(29);   // 29 = CULL.OFF: batches drawn through a copy can still be tapped
+const m2 = new THREE.Vector2(); let down = null, hoverFlag = false;
 await VYLD(); function pickAt(cx, cy) { const r = renderer.domElement.getBoundingClientRect(); m2.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
   ray.setFromCamera(m2, camera); const hit = ray.intersectObjects(pickables, false)[0]; if (!hit) return null; const ud = hit.object.userData; if (ud.homes) return { home: ud.homes[hit.instanceId] }; if (ud.blds) return { bld: ud.blds[hit.instanceId] }; if (ud.items) { const it = ud.items[hit.instanceId]; return it.owner ? { shop: it } : { open: it }; } return ud.place; }
 await VYLD(); renderer.domElement.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const p = pickAt(e.clientX, e.clientY); hoverFlag = p === 'flag' || p === 'hall' || p === 'square' || p === 'corner' || p === 'school' || p === 'hospital' || p === 'statue' || p === 'mall' || p === 'mallsite' || (typeof p === 'string' && p.startsWith('cornershop:')) || p === 'gov' || p === 'parliament' || p === 'police' || p === 'fire' || p === 'power' || p === 'dsquare' || p === 'train' || p === 'bus' || p === 'embassy' || p === 'bank' || p === 'beachtown' || p === 'resort' || p === 'library' || p === 'beach' || (typeof p === 'string' && p.startsWith('lot:')) || (p && (p.home || p.shop || p.open)); renderer.domElement.style.cursor = hoverFlag ? 'pointer' : 'grab'; });
@@ -6202,6 +6212,53 @@ renderer.domElement.classList.add('v3wait');
 await VYLD(); window.VIN_KICK = kick;   // 18 Dec: the app's Map tab wakes the 3D loop (after kick exists)
 await VYLD(); controls.addEventListener('change', () => kick(350));
 await VYLD(); ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'keydown', 'click', 'resize'].forEach(ev => window.addEventListener(ev, () => kick(), { passive: true, capture: true }));
+// ================= DRAW ONLY WHAT YOU SEE (24 Dec): the map used to draw every home, tree and outline on every frame (6.5 million triangles), also behind you =================
+// Big instanced batches are split into ~120 m tiles. Each batch keeps its own data (the build-up animation, night lights and taps still use it) but moves to a layer
+// the camera skips; a child copy draws only the tiles in view, and drops parts too small to see. Outlines are drawn only near you. ?nocull switches it off, to compare.
+await VYLD(); const CULL = { on: !window.__czGame && !/[?&](nocull|edit)\b/.test(location.search), B: [], seen: new Map(), scanAt: 0, at: 0, cam: new THREE.Matrix4(), lines: null, OFF: 29, small: [] };
+await VYLD(); const CU = { f: new THREE.Frustum(), m: new THREE.Matrix4(), inv: new THREE.Matrix4(), c: new THREE.Vector3(), s: new THREE.Sphere(), v: new THREE.Vector3() };
+await VYLD(); function cullTiles(im) {   // which instance sits in which tile
+  const a = im.instanceMatrix.array, T = 120, map = new Map(); im.geometry.boundingSphere || im.geometry.computeBoundingSphere(); const g = im.geometry.boundingSphere, gr = g.center.length() + g.radius;
+  for (let i = 0; i < im.count; i++) { const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], k = Math.floor(x / T) + ',' + Math.floor(z / T), sc = Math.max(Math.hypot(a[o], a[o + 1], a[o + 2]), Math.hypot(a[o + 4], a[o + 5], a[o + 6]), Math.hypot(a[o + 8], a[o + 9], a[o + 10]));
+    let t = map.get(k); if (!t) map.set(k, t = { ids: [], b: new THREE.Box3(), sc: 0 }); t.ids.push(i); t.b.expandByPoint(CU.v.set(x, y, z)); t.sc = Math.max(t.sc, sc); }
+  return [...map.values()].map(t => { const s = t.b.getBoundingSphere(new THREE.Sphere()); s.radius += gr * t.sc; return { ids: t.ids, s, r: g.radius * t.sc }; }); }
+await VYLD(); function cullAdopt(im) {
+  const n = im.instanceMatrix.count, v = new THREE.InstancedMesh(im.geometry, im.material, n); if (im.instanceColor) v.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(im.instanceColor.array.length), 3);
+  v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (v.instanceColor) v.instanceColor.setUsage(THREE.DynamicDrawUsage); v.frustumCulled = false; v.matrixAutoUpdate = false; v.userData.cullCopy = true; v.renderOrder = im.renderOrder; v.count = 0;
+  im.add(v); im.layers.set(CULL.OFF); im.userData.culled = true; const tri = (im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3;
+  CULL.B.push({ im, v, tiles: cullTiles(im), n: im.count, ver: im.instanceMatrix.version, cv: im.instanceColor ? im.instanceColor.version : 0, key: '', moves: 0, far: homeBatches.includes(im) && tri > 90 ? 520 : 1e9 }); }
+await VYLD(); function cullDrop(b, i) { b.im.layers.set(0); b.im.userData.culled = false; b.im.userData.cullNo = true; b.im.remove(b.v); b.v.dispose(); CULL.B.splice(i, 1); }
+await VYLD(); function cullScan(now) {   // find new batches, forget removed ones
+  for (let i = CULL.B.length - 1; i >= 0; i--) { let o = CULL.B[i].im; while (o.parent) o = o.parent; if (o !== scene) { CULL.B[i].v.dispose(); CULL.B.splice(i, 1); } }
+  CULL.small.length = 0; scene.traverse(o => { if (o.userData.cullCopy) return;
+    if (o.isInstancedMesh) { if (o.userData.culled || o.userData.cullNo || o === homePick || o.instanceMatrix.count < 40) return; const tri = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * o.count; if (tri < 3000 && !homeBatches.includes(o)) return;
+      const ver = o.instanceMatrix.version, was = CULL.seen.get(o.uuid); if (homeBatches.includes(o) || (was !== undefined && was === ver)) { CULL.seen.delete(o.uuid); cullAdopt(o); } else CULL.seen.set(o.uuid, ver); return; }   // still moving (people, cars): left alone
+    if ((o.isMesh || o.isLineSegments) && o !== homeLines && o.frustumCulled && o.geometry && !pickables.includes(o)) CULL.small.push(o); });
+  if (homeLines && (!CULL.lines || CULL.lines.o !== homeLines)) cullLines(); }
+await VYLD(); function cullLines() {   // outlines: the same points, drawn through an index sorted by tile
+  const P = homeLines.geometry.attributes.position, a = P.array, n = P.count / 2, T = 120, id = new Map(), of = new Uint32Array(n), T2 = [];
+  for (let i = 0; i < n; i++) { const o = i * 6, k = Math.floor(a[o] / T) * 4096 + Math.floor(a[o + 2] / T); let t = id.get(k); if (t === undefined) { id.set(k, t = T2.length); T2.push({ n: 0, b: new THREE.Box3() }); } of[i] = t; T2[t].n++; T2[t].b.expandByPoint(CU.v.set(a[o], a[o + 1], a[o + 2])); }
+  let st = 0; T2.forEach(t => { t.start = t.at = st; st += t.n; t.s = t.b.getBoundingSphere(new THREE.Sphere()); t.s.radius += 6; }); const ix = new Uint32Array(n * 2);
+  for (let i = 0; i < n; i++) { const t = T2[of[i]], k = t.at++ * 2; ix[k] = i * 2; ix[k + 1] = i * 2 + 1; }
+  homeLines.geometry.setIndex(new THREE.BufferAttribute(ix, 1)); homeLines.material = [ink]; CULL.lines = { o: homeLines, t: T2, key: null }; }
+await VYLD(); function cullPass(force) {
+  if (!CULL.on) return; const now = performance.now(); if (now > CULL.scanAt) { CULL.scanAt = now + 1500; cullScan(now); force = true; }
+  camera.updateMatrixWorld(); CU.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); let moved = force; if (!moved) for (let i = 0; i < 16; i++) if (Math.abs(CU.m.elements[i] - CULL.cam.elements[i]) > 1e-4 * (1 + Math.abs(CU.m.elements[i]))) { moved = true; break; }
+  if (!moved) moved = CULL.B.some(b => b.ver !== b.im.instanceMatrix.version || b.n !== b.im.count); if (!moved) return; CULL.cam.copy(CU.m);
+  const px = renderer.domElement.clientHeight / (2 * Math.tan(camera.fov * Math.PI / 360)), min = FAST ? 1.6 : 0.8, ln = FAST ? 240 : 420, VP = CU.m.clone();
+  for (let i = CULL.B.length - 1; i >= 0; i--) { const b = CULL.B[i], im = b.im, ver = im.instanceMatrix.version, cv = im.instanceColor ? im.instanceColor.version : 0, ch = ver !== b.ver || cv !== b.cv || b.n !== im.count;
+    if (ch) { b.ver = ver; b.cv = cv; if (b.n !== im.count) { b.n = im.count; b.tiles = cullTiles(im); } if (++b.moves > 60) { cullDrop(b, i); continue; } } else if (b.moves > 0) b.moves -= 0.25;   // it moves all the time after all: draw it the old way
+    b.v.material = im.material; b.v.castShadow = im.castShadow; b.v.receiveShadow = im.receiveShadow;
+    CU.f.setFromProjectionMatrix(CU.inv.multiplyMatrices(VP, im.matrixWorld)); const ws = im.matrixWorld.getMaxScaleOnAxis(), c = CU.c.copy(camera.position).applyMatrix4(CU.inv.copy(im.matrixWorld).invert()), show = []; let key = '';
+    b.tiles.forEach((t, k) => { const d = Math.max(1, c.distanceTo(t.s.center) - t.s.radius); if (d * ws > b.far || t.r / d * px < min || !CU.f.intersectsSphere(t.s)) return; show.push(t); key += k + '.'; });
+    if (key === b.key && !ch) continue; b.key = key; const A = im.instanceMatrix.array, D = b.v.instanceMatrix.array, CA = im.instanceColor && im.instanceColor.array, CD = b.v.instanceColor && b.v.instanceColor.array; let w = 0;
+    show.forEach(t => { for (const j of t.ids) { const o = j * 16, p = w * 16; for (let q = 0; q < 16; q++) D[p + q] = A[o + q]; if (CA && CD) { CD[w * 3] = CA[j * 3]; CD[w * 3 + 1] = CA[j * 3 + 1]; CD[w * 3 + 2] = CA[j * 3 + 2]; } w++; } });
+    b.v.count = w; b.v.visible = w > 0; b.v.instanceMatrix.updateRange.count = w * 16; b.v.instanceMatrix.needsUpdate = true; if (b.v.instanceColor) { b.v.instanceColor.updateRange.count = w * 3; b.v.instanceColor.needsUpdate = true; } }
+  if (CULL.lines && CULL.lines.o === homeLines) { CU.f.setFromProjectionMatrix(VP); const L = CULL.lines, g = homeLines.geometry; let key = ''; const on = []; L.t.forEach((t, k) => { if (t.s.center.distanceTo(camera.position) - t.s.radius < ln && CU.f.intersectsSphere(t.s)) { on.push(t); key += k + '.'; } });
+    if (key !== L.key) { L.key = key; g.clearGroups(); on.forEach(t => g.addGroup(t.start * 2, t.n * 2, 0)); homeLines.visible = on.length > 0; } }
+  CULL.small.forEach(o => { const g = o.geometry; if (!g.boundingSphere) { if (!g.attributes.position) return; g.computeBoundingSphere(); } CU.s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); const tiny = CU.s.radius / Math.max(1, CU.s.center.distanceTo(camera.position) - CU.s.radius) * px < min * 1.4;   // a bench or a sign from far away: smaller than a dot
+    if (tiny) { if (o.layers.mask === 1) { o.layers.set(CULL.OFF); o.userData.tiny = true; } } else if (o.userData.tiny) { o.layers.set(0); o.userData.tiny = false; } }); }
+await VYLD(); window.VIN_CULL = cullPass;
 await VYLD(); function frame(now) { if (window.VIN_APPHIDE) { RUN.stopped = true; return; }   // the app shows another tab: no drawing, no battery
   if (window.PEN_ON) { RUN.stopped = true; return; }   // the penalty game is open: the map sleeps
   if (window.__czGame && window.VCOZY && VCOZY.phase === 'running') { RUN.stopped = true;   // 9 Dec (Dev: lag): in the game the map is only data: once the game runs, the map's own loop (its walkers, traffic, lights) sleeps
@@ -6229,7 +6286,7 @@ await VYLD(); function frame(now) { if (window.VIN_APPHIDE) { RUN.stopped = true
   const busy = !FAST || moving;
   const due = busy || now - RUN.lastDraw >= (reduce ? 1000 : NIGHT.on ? 33 : 100);
   if (!panelOpen && RUN.homes && due) {
-    updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); renderer.render(scene, camera);
+    updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); cullPass(); renderer.render(scene, camera);
     if (moving || !FAST || now - RUN.lastTags >= 100 || RUN.tagsFor !== selected) { RUN.lastTags = now; RUN.tagsFor = selected; if (!window.__czGame) { updateLabels(); updateLayoutLabels(); updateEduLabels(); updateSupTags(); } if (window.__vinPerf) window.__vinPerf.tags++; }
     if (BOOT) { if (RUN.wasBusy && moving && RUN.shown > 2) BOOT.frameTime(now - RUN.lastDraw); if (++RUN.shown === 2) { v3sync(); BOOT.ready(); } }
     RUN.lastDraw = now; RUN.wasBusy = moving;
