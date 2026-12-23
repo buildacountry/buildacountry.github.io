@@ -202,6 +202,7 @@ body.walking #cchip, body.panel-open #cchip, body.searching2d #cchip, body.walki
   --display: "Bricolage Grotesque", "Poppins", system-ui, sans-serif; --body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif; }
 html, body { height: 100%; }
 body { background: var(--sky); color: var(--ink); font-family: var(--body); overflow: hidden; }
+html { touch-action: pan-x pan-y; }   /* 24 Dec: two fingers zoom the map, never the whole page (a pinch on the passport or a card left the page stuck zoomed in) */
 #scene { position: fixed; inset: 0; background: #dceef8; } #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; background: #dceef8; transition: opacity .35s; } #scene canvas.v3wait { opacity: 0; }   /* 18 Dec: never a black screen: sky colour until the first real 3D frame, then a short fade */
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .lbl { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
@@ -496,11 +497,12 @@ async function start3D(bg) {
       window.VIN_LAYOUT = draft || site || { v: 1, objects: [], ground: [], roads: [], places: [], prefabs: {} }; window.VIN_LAYOUT_DRAFT = !!draft; }
     progress(40, 'Building the land…'); await nextPaint(); await nextPaint();
     await window.VIN3D(); if (window.__vinBG && window.VMAP) { await VYLD(); try { const r = VMAP.renderer, gl = r.getContext(); r.compile(VMAP.scene, VMAP.camera); r.render(VMAP.scene, VMAP.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); r.domElement.classList.remove('v3wait'); } catch (e) {} }   // warm up out of sight
-    window.__vin3D = true; window.__vinBG = false; if (APPM) { chip3D(false); if (APP3.want) { APP3.want = false; setMode('3d', true); } } }   // 18 Dec: the 3D world is built
+    window.__vin3D = true; window.__vinBG = false; if (APPM || APP3.want) { chip3D(false); if (APP3.want) { APP3.want = false; setMode('3d', true); } } }   // 18 Dec: the 3D world is built
   catch (e) { started3d = false; hideLoad(); window.__vinBG = false; if (APPM) chip3D(false); if (mode === '3d' || (APPM && APP3.want)) { APP3.want = false; setMode('2d'); toast('3D could not start here. Showing the quick 2D map.'); } }
 }
 // 18 Dec (Dev, one app): inside the app the Map tab never shows a loading screen. 3D builds in the background (in small pieces, so 2D stays smooth):
 // right after the start on phones with enough memory, or when you ask for 3D. Until it is ready: the 2D map + a small "3D loading…" chip; then it switches by itself.
+document.addEventListener('gesturestart', e => e.preventDefault());   // iPhone: the same (two fingers never zoom the page)
 const APP3 = { want: false, el: null };
 function chip3D(on, p) { if (!APP3.el) { APP3.el = document.createElement('div'); APP3.el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 118px);transform:translateX(-50%);z-index:60;background:rgba(43,36,32,.88);color:#fff;border-radius:99px;padding:7px 14px;font:700 12.5px Poppins,system-ui,sans-serif;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.2)'; document.body.appendChild(APP3.el); }
   APP3.el.hidden = !on; if (on) APP3.el.textContent = '3D loading…' + (p ? ' ' + Math.round(p) + '%' : ''); }

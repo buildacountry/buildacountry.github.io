@@ -108,7 +108,7 @@ ol.laws{padding:0;list-style:none;counter-reset:l}ol.laws li{counter-increment:l
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.chips button{min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid var(--navy);background:var(--sheet);font:500 13px var(--sans);color:var(--navy)}.chips button.on{background:var(--navy);color:var(--goldlt);font-weight:600}
 .per{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #efe3c4}.per:first-of-type{border-top:0}.per>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.per b{font:600 14px var(--sans)!important;display:block}
 .per .push{flex:0 0 auto;min-height:40px;font-size:12.5px;padding:0 12px;box-shadow:0 3px 0 var(--navy)}.per .push.g{box-shadow:0 3px 0 var(--golddk)}.per .tag{flex:none}
-.lk{border:0;background:none;color:var(--mute);font:500 12px var(--sans);text-decoration:underline;padding:8px 4px;min-height:40px}
+.lk{border:0;background:none;color:var(--mute);font:500 12px var(--sans);text-decoration:underline;padding:8px 4px;min-height:40px}.cardh .lk,a.atl,a.seel{position:relative}.cardh .lk::after,a.atl::after,a.seel::after{content:"";position:absolute;inset:-13px -10px}
 .nav button{position:relative}.badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:#c2552d;color:#fff;font:700 10.5px/18px var(--sans);padding:0 5px;text-align:center}
 .prow{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #efe3c4}.prow:first-of-type{border-top:0}.prow>span:nth-child(2){flex:1;min-width:0}
 /* ---------- login result (full screen) + login card ---------- */
@@ -603,7 +603,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
 const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', race: 'Grand Prix race', goals: 'All 3 daily goals', buy: 'Vinland Shop' };
 const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
-  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
+  try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = +r.coins || 0; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
   if (!$('#sh').hidden) shRender(); if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(true); }
 const savedLook = h => { const k = h.user.toLowerCase(), l = k === session() ? (SH.ready ? SH.look : null) : SOC.looks && SOC.looks[k]; return l && Object.keys(l).length ? l : null; };
 // the citizen as a small flat drawing (the lobby has no 3D): same choices as the 3D kit person
@@ -715,7 +715,7 @@ async function shSave(look, okMsg) { const se = readSession(); if (!se || SH.bus
   try { const r = await socApi({ action: 'look', token: se.token, look }); if (r && r.ok) { SH.look = Object.assign({}, look, r.look); } else { SH.look = before; toast((r && r.msg) || 'That did not save. Try again.'); } } catch (e) { SH.look = before; toast('No internet. Try again.'); }
   SH.busy = false; SH.draft = SH.view === 'look' ? Object.assign({}, SH.look) : null; shRender(); render(true); }
 async function shBuy(id) { const se = readSession(); if (!se || SH.busy) return; SH.busy = true; SH.ask = '';
-  try { const r = await socApi({ action: 'buy', token: se.token, item: id }); if (r && r.ok) { SH.owned.add(id); SH.coins = r.coins; toast('You got the ' + ITEMS[id][2].toLowerCase() + ' ' + (ITEMS[id][1][0] === '#' ? '🎨' : ITEMS[id][1]) + ' Tap Use to show it.'); track('shop-buy'); } else toast((r && r.msg) || 'That did not work. Try again.'); } catch (e) { toast('No internet. Try again.'); }
+  try { const r = await socApi({ action: 'buy', token: se.token, item: id }); if (r && r.ok) { SH.owned.add(id); if (Number.isFinite(+r.coins)) SH.coins = +r.coins; toast('You got the ' + ITEMS[id][2].toLowerCase() + ' ' + (ITEMS[id][1][0] === '#' ? '🎨' : ITEMS[id][1]) + ' Tap Use to show it.'); track('shop-buy'); } else toast((r && r.msg) || 'That did not work. Try again.'); } catch (e) { toast('No internet. Try again.'); }
   SH.busy = false; shRender(); render(true); shopLoad(); }
 function shUse(k, v) { const look = Object.assign({}, SH.look); if (k === 'party') { const cur = new Set(look.party || []); if (v[0] === '-') { cur.delete(v.slice(1)); v = ''; } else cur.add(v); look.party = [...cur]; } else if (v) look[k] = v; else delete look[k]; shSave(look, v ? 'Done. It shows on the map within a few minutes.' : ''); }
 
@@ -1148,7 +1148,7 @@ function ppShow(i, animate) {
   if (!old || !animate) { book.innerHTML = pageHTML(ppH, i); ppDots(); return; }
   ppBusy = true; book.insertAdjacentHTML('afterbegin', pageHTML(ppH, i));
   if (fwd) { old.classList.add('out'); } else { const nw = book.firstElementChild; book.appendChild(nw); nw.classList.add('out'); nw.style.animationDirection = 'reverse'; }
-  const done = () => { if (!ppBusy) return; ppBusy = false; book.innerHTML = pageHTML(ppH, ppI); };
+  const done = () => { if (!ppBusy) return; ppBusy = false; if (ppH) book.innerHTML = pageHTML(ppH, ppI); };
   (fwd ? old : book.lastElementChild).addEventListener('animationend', done, { once: true }); setTimeout(done, 600); ppDots();
 }
 const ppFit = () => { if (!pp.hidden) book.style.setProperty('--u', book.clientWidth / 100 + 'px'); }; addEventListener('resize', ppFit);
@@ -1286,7 +1286,7 @@ function supOpen() { $('#supIn').innerHTML = supHTML(); sup.hidden = false; sup.
   try { if (location.hash !== '#support') history.pushState(null, '', '#support'); } catch (e) {}
   if (!supImgs && !window.VIN_SUPPORT_IMG) { const sc = document.createElement('script'); sc.src = 'vinland-support.js'; sc.onload = supPics; document.head.appendChild(sc); } else supPics(); }   // pictures load only now, never with the page
 function supPics() { supImgs = window.VIN_SUPPORT_IMG || null; if (supImgs) sup.querySelectorAll('img[data-k]').forEach(i => { if (!i.src) i.src = supImgs[i.dataset.k] || ''; }); }
-function supClose(fromHistory) { if (sup.hidden) return; sup.hidden = true; document.body.style.overflow = ''; if (!fromHistory) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+function supClose(fromHistory) { if (sup.hidden) return; sup.hidden = true; document.body.style.overflow = ''; if (!fromHistory) try { history.replaceState(null, '', tab === 'home' || tab === 'maptab' ? location.pathname + location.search : '#' + tab); } catch (e) {} }
 
 // ---------- events ----------
 document.addEventListener('click', e => {
@@ -1375,7 +1375,15 @@ document.addEventListener('submit', e => { const f = e.target.closest('form[data
   else if (f.dataset.a === 'ask-form') { const se = readSession(), t = ($('#askT') || {}).value || ''; if (!se) return lcOpen(); if (t.trim().length < 3) { RQ.askErr = 'Write your question first.'; render(true); return; }
     socApi({ action: 'ask_new', token: se.token, text: t }).then(r => { if (r && r.ok) { RQ.askErr = ''; RQ.askMsg = '✅ Sent! Our answer will show right here. Check back in a day or two.'; RQ.asks.unshift({ text: t.trim(), reply: null }); track('ask-new'); } else RQ.askErr = (r && r.msg) || 'Could not send. Try again.'; render(true); }).catch(() => { RQ.askErr = 'Could not send. Check your internet.'; render(true); }); }
   else if (f.dataset.a === 'pp-form') { const v = f.querySelector('input').value, er = $('#pperr'); if (!cleanName(v)) { er.textContent = 'Type your username first.'; return; } if (!dataOK) { er.textContent = 'Still loading the citizens list. Try again in a moment.'; return; } if (!ppOpen(v)) { er.textContent = 'No home for @' + cleanName(v) + ' yet. Follow @buildacountry and comment HOME.'; } else { er.textContent = ''; lastUser = cleanName(v); store.set('vin_last', lastUser); } } });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!pp.hidden) ppClose(); else if (!$('#lc').hidden) lcClose(); else if (!sup.hidden) supClose(); });
+// 24 Dec: the phone's Back closes an open pop-up (login, passport, party, shop) first; it used to move the page behind it. Support has its own #support step.
+const DLG = ['lc', 'pp', 'ps', 'sh'], dlgTop = () => DLG.find(k => !$('#' + k).hidden) || '';
+function dlgClose() { const k = dlgTop(); if (k === 'lc') lcClose(); else if (k === 'pp') ppClose(); else if (k === 'ps') psClose(); else if (k === 'sh') { $('#sh').hidden = true; SH.draft = null; } return k; }
+{ let step = false, skip = false; const isStep = () => !!(history.state && history.state.dlg), push = () => { try { history.pushState({ dlg: 1 }, '', location.href); step = true; } catch (e) {} };
+  new MutationObserver(() => { if (dlgTop()) { if (!step) push(); } else if (step) { step = false; if (isStep()) { skip = true; history.back(); } } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('popstate', e => { if (skip) { skip = false; e.stopImmediatePropagation(); return; }
+    if (step && dlgTop()) { e.stopImmediatePropagation(); step = false; dlgClose(); if (dlgTop()) push(); return; }
+    if (isStep() && !dlgTop()) { e.stopImmediatePropagation(); history.back(); } }, true); }   // an old pop-up step left behind: skip it
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!dlgClose() && !sup.hidden) supClose(); });
 const onHash = () => { let t2; const t = location.hash.slice(1); if (t === 'support') { if (tab !== 'home') setTab('home', false); if (sup.hidden) supOpen(); return; } supClose(true); t2 = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (P[t2] && t2 !== tab) setTab(t2, false); };
 window.addEventListener('hashchange', onHash); window.addEventListener('popstate', onHash);
 
