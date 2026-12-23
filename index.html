@@ -211,6 +211,10 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .plt:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(30,22,16,.78))}.plt span{position:relative;flex:1;padding:12px 14px;min-width:0}.plt b{display:block;font:800 16px/1.2 var(--sans)}.plt.big b{font-size:21px}.plt small{font:600 12.5px var(--sans)}
 .plt i{position:relative;margin:0 14px 14px 0;padding:11px 22px;border-radius:14px;background:var(--cz-y);color:var(--cz-ink);font:800 16px var(--sans);box-shadow:0 4px 0 var(--cz-yd)}.plt:active{transform:scale(.985)}
 .tdy{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid #eee4cf}.tdy>span{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #cfc3a8;display:grid;place-items:center;font:800 13px var(--sans);color:#fff}.tdy b{flex:1;font:700 14.5px var(--sans)}.tdy .push{flex:none;min-height:38px;padding:0 16px}.tdy.ok>span{background:var(--cz-g);border-color:var(--cz-g)}.tdy.ok b{opacity:.6}.tdy small{color:var(--cz-gd);font-weight:700}
+.stc{text-align:center}.stc .ste{display:block;font-size:34px;line-height:1.1;margin-bottom:4px}.stc .h{display:block;font-size:19px}.stc>.sub{margin:6px 0 14px}.stc .sub b{display:inline;font:inherit;font-weight:800;color:inherit}.stc .lk{margin-top:6px}
+.joinc{text-align:center}.joinc .h{display:block;font-size:21px}.joinc ol{list-style:none;display:flex;gap:6px;padding:0;margin:12px 0 14px}.joinc li{flex:1;font:700 13px/1.3 var(--sans)}.joinc li i{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 5px;border-radius:50%;background:#e3f1ec;color:var(--cz-gd);font:800 14px var(--sans)}.joinc>.sub{margin:10px 0 0}
+@keyframes tabin{from{opacity:0;transform:translateY(8px)}}.tabin{animation:tabin .2s ease-out}@media(prefers-reduced-motion:reduce){.tabin{animation:none}}
+.gstb{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;font:700 14px var(--sans)}.gstb span{flex:1}.gstb .push{flex:none;padding:0 14px}
 .claimc{display:block;text-decoration:none;color:inherit;background:#eef5e2}.seg.s4{grid-template-columns:repeat(4,1fr)}.seg.s4 button{font-size:13px}
 .playc{position:relative;display:block;height:min(300px,72vw);border-radius:26px;overflow:hidden;box-shadow:0 10px 24px rgba(43,36,32,.25);background:#9fc4dc url(play-card.jpg) center 40%/cover;margin-bottom:14px;text-decoration:none;color:#fff}
 .playc:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(30,22,16,.6))}
@@ -313,7 +317,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
   <div style="margin:26px 0 8px;height:10px;border-radius:99px;background:rgba(246,236,214,.18);overflow:hidden"><i style="display:block;height:100%;width:6%;border-radius:99px;background:#c9a24a;transition:width .25s"></i></div>
   <div class="bp" style="font-weight:700;font-size:14px">Building Vinland… 6%</div><div class="bs" style="font-size:12.5px;opacity:.75;margin-top:6px;min-height:16px"></div><div class="bt" style="font-size:13px;margin-top:22px;min-height:36px;line-height:1.4;transition:opacity .18s;opacity:0"></div></div></div>
 <div class="app">
-  <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Login</button><button class="coinp" id="coinBtn" data-a="sh-open" data-v="wallet" hidden>🪙 <span id="coinN">0</span></button><button class="bellp" id="bellBtn" data-a="tab" data-t="mail" aria-label="Mail" hidden>🔔<i id="bellDot" hidden></i></button></header>
+  <header class="top"><span id="crest"></span><div><h1>VINLAND</h1><small id="sub">A country built by its followers</small></div><button class="push g login" id="loginBtn" data-a="lc-open" aria-haspopup="dialog">Log in</button><button class="coinp" id="coinBtn" data-a="sh-open" data-v="wallet" hidden>🪙 <span id="coinN">0</span></button><button class="bellp" id="bellBtn" data-a="tab" data-t="mail" aria-label="Mail" hidden>🔔<i id="bellDot" hidden></i></button></header>
   <main class="scr" id="scr"><p class="load">Opening Vinland…</p></main>
   <nav class="nav" id="nav" aria-label="Sections"></nav>
 </div>
@@ -441,7 +445,7 @@ function lrRender() {
       <p>${h ? `Citizen № ${num(h.cn)} · ${esc(homeLine(h))}${LR.home ? '<br><b>Taking you to your home on the map…</b>' : ''}` : LR.home ? 'Your home is being built 🏗️ It shows up in about 5 minutes. Keep this page open: we take you there the moment it is ready.' : 'Your home is on its way: new homes show on the site within about 5 minutes.'}</p>
       ${LR.saved ? '' : '<div class="lrnote">This browser does not keep logins, so you stay logged in only until you close this page.</div>'}
       ${IN_IG ? '<div class="lrnote"><b>Logged in here, inside Instagram.</b><br>You can open this same link in Chrome or Safari too (works 3 times, for 24 hours).</div>' : ''}
-      <div class="col">${LR.home ? `${h ? `<a class="push g" href="${mapLink(h)}" data-a="go-map">Go to my home</a>` : '<button class="push g" data-a="lr-close">Look around Vinland</button>'}${h ? '<button class="push" data-a="lr-passport">Open my passport</button>' : ''}` : `${h ? `<button class="push g" data-a="lr-passport">Open my passport</button>` : ''}<button class="push${h ? '' : ' g'}" data-a="lr-close">Go to my page</button>`}</div>`;
+      <div class="col">${LR.home ? `${h ? `<a class="push g" href="${mapLink(h)}" data-a="go-map">Go to my home</a>` : '<button class="push g" data-a="lr-close">Look around Vinland</button>'}${h ? '<button class="push" data-a="lr-passport">Open my passport</button>' : ''}` : `<button class="push g" data-a="lr-close">${store.get('vin_after') === 'games' ? 'Back to the games' : 'Continue'}</button>${h ? `<a class="push" href="${mapLink(h)}" data-a="go-map" onclick="VIN_SAW()">See my home</a>` : ''}`}</div>`;
   else if (failed) { const w = WHY[LR.why] || WHY.server, retry = LR.why === 'network' || LR.why === 'server';
     body = `<div style="font-size:40px;line-height:1" aria-hidden="true">🔑</div><h2 id="lrT">${w[0]}</h2><p>${w[1]}</p>${list}
       <div class="col">${retry ? '<button class="push g" data-a="lr-retry">Try again</button>' : ''}<a class="push${retry ? '' : ' g'}" href="#" data-a="code-new">Log in with a code</a><button class="push" data-a="lr-close">Close</button></div>
@@ -457,7 +461,7 @@ function homeHop(h) {
   if (LR.poll) return; let tries = 0;
   LR.poll = setInterval(async () => { if (++tries > 30 || $('#lr').hidden) return clearInterval(LR.poll); await load(); if (byUser.get(LR.user)) lrRender(); }, 30000);
 }
-function lrClose() { $('#lr').hidden = true; document.body.style.overflow = ''; LR.code = ''; tab = LR.home ? 'home' : 'me'; render(); }
+function lrClose() { $('#lr').hidden = true; document.body.style.overflow = ''; LR.code = ''; tab = store.get('vin_after') === 'games' ? 'games' : 'home'; store.set('vin_after', ''); try { history.replaceState(null, '', tab === 'home' ? location.pathname + location.search : '#' + tab); } catch (e) {} render(); }
 async function loginWithKey(code) {
   LR.code = code; LR.steps = ['now']; LR.user = ''; LR.why = ''; LR.det = ''; LR.saved = true; loginState = 'working'; lrRender();
   const fail = (i, why, det) => { LR.steps[i] = 'bad'; LR.why = why; LR.det = det; loginState = ''; lrRender(); render(); track('site-login-fail-' + why); };
@@ -476,7 +480,7 @@ async function finishLogin(r) {
   LR.user = String(r.user).toLowerCase(); LR.steps = ['ok', 'now']; lrRender();
   // step 2: keep the session on this phone (or in memory if the browser will not keep it)
   const sess = { user: LR.user, token: r.token, exp: r.expires }, txt = JSON.stringify(sess);
-  store.set('vin_session', txt); LR.saved = store.get('vin_session') === txt; memSession = sess;
+  store.set('vin_session', txt); store.set('vin_last', LR.user); lastUser = LR.user; LR.saved = store.get('vin_session') === txt; memSession = sess;
   LR.steps = ['ok', 'ok', 'now']; lrRender();
   // step 3: ask Vinland who owns this session (the same check every later feature uses)
   try { const m = await loginApi({ action: 'me', token: r.token });
@@ -485,9 +489,9 @@ async function finishLogin(r) {
   LR.steps = ['ok', 'ok', 'ok']; loginState = 'in'; track('site-login-ok' + (IN_IG ? '-ig' : '')); lrRender(); render(); socLoad();
 }
 async function checkSession() {   // quiet check on every visit: a session that Supabase no longer knows is forgotten here too
-  const s = readSession(); if (!s) return;
+  const s = readSession(); if (!s) return; store.set('vin_last', s.user); lastUser = s.user;
   try { const r = await loginApi({ action: 'me', token: s.token });
-    if (r && r.ok === false && r.error === 'no session') { clearSession(); render(true); }
+    if (r && r.ok === false && r.error === 'no session') { clearSession(); render(true); toast('Your login ended. Please log in again.'); }
     else if (r && r.ok && r.expires) { s.exp = r.expires; store.set('vin_session', JSON.stringify(s)); if (memSession) memSession.exp = r.expires; } } catch (e) {}   // each visit: 90 days from today
 }
 async function logout() { const s = readSession(); clearSession(); loginState = ''; lcClose(); SH.ready = false; SH.look = {}; SH.owned = new Set(); SH.coins = 0; $('#sh').hidden = true; SOC.knocks = []; SOC.friends = new Set(); SOC.knocked = new Set(); SOC.mine = null; SOC.stamps = []; SOC.parties = SOC.parties.filter(p => p.open === 'all'); setTimeout(socLoad, 400); found = found && lookup(found.user); render(); track('site-logout'); if (s) try { await loginApi({ action: 'logout', token: s.token }); } catch (e) {} }
@@ -853,12 +857,26 @@ const townSeg = () => `<div class="mast"><b>Town</b><span class="sub">You decide
 // 15 Dec (Dev): the map leads the site. The Home tab opens on a big map card (a golden-hour render from our own 3D map, home-cover.jpg, swapped as the country grows).
 const LAND_TOTAL = 959;   // claimable plots on the map: 714 New City + 245 Countryside (the map's plot lists, 14 Dec)
 const LAND = { n: -1, busy: false };
-function landLoad() { if (LAND.busy || LAND.n >= 0) return; LAND.busy = true; socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { LAND.n = r.plots.filter(p => p && p[1]).length; render(true); } }).catch(() => {}).finally(() => { LAND.busy = false; }); }
+function landLoad() { if (LAND.busy || LAND.n >= 0) return; LAND.busy = true; socApi({ action: 'land' }).then(r => { if (r && r.ok && Array.isArray(r.plots)) { LAND.n = r.plots.filter(p => p && p[1]).length; LAND.by = new Map(); r.plots.forEach(p => { if (p && p[1]) { const u = String(p[1]).toLowerCase(); LAND.by.set(u, (LAND.by.get(u) || []).concat([[p[0], !!p[3]]])); } }); render(true); } }).catch(() => {}).finally(() => { LAND.busy = false; }); }
 const freePlots = () => LAND.n < 0 ? -1 : Math.max(0, LAND_TOTAL - LAND.n);
-function mapCard(h, su) { landLoad(); const f = freePlots();
+function mapCard(h, su) { landLoad(); const f = freePlots(), first = h && store.get('vin_sawhome') !== h.user.toLowerCase();   // until you have seen your own home, that is the main button
+  const ex = c => `<a class="push ${c}" href="map/" data-a="go-map">🗺️ Explore${h ? '' : ' Vinland'}</a>`, my = c => `<a class="push ${c}" href="${mapLink(h)}" data-a="go-map" onclick="VIN_SAW()">🏡 ${first ? 'See my home' : 'My home'}</a>`;
   return `<div class="mapcov"><a class="cov" href="map/" data-a="go-map" aria-label="Explore Vinland on the map"><span class="cvt"><b>Vinland</b><small>${dataOK ? num(live) + ' citizens' : 'Loading…'}${f >= 0 ? ' · ' + num(f) + ' free plots left' : ''}</small></span></a>
-    <div class="cvb"><a class="push y" href="map/" data-a="go-map">🗺️ Explore Vinland</a>${h ? `<a class="push" href="${mapLink(h)}" data-a="go-map">🏡 Find my home</a>` : ''}</div>
-    ${h ? `<div class="cvme">🏡 Your home · ${esc(h.villa ? 'Villa Lane' : h.district || 'Vinland')} · <a href="${mapLink(h)}" data-a="go-map">Visit</a></div>` : ''}</div>`; }
+    <div class="cvb">${h ? first ? my('y') + ex('') : ex('y') + my('') : ex('')}</div></div>`; }
+window.VIN_SAW = () => { const u = session(); if (u) store.set('vin_sawhome', u); };
+// 24 Dec: one clear next step for every kind of visitor
+const igBtn = (t, c = 'g') => `<a class="push ${c}" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">${t}</a>`;
+const errCard = () => `<div class="doc lob stc"><span class="ste">📡</span><b class="h">We can't reach Vinland</b><p class="sub">Check your internet, then try again. Your home and coins are safe.</p><div class="row"><button class="push g" data-a="retry">Try again</button></div></div>`;
+function joinCard() { return `<div class="doc lob joinc"><b class="h">Get your free home</b><ol><li><i>1</i>Follow us</li><li><i>2</i>Send a code</li><li><i>3</i>Move in</li></ol><div class="row"><button class="push g" data-a="code-me" data-w="new">Get my free home</button></div><p class="sub">Your home appears on the map with your name on it.</p></div>`; }
+function backCard(o) { return `<div class="doc lob stc"><span class="ste">👋</span><b class="h">Welcome back, @${esc(o.user)}</b><p class="sub">Log in to keep your streak, earn coins and vote.</p><div class="row"><button class="push g" data-a="code-me">Log in</button><a class="push" href="${mapLink(o)}" data-a="go-map">See my home</a></div><button class="lk" onclick="VIN_NOTME()">Not you?</button></div>`; }
+window.VIN_NOTME = () => { store.set('vin_last', ''); lastUser = ''; render(true); };
+function noHomeCard(su) { const pd = pendGet(), mine = pd && pd.user === su ? pd : null, fresh = mine && Date.now() - mine.at < 15 * 60e3;
+  if (!dataOK) return loadErr ? errCard() : `<div class="doc lob stc"><b class="h">Opening Vinland…</b></div>`;
+  if (mine && mine.state === 'waiting') return `<div class="doc lob stc"><span class="ste">🙌</span><b class="h">You're number ${num(mine.pos)} in line</b><p class="sub">Every home is taken right now, and new ones are being built. Yours shows here as soon as it's ready. You can play while you wait.</p><div class="row"><button class="push g" data-a="tab" data-t="games">Play a game</button><button class="push" data-a="retry">Check again</button></div></div>`;
+  if (fresh) return `<div class="doc lob stc"><span class="ste">🏗️</span><b class="h">Your home is being built</b><p class="sub">It can take about 5 minutes. This page shows it as soon as it's ready.</p><div class="row"><button class="push g" data-a="tab" data-t="games">Play while you wait</button><button class="push" data-a="retry">Check again</button></div></div>`;
+  return `<div class="doc lob stc"><span class="ste">🏡</span><b class="h">You don't have a home yet</b><p class="sub">Follow @buildacountry and comment <b>HOME</b> on any reel. Your free home then shows up here in a few minutes.</p><div class="row">${igBtn('Open Instagram')}<button class="push" data-a="retry">I did it</button></div><button class="lk" data-a="tab" data-t="mail">Still no home? Message us</button></div>`; }
+function goneCard(h) { return `<div class="doc lob stc"><span class="ste">🏚️</span><b class="h">Your home is empty, @${esc(h.user)}</b><p class="sub">Homes are for followers, and it looks like you unfollowed. Follow again, then message us and we'll check it.</p><div class="row">${igBtn('Follow again')}<button class="push" data-a="tab" data-t="mail">Message us</button></div></div>`; }
+const guestBar = () => session() ? '' : `<div class="doc lob gstb"><span>Playing as a guest</span><button class="push g sm" data-a="code-me">Log in to earn coins</button></div>`;
 // 16 Dec (Dev step 2b): HOME OF THE DAY. The server picks it (fair rotation, never paid, opt-out on the Me tab); gold ring on the map.
 const HD = { u: undefined, busy: false, out: undefined, obusy: false };
 function hotdLoad() { if (HD.busy || HD.u !== undefined) return; HD.busy = true; socApi({ action: 'hotd' }).then(r => { HD.u = r && r.ok && r.user ? String(r.user).toLowerCase() : null; render(true); }).catch(() => { HD.u = null; }).finally(() => { HD.busy = false; }); }
@@ -889,9 +907,11 @@ const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/
 function gpCard() { gpLoad(); return `<div class="plg"><a class="plt big" href="race/" style="background-image:url(race/card.jpg)"><span><b>Vinland Grand Prix</b><small>${GP.on ? GP.left ? GP.left + ' paid race' + (GP.left > 1 ? 's' : '') + ' left today' : 'Paid races are done for today' : '2 laps on our own Raceway'}</small></span><i>Race</i></a>
     <a class="plt" href="map/?play=pen" data-a="see-map" style="background-image:url(race/card-pen.jpg)"><span><b>Penalties</b><small>Shoot until you miss</small></span></a><a class="plt" href="map/?play=cricket" data-a="see-map" style="background-image:url(race/card-cricket.jpg)"><span><b>Cricket</b><small>Bat one over</small></span></a></div>`; }
 function dayCard() { if (!session()) return ''; const d = istToday(), races = GP.on ? GP.left < 3 : store.get('vgp_last') === d, st = store.get('vin_stadium') === d, l = [[true, 'Visit Vinland', '', ''], [races, 'Finish a Grand Prix', 'race/', 'Race'], [st, 'Play a stadium game', 'map/?play=pen', 'Play']], n = l.filter(x => x[0]).length;
-  return `<div class="doc lob"><div class="cardh">✅ Today <small>${n} of 3</small></div>${l.map(([ok, t, u, b]) => `<div class="tdy${ok ? ' ok' : ''}"><span aria-hidden="true">${ok ? '✓' : ''}</span><b>${t}</b>${ok ? '<small>Done</small>' : `<a class="push sm" href="${u}" data-a="see-map">${b}</a>`}</div>`).join('')}</div>`; }
-function claimCard() { const f = freePlots(); if (f <= 0) return '';
-  return `<a class="doc lob claimc" href="map/?see=newcity" data-a="see-map"><div class="cardh">🌾 Claim your free plot <small>${num(f)} of ${num(LAND_TOTAL)} free</small></div><p class="sub" style="margin:2px 0 0">The New City and the Countryside are open. One free plot per citizen: tap a plot on the map to claim it.</p><span class="seel" style="display:inline-block;margin-top:8px">Go to the New City →</span></a>`; }
+  return `<div class="doc lob"><div class="cardh">✅ Today <small>${n} of 3</small></div>${l.map(([ok, t, u, b]) => `<div class="tdy${ok ? ' ok' : ''}"><span aria-hidden="true">${ok ? '✓' : ''}</span><b>${t}</b>${ok ? '<small>Done</small>' : `<a class="push sm" href="${u}" data-a="see-map">${b}</a>`}</div>`).join('')}${n === 3 ? '<p class="sub" style="margin:8px 0 0">All done. Come back tomorrow to keep your streak 🔥</p>' : ''}</div>`; }
+function claimCard() { const f = freePlots(), mine = (LAND.by && LAND.by.get(session())) || [], todo = mine.find(p => !p[1]);   // 24 Dec: the card knows if you already have a plot
+  if (mine.length) return `<a class="doc lob claimc" href="map/?plot=${esc((todo || mine[0])[0])}" data-a="see-map"><div class="cardh">🌾 ${todo ? 'Your plot is empty' : 'Your plot'}</div><p class="sub" style="margin:2px 0 0">${todo ? 'You claimed it. Now build your Dream Home on it, free.' : 'Visit your Dream Home, or change how it looks.'}</p><span class="seel" style="display:inline-block;margin-top:8px">${todo ? 'Build on my plot' : 'Go to my plot'} →</span></a>`;
+  if (f <= 0) return '';
+  return `<a class="doc lob claimc" href="map/?see=newcity" data-a="see-map"><div class="cardh">🌾 Claim your free plot <small>${num(f)} of ${num(LAND_TOTAL)} free</small></div><p class="sub" style="margin:2px 0 0">Your second place in Vinland. Pick any empty plot on the map, then build your Dream Home on it.</p><span class="seel" style="display:inline-block;margin-top:8px">Pick my plot →</span></a>`; }
 function builtList() { if (!dataOK) return wait(); return `${(B => B.length ? `<div class="doc lob"><div class="k">🏗️ Built in Vinland · ${B.length}</div><p class="sub" style="margin:2px 0 6px">Everything the citizens asked for that's built now. Tap to fly there.</p>${B.map(d => { const k = seeOf(d.demand, SEE_DEM), dd = stDate(d.status), names = [...new Set((d.asked_by.match(/@[a-z0-9._]+/gi) || []).map(x => x.slice(1)))];
         return `<div class="lrow"><span class="n" style="background:none;font-size:20px">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(d.demand)}</b><small class="sub" style="overflow-wrap:anywhere">${names.length ? 'Asked by ' + names.slice(0, 2).map(atLink).join(', ') + (d.count > 2 ? ' + ' + (d.count - Math.min(2, names.length)) + ' more' : '') + ' · ' : ''}${num(d.count + d.likes)} votes${dd ? ' · ' + dd : ''}</small>${k ? `<span class="stl">${seeBtn(k)}</span>` : ''}</span></div>`; }).join('')}</div>` : '')(dataOK ? demands.filter(d => /^built/i.test(d.status.trim()) && seeOf(d.demand, SEE_DEM)).sort((a, b) => (b.count + b.likes) - (a.count + a.likes)) : [])}`; }
 function playCard(h) { gameWarmSoon(); return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? '<small>Welcome home, @' + esc(h.user) + '</small>Your home is waiting' : '<small>Life in Vinland</small>Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
@@ -910,22 +930,23 @@ function newsCard() { const n = news()[0]; if (!n) return ''; const [hd] = headl
 const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
+    if (su && h && h.status === 'abandoned') return `${goneCard(h)}${mapCard(null, su)}`;
     if (su && h) return `${mapCard(h, su)}${streakStrip()}${dayCard()}${claimCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
-    if (su) return `
-      <div class="doc lob" style="text-align:center">${(pd => pd && pd.user === su && pd.state === 'waiting' ? `<b class="h">You're in, @${esc(su)} 🙌</b><p class="sub">Every home is taken right now and new ones are being built. You're <b>#${num(pd.pos)}</b> in line: your home shows here the moment it's ready.</p>` : `<b class="h">${dataOK ? 'Your home is being built' : 'Opening Vinland…'}</b><p class="sub">${dataOK ? 'It shows here in a minute or two.' : 'One moment.'}</p>`)(pendGet())}${dataOK ? '<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="retry">Check again</button></div>' : ''}</div>
-      ${mapCard(null, su)}${claimCard()}`;
-    return `${mapCard(null, '')}<a class="push g igbig" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span><span><b>Follow + comment HOME</b><small>That's how you get your free home here</small></span></a><div class="doc frame" id="findbox"><label class="h" for="q">Find my home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
+    if (su) return `${noHomeCard(su)}${mapCard(null, su)}`;
+    if (!dataOK && loadErr) return `${errCard()}${mapCard(null, '')}`;
+    const known = lastUser && !found && !miss ? lookup(lastUser) : null; if (known) return `${mapCard(null, '')}${backCard(known)}`;
+    return `${mapCard(null, '')}${joinCard()}<div class="doc frame" id="findbox"><label class="h" for="q">Already live here?</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username to find your home.</p>
       <form class="field" data-a="find-form"><input id="q" type="search" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@yourusername" value="${esc(qText)}" enterkeyhint="search"><button class="push g" style="flex:0 0 96px" type="submit">${ic('search', 16)}Find</button></form>
       ${!dataOK ? `<p class="err">${loadErr ? 'We could not reach the citizens list. Check your internet and try again.' : 'Loading the citizens list…'}</p>${loadErr ? '<div class="row" style="margin-top:8px"><button class="push sm" data-a="retry">Try again</button></div>' : ''}` : ''}
       ${found ? homeCard(found) + `<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="code-me">This is me: log in</button></div>` : ''}
       ${miss ? `<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--rule)"><div class="h" style="overflow-wrap:anywhere">@${esc(miss)} isn't on the map yet</div>
         ${suggest.length ? `<p class="sub" style="margin:6px 0 0">Did you mean:</p><div class="who" style="margin-top:4px">${suggest.map(o => `<button data-a="find" data-u="${esc(o.user)}">@${esc(o.user)}</button>`).join('')}</div>` : ''}
-        <p class="p" style="margin-top:8px">Comment <b>HOME</b> on any of our reels. Your home shows up right here in about a minute. (We can't reply in DMs right now, so just check here.)</p>
-        <div class="row" style="margin-top:10px"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">Open @buildacountry</a></div>
+        <p class="p" style="margin-top:8px">New here? Get your free home now. Already commented <b>HOME</b>? It shows up here by itself in a few minutes.</p>
+        <div class="row" style="margin-top:10px"><button class="push g" data-a="code-me" data-w="new">Get my free home</button></div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#e3eedb;color:#1f5446;font-size:13.5px"><span class="cldot"></span>Checking for your home… keep this page open</div></div>` : ''}</div>
       `;
   },
-  games() { return `<div class="mast"><b>Games</b></div>${gpCard()}${boardCard()}`; },
+  games() { return `<div class="mast"><b>Games</b></div>${guestBar()}${gpCard()}${boardCard()}`; },
   ideas() {
     const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
       const q = RQ.q.trim().toLowerCase(), qf = r => !q || r.text.toLowerCase().includes(q) || String(r.username).toLowerCase().includes(q), bd = rqBoard(), list = (RQ.view === 'done' ? RQ.done : bd.race).filter(qf), here = RQ.view === 'done' ? [] : bd.here.filter(qf);
@@ -951,7 +972,7 @@ const P = {
       <form class="field" data-a="rq-search" style="margin-bottom:12px"><input id="rqQ" type="search" placeholder="Search requests or @names" value="${esc(RQ.q)}"></form>`;
   },
   mail() {   // 1 Dec: Mail = private messages with Vinland (Ask Vinland) + knocks on your door
-    const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!se) return `<div class="mast"><b>Mail</b><span class="sub">Private messages with Vinland, and knocks from neighbours.</span></div><div class="doc lob" style="text-align:center"><p class="sub" style="margin:0 0 10px">Log in to see your mail.</p><button class="push g" data-a="code-me">Log in</button></div>`;
+    const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!se) return `<div class="mast"><b>Mail</b><span class="sub">Private messages with Vinland, and knocks from neighbours.</span></div><div class="doc lob" style="text-align:center"><p class="sub" style="margin:0 0 10px">Log in to message us and see who knocked on your door.</p><div class="row"><button class="push g" data-a="code-me">Log in</button></div></div>`;
     if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
     if (RQ.unseen) { RQ.unseen = 0; socApi({ action: 'ask_mine', token: se.token, seen: true }).catch(() => {}); }
     const nbs = h ? new Set(neighbours(h, 6).map(o => o.user.toLowerCase())) : new Set(); if (SOC.knocks.length) store.set('vin_knocks_seen', SOC.knocks.reduce((a, k) => k.at > a ? k.at : a, ''));
@@ -1044,14 +1065,15 @@ const P = {
 };
 const wait = () => `<p class="load">${loadErr ? 'We could not reach the citizens list.' : 'Opening Vinland…'}</p>${loadErr ? '<div class="row"><button class="push" data-a="retry">Try again</button></div>' : ''}`;
 function render(keepScroll) {
-  const y = window.scrollY, su = session();
-  $('#sub').textContent = su && byUser.get(su) ? 'Citizen № ' + num(byUser.get(su).cn) + ' · ' + (byUser.get(su).villa ? 'Villa Lane' : byUser.get(su).district) : dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
+  const y = window.scrollY, su = session(); if (su && !byUser.has(su)) { const own = homes.find(o => o.status === 'hidden' && o.user && o.user.toLowerCase() === su); if (own) byUser.set(su, own); }   // your own hidden home: only you, on your own phone
+  $('#sub').textContent = su && byUser.get(su) ? 'Citizen № ' + num(byUser.get(su).cn) + ' · ' + (byUser.get(su).villa ? 'Villa Lane' : byUser.get(su).district) : su && dataOK ? 'No home yet' : dataOK ? `Day ${dayNumber()}  |  ${num(live)} citizens` : 'A country built by its followers';
   const lb = $('#loginBtn'), mh = su && byUser.get(su); lb.classList.toggle('me', !!su);
   { const top = $('.top'); let av = $('#topAv'); if (su && !av) { av = document.createElement('button'); av.id = 'topAv'; av.className = 'av'; av.dataset.a = 'tab'; av.dataset.t = 'me'; av.setAttribute('aria-label', 'Me'); av.textContent = '🙂'; top.prepend(av); }
     if (av) av.hidden = !su; $('#crest').hidden = !!su; top.querySelector('h1').textContent = su ? '@' + su : 'VINLAND'; top.querySelector('h1').parentElement.classList.toggle('who', !!su);
-    lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Login';
+    lb.hidden = !!su; $('#coinBtn').hidden = !(su && SH.ready); $('#coinN').textContent = num(SH.coins || 0); $('#bellBtn').hidden = !su; $('#bellDot').hidden = !(RQ.unseen + newKnocks()); } lb.innerHTML = su ? `<span>@${esc(su)}</span>${mh ? `<small>${esc(statusOf(mh))}</small>` : ''}` : ic('key', 16) + 'Log in';
   navSet(TABS.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-a="tab" data-t="${t[0]}" aria-current="${t[0] === tab ? 'page' : 'false'}"><i class="ne" aria-hidden="true">${t[1]}</i>${t[2]}${t[0] === 'mail' && tab !== 'mail' && (RQ.unseen + newKnocks()) ? `<span class="badge" aria-label="${RQ.unseen + newKnocks()} new">${RQ.unseen + newKnocks()}</span>` : ''}</button>`).join(''));
   scr.innerHTML = P[tab]();
+  if (scr.dataset.tab !== tab) { scr.dataset.tab = tab; scr.classList.remove('tabin'); void scr.offsetWidth; scr.classList.add('tabin'); }   // a soft fade when the page changes, never on a refresh
   window.scrollTo(0, keepScroll ? y : 0);
 }
 function setTab(t, push) { t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; if (t !== tab) track('site-' + t); tab = t; if (push !== false) try { history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {} render(); }
@@ -1180,16 +1202,17 @@ function clSave() { store.set('vin_code', CL.code ? JSON.stringify({ code: CL.co
 function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the code: the person DMs it, the bot only READS it, the page logs in by itself
   if ((CL.st === 'wait' || CL.st === 'building' || CL.st === 'nofollow') && CL.code) return `<div class="h" id="lcT" style="font-size:19px">Send this code to @buildacountry</div>
     <div style="font:700 38px/1 var(--serif);letter-spacing:4px;text-align:center;margin:14px 0 6px;color:var(--ink)">VIN-${esc(CL.code)}</div>
-    <p class="sub" style="text-align:center">Copy it, send it in an Instagram DM, then come back here. You're logged in within seconds. We won't reply in DMs for now: this page does it.</p>
+    <p class="sub" style="text-align:center">Copy it, send it in an Instagram DM, then come back here. This page opens by itself, we don't reply in DMs.</p>
     <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="code-go">Copy code + open Instagram</a></div>
-    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>
+    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.</p><div class="row">' + igBtn('Follow @buildacountry', '') + '</div><p class="sub" style="text-align:center;margin-top:8px">⏳ Waiting for your message…' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>
     <div class="row" style="margin-top:8px"><button class="push sm" style="flex:1" data-a="code-check"${CL.checking ? ' disabled' : ''}>${CL.checking ? 'Checking…' : '🔄 I sent it · check now'}</button></div>`;
   if (CL.st === 'getting') return `<div class="h" id="lcT" style="font-size:19px">Getting your code…</div>`;
   const why = CL.st === 'expired' ? '<p class="err">That code expired. Get a new one.</p>' : CL.st === 'error' ? '<p class="err">Could not reach Vinland. Check your internet and try again.</p>' : '';
-  return `<div class="h" id="lcT" style="font-size:19px">Log in with Instagram</div>
-    <p class="p">We show you a short code. You send it to @buildacountry in a DM, and this page logs you in by itself. It takes 10 seconds.</p>${why}
-    <div class="row" style="margin-top:14px"><button class="push g" data-a="code-new">Get my code</button></div>
-    <p class="sub" style="margin-top:10px">Our DM replies are paused for a few days, so you won't get a message back. Just keep this page open.</p>`;
+  const nw = CL.want === 'new';
+  return `<div class="h" id="lcT" style="font-size:19px">${nw ? 'Get your free home' : 'Log in with Instagram'}</div>
+    <p class="p">${nw ? 'Follow @buildacountry first. Then we give you a short code to send us in a DM, and this page opens your home.' : 'We give you a short code. Send it to @buildacountry in a DM, and this page logs you in.'}</p>${why}
+    ${nw ? `<div class="row" style="margin-top:14px">${igBtn('1. Follow us', '')}</div>` : ''}<div class="row" style="margin-top:${nw ? 10 : 14}px"><button class="push g" data-a="code-new">${nw ? '2. Get my code' : 'Get my code'}</button></div>
+    <p class="sub" style="margin-top:10px">We don't reply in DMs. Come back to this page after you send it.</p>`;
 }
 function clShow() { const box = $('#clBox'); if (box) box.innerHTML = clHTML(); const bi = $('#clIn'); if (bi) bi.innerHTML = clHTML(); if (!$('#lc').hidden && !session()) lcOpen(); }
 async function clNew() {
@@ -1281,7 +1304,7 @@ document.addEventListener('click', e => {
     flip(on); rqRender(); track('rq-support');
     socApi({ action: 'req_support', token: se.token, id, on }).then(r => { if (r && r.ok) { if (x && r.supports != null) x.supports = r.supports; } else { flip(!on); if (r && r.msg) RQ.msg = r.msg; } rqRender(); }).catch(() => { flip(!on); toast('No internet. Try again.'); rqRender(); }); }
   else if (a === 'find') find(el.dataset.u);
-  else if (a === 'retry') load();
+  else if (a === 'retry') { load(); const su = session(); if (su && dataOK && !byUser.has(su)) loginApi({ action: 'home', user: su }).then(r => { if (r && r.ok && r.n > 0) { store.set('vin_pending', JSON.stringify({ user: su, n: r.n, at: Date.now() })); useCitizens(store.get('vin_citizens')); render(true); } else toast('Not there yet. It can take a few minutes.'); }).catch(() => toast('No internet. Try again.')); }
   else if (a === 'pp-open') { if (!ppOpen(el.dataset.u, +el.dataset.i || 0)) find(el.dataset.u); }
   else if (a === 'pp-close') ppClose();
   else if (a === 'pp-next') { if (!book.dataset.sw) ppShow(ppI === 2 ? 0 : ppI + 1, true); }
@@ -1292,7 +1315,7 @@ document.addEventListener('click', e => {
   else if (a === 'go-ig') track('site-open-ig');
   else if (a === 'code-new') clNew();
   else if (a === 'code-check') { CL.checking = true; clShow(); clCheck().finally(() => { CL.checking = false; if (CL.poll && !session()) { clShow(); toast('Not here yet. Send VIN-' + CL.code + ' to @buildacountry, then tap again.'); } }); }
-  else if (a === 'code-me') lcOpen();
+  else if (a === 'code-me') { CL.want = el.dataset.w || ''; lcOpen(); }
   else if (a === 'hotd-opt') { if (HD.out !== undefined) hotdOptLoad(!HD.out); }
   else if (a === 'find-focus') { const b = document.getElementById('findbox'), q = document.getElementById('q'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (q) setTimeout(() => q.focus(), 350); }
   else if (a === 'key-go') { try { navigator.clipboard && navigator.clipboard.writeText('KEY'); } catch (er) {} track('site-key-open-ig'); }
@@ -1370,6 +1393,8 @@ useNotices(null); useDemands(store.get('vin_demands')); useCitizens(store.get('v
 setTimeout(streakLoad, 1200);   // 16 Dec: the daily streak (logged in)
 { const t = ({ town: 'home', times: 'news', parliament: 'news' })[location.hash.slice(1)] || location.hash.slice(1); if (P[t]) tab = t; else if (t === 'support') tab = 'home'; }
 render(); if (location.hash === '#support') supOpen();
+if (location.hash === '#login') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} if (!session()) { store.set('vin_after', 'games'); lcOpen(); } }   // from the race: log in, then back to the games
+addEventListener('pageshow', e => { if (!e.persisted) return; GP.busy = false; SH.ready = false; try { shopLoad(); } catch (er) {} render(true); });   // back from a race: fresh coins and races left
 if (readSession()) setTimeout(() => { if (!RQ.loaded && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; render(true); }); } }, 2500);   // so the Ideas tab can show '1 new answer'
 { let u = ''; try { u = new URLSearchParams(location.search).get('u') || ''; } catch (e) {} if (u && dataOK) find(u); else if (u) qText = u; }
 let wantPP = ''; try { wantPP = new URLSearchParams(location.search).get('pp') || ''; } catch (e) {}   // index.html?pp=username opens that citizen's passport (from Vinland Maps)
@@ -1378,7 +1403,7 @@ socLoad();
 // =================== ONE-APP SHELL (live 18 Dec, Dev; tested as /app-test.html 17-18 Dec) ===================
 // Tabs swap screens; the map lives in a layer that loads once in the background and stays alive (paused while hidden).
 // The phone's Back goes back through the tabs (and closes the Dream Home builder first). One loading screen at the start.
-const APP = { t0: performance.now(), frame: null, layer: null, ready: false, src: '', boot: document.getElementById('boot'), p: 0.06, siteOK: false, shown: false };
+const APP = { seen: (() => { try { const s = sessionStorage.getItem('vin_seen'); sessionStorage.setItem('vin_seen', '1'); return !!s; } catch (e) { return false; } })(), t0: performance.now(), frame: null, layer: null, ready: false, src: '', boot: document.getElementById('boot'), p: 0.06, siteOK: false, shown: false };
 APP.MAP = '/map/';   // the live map (app hooks since #102)
 { const st = document.createElement('style'); st.textContent = `
 #mapL{position:fixed;left:0;right:0;top:0;z-index:4;background:#e8f0dc;visibility:hidden;pointer-events:none}
@@ -1430,7 +1455,7 @@ const TIPS = ['Tap any home on the map to see whose it is.', 'Claim a free plot,
 { let k = Math.floor(Math.random() * TIPS.length); const el = APP.boot && APP.boot.querySelector('.bt'); const nx = () => { if (APP.shown || !el) return; el.style.opacity = 0; setTimeout(() => { el.textContent = '💡 ' + TIPS[k++ % TIPS.length]; el.style.opacity = 1; }, 180); setTimeout(nx, 2600); }; nx(); }
 (function bootWatch() { const w = () => { if (APP.shown) return; const el = (performance.now() - APP.t0) / 1000;
     if (dataOK && !APP.siteOK) { APP.siteOK = performance.now(); appBoot(.55, `Day ${dayNumber()} · ${num(live)} citizens`); if (!APP.src) mapLoad(tab === 'maptab' ? location.search : ''); }
-    if (APP.siteOK) { const k = (performance.now() - APP.siteOK) / 1000; appBoot(.55 + .4 * (1 - Math.exp(-k / 1.6))); if (k > 2.5) return appBootDone('site ready, map still loading'); }
+    if (APP.siteOK && APP.seen) return appBootDone('seen'); if (APP.siteOK) { const k = (performance.now() - APP.siteOK) / 1000; appBoot(.55 + .4 * (1 - Math.exp(-k / 1.6))); if (k > 2.5) return appBootDone('site ready, map still loading'); }
     else appBoot(.06 + .45 * (1 - Math.exp(-el / 2)));
     if (el > 9) return appBootDone('cap');
     setTimeout(w, 80); }; w(); })();
