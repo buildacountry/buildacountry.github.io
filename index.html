@@ -588,7 +588,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
   'gate:wooden': ['fence', '🚪', 'Wooden gate', 'Gate'], 'gate:iron': ['fence', '🚪', 'Iron gate', 'Gate'], 'gate:arch': ['fence', '🚪', 'Arch gate', 'Gate'],
   'pet:dog': ['pet', '🐶', 'Dog', 'Lives in your garden'], 'pet:cat': ['pet', '🐱', 'Cat', 'Lives in your garden'],
   'party:lanterns': ['off', '🏮', 'Lanterns', 'For your own parties'], 'party:diwaliLights': ['off', '🪔', 'Diwali lights', 'For your own parties'] };
-const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', buy: 'Vinland Shop' };
+const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', race: 'Grand Prix race', buy: 'Vinland Shop' };
 const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
   try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = r.coins; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
