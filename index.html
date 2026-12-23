@@ -198,7 +198,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .chips button{border:0;background:var(--cz-cr);box-shadow:var(--cz-sh);color:var(--cz-ink)}.chips button.on{background:var(--cz-g);color:#fff}
 .coinb{background:var(--cz-y);color:var(--cz-ink)}
 /* the Play card */
-.mapcov{border-radius:26px;overflow:hidden;background:#fffaf0;box-shadow:0 10px 24px rgba(43,36,32,.22);margin-bottom:14px;border:1px solid rgba(80,60,40,.12)}.mapcov .cov{position:relative;display:block;height:min(230px,56vw);background:#c9d8a8 url(home-cover.jpg?v=15dec) center 55%/cover;text-decoration:none;color:#fff}
+.mapcov{border-radius:26px;overflow:hidden;background:#fffaf0;box-shadow:0 10px 24px rgba(43,36,32,.22);margin-bottom:14px;border:1px solid rgba(80,60,40,.12)}.mapcov .cov{position:relative;display:block;height:min(330px,78vw);background:#c9d8a8 url(home-cover.jpg?v=15dec) center 55%/cover;text-decoration:none;color:#fff}
 .mapcov .cov:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(30,22,12,.62))}.mapcov .cvt{position:absolute;left:16px;right:16px;bottom:12px;z-index:1}.mapcov .cvt b{display:block;font:800 30px/1.05 var(--sans);letter-spacing:-.01em;text-shadow:0 2px 10px rgba(0,0,0,.35)}.mapcov .cvt small{font:700 13.5px var(--sans);opacity:.95}
 .mapcov .cvb{display:flex;gap:8px;padding:12px 12px 4px}.mapcov .cvb .push{flex:1;min-height:50px;text-decoration:none}.mapcov .cvb .push.y{flex:1.3;background:#ffcb3d;color:#2b2420;border-color:#e0a91c;box-shadow:0 4px 0 #c99012}.mapcov .cvme{padding:6px 16px 12px;font:600 13.5px var(--sans);color:var(--cz-ink,#2f2b28)}.mapcov .cvme a{color:var(--cz-gd,#2f7a68);font-weight:800}
 .igbig{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 16px;text-decoration:none;text-align:left;min-height:64px}.igbig>span:first-child{font-size:26px}.igbig b{display:block;font-size:16px}.igbig small{display:block;font:600 12.5px var(--sans);opacity:.9}
@@ -211,7 +211,6 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .plt:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(30,22,16,.78))}.plt span{position:relative;flex:1;padding:12px 14px;min-width:0}.plt b{display:block;font:800 16px/1.2 var(--sans)}.plt.big b{font-size:21px}.plt small{font:600 12.5px var(--sans)}
 .plt i{position:relative;margin:0 14px 14px 0;padding:11px 22px;border-radius:14px;background:var(--cz-y);color:var(--cz-ink);font:800 16px var(--sans);box-shadow:0 4px 0 var(--cz-yd)}.plt:active{transform:scale(.985)}
 .tdy{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid #eee4cf}.tdy>span{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #cfc3a8;display:grid;place-items:center;font:800 13px var(--sans);color:#fff}.tdy b{flex:1;font:700 14.5px var(--sans)}.tdy .push{flex:none;min-height:38px;padding:0 16px}.tdy.ok>span{background:var(--cz-g);border-color:var(--cz-g)}.tdy.ok b{opacity:.6}.tdy small{color:var(--cz-gd);font-weight:700}
-.morev{margin-bottom:14px;background:none;box-shadow:none}.morev>summary{padding:14px 16px;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-sh);font:800 15px var(--sans);cursor:pointer}.morev[open]>summary{margin-bottom:12px}
 .claimc{display:block;text-decoration:none;color:inherit;background:#eef5e2}.seg.s4{grid-template-columns:repeat(4,1fr)}.seg.s4 button{font-size:13px}
 .playc{position:relative;display:block;height:min(300px,72vw);border-radius:26px;overflow:hidden;box-shadow:0 10px 24px rgba(43,36,32,.25);background:#9fc4dc url(play-card.jpg) center 40%/cover;margin-bottom:14px;text-decoration:none;color:#fff}
 .playc:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(30,22,16,.6))}
@@ -714,7 +713,7 @@ async function shBuy(id) { const se = readSession(); if (!se || SH.busy) return;
 function shUse(k, v) { const look = Object.assign({}, SH.look); if (k === 'party') { const cur = new Set(look.party || []); if (v[0] === '-') { cur.delete(v.slice(1)); v = ''; } else cur.add(v); look.party = [...cur]; } else if (v) look[k] = v; else delete look[k]; shSave(look, v ? 'Done. It shows on the map within a few minutes.' : ''); }
 
 // ---------- pages ----------
-const TABS = [['home', '🏠', 'Home'], ['ideas', '🏛️', 'Town'], ['mail', '✉️', 'Mail'], ['maptab', '🗺️', 'Map'], ['me', '🙂', 'Me']];   // 1 Dec: the lobby (Town = requests + news, Mail = messages with Vinland + knocks)
+const TABS = [['home', '🏠', 'Home'], ['ideas', '🏛️', 'Town'], ['mail', '✉️', 'Mail'], ['games', '🎮', 'Games'], ['me', '🙂', 'Me']];   // 24 Dec: Games took the Map's place; the map opens from Home. 1 Dec: the lobby (Town = requests + news, Mail = messages with Vinland + knocks)
 const OLD_TABS = [['town', 'town', 'Town'], ['times', 'news', 'Times'], ['parliament', 'parl', 'Parliament'], ['me', 'user', 'Me']];
 let tab = 'home', supCard = false, newsOpen = -1, parlOpen = false, found = null, miss = '', suggest = [], qText = '', lastUser = store.get('vin_last') || '';
 const mapLink = h => 'map/?home=' + (h.status === 'hidden' || h.villa ? h.n : encodeURIComponent(h.user));
@@ -879,15 +878,18 @@ function streakPop(g) { const d = document.createElement('div'); d.className = '
 function streakStrip() { const d = STK.d; if (!d || !d.streak) return ''; const left = d.next.at - d.streak;
   return `<button class="stk" data-a="tab" data-t="me"><span class="stf">🔥</span><span style="flex:1;min-width:0;text-align:left"><b>${d.streak}-day streak</b><small>${left} more day${left === 1 ? '' : 's'} → +${d.next.coins} coins · 🧊 ${d.freeze === 'ready' ? 'freeze ready' : 'freeze used this week'}</small></span></button>`; }
 // 24 Dec: PLAY + TODAY lead the lobby. Coins are named only when the server says race pay is on.
-const GP = { left: -1, on: false, busy: false, open: false };
+const GP = { left: -1, on: false, busy: false };
+const GB = { g: 'pen', d: {} };   // the stadium's real tables, this week
+function gbLoad(g) { if (GB.d[g]) return; GB.d[g] = { busy: true }; socApi({ action: 'game_board', game: g }).then(r => { GB.d[g] = r && r.ok ? { top: r.top || [] } : { bad: true }; if (tab === 'games') render(true); }).catch(() => { GB.d[g] = { bad: true }; if (tab === 'games') render(true); }); }
+window.VIN_GB = g => { GB.g = g; render(true); };
+function boardCard() { gbLoad(GB.g); const d = GB.d[GB.g], me = session(), un = GB.g === 'pen' ? 'goal' : 'run';
+  return `<div class="doc lob"><div class="cardh">🏆 Best this week</div><div class="seg" role="tablist">${[['pen', 'Penalties'], ['cricket', 'Cricket']].map(([k, n]) => `<button class="${GB.g === k ? 'on' : ''}" onclick="VIN_GB('${k}')">${n}</button>`).join('')}</div>${d.busy ? '<p class="sub" style="margin-top:10px">Loading…</p>' : d.bad ? '<p class="sub" style="margin-top:10px">Could not load the table. Check your internet.</p>' : d.top.length ? d.top.slice(0, 5).map((r, i) => `<div class="lrow"><span class="n m${i + 1}">${i + 1}</span><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis">@${esc(r.user)}${r.user === me ? ' (you)' : ''}</span><span class="c">${num(r.v)} ${un}${r.v === 1 ? '' : 's'}</span></div>`).join('') : `<p class="sub" style="margin-top:10px">No ${un}s yet this week. Be the first.</p>`}</div>`; }
 function gpLoad() { const se = readSession(); if (!se || GP.busy) return; GP.busy = true; socApi({ action: 'race_start', token: se.token }).then(r => { if (r && r.ok) { GP.on = true; GP.left = r.left; render(true); } }).catch(() => {}); }
 const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-function gpCard() { gpLoad(); return `<h2 class="plh">Play</h2><div class="plg"><a class="plt big" href="race/" style="background-image:url(race/card.jpg)"><span><b>Vinland Grand Prix</b><small>${GP.on ? GP.left ? GP.left + ' paid race' + (GP.left > 1 ? 's' : '') + ' left today' : 'Paid races are done for today' : '2 laps on our own Raceway'}</small></span><i>Race</i></a>
+function gpCard() { gpLoad(); return `<div class="plg"><a class="plt big" href="race/" style="background-image:url(race/card.jpg)"><span><b>Vinland Grand Prix</b><small>${GP.on ? GP.left ? GP.left + ' paid race' + (GP.left > 1 ? 's' : '') + ' left today' : 'Paid races are done for today' : '2 laps on our own Raceway'}</small></span><i>Race</i></a>
     <a class="plt" href="map/?play=pen" data-a="see-map" style="background-image:url(race/card-pen.jpg)"><span><b>Penalties</b><small>Shoot until you miss</small></span></a><a class="plt" href="map/?play=cricket" data-a="see-map" style="background-image:url(race/card-cricket.jpg)"><span><b>Cricket</b><small>Bat one over</small></span></a></div>`; }
 function dayCard() { if (!session()) return ''; const d = istToday(), races = GP.on ? GP.left < 3 : store.get('vgp_last') === d, st = store.get('vin_stadium') === d, l = [[true, 'Visit Vinland', '', ''], [races, 'Finish a Grand Prix', 'race/', 'Race'], [st, 'Play a stadium game', 'map/?play=pen', 'Play']], n = l.filter(x => x[0]).length;
   return `<div class="doc lob"><div class="cardh">✅ Today <small>${n} of 3</small></div>${l.map(([ok, t, u, b]) => `<div class="tdy${ok ? ' ok' : ''}"><span aria-hidden="true">${ok ? '✓' : ''}</span><b>${t}</b>${ok ? '<small>Done</small>' : `<a class="push sm" href="${u}" data-a="see-map">${b}</a>`}</div>`).join('')}</div>`; }
-const moreCards = x => x.join('') ? `<details class="morev"${GP.open ? ' open' : ''} ontoggle="VIN_MORE(this.open)"><summary>More in Vinland</summary>${x.join('')}</details>` : '';
-window.VIN_MORE = v => { GP.open = v; };
 function claimCard() { const f = freePlots(); if (f <= 0) return '';
   return `<a class="doc lob claimc" href="map/?see=newcity" data-a="see-map"><div class="cardh">🌾 Claim your free plot <small>${num(f)} of ${num(LAND_TOTAL)} free</small></div><p class="sub" style="margin:2px 0 0">The New City and the Countryside are open. One free plot per citizen: tap a plot on the map to claim it.</p><span class="seel" style="display:inline-block;margin-top:8px">Go to the New City →</span></a>`; }
 function builtList() { if (!dataOK) return wait(); return `${(B => B.length ? `<div class="doc lob"><div class="k">🏗️ Built in Vinland · ${B.length}</div><p class="sub" style="margin:2px 0 6px">Everything the citizens asked for that's built now. Tap to fly there.</p>${B.map(d => { const k = seeOf(d.demand, SEE_DEM), dd = stDate(d.status), names = [...new Set((d.asked_by.match(/@[a-z0-9._]+/gi) || []).map(x => x.slice(1)))];
@@ -908,11 +910,11 @@ function newsCard() { const n = news()[0]; if (!n) return ''; const [hd] = headl
 const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
-    if (su && h) return `${mapCard(h, su)}${streakStrip()}${gpCard()}${dayCard()}${claimCard()}${buildsCard()}${newsCard()}${moreCards([hotdCard(), partiesCard(), focusCard(), neighboursCard(h)])}${supportCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
+    if (su && h) return `${mapCard(h, su)}${streakStrip()}${dayCard()}${claimCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
     if (su) return `
       <div class="doc lob" style="text-align:center">${(pd => pd && pd.user === su && pd.state === 'waiting' ? `<b class="h">You're in, @${esc(su)} 🙌</b><p class="sub">Every home is taken right now and new ones are being built. You're <b>#${num(pd.pos)}</b> in line: your home shows here the moment it's ready.</p>` : `<b class="h">${dataOK ? 'Your home is being built' : 'Opening Vinland…'}</b><p class="sub">${dataOK ? 'It shows here in a minute or two.' : 'One moment.'}</p>`)(pendGet())}${dataOK ? '<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="retry">Check again</button></div>' : ''}</div>
-      ${mapCard(null, su)}${gpCard()}${claimCard()}${buildsCard()}${newsCard()}${moreCards([hotdCard(), partiesCard(), focusCard()])}${supportCard()}`;
-    return `${mapCard(null, '')}<a class="push g igbig" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span><span><b>Follow + comment HOME</b><small>That's how you get your free home here</small></span></a>${gpCard()}<div class="doc frame" id="findbox"><label class="h" for="q">Find my home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
+      ${mapCard(null, su)}${claimCard()}`;
+    return `${mapCard(null, '')}<a class="push g igbig" href="${IG}" target="_blank" rel="noopener" data-a="go-ig"><span>📸</span><span><b>Follow + comment HOME</b><small>That's how you get your free home here</small></span></a><div class="doc frame" id="findbox"><label class="h" for="q">Find my home</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username.</p>
       <form class="field" data-a="find-form"><input id="q" type="search" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@yourusername" value="${esc(qText)}" enterkeyhint="search"><button class="push g" style="flex:0 0 96px" type="submit">${ic('search', 16)}Find</button></form>
       ${!dataOK ? `<p class="err">${loadErr ? 'We could not reach the citizens list. Check your internet and try again.' : 'Loading the citizens list…'}</p>${loadErr ? '<div class="row" style="margin-top:8px"><button class="push sm" data-a="retry">Try again</button></div>' : ''}` : ''}
       ${found ? homeCard(found) + `<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="code-me">This is me: log in</button></div>` : ''}
@@ -921,13 +923,14 @@ const P = {
         <p class="p" style="margin-top:8px">Comment <b>HOME</b> on any of our reels. Your home shows up right here in about a minute. (We can't reply in DMs right now, so just check here.)</p>
         <div class="row" style="margin-top:10px"><a class="push g" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">Open @buildacountry</a></div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#e3eedb;color:#1f5446;font-size:13.5px"><span class="cldot"></span>Checking for your home… keep this page open</div></div>` : ''}</div>
-      ${claimCard()}${buildsCard()}${newsCard()}${moreCards([beachStrip(), hotdCard(), partiesCard(), focusCard()])}${supportCard()}`;
+      `;
   },
+  games() { return `<div class="mast"><b>Games</b></div>${gpCard()}${boardCard()}`; },
   ideas() {
     const su = session(), se = readSession(), h = su ? byUser.get(su) : null; if (!RQ.loaded && !RQ.failed && !RQ.busy) { RQ.busy = true; rqLoad().finally(() => { RQ.busy = false; }); }
       const q = RQ.q.trim().toLowerCase(), qf = r => !q || r.text.toLowerCase().includes(q) || String(r.username).toLowerCase().includes(q), bd = rqBoard(), list = (RQ.view === 'done' ? RQ.done : bd.race).filter(qf), here = RQ.view === 'done' ? [] : bd.here.filter(qf);
     if (RQ.view !== 'done' && RQ.sort === 'new') list.sort((a, b) => b.id - a.id);
-    if (RQ.town === 'news') return townSeg() + P.news().replace(/<div class="mast">[\s\S]*?<\/div>/, '');
+    if (RQ.town === 'news') return townSeg() + hotdCard() + partiesCard() + P.news().replace(/<div class="mast">[\s\S]*?<\/div>/, '');
     if (RQ.town === 'votes') return townSeg() + P.parliament();
     if (RQ.town === 'built') return townSeg() + builtList();
     const rqRow = (r, i, done) => { const on = RQ.sup.has(r.id), mine = session() === String(r.username).toLowerCase(), b = done ? rqBuilt(r.text) : null, rank = !done && RQ.sort !== 'new' && !RQ.q.trim();
@@ -1031,12 +1034,12 @@ const P = {
         <button class="mtile" data-a="sh-open" data-v="wallet"><span class="e">🪙</span><span><b>Wallet</b><small>${SH.ready ? num(SH.coins) + ' coins' : 'Your coins'}</small></span></button>
         <button class="mtile" data-a="sh-open" data-v="shop"><span class="e">🛍️</span><span><b>Shop</b><small>Looks and home decor</small></span></button></div>
       <div class="doc lob mlist"><a href="${mapLink(h)}" data-a="go-map">🏡 My home <span>›</span></a>${STK.d ? `<div class="mli">🔥 Streak: <b>${STK.d.streak} day${STK.d.streak === 1 ? '' : 's'}</b> · best ${STK.d.best} <span class="tsw">🧊 ${STK.d.freeze === 'ready' ? 'Freeze ready' : 'Freeze used'}</span></div>` : ''}<button data-a="me-sec" data-v="friends">👥 Friends${fr.length ? ' · ' + fr.length : ''} <span>${ME.sec === 'friends' ? '⌄' : '›'}</span></button><button data-a="me-sec" data-v="stamps">🎖️ My stamps <span>${ME.sec === 'stamps' ? '⌄' : '›'}</span></button><button data-a="sup-open">💛 Support Vinland <span>›</span></button><button data-a="hotd-opt" aria-pressed="${HD.out === false}">🏆 Pick my home for Home of the day <span class="tsw${HD.out === false ? ' on' : ''}">${HD.out === undefined ? (hotdOptLoad(), '…') : HD.out ? 'Off' : 'On'}</span></button><button data-a="logout" class="out">Log out</button></div>
-      ${ME.sec === 'friends' ? friendsHTML : ME.sec === 'stamps' ? stampsHTML : ''}`; }
+      ${ME.sec === 'friends' ? friendsHTML : ME.sec === 'stamps' ? stampsHTML : ''}${neighboursCard(h)}${supportCard()}`; }
     if (su) return `<div class="doc lob" style="background:var(--navy);color:var(--goldlt);border-color:var(--navy)"><b style="color:#fff;font:700 18px var(--serif)">@${esc(su)}</b><small style="color:var(--goldlt)">${dataOK ? 'Your home is on its way: it shows here within about 5 minutes.' : 'Loading your home…'}</small></div>${soonHTML}${out}`;
     return `<div class="doc frame" style="text-align:center"><div style="font-size:30px">🔑</div><div id="clBox" style="margin-top:4px">${clHTML()}</div></div>
       <div class="doc lob"><label class="h" for="pq" style="font-size:16px">Look at a passport</label>
         <form class="field" data-a="pp-form"><input id="pq" type="search" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@username" value="${esc(lastUser)}"><button class="push g" style="flex:0 0 72px" type="submit">Open</button></form><p class="err" id="pperr"></p></div>
-      ${soonHTML}`;
+      ${supportCard()}`;
   }
 };
 const wait = () => `<p class="load">${loadErr ? 'We could not reach the citizens list.' : 'Opening Vinland…'}</p>${loadErr ? '<div class="row"><button class="push" data-a="retry">Try again</button></div>' : ''}`;
@@ -1406,14 +1409,14 @@ function appView(t) { try { if (window.goatcounter && window.goatcounter.count) 
 // the tab bar: built once; a switch only moves the highlight (rebuilding it on every tap kept old buttons alive on phones)
 function navSet(html) { const n = $('#nav'); if (!n) return; const key = html.replace(/ class="on"| class=""|aria-current="(page|false)"/g, '');
   if (n.dataset.k !== key) { n.innerHTML = html; n.dataset.k = key; return; }
-  n.querySelectorAll('button[data-t]').forEach(b => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }); }
+  n.querySelectorAll('button[data-t]').forEach(b => { const on = b.dataset.t === (tab === 'maptab' ? 'home' : tab); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }); }
 // tabs: each switch is one Back step; the Map tab shows the live map instead of re-drawing a page
 P.maptab = () => '<div style="height:50vh"></div>';
 setTab = function (t, push) { t = ({ town: 'home', times: 'news', parliament: 'news' })[t] || t; if (!P[t]) t = 'home'; const was = tab;
   if (t !== was) { track('site-' + t); appView(t); } tab = t;
   if (push !== false && t !== was) try { history.pushState({ tab: t }, '', t === 'home' ? location.pathname + location.search : '#' + t); } catch (e) {}
   const T0 = performance.now(); if (t === 'maptab') { if (!APP.src) mapLoad(''); mapShow(true); } else if (was === 'maptab' || document.body.classList.contains('mapon')) mapShow(false);
-  if (t === 'maptab') navSet($('#nav').innerHTML.replace(/ class="on"/g, ' class=""'));   // the Map tab: just move the highlight
+  if (t === 'maptab') navSet($('#nav').innerHTML.replace(/ class="on"/g, ' class=""'));   // the map: opened from Home, so Home stays lit
   else render();
   requestAnimationFrame(() => requestAnimationFrame(() => { APP.lastSwitch = Math.round(performance.now() - T0); })); };   // test: how long a switch took (to the next painted frame)
 // links into the map (My home, See on map, Visit…) open inside the app; the game links stay pages of their own

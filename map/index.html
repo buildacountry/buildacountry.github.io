@@ -157,6 +157,7 @@ html body #backBtn, #v2d .b2 a.vback { order: 0; white-space: nowrap; display: f
 @media (min-width: 900px) { html body .search { flex: 0 1 520px; } html body .topbar { justify-content: flex-start; } .topbar .mechip { margin-left: auto; } }
 @media (max-width: 380px) { #backBtn span, #v2d .b2 a.vback span { display: none; } .mechip { max-width: 86px; } }
 #modeSw { top: calc(env(safe-area-inset-top, 0px) + 70px) !important; }
+#cchip { display: none !important; }
 body .controls { top: auto !important; }
 .laponly { opacity: .55; }
 /* ===== 12 Nov: 2D | 3D switch, loading screen, 2D plan (colours match the site: navy, gold, cream) ===== */
@@ -169,11 +170,6 @@ body .controls { top: auto !important; }
 #modeSw { position: fixed; z-index: 45; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 72px); display: flex; padding: 3px; background: #fffaf0; border: 1px solid rgba(80,60,40,.16); border-radius: 12px; box-shadow: 0 4px 12px -6px rgba(60,40,20,.35); }
 #modeSw button { border: 0; background: none; color: #2f2b28; min-width: 46px; height: 38px; border-radius: 9px; font: 600 13px Poppins, sans-serif; cursor: pointer; } #modeSw button[aria-pressed=true] { background: #2f2b28; color: #fbf6ec; }
 #cchip { position: fixed; z-index: 45; left: 120px; top: calc(env(safe-area-inset-top, 0px) + 72px); height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 6px; background: #fffaf0; border: 1px solid rgba(80,60,40,.16); border-radius: 12px; box-shadow: 0 4px 12px -6px rgba(60,40,20,.35); color: #2f2b28; font: 500 13px Poppins, sans-serif; white-space: nowrap; }
-#goBar { position: fixed; z-index: 44; left: 0; right: 62px; top: calc(env(safe-area-inset-top, 0px) + 126px); display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 12px 8px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-#goBar::-webkit-scrollbar { display: none; }
-#goBar a, #goBar button { flex: none; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid rgba(80,60,40,.16); border-radius: 12px; background: #fffaf0; color: #2f2b28; font: 600 13px Poppins, sans-serif; text-decoration: none; cursor: pointer; box-shadow: 0 4px 12px -6px rgba(60,40,20,.35); }
-#goBar a:first-child { background: #ffc446; border-color: #d99a1c; }
-body.walking #goBar, body.panel-open #goBar, body.searching2d #goBar { display: none; }
 #cchip img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; } #cchip b { font-weight: 700; font-variant-numeric: tabular-nums; }
 body.walking #cchip, body.panel-open #cchip, body.searching2d #cchip, body.walking #modeSw, body.panel-open #modeSw, body.searching2d #modeSw, body.searching2d #v2d .z2 { display: none; }
 #vtoast { position: fixed; z-index: 55; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); max-width: min(92vw, 420px); background: #2f2b28; color: #fbf6ec; font: 500 13px/1.4 Poppins, sans-serif; padding: 10px 14px; border-radius: 12px; text-align: center; }
@@ -400,7 +396,6 @@ if (/[?&]cozy\b/.test(location.search) && /[?&]hud\b/.test(location.search)) doc
   <div id="c2" hidden aria-live="polite"></div></div>
 <div id="cchip" aria-live="polite"><img src="../thumb-house.jpg" alt="" width="28" height="28"><b id="cchipN">…</b><span>citizens</span></div>
 <div id="modeSw" role="group" aria-label="Map view"><button data-m="2d" aria-pressed="false">2D</button><button data-m="3d" aria-pressed="false">3D</button></div>
-<nav id="goBar" aria-label="Things to do"><a href="../race/" target="_top">🏁 Race</a><button data-g="pen">⚽ Penalties</button><button data-g="cricket">🏏 Cricket</button><button data-g="newcity">🌾 Free plots</button><button data-g="arena">🥊 Arena</button><button data-g="beach">🏖️ Beach</button></nav>
 <div id="vload" hidden><div class="vbox"><svg width="44" height="55" viewBox="0 0 80 100" aria-hidden="true"><path d="M40 4L6 18v36c0 20 14 32 34 42 20-10 34-22 34-42V18z" fill="none" stroke="#c9a24a" stroke-width="4" stroke-linejoin="round"/><path d="M40 20l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#c9a24a"/><path d="M28 62V44h-3v-8h6v4h5v-4h8v4h5v-4h6v8h-3v18" fill="#c9a24a"/><path d="M10 66c8-6 14-6 22 0s14 6 22 0 10-5 16-2M16 78c7-5 12-5 18 0s11 5 17 0 8-4 12-3" fill="none" stroke="#c9a24a" stroke-width="5" stroke-linejoin="round"/></svg>
   <b>Building Vinland…</b><small>Starting…</small><div class="bar"><i></i></div><button type="button">Open the quick 2D map instead</button></div></div>
 <div id="vtoast" hidden role="status"></div>
@@ -429,7 +424,8 @@ window.VIN_NAV = search => { const p = new URLSearchParams(search || ''); p.dele
   if (see || plot) { if (window.__vin3D) { setMode('3d', true); if (see && window.VIN3D_SEE) window.VIN3D_SEE(see); if (plot && window.CPLOT && CPLOT.goPlot) CPLOT.goPlot(plot); } else want3D(); }
   const pl = p.get('play'); if (pl === 'pen' || pl === 'cricket') { window.VinPenStart(pl); return; }
   if (!home && !see && !plot && V.me && mode === '2d') { goTo(V.me, 3.4); card(V.me); } };
-window.VIN_APP = { hide() { window.VIN_APPHIDE = true; }, show() { window.VIN_APPHIDE = false; if (window.VIN_KICK) window.VIN_KICK(1500); try { wake(); } catch (e) {} } };
+window.VIN_APP = { hide() { window.VIN_APPHIDE = true; }, show() { window.VIN_APPHIDE = false; if (PHONE && !WEAK && mode === '2d' && !V.stay2d && !window.PEN_ON && LS.get('vin_map_auto2') !== '2d' && !(navigator.connection && navigator.connection.saveData)) want3D();   // 24 Dec: the good-looking map opens by itself; the speed check goes back to 2D on a slow phone
+    if (window.VIN_KICK) window.VIN_KICK(1500); try { wake(); } catch (e) {} } };
 if (APPM) { const st = document.createElement('style'); st.textContent = 'html body.app-in #backBtn, html body.app-in #v2d .b2 a.vback{display:none!important}'; document.documentElement.classList.add('app-in'); if (document.body) document.body.classList.add('app-in'); else document.addEventListener('DOMContentLoaded', () => document.body.classList.add('app-in')); document.head.appendChild(st);
   document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; }   // links to the site (Me, Visit @name…) switch the app's tab instead of loading the site in here
     if (u.origin !== location.origin || !/^\/(index\.html)?$/.test(u.pathname)) return; e.preventDefault(); e.stopPropagation(); appSay({ t: 'site', href: u.search + u.hash }); }, true); }   // the Vinland Builder: /map/?edit, laptop only
@@ -513,9 +509,9 @@ window.VIN_WANT3D = () => APP3.want;
 function bg3D() { if (started3d || !hasGL) return; window.__vinBG = true; start3D(true); }
 function want3D() { if (window.__vin3D) { APP3.want = false; chip3D(false); setMode('3d', true); return; } APP3.want = true; chip3D(true); bg3D(); }
 // Speed check on phones (only when the person has not chosen a view): the 3D map reports its real frame times for the first moments.
-function frameTime(ms) { if (judged || !PHONE || (window.VDH && window.VDH.state.on) || qs.get('view') || /[?&]life\b/.test(location.search) || LS.get('vin_map_mode') || LS.get('vin_map_auto')) return; samples.push(ms);
+function frameTime(ms) { if (judged || !PHONE || (window.VDH && window.VDH.state.on) || qs.get('view') || /[?&]life\b/.test(location.search) || LS.get('vin_map_mode') || LS.get('vin_map_auto2')) return; samples.push(ms);
   if (samples.length < 45) return; judged = true; const s = samples.slice(8).sort((a, b) => a - b), med = s[s.length >> 1];
-  if (med > 50) { LS.set('vin_map_auto', '2d'); setMode('2d'); toast('3D is slow on this phone, so here is the quick 2D map. Tap 3D any time.'); } else LS.set('vin_map_auto', '3d'); }
+  if (med > 50) { LS.set('vin_map_auto2', '2d'); setMode('2d'); toast('3D is slow on this phone, so here is the quick 2D map. Tap 3D any time.'); } else LS.set('vin_map_auto2', '3d'); }
 
 // ---------- 2D plan ----------
 const B = { x0: -1950, z0: -900, x1: 3520, z1: 4300 };   // the part of the world Maps mode shows, in metres (14 Dec: the airport, then the New City and the Countryside; it still opens on the town)
@@ -797,7 +793,7 @@ function init2D() {
 function setMode(m, byUser) {
   if (APPM && m === '3d' && !window.__vin3D) { if (mode !== '2d') setMode('2d'); want3D(); return; }   // 18 Dec (app): stay on 2D until 3D is built
   if (m === '3d' && !hasGL) { toast('This phone cannot show 3D. Here is the 2D map.'); m = '2d'; }
-  mode = m; if (byUser && !PHONE) LS.set('vin_map_mode', m);
+  if (byUser) V.stay2d = m === '2d'; mode = m; if (byUser && !PHONE) LS.set('vin_map_mode', m);
   document.body.classList.toggle('mode2d', m === '2d'); V.el.hidden = m !== '2d';
   document.querySelectorAll('#modeSw button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
   api.paused = m !== '3d';
@@ -807,7 +803,6 @@ const api = window.VIN_BOOT = { paused: false, PHONE, toast, citizensText, refre
   ready() { if (!window.__vinReady) window.__vinReady = performance.now(); hideLoad(); },
   fail(msg) { hideLoad(); setMode('2d'); toast(msg || '3D could not start here. Showing the quick 2D map.'); } };
 if (/[?&]edit\b/.test(location.search) && PHONE) setTimeout(() => toast('Builder works on laptop. Open this page on a laptop to edit the map.', 6000), 1200);
-if (window.__czGame || /[?&](cozy|life|edit|game|film)\b/.test(location.search)) $('#goBar').remove(); else $('#goBar').addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (!g) return; const k = g.dataset.g; if (k === 'pen' || k === 'cricket') window.VinPenStart(k); else if (APPM || window.__vin3D) window.VIN_NAV('?see=' + k); else { try { history.replaceState(null, '', location.pathname + '?see=' + k); } catch (er) {} setMode('3d', true); } });
 $('#modeSw').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m, true); });
 $('#vload button').addEventListener('click', () => { hideLoad(); setMode('2d', true); });
 if (!ST) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:0;display:grid;place-items:center;font:16px sans-serif">The map could not load. Refresh to try again.</p>'); return; }
@@ -6298,7 +6293,7 @@ await VYLD(); document.getElementById('loading').remove();
 await VYLD(); showKey('welcome');
 await VYLD(); if (matchMedia('(max-width: 720px)').matches) setMin(true);
 await VYLD(); const narrow = matchMedia('(max-width: 720px)').matches;
-await VYLD(); setTimeout(() => selected || fly ? null : narrow ? flyTo(new THREE.Vector3(0, 5, 10), new THREE.Vector3(62, 70, 96), 1800) : flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(150, 160, 220), 1800), 500);
+await VYLD(); setTimeout(() => selected || fly ? null : narrow ? flyTo(new THREE.Vector3(0, 15, 0), new THREE.Vector3(60, 34, 122), 1800) : flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(150, 160, 220), 1800), 500);
 // ================= WEBSITE V2: tabs, panels, layout =================
 // Extra published tabs of the same Google Sheet (paste their CSV links here once published).
 await VYLD(); const DEMANDS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSbuVVGreJu5G0VW4DHteLllNI05PbAa-pShOZfeH45xcBwKN_PCqBHnmzWdsd4GabY1-vRv_uCBeA0/pub?gid=897772866&single=true&output=csv';
