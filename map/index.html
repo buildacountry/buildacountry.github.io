@@ -671,7 +671,7 @@ async function socDo(body, okMsg) { const se = socSess(), kn = body.action === '
   if (kn) { SOC.knocked.add(body.to); toast('You knocked on the door 👋', 2600); wake(); if (V.sel) card(V.sel); }   // instant; the server confirms
   try { const r = await socApi(Object.assign({ token: se.token }, body));
     if (r && r.ok) { if (kn) { if (r.friends) { SOC.friends.add(body.to); toast('You and @' + body.to + ' are friends now 💛', 2600); } } else if (okMsg) toast(okMsg, 3200); }
-    else { if (kn) SOC.knocked.delete(body.to); toast(r && r.msg ? r.msg : r && r.error === 'no session' ? 'Please log in again: DM KEY to @buildacountry.' : 'That did not work. Try again.', 3200); }
+    else { if (kn) SOC.knocked.delete(body.to); toast(r && r.msg ? r.msg : r && r.error === 'no session' ? 'Please log in again from the Home page.' : 'That did not work. Try again.', 3200); }
   } catch (e) { if (kn) SOC.knocked.delete(body.to); toast('No internet. Try again.', 2600); }
   SOC.busy = false; if (body.action === 'knock') { wake(); if (V.sel) card(V.sel); } else socLoad(); }
 function nbs2D(h) { if (h.villa) return []; const flat = !!h.bid;
@@ -7902,7 +7902,7 @@ await VYLD(); function shiftScene() { const S5 = window.VSOC; if (!S5) return; c
 await VYLD(); { const pb = document.getElementById('playBtn'), me = () => { const S5 = window.VSOC; return S5 && S5.user ? homes.find(h => h.status === 'active' && h.user.toLowerCase() === S5.user) : null; };
   const run = code => eval(code);   // play.js runs inside the map, so it can use the walk and drive code that is already here. It is loaded only when Play is pressed.
   if (pb && !PHONE) { pb.hidden = false;
-    pb.onclick = () => { if (!me()) { if (BOOT && BOOT.toast) BOOT.toast(window.VSOC && window.VSOC.user ? 'Your home is not on the map yet. Play opens when it is built.' : 'Play is for citizens. Log in first: DM KEY to @buildacountry.', 4200); return; }
+    pb.onclick = () => { if (!me()) { if (BOOT && BOOT.toast) BOOT.toast(window.VSOC && window.VSOC.user ? 'Your home is not on the map yet. Play opens when it is built.' : 'Play is for citizens. Log in first from the Home page.', 4200); return; }
       if (window.VPLAY) { window.VPLAY.start(); return; } pb.disabled = true;
       fetch('play.js?v=9dec').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { run(t + '\n//# sourceURL=play.js'); pb.disabled = false; if (window.VPLAY) window.VPLAY.start(); }).catch(() => { pb.disabled = false; if (BOOT && BOOT.toast) BOOT.toast('Play could not load. Check your internet and try again.', 3600); }); }; } }
 // THE VINLAND BUILDER (14 Nov): /map/?edit on a laptop. builder.js is downloaded only then, and runs inside the map like play.js. Visitors never load it.
