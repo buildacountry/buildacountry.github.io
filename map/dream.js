@@ -62,7 +62,8 @@
   document.head.appendChild(css);
   const mk = (id, tag) => { const e = document.createElement(tag || 'div'); e.id = id; e.hidden = true; document.body.appendChild(e); return e; };
   const tr = mk('dhT'), pick = mk('dhPick'), fsRow = mk('dhFs'), hint = mk('dhHint'), back = mk('dhBack', 'button'); back.textContent = '← Back';
-  back.addEventListener('click', () => { if (S.dirty && !S.sure) { S.sure = 1; toast('Not saved yet. Tap Back again to leave without saving'); setTimeout(() => { S.sure = 0; }, 3500); return; } close(); });
+  function leave() { if (S.dirty && !S.done && !S.sure) { S.sure = 1; toast('Not saved yet. Tap again to leave without saving'); setTimeout(() => { S.sure = 0; }, 3500); return; } if (!S.keep && !S.busy) forget(); close(); }   // 24 Dec: Back and ✕ both ask once
+  back.addEventListener('click', leave);
   const roofSvg = k => `<svg id="dhRoof" viewBox="0 0 46 30"><rect x="9" y="15" width="28" height="13" fill="#f3e3c8" stroke="#2b2420" stroke-width="1.5"/>${k === 'gable' ? '<path d="M6 16 L23 3 L40 16 Z" fill="#c0603c" stroke="#2b2420" stroke-width="1.5"/>' : k === 'hip' ? '<path d="M6 16 L16 5 L30 5 L40 16 Z" fill="#c0603c" stroke="#2b2420" stroke-width="1.5"/>' : '<rect x="7" y="11" width="32" height="5" fill="#3a3a3a" stroke="#2b2420" stroke-width="1.5"/>'}</svg>`;
   const sizeSvg = k => { const r = k === 'small' ? [16, 14, 14, 12] : k === 'medium' ? [12, 11, 22, 16] : [9, 10, 22, 18]; return `<svg viewBox="0 0 46 34" width="46" height="34"><rect x="1" y="1" width="44" height="32" rx="3" fill="#cfe3b4" stroke="#8aa86a"/><rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="#c0603c" stroke="#2b2420" stroke-width="1.2"/>${k === 'large' ? '<rect x="32" y="16" width="7" height="12" fill="#8d8a85" stroke="#2b2420" stroke-width="1.2"/>' : ''}</svg>`; };
   const toast = m => M.toast && M.toast(m, 2400);
@@ -99,7 +100,7 @@
     if (bump && c.animate) c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 250 }); }   // no forced page layout (slow phones)
   function drawUndo() { const u = tr.querySelector('[data-a=undo]'); if (u) u.disabled = !S.undo.length; }
   tr.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; const R = S.rec, d = b.dataset; G3.SFX.wake();
-    if (d.a === 'close') return close(); if (S.done || d.a === 'share') return;
+    if (d.a === 'close') return leave(); if (S.done || S.busy || d.a === 'share') return;
     if (d.a === 'next') { S.step++; S.seen.add(S.step); return draw(); } if (d.a === 'back') { S.step = S.step === SAVE ? GARDEN : S.step - 1; return draw(); } if (d.a === 'save') return save();
     if (d.a === 'done') return doneOrbit(); if (d.a === 'undo') return undo();
     if (d.a === 'mute') { G3.SFX.muted = !G3.SFX.muted; b.textContent = G3.SFX.muted ? '🔇' : '🔊'; return; }
@@ -134,16 +135,16 @@
     S.rec.a = (S.rec.a || []).filter(r => { for (let i = r[1]; i <= r[3]; i++) for (let j = r[2]; j <= r[4]; j++) if (S.L.isHouse(i, j) || o0.has(i + ',' + j)) return false; return true; });
     const n = n0 - S.rec.s.length - S.rec.pt.length; if (n > 0) toast(n + ' piece' + (n > 1 ? 's were' : ' was') + ' in the way and came off'); }
   const pack = () => JSON.stringify({ fe: S.rec.fe, pt: S.rec.pt, s: S.rec.s, a: S.rec.a, b: S.rec.b, fs: S.rec.fs, sh: S.houseShift, size: S.size });
-  function snapshot() { S.undo.push(pack()); if (S.undo.length > 20) S.undo.shift(); }
+  function snapshot() { flush(); S.undo.push(pack()); if (S.undo.length > 20) S.undo.shift(); }
   function restore(u, quiet) { const o = JSON.parse(u); Object.assign(S.rec, { fe: o.fe, pt: o.pt, s: o.s, a: o.a || [], b: o.b, fs: o.fs }); S.houseShift = o.sh; S.size = o.size; if (quiet) S.L.live = false; rebuild(); S.L.forgetGone(S.rec); S.L.live = true; }
-  function undo() { const u = S.undo.pop(); if (!u) return; restore(u, true); draw(); G3.SFX.pat(); }
+  function undo() { flush(); const u = S.undo.pop(); if (!u) return; restore(u, true); draw(); G3.SFX.pat(); }
 
   // ================= drawing: one finger =================
   const ray = new T.Raycaster(), ndc = new T.Vector2(), gplane = new T.Plane(new T.Vector3(0, 1, 0), -0.52), hitV = new T.Vector3(), cv = M.renderer.domElement;
   function worldAt(x, y) { const r = cv.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, M.camera); return ray.ray.intersectPlane(gplane, hitV) ? hitV.clone() : null; }
   function localAt(x, y) { const w = worldAt(x, y); if (!w) return null; const q = S.q, dx = w.x - q.x, dz = w.z - q.z, c = Math.cos(q.ry), sn = Math.sin(q.ry); return [dx * c - dz * sn, dx * sn + dz * c]; }
   const gridAt = p => [p[0] + H(), p[1] + H()];   // plot metres → grid units (cells / corners)
-  function startStroke(x, y) { const p = localAt(x, y); if (!p) return; const g = gridAt(p), t = S.tool;
+  function startStroke(x, y) { const p = localAt(x, y); if (!p) return; flush(); const g = gridAt(p), t = S.tool;
     S.stroke = { tool: t, pre: pack(), fx: x, fy: y, n: 0, last: g };
     if (t === 'pool' || t === 'pond' || t === 'field' || t === 'barn' || t === 'silo') { S.stroke.g0 = g; S.stroke.g1 = g; ghostAt(S.stroke); }
     else if (t === 'fence') { const a = [Math.max(0, Math.min(N(), Math.round(g[0]))), Math.max(J0(), Math.min(J1() + 1, Math.round(g[1])))]; Object.assign(S.stroke, { A: a, axis: null, base: S.rec.fe.slice(), done: [], live: [] }); }
@@ -212,13 +213,14 @@
     if (st.full) toast(`Your garden is full (${maxP()} plants)`);
     if (st.pre !== pack()) { S.undo.push(st.pre); if (S.undo.length > 20) S.undo.shift(); S.dirty = true; }   // one stroke = one undo
     garden(); drawUndo(); count(); vel.set(0, 0, 0); }
-  function doneOrbit() { if (S.orbiting) return; S.orbiting = true; if (S.stroke) endStroke(); if (S.gridG) S.gridG.visible = false; tr.hidden = true; fsRow.hidden = true; hideHint(); M.controls.enabled = false;
-    const t = M.controls.target.clone(), q = S.q, ctr = new T.Vector3(q.x, 0, q.z), off0 = M.camera.position.clone().sub(t), r0 = off0.length(), a0 = Math.atan2(off0.x, off0.z), el0 = Math.asin(off0.y / r0), r1 = (S.farm ? 62 : 50), el1 = .62, sweep = 2.3, T0 = performance.now(), D2 = 2600;
-    const f = now => { const u = Math.min(1, (now - T0) / D2), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, a = a0 + sweep * e, el = el0 + (el1 - el0) * e, r = r0 + (r1 - r0) * e;
+  function doneOrbit() { if (S.orbiting) return; S.orbiting = true; const run = S.run; if (S.stroke) endStroke(); flush(); if (S.gridG) S.gridG.visible = false; tr.hidden = true; fsRow.hidden = true; hideHint(); M.controls.enabled = false;
+    const t = M.controls.target.clone(), q = S.q, ctr = new T.Vector3(q.x, M.camera.aspect < .8 ? -9 : -1, q.z), off0 = M.camera.position.clone().sub(t), r0 = off0.length(), a0 = Math.atan2(off0.x, off0.z), el0 = Math.asin(off0.y / r0), tall = Math.max(1, Math.min(1.75, 1.05 / M.camera.aspect)), r1 = (S.farm ? 62 : 50) * tall, el1 = .56, front = q.ry - .5, sweep = Math.PI * 2 + Math.atan2(Math.sin(front - a0), Math.cos(front - a0)),   // 24 Dec: one full turn that ends on the front of the house, all of it in view (it stopped behind the house)
+      T0 = performance.now(), D2 = 2600;
+    const f = now => { if (!S.on || S.run !== run) return; const u = Math.min(1, (now - T0) / D2), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, a = a0 + sweep * e, el = el0 + (el1 - el0) * e, r = r0 + (r1 - r0) * e;
       const tg = t.clone().lerp(ctr, e); M.controls.target.copy(tg); M.camera.position.set(tg.x + Math.sin(a) * Math.cos(el) * r, tg.y + Math.sin(el) * r, tg.z + Math.cos(a) * Math.cos(el) * r); M.camera.lookAt(tg); M.kick(120);
       if (u < 1) requestAnimationFrame(f); else { S.orbiting = false; S.step = SAVE; tr.hidden = false; draw(); } };
     requestAnimationFrame(f); }
-  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (S.ghost) S.ghost.visible = false; restore(st.pre, true); count(); }   // a second finger came: it was a camera move after all
+  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (S.ghost) S.ghost.visible = false; const was = S.dirty; if (pack() !== st.pre) restore(st.pre, true); S.dirty = was; count(); }   // a second finger came: it was a camera move after all
   // pieces popping in: sound, puff, buzz
   let lastRustle = 0, lastBuzz = 0;
   const buzz = () => { const t = performance.now(); if (navigator.vibrate && t - lastBuzz > 45) { lastBuzz = t; try { navigator.vibrate(5); } catch (e) {} } };   // Android only; iPhones skip quietly
@@ -291,8 +293,9 @@
     if (!building()) return; e.stopImmediatePropagation(); ptrs.delete(e.pointerId);
     if (ptrs.size < 2) g2 = null; if (!ptrs.size) lock = false; if (S.stroke && !ptrs.size) endStroke(); };
   cv.addEventListener('pointerup', up, true); cv.addEventListener('pointercancel', up, true);
+  cv.addEventListener('wheel', e => { if (!building()) return; e.preventDefault(); e.stopImmediatePropagation(); const c = M.controls.target, off = M.camera.position.clone().sub(c); off.setLength(Math.max(16, Math.min(170, off.length() * Math.exp(e.deltaY * .0012)))); M.camera.position.copy(c).add(off); M.camera.lookAt(c); M.kick(); }, { capture: true, passive: false });   // laptops have no second finger
   // ---- the house: long-press and slide (1 m steps; the gate and the door path follow) ----
-  function startHouse(x, y) { const c = cellAt(x, y); if (!c) return; houseDrag = { from: c, b: S.rec.b.map(v => v.slice()), shift: (S.houseShift || [0, 0]).slice() }; M.controls.enabled = false; snapshot(); drawUndo(); buzz(); toast('Slide to move your house'); }
+  function startHouse(x, y) { const c = cellAt(x, y); if (!c) return; flush(); houseDrag = { from: c, b: S.rec.b.map(v => v.slice()), shift: (S.houseShift || [0, 0]).slice() }; M.controls.enabled = false; snapshot(); drawUndo(); buzz(); toast('Slide to move your house'); }
   function moveHouse(x, y) { const c = cellAt(x, y); if (!c) return; const di = c[0] - houseDrag.from[0], dj = c[1] - houseDrag.from[1], nb = houseDrag.b.map(v => [v[0] + di, v[1] + dj, v[2] + di, v[3] + dj, v[4], v[5]]);
     if (JSON.stringify(nb) === JSON.stringify(S.rec.b)) return; if (houseOK(nb)) { S.rec.b = nb; S.houseShift = [houseDrag.shift[0] + di, houseDrag.shift[1] + dj]; rebuild(); G3.SFX.pat(); } else if (!houseDrag.warned) { houseDrag.warned = 1; toast('Your house stays inside the fence, 3 m from the front'); } }
 
@@ -300,14 +303,15 @@
   function openStarter() { pick.style.bottom = (innerHeight - tr.getBoundingClientRect().top + 10) + 'px';
     pick.innerHTML = `Start me off with a ready garden<div style="font:600 12px Poppins,system-ui;color:#7a6a58">It replaces your garden now. You can change everything after (or Undo).</div><div class="cards"><button class="cd" data-p="cosy"><i>🌳</i>Cosy</button>${S.farm ? '<button class="cd" data-p="farm"><i>🐄</i>Farm</button>' : '<button class="cd" data-p="party"><i>🏊</i>Party</button>'}<button class="cd" data-p="x"><i>✕</i>Not now</button></div>`; pick.hidden = false; }
   pick.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick.hidden = true; if (b.dataset.p !== 'x') starter(b.dataset.p); });
-  function starter(kind) { snapshot(); const R = S.rec, n = N(), j0 = J0(), j1 = J1(), fe = [];
+  function starter(kind) { flush(); snapshot(); const R = S.rec, n = N(), j0 = J0(), j1 = J1(), fe = [];
     for (let x = 0; x < n; x++) fe.push([x, j0, 0], [x, j1 + 1, 0]); for (let z = j0; z <= j1; z++) fe.push([0, z, 1], [n, z, 1]);   // a fence all round (the gate comes by itself)
-    R.fe = fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2])); R.s = []; R.pt = []; R.a = []; S.L.live = false; garden(); S.L.live = true;
-    const dc = S.L.doorCol(), dr = S.L.doorRow() + 1, o = occ(), ok = [], fit = p => { if (ok.length >= maxP() - 2 || !plantOK(p[0], p[1], p[2], o)) return; ok.push(p); const f = FOOT[p[0]]; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); };
+    const gar = !S.farm && R.b.find(b => b[5] === 3), drive = i => gar && i >= gar[0] && i <= gar[2];   // 24 Dec: the garage's driveway stays clear
+    R.fe = fe.filter(e => !S.L.edgeBlocked(e[0], e[1], e[2]) && !(e[2] === 0 && e[1] === j1 + 1 && drive(e[0]))); R.s = []; R.pt = []; R.a = []; S.L.live = false; garden(); S.L.live = true;
+    const dc = S.L.doorCol(), dr = S.L.doorRow() + 1, o = occ(), ok = [], _d = gar && [...Array(n).keys()].filter(drive).forEach(i => { for (let j = gar[3] + 1; j <= j1; j++) if (!o.has(i + ',' + j)) o.set(i + ',' + j, 'drive'); }), fit = p => { if (ok.length >= maxP() - 2 || !plantOK(p[0], p[1], p[2], o)) return; ok.push(p); const f = FOOT[p[0]]; for (let a = 0; a < f; a++) for (let b = 0; b < f; b++) o.set((p[1] + a) + ',' + (p[2] + b), p[0]); };
     const tiles = (list) => list.forEach(c => { if (!S.L.isHouse(c[0], c[1]) && !o.has(c[0] + ',' + c[1]) && c[0] >= 0 && c[0] < n) { R.pt.push(c); o.set(c[0] + ',' + c[1], 'path'); } });
     const area = (k, i0, jj0, i1, jj1) => { for (let i = i0; i <= i1; i++) for (let j = jj0; j <= jj1; j++) if (!inPlot(i, j) || S.L.isHouse(i, j) || o.has(i + ',' + j)) return; R.a.push([k, i0, jj0, i1, jj1]); for (let i = i0; i <= i1; i++) for (let j = jj0; j <= jj1; j++) o.set(i + ',' + j, k); };
     if (kind === 'party' && !S.farm) {   // a pool with lamps round it, a path to it, flowers
-      const pi0 = Math.min(n - 9, dc + 4), pj0 = dr + 3; tiles([...Array(pi0 - dc - 1).keys()].map(k => [dc + 1 + k, pj0 + 2])); area('pool', pi0, pj0, pi0 + 5, pj0 + 3);
+      const pi0 = gar ? Math.max(2, dc - 10) : Math.min(n - 9, dc + 4), pj0 = dr + 3; tiles(gar ? [...Array(Math.max(0, dc - pi0 - 6)).keys()].map(k => [pi0 + 6 + k, pj0 + 2]) : [...Array(pi0 - dc - 1).keys()].map(k => [dc + 1 + k, pj0 + 2])); area('pool', pi0, pj0, pi0 + 5, pj0 + 3);
       [[pi0 - 1, pj0 - 1], [pi0 + 6, pj0 - 1], [pi0 - 1, pj0 + 4], [pi0 + 6, pj0 + 4]].forEach(c => fit(['lamp', c[0], c[1]])); for (let j = dr + 1; j <= j1; j += 4) { fit(['lamp', dc - 1, j]); }
       for (let i = 1; i <= n - 3; i += 3) fit(['tree', i, j0 + 1]); for (let i = 1; i < dc - 1; i++) fit(['flowers', i, j1]); for (let i = 2; i < dc - 2; i += 2) fit(['bush', i, dr + 2]); }
     else if (kind === 'farm' && S.farm) {   // a barn and silo at the back, fields, animals, a path
@@ -320,8 +324,10 @@
       for (let i = 1; i <= n - 3; i += 3) fit(['tree', i, j0 + 1]); for (let j = j0 + 5; j <= j1 - 4; j += 3) { fit(['tree', 1, j]); fit(['tree', n - 3, j]); }
       for (let j = dr + 1; j <= j1 - 1; j += 2) { fit(['bush', dc - 1, j]); fit(['bush', dc + 1, j]); } for (let i = 1; i <= n - 2; i++) fit(['flowers', i, j1]); }
     garden(); if (R.a.some(a => a[0] === 'pool' || a[0] === 'pond')) G3.SFX.water();
-    let k = 0; const drip = () => { if (!S.on) return; for (let m = 0; m < 2 && k < ok.length; m++) S.rec.s.push(ok[k++]); garden(); count(true); if (k < ok.length) setTimeout(drip, 45); else { S.dirty = true; drawUndo(); } };   // a little wave of pops
+    S.dirty = true; drawUndo(); const D1 = S.drip = { left: ok }, drip = () => { if (!S.on || S.drip !== D1) return; plant(D1, 2); garden(); count(true); if (D1.left.length) setTimeout(drip, 45); else S.drip = null; };   // a little wave of pops
     drip(); }
+  function plant(D1, n) { for (; n > 0 && D1.left.length; n--) { const p = D1.left.shift(); if (pieces() < maxP() && plantOK(p[0], p[1], p[2], occ())) S.rec.s.push(p); } }
+  function flush() { const D1 = S.drip; if (!D1) return; S.drip = null; plant(D1, 999); garden(); count(); }   // 24 Dec: drawing, undo, moving or saving while it still plants: the rest lands first (it used to mix with what you did)
 
   // ================= camera for the steps =================
   function camFor(st) { if (st === 'save') return; const key = (SLIM(st) ? 'top' : 'front') + S.az; if (S.camKey === key) return; S.camKey = key; const q = S.q, k = S.farm ? 1.25 : 1;
@@ -377,24 +383,33 @@
   // 18 Dec (Dev, one app): the phone's Back closes the builder first (asks once if not saved); inside the app the tab bar hides while you build
   addEventListener('popstate', () => { if (S.ignorePop) { S.ignorePop = false; return; } if (!S.on || !S.hist) return;
     if (S.dirty && !S.sure && !S.done) { S.sure = 1; toast('Not saved yet. Press Back again to leave without saving'); setTimeout(() => { S.sure = 0; }, 3500); try { history.pushState({ dh: 1 }, ''); } catch (e) {} return; }
-    S.hist = false; close(); });
-  function open(q, saved) { if (S.on) close(true); const farm = !/^NC/.test(q.id); if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: true }); if (!S.hist) { try { history.pushState({ dh: 1 }, ''); S.hist = true; } catch (e) {} }
-    Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null, opt: { crop: 'wheat', animal: 'cow' }, orbiting: false,
+    if (!S.keep && !S.busy) forget(); S.hist = false; close(); });
+  function open(q, saved) { if (S.on) { if (S.q && S.q.id === q.id) return; close(true); } const farm = !/^NC/.test(q.id); if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: true }); if (!S.hist) { try { history.pushState({ dh: 1 }, ''); S.hist = true; } catch (e) {} }
+    Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null, opt: { crop: 'wheat', animal: 'cow' }, orbiting: false, drip: null, sure: 0, keep: 0, run: (S.run || 0) + 1, base: saved && saved.t0 || 0, last: '',
       where: (farm ? (q.farm ? 'Countryside farm' : (q.town || 'Countryside')) : 'New City · ' + (q.district || '')) + ' · plot ' + (farm ? q.id : q.id.slice(2)) });
-    const R = saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh();
+    const df = draft(q.id, S.base), R = df || (saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh());
     if (!Array.isArray(R.a)) R.a = []; if (R.v !== 3 || !R.fe) { R.v = 3; R.fe = []; R.pt = []; R.s = []; R.a = []; if (!R.fs || R.fs === 'none') R.fs = 'wood'; delete R.g; delete R.f; delete R.fl; delete R.pl; }   // old test gardens are not carried over (Dev, 17 Dec)
     S.rec = R; S.rec.n = S.N;
     const base = SIZES[farm ? 'farm' : 'city'], m = S.rec.b; S.size = m.length > 1 ? 'large' : (m[0][4] > 1 ? 'medium' : 'small'); S.houseShift = [m[0][0] - base[S.size][0][0], m[0][1] - base[S.size][0][1]];
-    if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(veil(q)); S.gridG = gridLines(); S.grp.add(S.gridG);
-    S.L = G3.Layer(S.N, farm); S.L.grp.position.y = .52; S.L.onPiece = onPiece; S.grp.add(S.L.grp); S.grp.updateMatrixWorld(); rebuild(); S.L.live = true; S.dirty = false;
+    if (window.DH3) DH3.drop(q.id); S.grp = new T.Group(); S.grp.position.set(q.x, 0, q.z); S.grp.rotation.y = q.ry; M.scene.add(S.grp); S.grp.add(S.veilG = veil(q)); S.gridG = gridLines(); S.grp.add(S.gridG);
+    S.L = G3.Layer(S.N, farm); S.L.grp.position.y = .52; S.L.onPiece = onPiece; S.grp.add(S.L.grp); S.grp.updateMatrixWorld(); rebuild(); S.L.live = true; S.dirty = !!df; if (df) toast('Your unfinished design is back');
     if (M.hideCard) M.hideCard(); document.body.classList.add('dh-on'); back.hidden = false; tr.hidden = false; draw(); }
+  // 24 Dec: the unfinished design is kept on this phone (a reload, a crash, a call or a lost login no longer throws it away). Gone once saved, or when you choose to leave without saving.
+  const DK = id => 'vin_dh_draft_' + id, who = () => { const s = M.session(); return s ? String(s.user).toLowerCase() : ''; };
+  function draft(id, base) { try { const d = JSON.parse(localStorage.getItem(DK(id)) || 'null'); if (!d) return null; if (Date.now() - d.at > 14 * 864e5 || (d.base || 0) !== base || (d.u && who() && d.u !== who()) || !d.rec || !Array.isArray(d.rec.b) || !d.rec.b.length || !['fe', 'pt', 's', 'a'].every(k => Array.isArray(d.rec[k]))) { localStorage.removeItem(DK(id)); return null; } return d.rec; } catch (e) { return null; } }
+  function keepDraft() { if (!S.on || !S.dirty || S.done || S.stroke || !S.rec) return; const t = JSON.stringify(S.rec); if (t === S.last) return; S.last = t; try { localStorage.setItem(DK(S.q.id), JSON.stringify({ u: who() || S.u, at: Date.now(), base: S.base, rec: S.rec })); } catch (e) {} }
+  function forget(id) { try { localStorage.removeItem(DK(id || S.q.id)); } catch (e) {} }
+  setInterval(keepDraft, 1500); addEventListener('pagehide', keepDraft); document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
   function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: false }); if (S.hist && !quiet) { S.hist = false; S.ignorePop = true; try { history.back(); } catch (e) { S.ignorePop = false; } } document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
-    if (S.grp) { M.scene.remove(S.grp); S.grp.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); if (S.L) S.L.dispose(); S.grp = null; S.house = null; S.L = null; } if (id && M.closed) M.closed(id); if (!quiet) M.kick(); }
-  function save() { if (S.busy) return; const se = M.session(); if (!se) { toast('Log in first, then save your home'); return; } S.busy = true; draw();
-    const R = Object.assign({}, S.rec, { v: 3, t0: Math.floor(Date.now() / 1000) * 1000 + (S.rec.hs ? 700 + D.HSTYLES.findIndex(h => h[0] === S.rec.hs) : 0) }); delete R._open;
-    M.api({ action: 'land_build', token: se.token, plot: S.q.id, rec: R }).then(r => { S.busy = false;
-      if (r && r.ok) { if (M.saved) M.saved(S.q.id, r.rec || R); S.done = true; S.dirty = false; drawDone(); }
-      else { draw(); toast(r && r.msg ? r.msg : 'Could not save, try again in a minute'); } }).catch(() => { S.busy = false; draw(); toast('No internet right now, try again'); }); }
+    if (S.grp) { M.scene.remove(S.grp); S.grp.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); });
+      [S.veilG, S.gridG].forEach(g => g && g.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); S.veilG = S.gridG = S.ghost = S.dioG = S.veilM = null; S.drip = null; if (S.L) S.L.dispose(); S.grp = null; S.house = null; S.L = null; } if (id && M.closed) M.closed(id); if (!quiet) M.kick(); }
+  function save() { if (S.busy) return; flush(); const se = M.session(), out = 'Your login ran out. Your design is kept: log in again on the Me tab, then open your plot'; if (!se) { S.keep = 1; S.dirty = true; keepDraft(); toast(out); return; } S.busy = true; draw();
+    const id = S.q.id, run = S.run, here = () => S.on && S.run === run;   // you may leave (or open your other plot) before the answer comes
+    const R = Object.assign({}, S.rec, { v: 3, t0: Math.floor(Date.now() / 1000) * 1000 + (S.rec.hs ? 700 + D.HSTYLES.findIndex(h => h[0] === S.rec.hs) : 0) }); delete R._open; S.dirty = true; keepDraft();
+    const fail = m => { if (here()) { S.busy = false; S.keep = 1; draw(); } toast(m); };
+    Promise.race([M.api({ action: 'land_build', token: se.token, plot: id, rec: R }), new Promise((_, no) => setTimeout(no, 25000))]).then(r => {
+      if (r && r.ok) { forget(id); if (M.saved) M.saved(id, r.rec || R); if (here()) { S.busy = false; S.done = true; S.dirty = false; drawDone(); } else toast('Your Dream Home is saved'); }
+      else fail(r && r.error === 'no session' ? out : r && r.msg ? r.msg : 'Could not save, try again in a minute. Your design is kept'); }).catch(() => fail('No internet right now. Your design is kept, try again')); }
   const _draw = draw; draw = function () { const was = S.inGarden; _draw(); S.inGarden = building(); if (S.inGarden && !was && !S.hinted) { S.hinted = 1; showHint(); } };   // eslint-disable-line no-func-assign
 
   // ---------- after Save: share a story picture of the home (16 Dec, Dev) ----------
@@ -404,11 +419,11 @@
   tr.addEventListener('click', e => { const b = e.target.closest('[data-a=share]'); if (b && S.done) sharePic(); }, true);
   const STYLE_NAME = { suburb: 'Suburban', spanish: 'Spanish', modern: 'Modern' };
   function snap() {   // the home from a 3/4 angle, square, straight from the map's own picture
-    const cam = M.camera, ctl = M.controls, q = S.q, c = Math.cos(q.ry), sn = Math.sin(q.ry), k = S.farm ? 1.25 : 1, L = (a, b) => [q.x + a * c + b * sn, q.z - a * sn + b * c];
+    const cam = M.camera, ctl = M.controls, q = S.q, c = Math.cos(q.ry), sn = Math.sin(q.ry), k = (S.farm ? 1.25 : 1) * Math.max(1, Math.min(1.85, .95 / cam.aspect)), L = (a, b) => [q.x + a * c + b * sn, q.z - a * sn + b * c];
     const keepP = cam.position.clone(), keepT = ctl.target.clone(), [px, pz] = L(-20 * k, 30 * k), [tx, tz] = L(0, 2);
     cam.position.set(px, 24 * k, pz); ctl.target.set(tx, 3, tz); cam.lookAt(ctl.target); cam.updateMatrixWorld();
     M.renderer.render(M.scene, cam); const src = M.renderer.domElement, side = Math.min(src.width, src.height * 0.8), out = document.createElement('canvas'); out.width = out.height = 900;
-    out.getContext('2d').drawImage(src, (src.width - side) / 2, (src.height - side) / 2 - src.height * 0.06, side, side, 0, 0, 900, 900);
+    out.getContext('2d').drawImage(src, (src.width - side) / 2, (src.height - side) / 2 - side * 0.02, side, side, 0, 0, 900, 900);
     cam.position.copy(keepP); ctl.target.copy(keepT); cam.lookAt(keepT); M.kick(); return out; }
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   function storyCard() { const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), se = M.session(), who = se ? se.user : '';

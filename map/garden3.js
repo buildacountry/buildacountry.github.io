@@ -61,7 +61,8 @@
     const big = new Map(), areas = new Map();   // barns/silos and pools/ponds/fields: a few meshes each
     const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpP = new T.Vector3(), Y = new T.Vector3(0, 1, 0), col = new T.Color();
     function im(key, g, color, cap, ds) { let m = inst[key]; if (m && m.instanceMatrix.count >= cap) return m;
-      if (m) { grp.remove(m); m.dispose(); } m = new T.InstancedMesh(geo[g], color ? mat(color, ds) : white, Math.max(8, cap)); m.count = 0; m.frustumCulled = false;
+      if (m) { grp.remove(m); m.dispose(); } m = new T.InstancedMesh(geo[g], color ? mat(color, ds) : white, Math.max(8, cap)); m.count = 0; m.frustumCulled = false; if (!opt.static) m.userData.cullNo = true;   // while you build: never taken over by the map's own culling (its copies are not on the builder's layer, so the piece vanished)
+     
       if (!color) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(8, cap) * 3).fill(1), 3); m.instanceColor.setUsage(T.DynamicDrawUsage); }
       m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.layers.mask = grp.layers.mask; grp.add(m); inst[key] = m; return m; }
     // the house (cells) and the door path (tiles from the door to the front)
@@ -125,7 +126,7 @@
       else { add('box', '#7a5236', 0, .06, 0, w - .1, .12, d - .1);   // a field: soil, then rows of crops (one instanced mesh per part)
         const P = { wheat: [['box', '#e0b84a', 0, .42, 0, .5, .7, .16], ['box', '#c99a2e', 0, .8, 0, .5, .12, .18]], corn: [['cyl', '#5f9443', 0, .8, 0, .07, 1.6, .07], ['box', '#4f8a3c', 0, 1.0, 0, .5, .08, .14], ['box', '#f2c94c', .1, 1.2, 0, .1, .3, .1]], veg: [['sph', '#4f9a3c', 0, .22, 0, .26, .2, .26], ['sph', '#6fbf4a', .05, .3, .05, .16, .14, .16]] }[k];
         const cells = []; for (let a2 = 0; a2 < w; a2++) for (let b2 = 0; b2 < d; b2++) cells.push([a2 - w / 2 + .5, b2 - d / 2 + .5, b2]);
-        P.forEach(pt => { const m = new T.InstancedMesh(geo[pt[0]], mat(pt[1]), cells.length); m.frustumCulled = false; g.add(m); g.userData.parts.push([m, pt, cells]); }); }
+        P.forEach(pt => { const m = new T.InstancedMesh(geo[pt[0]], mat(pt[1]), cells.length); m.frustumCulled = false; if (!opt.static) m.userData.cullNo = true; g.add(m); g.userData.parts.push([m, pt, cells]); }); }
       g.traverse(o => { o.layers.mask = grp.layers.mask; }); return g; }
     function drawAreas(list, t) { const seen = new Set();
       (list || []).forEach(a => { const key = a.join(','); seen.add(key); let g = areas.get(key);
@@ -134,7 +135,7 @@
         if (g.userData.water) { g.userData.water.position.y = .03 + (a[0] === 'pool' ? .11 : .07) * u; g.userData.water.material.opacity = (a[0] === 'pool' ? .82 : .88) * Math.min(1, u * 1.5 + .05); }
         g.userData.parts.forEach(([m, pt, cells]) => { const rows = Math.max(1, a[4] - a[2] + 1); cells.forEach(([x, z, row], n) => { const v = Math.min(1, Math.max(0, (u * 1.6 - row / rows * .6))), sy = v < 1 ? v * (1 + .2 * Math.sin(v * Math.PI)) : 1;
             tmpP.set(x + pt[2], pt[3] * sy, z + pt[4]); tmpQ.identity(); tmpS.set(pt[5], pt[6] * sy + 1e-4, pt[7]); m.setMatrixAt(n, tmpM.compose(tmpP, tmpQ, tmpS)); }); m.instanceMatrix.needsUpdate = true; });
-        if (u < 1) until = Math.max(until, t + 40); });
+        if (u < 1) until = Math.max(until, t + 400); });   // 24 Dec: 400, not 40: on a slow phone the crops stopped growing half way
       areas.forEach((g, k) => { if (!seen.has(k)) { grp.remove(g); areas.delete(k); } }); }
     // ---- fences on grid lines ----
     const edgeCells = (x, z, d) => d === 0 ? [[x, z - 1], [x, z]] : [[x - 1, z], [x, z]];
@@ -188,7 +189,7 @@
       doorCol = dr ? Math.floor(dr.x + H) : Math.floor((b[0][0] + b[0][2] + 1) / 2); doorRow = dr ? Math.round(dr.z + H) - 1 : b[0][3]; doorT = []; for (let j = doorRow + 1; j <= J1; j++) if (!isHouse(doorCol, j)) doorT.push([doorCol, j]);
       const k = JSON.stringify([rec.fe, rec.fs, rec.pt, rec.s, rec.a, b, doorCol, doorRow]); if (k === key0 && now() > until) return; key0 = k; draw(now()); }
     function draw(t) { const rec = last[0]; drawPlants(rec.s || [], t); drawFence(rec.fe || [], rec.fs, t); drawPaths(rec.pt || [], t); drawAreas(rec.a || [], t); }
-    function update() { const t = now(); while (anim.length && t - anim[0] > 420) anim.shift(); if (last && t <= until + 30) draw(t); if (puffs.length || pUsed) drawPuffs(t); return anim.length > 0; }
+    function update() { const t = now(); while (anim.length && t - anim[0] > 420) anim.shift(); if (last && t <= until + 30) draw(t); if (puffs.length || pUsed) drawPuffs(t); return anim.length > 0 || (!!last && t <= until + 30); }
     self.forgetGone = rec => { const keep = new Set(); (rec.s || []).forEach(p => { keep.add(p[0] + ':' + p[1] + ',' + p[2]); keep.add('b:' + p.join(',')); }); (rec.a || []).forEach(a => keep.add('a:' + a.join(','))); (rec.fe || []).forEach(e => keep.add('e:' + e[0] + ',' + e[1] + ',' + e[2])); (rec.pt || []).forEach(c => keep.add('t:' + c[0] + ',' + c[1])); doorT.forEach(c => keep.add('t:' + c[0] + ',' + c[1]));
       for (const k of known.keys()) if (!k.startsWith('p:') && !keep.has(k)) known.delete(k); };   // removed pieces pop again if they come back
     function dispose() { Object.values(inst).forEach(m => m.dispose && m.dispose()); }
