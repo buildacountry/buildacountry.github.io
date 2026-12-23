@@ -1102,7 +1102,10 @@ await VYLD(); if (NEWLAND) { const H = VIN_HWY, Pp = [], Cc = [], cc = new THREE
     box(cx - 0.25, z - 0.25, cx + 0.25, z + 0.25, Y, Y + 14, '#d9dcd8'); box(cx + 0.25, z - 0.05, cx + 4.6, z + 0.05, Y + 11, Y + 13.8, '#3f8f5a'); box(cx + 0.6, z - 0.07, cx + 1.9, z + 0.07, Y + 11.7, Y + 13, '#e9bd62'); });
   // where the highway crosses the river: a concrete bridge with parapets and piers
   { const rx = RIVER_C(H.z), rh = RIVER_H(H.z) + 10, a = rx - rh, b = rx + rh; quad(a, H.z - H.hw - 1.5, b, H.z + H.hw + 1.5, Y + 0.01, '#8e8f92'); quad(a, H.z - H.hw, b, H.z + H.hw, Y + 0.03, ASP);
-    [-1, 1].forEach(s => box(a, H.z + s * (H.hw + 1.5) - 0.3, b, H.z + s * (H.hw + 1.5) + 0.3, Y, Y + 1.1, '#cfcac0')); for (let x = a + 12; x < b - 6; x += 22) box(x - 1, H.z - H.hw, x + 1, H.z + H.hw, -3, Y - 0.05, '#9a958c'); }
+    [-1, 1].forEach(s => box(a, H.z + s * (H.hw + 1.5) - 0.3, b, H.z + s * (H.hw + 1.5) + 0.3, Y, Y + 1.1, '#cfcac0')); for (let x = a + 12; x < b - 6; x += 22) box(x - 1, H.z - H.hw, x + 1, H.z + H.hw, -3, Y - 0.05, '#9a958c');
+    [-0.35, 0.35].forEach(o => quad(a, H.z + o - 0.12, b, H.z + o + 0.12, Y + 0.05, YE)); [-1, 1].forEach(s => quad(a, H.z + s * (H.hw - 0.7) - 0.15, b, H.z + s * (H.hw - 0.7) + 0.15, Y + 0.05, WH)); for (let x = a + 4; x < b - 6; x += 15) [-1, 1].forEach(s => quad(x, H.z + s * H.hw / 2 - 0.12, x + 6, H.z + s * H.hw / 2 + 0.12, Y + 0.05, WH)); }   // 24 Dec: the lane lines go on over the bridge
+  // 24 Dec: the cross roads stopped dead at the sea: a turning circle with a small green in the middle
+  H.cross.forEach(cx => { const z = H.cz0 + 14; ring(cx, z, 0, 21.5, Y + 0.022, SHO, 48); ring(cx, z, 0, 19, Y + 0.024, ASP, 48); ring(cx, z, 0, 7, Y + 0.05, '#d9d4c6', 32); ring(cx, z, 0, 6.2, Y + 0.08, '#86b45a', 32); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals();
   const hw = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); hw.receiveShadow = true; hw.userData.place = 'land'; scene.add(hw); }
 // 1 Dec (Dev's sketch, plan v4 OK'd: "do it"): THE NEW CITY, north of the first city between the sea and the highway. City Hall in the middle on a
@@ -1383,6 +1386,7 @@ await VYLD(); (() => {
   KEEP.forEach(([a, b, d0, d1]) => c.clearRect(px(a), pz(d0), px(b) - px(a), pz(d1) - pz(d0)));
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
   const land = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.5 })); land.rotation.x = -Math.PI / 2; land.position.set((X0 + X1) / 2, 0.22, (Z0 + Z1) / 2);   // well above the base ground: no stripes from far away
+  land.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb /= max( diffuseColor.a, .02 );'); };   // 24 Dec: no dark line where the sheet is cut (the see-through part is black, and it bled into the edge)
   land.material.userData.cutout = true; land.receiveShadow = false; land.userData.place = 'land'; scene.add(land); pickables.push(land);
   // 29 Nov (Dev: "add it on the 3D map so people can see it"): Ranch Town on the map itself (streets, plots, Town Square, service buildings). The game draws its own, so only without ?cozy.
   if (NEWLAND && !COZYG) AREAS.push({ name: 'ranch', g: NLG.ranch, box: [VIN_RANCH.cx - VIN_RANCH.a, VIN_RANCH.cx + VIN_RANCH.a, VIN_RANCH.cz - VIN_RANCH.b, VIN_RANCH.cz + VIN_RANCH.b], build: () => { const B = VIN_RANCH.block, Pp = [], Cc = [], cc = new THREE.Color(), PH = B.PS / 2, ADD = o => NLG.ranch.add(NL_LIGHT(o));   // 14 Dec: a builder, run when you come near
@@ -3221,7 +3225,7 @@ await VYLD(); function siteLot(w, d, label) {
   signBoard(g, label, 0, 2.9, d / 2 + 1.35, 6.4, 1.6, '#2f5d4a', '#f7f0e1');
   return g;
 }
-await VYLD(); function lamp(p, x, z) { B(p, 0.18, 4.2, 0.18, C.iron, x, 0.1, z, NE0); B(p, 0.6, 0.2, 0.6, C.iron, x, 4.3, z, NE0); add(p, new THREE.SphereGeometry(0.42, 10, 8), '#f6d27a', x, 4.1, z, NE0); }
+await VYLD(); function lamp(p, x, z) { if (ROADS.some(r => Math.abs(x - r[2]) < r[0] / 2 - 0.3 && Math.abs(z - r[3]) < r[1] / 2 - 0.3)) return;   /* 24 Dec: never on the asphalt */ B(p, 0.18, 4.2, 0.18, C.iron, x, 0.1, z, NE0); B(p, 0.6, 0.2, 0.6, C.iron, x, 4.3, z, NE0); add(p, new THREE.SphereGeometry(0.42, 10, 8), '#f6d27a', x, 4.1, z, NE0); }
 await VYLD(); function hedge(p, x, z, w, d) { B(p, w, 1.1, d, '#3f6f3a', x, 0.05, z, { shadow: false }); }
 await VYLD(); function flowerBed(p, x, z, c) { add(p, new THREE.CylinderGeometry(1.7, 1.8, 0.5, 14), C.sand2, x, 0.3, z, NE0); add(p, new THREE.IcosahedronGeometry(1.25, 0), c, x, 0.85, z, NE0); }
 await VYLD(); function fountain(p, x, z, r) { add(p, new THREE.CylinderGeometry(r, r * 1.08, 0.8, 28), C.sand, x, 0.45, z); add(p, new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.2, 28), C.water, x, 0.86, z, NE0);
@@ -4479,7 +4483,7 @@ await VYLD(); (function drawRiversideInland() {
 await VYLD(); (function drawPower() {
   if (!PW.ON) {   // removed (Dev, 30 Nov): only the east-bank tree line south of Riverside stays
     const bank = []; let sd = 31; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    for (let z = 600; z < RIVER_END - 400; z += 7) { bank.push([RS.riverE + 8 + rr() * 14, z + rr() * 4, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); }
+    for (let z = 600; z < RIVER_END - 400; z += 7) { bank.push([RS.riverEz(z) + 8 + rr() * 14, z + rr() * 4, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); }
     treeBelt(bank, scene); return; }
   // v2 (Dev, 18 Nov: "make it like a service area, it's small next to our city"): everything at city scale. Paved yards, a ring road,
   // a big pumping station, a 55 m water tower, a treatment works hall, a covered reservoir; big panels, battery storage, a tall substation.
@@ -4575,7 +4579,7 @@ await VYLD(); (function drawPower() {
   signBoard(g, 'DEPOT', 806, 6.8, 784.6, 6, 1.0, GREEN, '#f7f0e1', Math.PI); [0, 1, 2].forEach(k => carModel(g, 822 + k * 3.6, 790, Math.PI, '#f6f0e2'));
   // the east bank south of Riverside: a line of trees, broken by the intake
   const bank = []; let sd = 31; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let z = 600; z < RIVER_END - 400; z += 7) { if (Math.abs(z - IZ - PW.dz) < 11) continue; bank.push([RS.riverE + 8 + rr() * 14, z + rr() * 4, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); if (z > PW.z1 + 10 && rr() < 0.6) bank.push([RS.riverE + 26 + rr() * 30, z, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); }
+  for (let z = 600; z < RIVER_END - 400; z += 7) { if (Math.abs(z - IZ - PW.dz) < 11) continue; const ex = RS.riverEz(z) + (z > 1850 ? 6 : 0); bank.push([ex + 8 + rr() * 14, z + rr() * 4, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); if (z > PW.z1 + 10 && rr() < 0.6) bank.push([ex + 26 + rr() * 30, z, 0.8 + rr() * 0.5, Math.floor(rr() * 4)]); }
   treeBelt(bank, scene);
   window.PW_OBJ = bakeKeep(g, 'power');
 })();
@@ -6279,9 +6283,9 @@ await VYLD(); function frame(now) { if (window.VIN_APPHIDE) { RUN.stopped = true
     if (m > 1e-4) { RUN.lastMove = now; c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = t.x; c[4] = t.y; c[5] = t.z; } }
   const moving = WALK.on || DRV.on || !!fly || touring || now - RUN.lastMove < 500 || now < RUN.until || (NIGHT.built && Math.abs(NIGHT.k - (NIGHT.on ? 1 : 0)) > 0.001) || CRACK.list.length > 0;
   const busy = !FAST || moving;
-  const due = busy || now - RUN.lastDraw >= (reduce ? 1000 : NIGHT.on ? 33 : 100);
+  const due = busy || now - RUN.lastDraw >= (reduce ? 1000 : NIGHT.on ? 33 : WEAKP ? 100 : 48);   // 24 Dec: 20 draws a second when still (the map draws 5x less now), so boats and birds move smoothly
   if (!panelOpen && RUN.homes && due) {
-    updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); cullPass(); renderer.render(scene, camera);
+    updatePeople(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt, now); updateTraffic(Math.min(0.25, (now - RUN.lastDraw) / 1000) || dt); transitTick(); lifeTick(Math.min(0.25, (now - RUN.lastDraw) / 1000) || 0); cullPass(); renderer.render(scene, camera);
     if (moving || !FAST || now - RUN.lastTags >= 100 || RUN.tagsFor !== selected) { RUN.lastTags = now; RUN.tagsFor = selected; if (!window.__czGame) { updateLabels(); updateLayoutLabels(); updateEduLabels(); updateSupTags(); } if (window.__vinPerf) window.__vinPerf.tags++; }
     if (BOOT) { if (RUN.wasBusy && moving && RUN.shown > 2) BOOT.frameTime(now - RUN.lastDraw); if (++RUN.shown === 2) { v3sync(); BOOT.ready(); } }
     RUN.lastDraw = now; RUN.wasBusy = moving;
@@ -6638,7 +6642,7 @@ await VYLD(); function loadLayoutText(txt) { try { const j = JSON.parse(txt); if
 // ================= PEOPLE: shop owners at their shops, citizens walking the roads =================
 // Built for speed: every kind of body part is one instanced batch, no ink outlines on people,
 // a hard cap on walkers (100 laptop / 50 phone) and tags only for the few nearest people.
-await VYLD(); const PEOPLE_MAX = PHONE ? 50 : 100;
+await VYLD(); const WEAKP = PHONE && ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)), PEOPLE_MAX = PHONE ? WEAKP ? 50 : 90 : 160;
 await VYLD(); const SKINS = ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'];
 await VYLD(); const HAIRS = ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#1e1a18'];
 await VYLD(); const SHIRTS = ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0'];
@@ -6833,6 +6837,11 @@ await VYLD(); function customBuilding(sp) {   // a building made from parts in t
 await VYLD(); const GLB = { cache: {}, files: {} };   // imported models (map/assets/*.glb). GLTFLoader is downloaded only when a layout uses one.
 await VYLD(); function glbLoad(file) { if (GLB.cache[file]) return GLB.cache[file];
   return GLB.cache[file] = (THREE.GLTFLoader ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js')).then(() => new Promise((ok, no) => new THREE.GLTFLoader().load(GLB.files[file] || 'assets/' + encodeURIComponent(file), q => ok(q.scene), undefined, no))); }
+// 24 Dec: 39 side streets ended 1 to 3 m short of the road they should join, so the pavement ran across the mouth of the street. They now reach it (before junctions, lines, lamps and cars are worked out).
+await VYLD(); function joinRoads() { if (joinRoads.done) return; joinRoads.done = true; let n = 0; const bx = r => [r[2] - r[0] / 2, r[3] - r[1] / 2, r[2] + r[0] / 2, r[3] + r[1] / 2], L = ROADS.filter(r => Math.max(r[0], r[1]) > 12 && Math.min(r[0], r[1]) >= 4), Q = L.map(bx);
+  L.forEach((r, i) => { const ax = r[0] > r[1]; [-1, 1].forEach(s => { const b = bx(r), ex = ax ? (s < 0 ? b[0] : b[2]) : r[2], ez = ax ? r[3] : (s < 0 ? b[1] : b[3]); let g = 1e9;
+    for (let j = 0; j < Q.length; j++) { if (j === i) continue; const q = Q[j]; if (ex > q[0] + 0.5 && ex < q[2] - 0.5 && ez > q[1] + 0.5 && ez < q[3] - 0.5) { g = 1e9; break; } const d = ax ? (ez > q[1] && ez < q[3] ? (s < 0 ? ex - q[2] : q[0] - ex) : 1e9) : (ex > q[0] && ex < q[2] ? (s < 0 ? ez - q[3] : q[1] - ez) : 1e9); if (d > -0.6 && d < g) g = d; }
+    if (g <= 3.2) { const e = Math.max(0, g) + 1; r.was = r.was || r.slice(0, 4); if (ax) { r[0] += e; r[2] += s * e / 2; } else { r[1] += e; r[3] += s * e / 2; } n++; } }); }); window.VIN_JOIN = n; }
 await VYLD(); function layoutRoads() { const L = window.VIN_LAYOUT; if (!L || !L.roads || /[?&]nodt/.test(location.search)) return;   // Builder roads are real roads: they join ROADS before lines, junctions, lamps, cars and walkers are worked out
   L.roads.forEach(r => { const w = +r.w || 8, hz = Math.abs(r.x1 - r.x0) >= Math.abs(r.z1 - r.z0), e = hz ? [Math.abs(r.x1 - r.x0), w, (r.x0 + r.x1) / 2, r.z0] : [w, Math.abs(r.z1 - r.z0), r.x0, (r.z0 + r.z1) / 2]; if (e[0] < 1 || e[1] < 1) return;
     ROADS.push(e); B(scene, e[0], 0.1, e[1], ROAD, e[2], 0.045, e[3], { shadow: false, edge: false }); }); }
@@ -6846,7 +6855,8 @@ await VYLD(); function downtown() {
   DT.ok = ok; const txt = v => typeof v === 'string' ? v.replace('{live}', num(live)) : v, optsOf = o => { const src = (PHONE && o.po) || o.o || {}, out = {}; Object.keys(src).forEach(k => { out[k] = txt(src[k]); }); return out; };
   const make = (key, opts) => key[0] === '@' ? customBuilding((L.prefabs || {})[key.slice(1)]) : K[key] ? K.make(key, opts || {}) : new THREE.Group();
   const one = (key, opts, x, z, ry = 0, sc = 1, y = 0) => { const o = make(key, opts); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); g.add(o); return o; };
-  const many = (key, opts, list, tints) => { if (!list.length) return; if (list.length <= 4) { list.forEach(([x, z, ry = 0, sc = 1, y = 0]) => one(key, opts, x, z, ry, sc, y)); return; }   // few copies: merged below, cheaper than instancing
+  const many = (key, opts, list, tints) => { if (key === 'streetLamp') { const ok = list.map(q => !ROADS.some(r => Math.abs(q[0] - r[2]) < r[0] / 2 - 0.4 && Math.abs(q[1] - r[3]) < r[1] / 2 - 0.4)); if (ok.includes(false)) { list = list.filter((q, i) => ok[i]); tints = null; } }   // 24 Dec: no lantern on the asphalt
+    if (!list.length) return; if (list.length <= 4) { list.forEach(([x, z, ry = 0, sc = 1, y = 0]) => one(key, opts, x, z, ry, sc, y)); return; }   // few copies: merged below, cheaper than instancing
     const mats = list.map(([x, z, ry = 0, sc = 1, y = 0]) => { Q.setFromAxisAngle(UP, ry); return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(sc, sc, sc)); });
     const m = K.instances(K.bake(make(key, opts)), mats, tints || (() => null)); const cs = new THREE.Box3(); mats.forEach(M => cs.expandByPoint(new THREE.Vector3().setFromMatrixPosition(M)));   // cull the whole group when off screen (r128 can't on its own)
     m.traverse(o => { if (!o.isMesh && !o.isLineSegments) return; o.receiveShadow = true; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
@@ -6905,7 +6915,7 @@ await VYLD(); const ROADS_NEW = { on: false, side: 2.2 };   // ROAD boxes are re
 await VYLD(); function realRoads() {
   const force = (/[?&]roads=(old|new)/.exec(location.search) || [])[1];
   if (!window.VinlandRoads || force === 'old' || (FAST && !ROADS_ON_PHONES && force !== 'new')) return false;
-  const key = r => r.map(v => Math.round(v * 10)).join(','), seen = new Set(), boxes = ROADS.filter(r => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true; });
+  const key = r => r.map(v => Math.round(v * 10)).join(','), seen = new Set(), boxes = ROADS.filter(r => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true; }); ROADS.forEach(r => { if (r.was) seen.add(key(r.was)); });   // (a joined street: its old, shorter box is hidden too)
   let net; try { net = window.VinlandRoads.build(window.VinlandRoads.fromMapBoxes(boxes), { pavement: 1.6, crossings: true, lamps: true, curve: 0 }); } catch (e) { return false; }
   scene.traverse(o => { if (o.isMesh && o.material === ROAD && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height === 0.1 && seen.has(key([o.geometry.parameters.width, o.geometry.parameters.depth, o.position.x, o.position.z]))) o.visible = false; });   // the old road boxes
   scene.add(net.group); STREETLAMPS.push(...net.lamps); ROADS_NEW.on = true; ROADS_NEW.side = 3.3; ROADS_NEW.stats = net.stats;   // walkers move out onto the pavements (2.5 to 4.1 m from the middle)
@@ -6950,10 +6960,10 @@ await VYLD(); function streetLife() {
   // driving: a few cars round the ring roads of the middle town (left lane, like India) and up and down the longest roads
   const loops = []; R.forEach(r => { if (r.ax && Math.abs(r.x) < 1 && r.z < 0 && Math.abs(r.w + 2 * r.z) < 1 && [[r.w, r.d, 0, -r.z], [r.d, r.w, r.z, 0], [r.d, r.w, -r.z, 0]].every(q => seen.has(key(q)))) loops.push(-r.z); });
   const paths = []; loops.forEach(h => { [1, -1].forEach(dir => { const e = h + dir * 1.25, c = [[-e, -e], [e, -e], [e, e], [-e, e]]; paths.push({ pts: dir > 0 ? c : c.slice().reverse(), loop: true }); }); });
-  R.filter(r => r.L > 240 && r.W <= 5.5).sort((a, b) => b.L - a.L).slice(0, FAST ? 2 : 8).forEach(r => { const a = at(r, -r.L / 2 + 6, 0), b = at(r, r.L / 2 - 6, 0), lx = r.ax ? 0 : 1.25, lz = r.ax ? -1.25 : 0;   // out in one lane, back in the other
+  R.filter(r => r.L > 240 && r.W <= 5.5).sort((a, b) => b.L - a.L).slice(0, WEAKP ? 2 : FAST ? 6 : 12).forEach(r => { const a = at(r, -r.L / 2 + 6, 0), b = at(r, r.L / 2 - 6, 0), lx = r.ax ? 0 : 1.25, lz = r.ax ? -1.25 : 0;   // out in one lane, back in the other
     paths.push({ pts: [[a[0] + lx, a[1] + lz], [b[0] + lx, b[1] + lz], [b[0] - lx, b[1] - lz], [a[0] - lx, a[1] - lz]], loop: true }); });
   paths.forEach(p => { p.seg = []; p.len = 0; for (let i = 0; i < p.pts.length; i++) { const a = p.pts[i], b = p.pts[(i + 1) % p.pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); p.seg.push([a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, p.len, l]); p.len += l; } });
-  const TYPES = FAST ? ['carHatch'] : ['carHatch', 'carSedan', 'carSUV', 'carTaxi', 'autoRickshaw', 'scooter', 'carVan', 'carPickup', 'carSports'], perType = FAST ? 4 : 3;
+  const TYPES = WEAKP ? ['carHatch'] : FAST ? ['carHatch', 'carTaxi', 'autoRickshaw', 'carSports'] : ['carHatch', 'carSedan', 'carSUV', 'carTaxi', 'autoRickshaw', 'scooter', 'carVan', 'carPickup', 'carSports'], perType = FAST ? 4 : 5;
   if (paths.length) TYPES.forEach((k, ti) => { if (!K[k]) return; const n = perType, baked = K.bake(K[k]({})), cols = Array.from({ length: n }, () => PAINT[(rnd() * 8) | 0]);
     const inst = K.instances(baked, Array.from({ length: n }, () => new THREE.Matrix4()), k === 'carTaxi' || k === 'autoRickshaw' ? null : i => ({ body: cols[i] }));
     inst.children.filter(c => c.isLineSegments).forEach(c => inst.remove(c));   // ink lines are fixed in place, so moving cars go without them
@@ -7789,11 +7799,52 @@ await VYLD(); setInterval(() => { if (!document.hidden && window.VSOC && window.
 // STEP 8 (13 Nov): MOVING TRANSPORT (laptops only; phones do not draw it). A bus, a train and a ferry from the transport kit run on a 5-minute timetable:
 // they leave their home stop at :00, :05, :10… , reach the other end, and come back half way through. Nothing is added to the map layout: the bus uses the
 // real roads (a path found over the road boxes), the train the real track, the ferry the river between two bridges.
+// ================= TIDY (24 Dec): no tree in the sea, in the river or on a road, and no street lamp in the middle of the asphalt =================
+await VYLD(); function tidyCountry() { if (tidyCountry.done) return; tidyCountry.done = true; const T = 40, cell = new Map(), add = b => { for (let x = Math.floor(b[0] / T); x <= Math.floor(b[2] / T); x++) for (let z = Math.floor(b[1] / T); z <= Math.floor(b[3] / T); z++) { const k = x + ',' + z; let l = cell.get(k); if (!l) cell.set(k, l = []); l.push(b); } };
+  ROADS.forEach(([w, d, x, z]) => add([x - w / 2, z - d / 2, x + w / 2, z + d / 2])); (window.VIN_DRIVE || []).forEach(r => add([r.x0, r.z0, r.x1, r.z1])); if (VIN_HWY) add([VIN_HWY.x0, VIN_HWY.z - 14, VIN_HWY.x1, VIN_HWY.z + 14]);
+  const road = (x, z, m) => { const l = cell.get(Math.floor(x / T) + ',' + Math.floor(z / T)); return !!l && l.some(b => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m); };
+  const wet = (x, z) => z < COAST.shore + 6 || (z > COAST.shore && z < RIVER_END && x > RS.riverW(z) - 1 && x < RS.riverEz(z) + 1), m = new THREE.Matrix4(), v = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0), gone = [], ims = []; let n = 0;
+  scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isInstancedMesh && !o.userData.cullCopy && o.count > 20) ims.push(o); });
+  ims.forEach(o => { const g = o.geometry.parameters || {}, t = o.geometry.type, tree = (t === 'IcosahedronGeometry' && (g.radius === 2.3 || g.radius === 1.1)) || (t === 'CylinderGeometry' && g.radiusTop === 0.25 && g.height === 2.4), lamp = t === 'CylinderGeometry' && g.radiusTop === 0.09 && g.height === 4.4; if (!tree && !lamp) return; let ch = false;
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (Math.abs(m.elements[0]) + Math.abs(m.elements[2]) < 0.01) continue; v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
+      if (tree ? wet(v.x, v.z) || road(v.x, v.z, 0.6) : road(v.x, v.z, -1)) { o.setMatrixAt(i, Z); ch = true; n++; if (lamp) { gone.push([v.x, v.z]); ims.forEach(q => { if (q !== o && q.parent === o.parent && q.count === o.count) { const t2 = q.geometry.type; if (t2 === 'BoxGeometry' || t2 === 'SphereGeometry') { q.setMatrixAt(i, Z); q.instanceMatrix.needsUpdate = true; } } }); } } }
+    if (ch) o.instanceMatrix.needsUpdate = true; });
+  for (let i = STREETLAMPS.length - 3; i >= 0; i -= 3) if (gone.some(([x, z]) => Math.hypot(STREETLAMPS[i] - x, STREETLAMPS[i + 2] - z) < 1.6)) STREETLAMPS.splice(i, 3);   // their night glow too
+  window.VIN_TIDY = { removed: n, lamps: gone }; }
+// ================= A LIVING COUNTRY (24 Dec): sailing boats on the sea and the river, gulls, hot-air balloons and a Vinland plane. A few instanced pieces: about 8 draw calls =================
+await VYLD(); const LV = { on: false, t: 0 };
+await VYLD(); function lvGeo(parts) { const P = [], K = [], c = new THREE.Color(); parts.forEach(([g, col, x = 0, y = 0, z = 0]) => { const q = g.index ? g.toNonIndexed() : g, a = q.attributes.position; for (let i = 0; i < a.count; i++) { P.push(a.getX(i) + x, a.getY(i) + y, a.getZ(i) + z); c.set(typeof col === 'function' ? col(a.getX(i), a.getY(i), a.getZ(i), i) : col); K.push(c.r, c.g, c.b); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); return g; }
+await VYLD(); function lvTri(...p) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); return g; }
+await VYLD(); function lifeScene() { if (LV.on || window.__czGame) return; LV.on = true; LV.g = new THREE.Group(); LV.g.name = 'life'; scene.add(LV.g); LV.O = new THREE.Object3D();
+  const lam = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), many = (geo, m, n, sh) => { const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = !!sh; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); LV.g.add(im); return im; };
+  // boats (bow towards +z)
+  const hull = (() => { const g = new THREE.BoxGeometry(2.6, 1.3, 7, 1, 1, 3), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const z = a.getZ(i), y = a.getY(i), k = z > 3 ? 0.08 : z > 1 ? 0.8 : 1; a.setX(i, a.getX(i) * k * (y < 0 ? 0.7 : 1)); if (z > 3 && y > 0) a.setY(i, y + 0.35); } return g; })();
+  const boat = (a, b) => lvGeo([[hull, a, 0, 0.55, 0], [new THREE.BoxGeometry(1.9, 0.12, 4.4), C.sand2, 0, 1.22, -0.8], [new THREE.CylinderGeometry(0.07, 0.09, 8.4, 5), C.wood, 0, 5.2, 0.4], [lvTri([0, 2, 0.1], [0, 9, 0.2], [0.5, 2, -3.2]), C.cream], [lvTri([0, 2, 0.7], [0.35, 1.9, 3.3], [0, 8.2, 0.6]), b], [lvTri([-0.5, 0.06, -3], [0.5, 0.06, -3], [0, 0.06, -11]), '#d9eef2']]);
+  const n = WEAKP ? 3 : 5; LV.boats = [many(boat(C.white, C.terra), lam, n, 1), many(boat(C.teal, '#f0c36a'), lam, n, 1)]; LV.bt = [];
+  const br = RS.bridges.concat([VIN_HWY ? VIN_HWY.z : 1255]).sort((a, b) => a - b), spans = []; for (let i = 0; i < br.length; i++) { const a = i ? br[i - 1] + 24 : COAST.shore + 90, b = br[i] - 24; if (b - a > 160) spans.push([a, b]); } spans.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));   // river boats stay between two bridges
+  for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) LV.bt.push(i < 3 || !spans.length ? { k, i, sea: true, x: -700 + (i * 2 + k) * 370, z: COAST.shore - 95 - ((i * 53 + k * 91) % 150), v: (k ? -1 : 1) * (3 + (i * 7 % 3)) } : { k, i, s: spans[(i + k * 2) % Math.min(3, spans.length)], u: ((i * 0.37 + k * 0.5) % 1), v: 3.4 + k });
+  // gulls: two wings that flap by squashing the V
+  LV.birds = many(lvTri([0, 0, 0.35], [-1.1, 0.42, 0.2], [0, 0, -0.18], [0, 0, -0.18], [-1.1, 0.42, 0.2], [-1.05, 0.4, -0.08], [-1.1, 0.42, 0.2], [-2.3, 0.3, -0.35], [-1.05, 0.4, -0.08], [0, 0, 0.35], [0, 0, -0.18], [1.1, 0.42, 0.2], [0, 0, -0.18], [1.05, 0.4, -0.08], [1.1, 0.42, 0.2], [1.1, 0.42, 0.2], [1.05, 0.4, -0.08], [2.3, 0.3, -0.35], [-0.14, 0, 0.5], [0.14, 0, 0.5], [0, 0.02, -0.75]), new THREE.MeshBasicMaterial({ color: '#fdfaf2', side: THREE.DoubleSide }), WEAKP ? 14 : 32); LV.fl = [[40, COAST.shore - 10, 90, 34], [470, 40, 70, 40], [0, 0, 120, 52], [900, -420, 130, 60]];
+  // balloons
+  const env = pal => { const g = new THREE.SphereGeometry(9, 12, 10).toNonIndexed(), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i); if (y < 0) { const k = 1 - Math.pow(-y / 9, 1.6) * 0.72; a.setXYZ(i, a.getX(i) * k / Math.sqrt(Math.max(0.12, 1 - (y / 9) ** 2)) * Math.sqrt(Math.max(0.12, 1 - (y / 11) ** 2)), y * 1.25, a.getZ(i) * k / Math.sqrt(Math.max(0.12, 1 - (y / 9) ** 2)) * Math.sqrt(Math.max(0.12, 1 - (y / 11) ** 2))); } }
+    return lvGeo([[g, (x, y, z, i) => pal[Math.floor((Math.floor(i / 3) % 24) / 2) % pal.length]], [new THREE.BoxGeometry(2.4, 1.8, 2.4), C.wood, 0, -15.4, 0], [new THREE.CylinderGeometry(0.05, 0.05, 4, 3), C.iron, 1, -12.7, 1], [new THREE.CylinderGeometry(0.05, 0.05, 4, 3), C.iron, -1, -12.7, 1], [new THREE.CylinderGeometry(0.05, 0.05, 4, 3), C.iron, 1, -12.7, -1], [new THREE.CylinderGeometry(0.05, 0.05, 4, 3), C.iron, -1, -12.7, -1]]); };
+  LV.bal = [[C.terra, C.cream], [C.teal, '#f0c36a'], ['#d88fb0', C.white]].slice(0, WEAKP ? 1 : 3).map((p, i) => { const m = new THREE.Mesh(env(p), lam); LV.g.add(m); return { m, r: [300, 430, 620][i], a: [2.3, 4.4, 5.6][i], y: [96, 120, 140][i], cx: [0, 300, 700][i], cz: [-60, 60, 0][i] }; });
+  // the plane (nose towards +z)
+  LV.plane = new THREE.Mesh(lvGeo([[new THREE.CylinderGeometry(1.7, 1.7, 20, 8).rotateX(Math.PI / 2), C.white], [new THREE.ConeGeometry(1.7, 4, 8).rotateX(Math.PI / 2), C.white, 0, 0, 12], [new THREE.ConeGeometry(1.7, 6, 8).rotateX(-Math.PI / 2), C.teal, 0, 0, -13], [lvTri([-1, -0.4, 4], [-14, 0.4, -4], [-1, -0.4, -2], [1, -0.4, 4], [1, -0.4, -2], [14, 0.4, -4]), '#e6e1d4'], [lvTri([-0.5, 0.4, -11], [-5.4, 0.8, -16], [-0.5, 0.4, -14.5], [0.5, 0.4, -11], [0.5, 0.4, -14.5], [5.4, 0.8, -16]), '#e6e1d4'], [lvTri([0, 1, -10], [0, 7, -16.5], [0, 1, -15.5]), C.terra]]), lam); LV.plane.scale.setScalar(1.25); LV.g.add(LV.plane); lifeTick(0); }
+await VYLD(); function lifeTick(dt) { if (!LV.on) return; if (!reduce) LV.t += dt; const t = LV.t, O = LV.O;
+  LV.bt.forEach(b => { const w = Math.sin(t * 1.1 + b.i * 2 + b.k) * 0.05; if (b.sea) { const L = 2500, x = ((b.x + b.v * t + 1000) % L + L) % L - 1000; O.position.set(x, 0.32, b.z + Math.sin(t * 0.05 + b.i) * 8); O.rotation.set(0, b.v > 0 ? Math.PI / 2 : -Math.PI / 2, w); }
+    else { const [z0, z1] = b.s, L = z1 - z0, d = (b.u * 2 * L + b.v * t) % (2 * L), up = d > L, z = up ? z1 - (d - L) : z0 + d, mid = q => RS.riverW(q) + (RS.riverEz(q) - RS.riverW(q)) * (up ? 0.36 : 0.52); O.position.set(mid(z), 0.12, z); O.rotation.set(0, Math.atan2(mid(z + 2) - mid(z), 2) + (up ? Math.PI : 0), w); }
+    O.scale.setScalar(b.sea ? 1.25 : 0.95); O.updateMatrix(); LV.boats[b.k].setMatrixAt(b.i, O.matrix); }); LV.boats.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+  const n = LV.birds.count; for (let i = 0; i < n; i++) { const f = LV.fl[i % LV.fl.length], k = Math.floor(i / LV.fl.length), a = t * 9 / f[2] + (i % 4) * 1.7 - k * 0.055, r = f[2] + ((k * 7) % 5 - 2) * 2.6; O.position.set(f[0] + Math.cos(a) * r, f[3] + Math.sin(t * 0.6 + k) * 1.6 + (k % 3) * 1.5, f[1] + Math.sin(a) * r * 0.7);
+    O.rotation.set(0, Math.atan2(-Math.sin(a), Math.cos(a) * 0.7), 0.18); O.scale.set(1.3, 0.5 + 1.5 * Math.sin(t * (4 + k % 3) + i * 1.9), 1.3); O.updateMatrix(); LV.birds.setMatrixAt(i, O.matrix); } LV.birds.instanceMatrix.needsUpdate = true;
+  LV.bal.forEach((b, i) => { const a = b.a + t * 0.006; b.m.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.25 + i * 2) * 4, b.cz + Math.sin(a) * b.r * 0.6); b.m.rotation.y = t * 0.03 + i; });
+  { const a = t * 0.032 + 0.6, x = q => 350 + Math.cos(q) * 1500, z = q => 200 + Math.sin(q) * 1000; LV.plane.position.set(x(a), 250 + Math.sin(a * 2) * 25, z(a)); LV.plane.rotation.set(0, Math.atan2(x(a + 0.01) - x(a), z(a + 0.01) - z(a)), 0.22, 'YXZ'); } }
 await VYLD(); const TRANSIT = { list: [], ready: false };
-await VYLD(); function transitScene() { if (TRANSIT.ready || FAST) return; const K = window.VinlandKit; if (!K || !K.bus || !K.trainEngine || !K.ferry) return; TRANSIT.ready = true;
+await VYLD(); function transitScene() { if (TRANSIT.ready || WEAKP) return; const K = window.VinlandKit; if (!K || !K.bus || !K.trainEngine || !K.ferry) return; TRANSIT.ready = true;
   const line = pts => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; };
   const add = (kind, keys, pts, y, speed) => { if (pts.length < 2) return; const ln = line(pts), cars = []; let off = 0;
-    keys.forEach((k, i) => { const m = K[k]({}), len = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).z; if (i) off += len / 2; m.traverse(o => { o.frustumCulled = false; }); scene.add(m); cars.push({ m, off }); off += len / 2 + 0.6; });
+    keys.forEach((k, i) => { const m = K[k]({}), len = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).z; if (i) off += len / 2; m.traverse(o => { o.frustumCulled = true; }); scene.add(m); cars.push({ m, off }); off += len / 2 + 0.6; });
     TRANSIT.list.push({ kind, ln, cars, y, T: Math.min(120, Math.max(20, ln.L / speed)), tail: off }); };
   // bus: Bus Station → Market over the real roads
   try { driveRoads(); const R = DRV.rects, near = (x, z) => { let bi = 0, bd = 1e9, bp = [x, z]; R.forEach((r, i) => { const px = Math.max(r.x0, Math.min(x, r.x1)), pz = Math.max(r.z0, Math.min(z, r.z1)), d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; bi = i; bp = [px, pz]; } }); return [bi, bp]; };
@@ -7918,6 +7969,7 @@ await VYLD(); (async function load() {
   if (BOOT) { BOOT.progress(78, 'Placing the homes…'); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
   buildHomes(rows);
   await VYLD(); try { layoutRoads(); } catch (e) {}
+  try { joinRoads(); } catch (e) { console.warn('map: join', e); }
   await VYLD(); if (!realRoads()) roadDress();
   await VYLD(); drawLayout(false);
   await VYLD(); buildPeople();
@@ -7927,6 +7979,8 @@ await VYLD(); (async function load() {
   await VYLD(); try { shiftScene(); } catch (e) {}
   await VYLD(); try { homeLooks(); } catch (e) {}
   await VYLD(); try { transitScene(); } catch (e) {}
+  await VYLD(); try { tidyCountry(); } catch (e) { console.warn('map: tidy', e); }
+  await VYLD(); try { lifeScene(); } catch (e) { console.warn('map: life', e); }
   await VYLD(); softShadows();
   if (BOOT) BOOT.progress(96, 'Opening the map…');
   RUN.homes = true; kick(1800);
