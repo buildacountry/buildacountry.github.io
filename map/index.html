@@ -422,7 +422,7 @@ const appSay = m => { if (APPM) try { window.parent.postMessage(Object.assign({ 
 window.VIN_NAV = search => { const p = new URLSearchParams(search || ''); p.delete('app'); p.set('app', ''); try { history.replaceState(null, '', location.pathname + '?' + p.toString().replace(/=(&|$)/g, '$1')); } catch (e) {}   // the 3D map reads these when it is built
   const home = (p.get('home') || p.get('shop') || '').trim().replace(/^@/, '').toLowerCase(), see = p.get('see'), plot = p.get('plot');
   if (home) { if (window.__vin3D && mode === '3d' && window.VIN3D_HOME) window.VIN3D_HOME(); else if (V.ready) { const h = /^\d+$/.test(home) ? V.homes.find(x => x.n === +home) : V.byUser.get(home); if (h) { goTo(h, 4.2); card(h); } } }
-  if (see || plot) { if (window.__vin3D) { setMode('3d', true); if (see && window.VIN3D_SEE) window.VIN3D_SEE(see); if (plot && window.CPLOT && CPLOT.goPlot) CPLOT.goPlot(plot); } else { if (plot) plot2D(plot); want3D(); } }
+  if (see || plot) { if (window.__vin3D) { setMode('3d', true); if (see && window.VIN3D_SEE) window.VIN3D_SEE(see); if (plot && window.CPLOT && CPLOT.goPlot) CPLOT.goPlot(plot); } else go3D(); }
   const pl = p.get('play'); if (pl === 'pen' || pl === 'cricket') { window.VinPenStart(pl); return; }
   if (!home && !see && !plot && V.me && mode === '2d') { goTo(V.me, 3.4); card(V.me); } };
 window.VIN_APP = { hide() { window.VIN_APPHIDE = true; }, show() { window.VIN_APPHIDE = false; if (PHONE && !WEAK && mode === '2d' && !V.stay2d && !window.PEN_ON && LS.get('vin_map_auto2') !== '2d' && !(navigator.connection && navigator.connection.saveData)) want3D();   // 24 Dec: the good-looking map opens by itself; the speed check goes back to 2D on a slow phone
@@ -432,6 +432,7 @@ if (APPM) { const st = document.createElement('style'); st.textContent = 'html b
     if (u.origin !== location.origin || !/^\/(index\.html)?$/.test(u.pathname)) return; e.preventDefault(); e.stopPropagation(); appSay({ t: 'site', href: u.search + u.hash }); }, true); }   // the Vinland Builder: /map/?edit, laptop only
 function pickMode() { if (APPM && !qs.get('view')) return '2d'; if (EDITING || (/[?&]life\b/.test(location.search) && (!PHONE || /[?&](game|phone)\b/.test(location.search))) || /[?&](cozy|terrain)\b/.test(location.search)) return '3d';   // ?life = Life in Vinland (the game) always opens in 3D
   const v = qs.get('view'); if (v === '2d' || v === '3d') return v; if (!hasGL || !ST) return hasGL ? '3d' : '2d';
+  if (qs.get('see') || qs.get('plot')) return '3d';   // 24 Dec: a link to a place or a plot
   if (PHONE) return '2d';   // 13 Nov (step 4): phones always open in Maps mode (instant, never lags). 3D is one tap away, for a look-around.
   const c = LS.get('vin_map_mode'); return c === '2d' ? '2d' : '3d'; }
 
@@ -475,10 +476,12 @@ async function citizensText() { const p = refresh(); if (okCSV(C.text) && hasWan
 
 // ---------- loading screen ----------
 const vload = $('#vload'), T0 = performance.now();
-function progress(p, text) { if (APPM && APP3.want) chip3D(true, p); if (window.VFRONT) VFRONT.prog(p); if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text && !window.__czResume) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
+function progress(p, text) { if (APPM && APP3.want && !COVER) chip3D(true, p); if (window.VFRONT) VFRONT.prog(p); if (window.__czGame) { const c = document.getElementById('czCovB'), t = document.getElementById('czCovT'); if (c) c.style.width = Math.round(6 + p * 0.24) + '%'; if (t && text && !window.__czResume) t.textContent = p < 30 ? 'Opening the gates…' : p < 45 ? 'Rolling out the land…' : p < 70 ? 'Counting the citizens…' : 'Building your street…'; }   /* 7 Dec: the game's loading bar moves while the map data loads */
   if (!vload || vload.hidden) return; vload.querySelector('i').style.width = Math.max(4, Math.min(100, p)) + '%'; if (text) vload.querySelector('small').textContent = FROMGAME ? 'Flying to the map…' : text; }
+let COVER = false;   // 24 Dec (Dev): "Claim your free plot" and links to a plot or place go straight to 3D: the loading screen stays until 3D is really ready, the 2D map is not shown first
+function go3D() { if (!hasGL) { const p = new URLSearchParams(location.search).get('plot'); if (p) plot2D(p); toast('This phone cannot show 3D. Here is the 2D map.'); return; } if (window.__vin3D) { want3D(); return; } if (!COVER) { showLoad(); COVER = true; } want3D(); chip3D(false); }
 function showLoad() { vload.hidden = false; vload.style.opacity = 1; progress(4, 'Starting…'); }
-function hideLoad() { if (vload.hidden) return; vload.style.opacity = 0; setTimeout(() => { vload.hidden = true; }, 380); }
+function hideLoad(force) { if (COVER && !force) return; COVER = false; if (vload.hidden) return; vload.style.opacity = 0; setTimeout(() => { vload.hidden = true; }, 380); }
 const toast = (msg, ms = 5200) => { const t = $('#vtoast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms); };
 
 // ---------- 3D start ----------
@@ -501,8 +504,8 @@ async function start3D(bg) {
       if (window.VIN_CULLPREP) await window.VIN_CULLPREP();
       const S = VMAP.scene, part = Object.create(S), one = new Map(); let now = []; part.traverse = f => now.forEach(f); S.traverse(o => { if (o.material) { const k = [].concat(o.material).map(m => m.uuid).join() + (o.isInstancedMesh ? 'i' + !!o.instanceColor : ''); if (!one.has(k)) one.set(k, o); } });   // shaders a few at a time
       for (const o of one.values()) { now.push(o); if (now.length === 6) { await VYLD(); r.compile(part, VMAP.camera); now = []; } } await VYLD(); r.compile(part, VMAP.camera); await VYLD(); if (window.VIN_CULL) window.VIN_CULL(true); await new Promise(q => setTimeout(q, 60)); r.render(VMAP.scene, VMAP.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); r.domElement.classList.remove('v3wait'); } catch (e) {} }   // warm up out of sight
-    window.__vin3D = true; window.__vinBG = false; if (APPM || APP3.want) { chip3D(false); if (APP3.want) { APP3.want = false; setMode('3d', true); } } }   // 18 Dec: the 3D world is built
-  catch (e) { started3d = false; hideLoad(); window.__vinBG = false; if (APPM) chip3D(false); if (mode === '3d' || (APPM && APP3.want)) { APP3.want = false; setMode('2d'); toast('3D could not start here. Showing the quick 2D map.'); } }
+    window.__vin3D = true; window.__vinBG = false; if (APPM || APP3.want) { chip3D(false); if (APP3.want) { APP3.want = false; setMode('3d', true); } } const cov = COVER; hideLoad(true); if (cov) { const see = new URLSearchParams(location.search).get('see'); if (see && window.VIN3D_SEE) setTimeout(() => window.VIN3D_SEE(see), 250); } }   // 18 Dec: the 3D world is built
+  catch (e) { started3d = false; hideLoad(true); window.__vinBG = false; if (APPM) chip3D(false); if (mode === '3d' || (APPM && APP3.want)) { APP3.want = false; setMode('2d'); toast('3D could not start here. Showing the quick 2D map.'); } }
 }
 // 18 Dec (Dev, one app): inside the app the Map tab never shows a loading screen. 3D builds in the background (in small pieces, so 2D stays smooth):
 // right after the start on phones with enough memory, or when you ask for 3D. Until it is ready: the 2D map + a small "3D loading…" chip; then it switches by itself.
@@ -810,12 +813,13 @@ function setMode(m, byUser) {
 }
 const api = window.VIN_BOOT = { paused: false, PHONE, toast, citizensText, refresh, progress, frameTime, t0: T0,
   ready() { if (!window.__vinReady) window.__vinReady = performance.now(); hideLoad(); },
-  fail(msg) { hideLoad(); setMode('2d'); toast(msg || '3D could not start here. Showing the quick 2D map.'); } };
+  fail(msg) { hideLoad(true); setMode('2d'); toast(msg || '3D could not start here. Showing the quick 2D map.'); } };
 if (/[?&]edit\b/.test(location.search) && PHONE) setTimeout(() => toast('Builder works on laptop. Open this page on a laptop to edit the map.', 6000), 1200);
 $('#modeSw').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m, true); });
-$('#vload button').addEventListener('click', () => { hideLoad(); setMode('2d', true); });
+$('#vload button').addEventListener('click', () => { hideLoad(true); APP3.want = false; setMode('2d', true); const p = new URLSearchParams(location.search).get('plot'); if (p) plot2D(p); });
 if (!ST) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:0;display:grid;place-items:center;font:16px sans-serif">The map could not load. Refresh to try again.</p>'); return; }
 setMode(pickMode());
+if (APPM && !qs.get('view') && (qs.get('see') || qs.get('plot'))) go3D();
 })();
 </script>
 <script>
