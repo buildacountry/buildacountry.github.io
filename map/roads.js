@@ -49,8 +49,8 @@
 
   const V = (x, z) => ({ x, z });
   const sub = (a, b) => V(a.x - b.x, a.z - b.z), add = (a, b) => V(a.x + b.x, a.z + b.z), mul = (a, k) => V(a.x * k, a.z * k);
-  const len = a => Math.hypot(a.x, a.z), dot = (a, b) => a.x * b.x + a.z * b.z, cross = (a, b) => a.x * b.z - a.z * b.x;
-  const near = (a, b, e) => len(sub(a, b)) < (e || 0.5);
+  const len = a => Math.sqrt(a.x * a.x + a.z * a.z), dot = (a, b) => a.x * b.x + a.z * b.z, cross = (a, b) => a.x * b.z - a.z * b.x;
+  const near = (a, b, e) => { const x = a.x - b.x, z = a.z - b.z, q = e || 0.5; return x * x + z * z < q * q; };   // 24 Dec: plain sums, called hundreds of thousands of times
 
   // segment-segment meeting point (touching ends count). Returns { t, u, p } or null.
   function meet(A, B, C, D) {
@@ -121,8 +121,8 @@
         const go = cross(sub(t.a, q), td) / den, at = cross(sub(t.a, q), dir) / den; if (go < 0.05 || go > o.snap || at < -o.snap / tl || at > 1 + o.snap / tl) return; if (best === null || go < best) best = go; });
       if (best !== null) setEnd(l, k, add(q, mul(dir, best))); })); }
     // 4. join roads that meet end to end (and nothing else there) into one line, so a turn is one continuous road
-    const touches = (p, skip) => allSegs().some(t => { if (skip.includes(t.l)) return false; const td = sub(t.b, t.a), tl = len(td); if (tl < 1e-6) return false;
-      const along = Math.max(0, Math.min(tl, dot(sub(p, t.a), td) / tl)); return len(sub(add(t.a, mul(td, along / tl)), p)) < Math.max(0.6, t.l.w / 2 - 0.1); });
+    const touches = (p, skip) => { for (const l of lines) { if (skip.includes(l)) continue; const lim = Math.max(0.6, l.w / 2 - 0.1), P = l.pts;
+      for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; if (L2 < 1e-12) continue; const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L2)), ex = a.x + dx * k - p.x, ez = a.z + dz * k - p.z; if (ex * ex + ez * ez < lim * lim) return true; } } return false; };
     for (let changed = true; changed;) { changed = false;
       outer: for (let i = 0; i < lines.length; i++) for (let j = 0; j < lines.length; j++) { if (i === j) continue; const A = lines[i], C = lines[j];
         if (Math.abs(A.w - C.w) > 0.01) continue;

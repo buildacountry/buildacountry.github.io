@@ -52,7 +52,7 @@ const boxOf = it => { const t = typeOf(it); if (t === 'g') return { x: (it.x0 + 
 
 // ---------- drawing the layout, the selection and the phone cost meter ----------
 const helpers = new THREE.Group(); scene.add(helpers); let rebuildT = 0;
-function rebuild(now) { E.dirty = true; clearTimeout(rebuildT); const go = () => { try { downtown(); } catch (e) { console.log('builder rebuild', e); } drawHelpers(); meter(); autosave(); kick(900); }; if (now) go(); else rebuildT = setTimeout(go, 40); }
+function rebuild(now) { E.dirty = true; clearTimeout(rebuildT); const go = async () => { try { await downtown(); } catch (e) { console.log('builder rebuild', e); } drawHelpers(); meter(); autosave(); kick(900); }; if (now) go(); else rebuildT = setTimeout(go, 40); }
 function drawHelpers() { while (helpers.children.length) { const c = helpers.children.pop(); if (c.geometry) c.geometry.dispose(); }
   const lineBox = (b, col) => { const g = new THREE.BoxGeometry((b.bb.max.x - b.bb.min.x) * b.s + 0.3, Math.max(0.3, (b.bb.max.y - b.bb.min.y) * b.s), (b.bb.max.z - b.bb.min.z) * b.s + 0.3), m = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: col, depthTest: false }));
     const c = new THREE.Vector3((b.bb.min.x + b.bb.max.x) / 2 * b.s, 0, (b.bb.min.z + b.bb.max.z) / 2 * b.s).applyAxisAngle(UPV3, b.r); m.position.set(b.x + c.x, b.y + (b.bb.min.y + b.bb.max.y) / 2 * b.s, b.z + c.z); m.rotation.y = b.r; m.renderOrder = 999; helpers.add(m); };
