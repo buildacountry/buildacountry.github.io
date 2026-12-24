@@ -3,6 +3,8 @@
    Race rooms (24 Dec): a code, up to 5 citizens, everyone races when they like against recordings ("ghosts") of the others; the best time wins.
    The server decides the coins (race_start gives a signed ticket, race_end pays). The host page also hears postMessage({ vin: 'race-end', place, time, lap, job }). */
 import * as THREE from './vendor/three.module.min.js';
+// An old kept page with this newer code: load the page again (once), or it would stay on the loading bar. Change ?v= in index.html whenever game.js and index.html change together.
+if (!document.querySelector('#room')) { let n = 0; try { n = +sessionStorage.getItem('vgp_re') || 0; sessionStorage.setItem('vgp_re', n + 1); } catch (e) { n = 9; } if (n < 2) { location.reload(); await new Promise(() => {}); } } else try { sessionStorage.removeItem('vgp_re'); } catch (e) {}
 const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mod = (a, n) => ((a % n) + n) % n, lerp = (a, b, k) => a + (b - a) * k;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vgp_' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('vgp_' + k, JSON.stringify(v)); } catch (e) {} } };
 const LAPS = 2, HALF = 9.5, WALL = 13.2, TY = 0.38, GRIP = 40, VMAX = 61, CARS = 8;
