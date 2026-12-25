@@ -338,6 +338,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 </div>
 <script src="vinland-static.js"></script>
 <script src="dupes.js?v=18dec"></script>
+<script src="streets.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -914,6 +915,9 @@ const GOAL = { on: false, at: 0, bonus: 0, paid: false };
 function goalsLoad() { const se = readSession(); if (!se || Date.now() - GOAL.at < 20000) return; GOAL.at = Date.now(); socApi({ action: 'goals', token: se.token }).then(r => { if (!r || !r.ok) return; Object.assign(GOAL, { on: true, race: !!r.race, stadium: !!r.stadium, bonus: r.bonus || 0, paid: !!r.paid }); if (r.got) { if (SH.ready) SH.coins += r.got; toast('All 3 goals done! +' + r.got + ' coins 🪙'); } if (tab === 'home') render(true); }).catch(() => {}); }
 function dayCard() { if (!session()) return ''; goalsLoad(); const d = istToday(), races = GOAL.on ? GOAL.race : GP.on ? GP.left < 3 : store.get('vgp_last') === d, st = GOAL.on ? GOAL.stadium : store.get('vin_stadium') === d, l = [[true, 'Visit Vinland', '', ''], [races, 'Finish a Grand Prix', 'race/', 'Race'], [st, 'Play a stadium game', 'map/?play=pen', 'Play']], n = l.filter(x => x[0]).length;
   return `<div class="doc lob"><div class="cardh">✅ Today <small>${n} of 3${GOAL.on && GOAL.bonus ? GOAL.paid ? ' · +' + GOAL.bonus + ' 🪙 earned' : ' · all 3 = +' + GOAL.bonus + ' 🪙' : ''}</small></div>${l.map(([ok, t, u, b]) => `<div class="tdy${ok ? ' ok' : ''}"><span aria-hidden="true">${ok ? '✓' : ''}</span><b>${t}</b>${ok ? '<small>Done</small>' : `<a class="push sm" href="${u}" data-a="see-map">${b}</a>`}</div>`).join('')}${n === 3 ? '<p class="sub" style="margin:8px 0 0">All done. Come back tomorrow to keep your streak 🔥</p>' : ''}</div>`; }
+function streetCard(h) { const V = window.VStreet; if (!V || !h || h.villa) return ''; if (!V.on) { if (!streetCard.on) { streetCard.on = 1; V.sub(() => render(true)); V.load(); } return ''; }   // 25 Dec: name your street
+  const id = V.of(h.n), o = V.get(id); if (!o) return ''; const nm = V.name(id), op = V.open(id), k = V.kind(o);
+  return `<button type="button" class="doc lob" data-street="${id}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:0"><div class="cardh">🪧 ${nm ? esc(nm) : op ? 'Your ' + k + ' is voting on its name' : 'Your ' + k + ' has no name yet'}</div><p class="sub" style="margin:2px 0 0">${nm ? 'Your ' + k + ', named by you and your neighbours. ' + o.n + ' homes.' : op ? V.left(op) + '. See the ideas and vote.' : 'You share it with ' + (o.n - 1) + ' other homes. Suggest a name, and your neighbours vote for 3 days.'}</p>${nm ? '' : `<span class="seel" style="display:inline-block;margin-top:8px">${op ? 'Vote' : 'Suggest a name'} →</span>`}</button>`; }
 function claimCard() { const f = freePlots(), mine = (LAND.by && LAND.by.get(session())) || [], todo = mine.find(p => !p[1]);   // 24 Dec: the card knows if you already have a plot
   if (mine.length) return `<a class="doc lob claimc" href="map/?plot=${esc((todo || mine[0])[0])}" data-a="see-map"><div class="cardh">🌾 ${todo ? 'Your plot is empty' : 'Your plot'}</div><p class="sub" style="margin:2px 0 0">${todo ? 'You claimed it. Now build your Dream Home on it, free.' : 'Visit your Dream Home, or change how it looks.'}</p><span class="seel" style="display:inline-block;margin-top:8px">${todo ? 'Build on my plot' : 'Go to my plot'} →</span></a>`;
   if (f <= 0) return '';
@@ -937,7 +941,7 @@ const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
     if (su && h && h.status === 'abandoned') return `${goneCard(h)}${mapCard(null, su)}`;
-    if (su && h) return `${mapCard(h, su)}${streakStrip()}${dayCard()}${claimCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
+    if (su && h) return `${mapCard(h, su)}${streakStrip()}${dayCard()}${streetCard(h)}${claimCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
     if (su) return `${noHomeCard(su)}${mapCard(null, su)}`;
     if (!dataOK && loadErr) return `${errCard()}${mapCard(null, '')}`;
     const known = lastUser && !found && !miss ? lookup(lastUser) : null; if (known) return `${mapCard(null, '')}${backCard(known)}`;
