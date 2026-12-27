@@ -197,6 +197,12 @@ body.walking #cchip, body.panel-open #cchip, body.searching2d #cchip, body.walki
 #flagBtn,#walkBtn,#playBtn,#driveBtn{display:none!important}
 </style>
 <!-- visit counter (GoatCounter: no cookies, loads async, does not slow the page) -->
+<script>
+// 27 Dec (Dev: "how many people come and do what"): the map lives inside the app's frame since 18 Dec and the counter skips frames, so nothing in here was counted. Now it is.
+// VTK('name') = one small count of what happened. No names, no text, nothing personal.
+window.goatcounter = { allow_frame: true, no_onload: window !== window.top };
+window.VTK = n => { let k = 0; const go = () => { const g = window.goatcounter; if (g && g.count) { try { g.count({ path: n, title: n, event: true }); } catch (e) {} } else if (k++ < 10) setTimeout(go, 1500); }; go(); };
+</script>
 <script data-goatcounter="https://buildacountry.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -758,7 +764,8 @@ function plotCard2D(q) { V.sel = null; V.selPlot = q[0]; wake(); const u = NLC.b
   c2.innerHTML = `<button class="x" data-c="close" aria-label="Close">×</button><div class="k">${esc(k)}</div><div class="t">${esc(t)}</div><div class="u">${st} · ${q[3]} × ${q[4]} m</div>
     <div class="u" style="opacity:.75">${note}</div>${act ? `<div class="row">${act}</div>` : ''}`;
   c2.hidden = false; const b = document.getElementById('nlClaim');
-  if (b) b.onclick = () => { b.disabled = true; b.textContent = 'Claiming…'; socApi({ action: 'land_claim', token: se.token, plot: q[0] }).then(r => {
+  VTK(u ? 'plot-tap-taken' : 'plot-tap-free');
+  if (b) b.onclick = () => { b.disabled = true; b.textContent = 'Claiming…'; VTK('claim-press'); socApi({ action: 'land_claim', token: se.token, plot: q[0] }).then(r => { VTK(r && r.ok ? 'claim-ok' : 'claim-no-' + String(r && r.error || 'error').replace(/[^a-z]+/g, '-'));
       if (r && r.ok) { NLC.by.set(q[0], m); plotCard2D(q); wake(); if (window.CPLOT) CPLOT.areaOn('reload'); return; }
       b.textContent = r && r.error === 'taken' ? 'Someone just claimed it' : r && r.error === 'have' ? 'You already have your free plot' : r && r.error === 'max' ? 'Two plots is the most' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'late' ? 'Free plots were for our first 10,000 citizens' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
       nlLoad().then(() => setTimeout(() => plotCard2D(q), 1600)); }).catch(() => { b.disabled = false; b.textContent = 'No internet, try again'; }); }; }
@@ -823,10 +830,10 @@ function init2D() {
     if (S9.left >= 0 && left < S9.left) { box.classList.remove('tick'); void box.offsetWidth; box.classList.add('tick'); } S9.left = left; if (pan.hidden) return;
     const me = user(), my = me && S9.rows.find(r => String(r[1]).toLowerCase() === me);
     pan.innerHTML = `<div><b>${F(S9.cit)}</b> of 10,000 citizens</div><div class="bar"><i style="width:${Math.min(100, S9.cit / 100)}%"></i></div><div>New City <b>${F(TOT.c - nc)}</b> · Countryside <b>${F(TOT.r - (tk - nc))}</b></div><button type="button">${my ? 'Go to my plot' : 'Pick my free plot'}</button>`;
-    pan.querySelector('button').onclick = () => { show(false); const q = my ? 'plot=' + my[0] : 'see=newcity'; if (APPM) window.VIN_NAV('?' + q); else if (window.__vinReady && mode === '3d' && window.VIN3D_SEE && window.CPLOT) my ? CPLOT.goPlot(my[0]) : window.VIN3D_SEE('newcity'); else location.search = '?' + q; }; };
+    pan.querySelector('button').onclick = () => { VTK('plots-pick'); show(false); const q = my ? 'plot=' + my[0] : 'see=newcity'; if (APPM) window.VIN_NAV('?' + q); else if (window.__vinReady && mode === '3d' && window.VIN3D_SEE && window.CPLOT) my ? CPLOT.goPlot(my[0]) : window.VIN3D_SEE('newcity'); else location.search = '?' + q; }; };
   const show = on => { if (box.hidden) on = false; pan.hidden = !on; box.setAttribute('aria-expanded', String(on)); if (on) draw(); };
   window.VIN_LAND = rows => { S9.rows = rows.filter(x => x && x[1] && /^(RC|NC)/.test(x[0])); S9.at = performance.now(); draw(); };
-  if (ST && NL && !/[?&](cozy|terrain|life|edit|game|walk|play)\b/.test(location.search)) { box.onclick = () => show(pan.hidden); addEventListener('pointerdown', e => { if (!pan.hidden && !pan.contains(e.target) && !box.contains(e.target)) show(false); }, true);
+  if (ST && NL && !/[?&](cozy|terrain|life|edit|game|walk|play)\b/.test(location.search)) { box.onclick = () => { if (pan.hidden) VTK('plots-box'); show(pan.hidden); }; addEventListener('pointerdown', e => { if (!pan.hidden && !pan.contains(e.target) && !box.contains(e.target)) show(false); }, true);
     const cit = t => { if (okCSV(t)) { S9.cit = people(t); draw(); } }; setTimeout(() => { cit(C.text); C.subs.push(cit); refresh(); }, 900);
     const poll = () => { if (!document.hidden && !window.VIN_APPHIDE && performance.now() - S9.at > 110000) { S9.at = performance.now() - 80000; nlLoad(); } }; window.VIN_CNT = poll; setTimeout(poll, 1200); setInterval(poll, 15000); } }
 
@@ -844,7 +851,7 @@ const api = window.VIN_BOOT = { paused: false, PHONE, toast, citizensText, refre
   ready() { if (!window.__vinReady) window.__vinReady = performance.now(); hideLoad(); },
   fail(msg) { hideLoad(true); setMode('2d'); toast(msg || '3D could not start here. Showing the quick 2D map.'); } };
 if (/[?&]edit\b/.test(location.search) && PHONE) setTimeout(() => toast('Builder works on laptop. Open this page on a laptop to edit the map.', 6000), 1200);
-$('#modeSw').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m, true); });
+$('#modeSw').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) { VTK('map-to-' + b.dataset.m); setMode(b.dataset.m, true); } });
 $('#vload button').addEventListener('click', () => { hideLoad(true); APP3.want = false; setMode('2d', true); const p = new URLSearchParams(location.search).get('plot'); if (p) plot2D(p); });
 if (!ST) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:0;display:grid;place-items:center;font:16px sans-serif">The map could not load. Refresh to try again.</p>'); return; }
 setMode(pickMode());
@@ -5397,11 +5404,11 @@ await VYLD(); if (NEWLAND && !COZYG) try { window.CPLOT = (() => { const API = '
       <p class="p" style="margin-top:8px;opacity:.75">${u ? (u === m ? 'Design your home right here: style, size, colours, roof, garden and fence. Free.' : row[3] ? 'Built with the Dream Home builder.' : 'Their Dream Home is coming.') : 'Free for our first 10,000 citizens: one plot each.'}</p>`);
     const b = document.getElementById('cpClaim'); if (b) b.onclick = () => claim(q, b); const bb = document.getElementById('cpBuild'); if (bb) bb.onclick = () => window.dreamOpen && window.dreamOpen(q); const g2 = document.getElementById('cpMine'); if (g2) g2.onclick = () => goPlot(mine[0][0]); }
   function claim(q, b) { const se = socSess(); if (!se || C.busy) return; C.busy = true; b.disabled = true; b.textContent = 'Claiming…';
-    socApi({ action: 'land_claim', token: se.token, plot: q.id }).then(r => { C.busy = false;
+    VTK('claim-press'); socApi({ action: 'land_claim', token: se.token, plot: q.id }).then(r => { C.busy = false; VTK(r && r.ok ? 'claim-ok' : 'claim-no-' + String(r && r.error || 'error').replace(/[^a-z]+/g, '-'));
       if (r && r.ok) { C.rows.push([q.id, String(se.user).toLowerCase(), null]); paint(); card(q); return; }
       const msg = r && r.error === 'taken' ? 'Someone just claimed it' : r && r.error === 'have' ? 'You already have your free plot' : r && r.error === 'max' ? 'Two plots is the most' : r && r.error === 'no session' ? 'Please log in again' : r && r.error === 'late' ? 'Free plots were for our first 10,000 citizens' : r && r.error === 'not a citizen' ? 'Only citizens can claim land. Comment HOME on our latest reel first' : 'Could not claim, try again';
       b.textContent = msg; load().then(() => setTimeout(() => card(q), 1600)); }).catch(() => { C.busy = false; b.disabled = false; b.textContent = 'No internet, try again'; }); }
-  function tapPlot(q) { clearSelection(); stopTour(); const [hx, hz] = half(q); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; hi.scale.set(hx + 0.6, 1, hz + 0.6); hi.visible = true; card(q);
+  function tapPlot(q) { VTK(C.rows.some(r => r[0] === q.id) ? 'plot-tap-taken' : 'plot-tap-free'); clearSelection(); stopTour(); const [hx, hz] = half(q); hi.position.set(q.x, 0.6, q.z); hi.rotation.y = q.ry; hi.scale.set(hx + 0.6, 1, hz + 0.6); hi.visible = true; card(q);
     flyTo(new THREE.Vector3(q.x, 2, q.z), narrow ? new THREE.Vector3(30, 110, 90) : new THREE.Vector3(40, 80, 70)); }
   setInterval(() => { if (C.on.size && !document.hidden) load(); }, 120000);   // others' claims show within 2 minutes
   { const want = new URLSearchParams(location.search).get('plot'), q0 = want && plotOf(want);   // 14 Dec: /map/?plot=ID (the public game's "Claim it on the map"): fly there, open its card once its area has loaded
@@ -6200,7 +6207,7 @@ await VYLD(); function flyTo(t, off, ms = 1200) { fly = { t0: performance.now(),
 window.VMAP = { scene, camera, controls, renderer, flyTo, kick: ms => kick(ms), toast: (m, ms) => { const t = document.getElementById('vtoast'); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, ms || 4200); },
   session: () => { try { const v = JSON.parse(localStorage.getItem('vin_session') || 'null'); return v && v.token && v.user && (!v.exp || new Date(v.exp) > new Date()) ? v : null; } catch (e) { return null; } },
   api: body => fetch('https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()), hideCard: () => closeCard(),
-  saved: (id, rec) => { (window.VDH_SAVED = window.VDH_SAVED || {})[id] = rec; if (window.DH3) DH3.put(id, rec); if (window.CPLOT) CPLOT.areaOn('reload'); }, closed: id => { if (window.DH3) DH3.place(id); } };
+  saved: (id, rec) => { VTK('house-save'); (window.VDH_SAVED = window.VDH_SAVED || {})[id] = rec; if (window.DH3) DH3.put(id, rec); if (window.CPLOT) CPLOT.areaOn('reload'); }, closed: id => { if (window.DH3) DH3.place(id); } };
 // EVERYONE'S DREAM HOMES near you. Only plots that have a design ([3] in the server's land list), only within ~320 m of where you look,
 // at most 25 at a time; each design is asked for once (by id, 40 at most per call); the renderer (/map/dreamhome.js) loads only when one is near.
 window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); let busy = false, jsLoading = null;
@@ -6243,7 +6250,7 @@ window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); 
     const ready = near.filter(id => got.has(id) && !on.has(id)); if (ready.length || (got.size && far.size < got.size)) lib().then(() => { ready.slice(0, 3).forEach(place); farTick(); }).catch(() => {}); }   // 3 a tick, so the phone never stalls
   setInterval(tick, 1200);
   return { put(id, rec) { got.set(id, rec); far.delete(id); farN = -1; setTimeout(farTick, 50); const r = CPLOT.state.rows.find(x => x[0] === id); if (r) r[3] = 1; place(id); }, drop, place, count: () => on.size, far: () => ({ homes: far.size, tri: ['city', 'ranch'].reduce((n, k) => n + (FM[k] ? FM[k].geometry.drawRange.count / 3 : 0), 0) }) }; })();
-let dreamBusy = 0; window.dreamOpen = q => { if (dreamBusy && Date.now() - dreamBusy < 30000) return; dreamBusy = Date.now(); const end = () => { dreamBusy = 0; }, go = () => { const saved = (window.VDH_SAVED || {})[q.id]; if (saved) { end(); return window.VDH.open(q, saved); }
+let dreamBusy = 0; window.dreamOpen = q => { if (dreamBusy && Date.now() - dreamBusy < 30000) return; dreamBusy = Date.now(); VTK('house-start'); const end = () => { dreamBusy = 0; }, go = () => { const saved = (window.VDH_SAVED || {})[q.id]; if (saved) { end(); return window.VDH.open(q, saved); }
     return VMAP.api({ action: 'land_designs', area: /^NC/.test(q.id) ? 'N' : 'R', ids: [q.id] }).then(r => { if (!r || !r.ok || !r.designs) throw 0; end(); window.VDH.open(q, r.designs[q.id] || null); }).catch(() => { end(); VMAP.toast('Could not load your home, check your internet and try again'); }); };   // 24 Dec: never opens blank when the saved home could not be read (saving would have replaced it)
   if (window.VDH && window.VHOME) return go(); VMAP.toast('Opening your Dream Home…', 2500); const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   ld('/map/dreamhome.js?v=18dec3').then(() => ld('/map/garden.js?v=18dec3')).then(() => ld('/map/garden3.js?v=24dec1')).then(() => ld('/map/dream.js?v=24dec1')).then(go).catch(() => { end(); VMAP.toast('Could not load the builder, try again'); }); };
@@ -6275,7 +6282,7 @@ await VYLD(); function runSearch() {
 }
 await VYLD(); q.addEventListener('input', runSearch);
 // any 'Follow @buildacountry' link (header, card, empty search)
-await VYLD(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href*="instagram.com/buildacountry"]'); if (a) track('tap-follow'); }, true);
+await VYLD(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href*="instagram.com/buildacountry"]'); if (a) track('tap-follow'); const l = e.target.closest && e.target.closest('a[href="../#me"]'); if (l && /claim/i.test(l.textContent)) track('claim-login'); }, true);
 await VYLD(); q.addEventListener('focus', () => { if (q.value.trim()) runSearch(); });
 await VYLD(); q.addEventListener('keydown', e => {
   const bs = [...res.querySelectorAll('button[data-n]')];

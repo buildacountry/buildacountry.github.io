@@ -347,6 +347,9 @@ const $ = s => document.querySelector(s), scr = $('#scr');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = n => Number(n).toLocaleString('en-IN');
 const track = name => { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) {} };
+// 27 Dec (Dev): do people come back, and how long do they stay? Only this phone's last visit day is kept (vin_lastday), nothing is sent but the count itself.
+setTimeout(() => { try { const day = Math.floor((Date.now() + 19800000) / 864e5), was = +localStorage.getItem('vin_lastday') || 0; if (was !== day) { localStorage.setItem('vin_lastday', day); track(!was ? 'visit-first' : day - was === 1 ? 'visit-next-day' : day - was < 8 ? 'visit-same-week' : 'visit-later'); } } catch (e) {} }, 5000);
+{ let s = 0; const T = setInterval(() => { if (document.hidden) return; s += 10; if (s === 60) track('stay-1m'); else if (s === 300) track('stay-5m'); else if (s === 900) { track('stay-15m'); clearInterval(T); } }, 10000); }
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const hashStr = s => { let x = 7; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 9973; return x; };   // same as the map
 
