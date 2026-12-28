@@ -25,6 +25,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #pw.full span{background:var(--y);color:var(--ink)}#pw.full{animation:pl .7s infinite alternate}@keyframes pl{to{transform:scale(1.07)}}
 #bk{position:absolute;right:calc(var(--ri) + 26px);bottom:calc(var(--b) + 26px);width:88px;height:56px;border-radius:20px;background:rgba(43,36,32,.5);border:2px solid rgba(255,255,255,.55);color:#fff;font-weight:800;pointer-events:auto;touch-action:none}#bk.on{background:var(--r)}
 #fx{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 45%,transparent 52%,var(--fc,rgba(255,196,70,.55)))}
+#dl{position:absolute;left:calc(var(--l) + 16px);bottom:calc(var(--b) + 146px);width:112px;height:112px}@media(orientation:landscape) and (max-height:560px){#dl{left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 12px);width:112px;height:112px}}@media(orientation:landscape) and (min-height:561px){#dl{left:50%;transform:translateX(-50%);bottom:8px;width:122px;height:122px}}
 /* menu and panels */
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}#menu>*{pointer-events:auto}
 #ttl{padding:calc(var(--t) + 18px) 20px 0;display:flex;align-items:flex-start;gap:12px}#ttl h1{flex:1;font:italic 800 38px/.98 Poppins,sans-serif;letter-spacing:-.02em;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 14px rgba(43,36,32,.6)}
@@ -45,7 +46,7 @@ button.go{display:block;width:100%;min-height:62px;border-radius:20px;background
 @media(prefers-reduced-motion:reduce){#pw.full{animation:none}}
 </style><script>window.goatcounter={allow_frame:true,no_onload:window!==window.top};window.VTK=n=>{let k=0;const go=()=>{const g=window.goatcounter;if(g&&g.count){try{g.count({path:n,title:n,event:true})}catch(e){}}else if(k++<10)setTimeout(go,1500)};go()};VTK('race-open')</script><script data-goatcounter="https://buildacountry.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
 <canvas id="c"></canvas><div id="load"><span>Vinland Raceway</span><i><b id="lb"></b></i></div>
-<section id="hud" hidden><div id="fx"></div><div id="pos"></div><div id="lap"></div><button id="pz" aria-label="Pause"></button><canvas id="mm" width="152" height="224"></canvas><div id="kmh"></div><div id="say" aria-live="polite"></div><div id="lights" hidden><i></i><i></i><i></i></div>
+<section id="hud" hidden><div id="fx"></div><div id="pos"></div><div id="lap"></div><button id="pz" aria-label="Pause"></button><canvas id="mm" width="152" height="224"></canvas><canvas id="dl" width="264" height="264" aria-hidden="true"></canvas><div id="say" aria-live="polite"></div><div id="lights" hidden><i></i><i></i><i></i></div>
 <div id="pad"><div id="rail"><div id="knob"></div></div></div><button id="pw"><span></span></button><button id="bk">Brake</button></section>
 <section id="menu" hidden><div id="ttl"><h1>Vinland<br>Grand Prix</h1><button class="sq" id="ex">Back</button></div>
 <div id="sheet"><h2>Pick your car</h2><div id="jobs"></div><p id="jd"></p><button class="go" id="go">Race</button><button class="alt" id="fr">Race your friends</button><p class="n" id="rd"></p><div class="row"><button id="ab"></button><button id="so"></button></div></div></section>
@@ -55,4 +56,4 @@ button.go{display:block;width:100%;min-height:62px;border-radius:20px;background
 <div id="rmA"><h2>Race your friends</h2><p>Make a room, share the code, and up to 5 people race. Best time wins.</p><p>You don't have to be online together. You race against recordings of each other.</p><button class="go" id="rmW">Make a room</button><form id="rmF"><input id="rmI" aria-label="Room code" placeholder="Got a code?" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="rmJ">Join</button></form></div>
 <div id="rmB" hidden><h2>Race room</h2><div id="rmC"></div><p id="rmT"></p><ol class="rows" id="rmR"></ol><button class="go" id="rmG">Race</button><button class="alt" id="rmS">Share the code</button></div>
 <p id="rmM" role="status"></p><button class="alt" id="rmL" hidden>Log in</button><div class="row"><button id="rmN">Other room</button><button id="rmQ">Close</button></div></div></section>
-<script type="module" src="./game.js?v=4"></script></body></html>
+<script src="/race/engine.js?v=5"></script><script type="module" src="/race/game.js?v=5"></script></body></html>
