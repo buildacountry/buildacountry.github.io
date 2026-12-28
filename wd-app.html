@@ -725,7 +725,7 @@ function shUse(k, v) { const look = Object.assign({}, SH.look); if (k === 'party
 
 let vmeP = null, vmeAsked = false;   // 28 Dec: the Me tab stage (your character, your car). The SUV, jeep and supercar are bought with coins; the server keeps who owns what
 async function vmePay(id) { const se = readSession(); if (!se) return false; try { const r = await socApi({ action: 'buy', token: se.token, item: id }); if (r && r.ok) { SH.owned.add(id); if (Number.isFinite(+r.coins)) SH.coins = +r.coins; toast('It is yours! Take it for a drive 🚗'); track('street-car-buy'); setTimeout(shopLoad, 1500); return true; } toast((r && r.msg) || 'That did not work. Try again.'); } catch (e) { toast('No internet. Try again.'); } return false; }
-function vmeMount(u) { const go = () => { const b = $('#vmeBox'); if (!b) return; VME.pay = vmePay; VME.more = () => shOpen('coins'); VME.mount(b, u, () => SH, (byUser.get(String(u).toLowerCase()) || {}).job); if (!SH.ready && !vmeAsked) { vmeAsked = true; shopLoad(); } }; if (window.VME) return go(); vmeP = vmeP || (async () => { if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); await loadJS('/wd-test/me.js?v=31'); })(); vmeP.then(go).catch(() => { vmeP = null; const b = $('#vmeBox'); if (b) b.style.display = 'none'; }); }
+function vmeMount(u) { const go = () => { const b = $('#vmeBox'); if (!b) return; VME.pay = vmePay; VME.more = () => shOpen('coins'); VME.mount(b, u, () => SH, (byUser.get(String(u).toLowerCase()) || {}).job); if (!SH.ready && !vmeAsked) { vmeAsked = true; shopLoad(); } }; if (window.VME) return go(); vmeP = vmeP || (async () => { if (!window.THREE) await loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); await loadJS('/wd-test/me.js?v=34'); })(); vmeP.then(go).catch(() => { vmeP = null; const b = $('#vmeBox'); if (b) b.style.display = 'none'; }); }
 function vmeDrive() { if (!APP.src) mapLoad(''); setTab('maptab'); let n = 0; const t = () => { try { const w = APP.frame.contentWindow; if (APP.ready && w && w.__wdGo) { w.__wdGo('drive'); return; } } catch (e) {} if (++n < 300) setTimeout(t, 200); }; t(); }
 // ---------- pages ----------
 const TABS = [['home', '🏠', 'Home'], ['ideas', '🏛️', 'Town'], ['mail', '✉️', 'Mail'], ['games', '🎮', 'Games'], ['me', '🙂', 'Me']];   // 24 Dec: Games took the Map's place; the map opens from Home. 1 Dec: the lobby (Town = requests + news, Mail = messages with Vinland + knocks)
@@ -1224,9 +1224,11 @@ function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the co
     <div class="row" style="margin-top:8px"><button class="push sm" style="flex:1" data-a="code-check"${CL.checking ? ' disabled' : ''}>${CL.checking ? 'Checking…' : '🔄 I sent it · check now'}</button></div>`;
   if (CL.st === 'getting') return `<div class="h" id="lcT" style="font-size:19px">Getting your code…</div>`;
   const why = CL.st === 'expired' ? '<p class="err">That code expired. Get a new one.</p>' : CL.st === 'error' ? '<p class="err">Could not reach Vinland. Check your internet and try again.</p>' : '';
-  if (CL.want === 'new' && !why) return `<div class="h" id="lcT" style="font-size:19px">Get your free home</div>
-    <ol class="how"><li><i>1</i><span>Follow <b>@buildacountry</b></span></li><li><i>2</i><span>Comment <b>HOME</b> on any reel</span></li><li><i>3</i><span>Open the link we DM you. It logs you in and takes you home.</span></li></ol>
-    <div class="row" style="margin-top:14px">${igBtn('Open Instagram')}</div><div style="text-align:center;margin-top:10px"><button class="lk" data-a="code-me">No link yet? Use a code</button></div>`;
+  if (CL.want !== 'code' && !why) return `<div class="h" id="lcT" style="font-size:19px">${CL.want === 'new' ? 'Get your free home' : 'Log in with Instagram'}</div>
+    <ol class="how"><li><i>1</i><span>Follow <b>@buildacountry</b></span></li><li><i>2</i><span>Send us <b>HOME</b> in a DM</span></li><li><i>3</i><span>Tap the link we send back. It logs you in and takes you home.</span></li></ol>
+    <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="home-go">Copy HOME + open our chat</a></div>
+    <p class="sub" style="text-align:center;margin-top:10px">Same for new and old citizens. You can also comment HOME on any reel.</p>
+    <div style="text-align:center;margin-top:6px"><button class="lk" data-a="code-me" data-w="code">Link did not come? Use a code</button></div>`;   // 28 Dec (Dev): HOME first, 6 of 10 people were lost at the code. The code stays as a small backup: the bot sends one link a day
   return `<div class="h" id="lcT" style="font-size:19px">Log in with Instagram</div>
     <p class="p">We give you a short code. Send it to @buildacountry in a DM, and this page logs you in. You need to follow us first.</p>${why}
     <div class="row" style="margin-top:14px"><button class="push g" data-a="code-new">Get my code</button></div>
@@ -1337,6 +1339,7 @@ document.addEventListener('click', e => {
   else if (a === 'hotd-opt') { if (HD.out !== undefined) hotdOptLoad(!HD.out); }
   else if (a === 'find-focus') { const b = document.getElementById('findbox'), q = document.getElementById('q'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (q) setTimeout(() => q.focus(), 350); }
   else if (a === 'key-go') { try { navigator.clipboard && navigator.clipboard.writeText('KEY'); } catch (er) {} track('site-key-open-ig'); }
+  else if (a === 'home-go') { try { navigator.clipboard && navigator.clipboard.writeText('HOME'); } catch (er) {} track('site-dm-home'); }
   else if (a === 'code-go') { try { navigator.clipboard && navigator.clipboard.writeText('VIN-' + CL.code); } catch (er) {} track('site-code-open-ig'); }
   else if (a === 'logout') logout();
   else if (a === 'sup-card') { supCard = !supCard; render(true); if (supCard) track('site-support-card'); }
@@ -1365,7 +1368,7 @@ document.addEventListener('click', e => {
   else if (a === 'ps-set') { PS[el.dataset.k] = el.dataset.k === 'day' || el.dataset.k === 'hour' ? +el.dataset.v : el.dataset.v; if (el.dataset.k === 'day') PS.hour = -1; PS.err = ''; $('#psIn').innerHTML = psHTML(); }
   else if (a === 'ps-host') psHost();
   else if (a === 'remind') { store.set('vin_remind', ELECTION.id); track('site-remind'); render(true); }
-  else if (a === 'lc-open') lcOpen();
+  else if (a === 'lc-open') { CL.want = ''; lcOpen(); }
   else if (a === 'lc-close') lcClose();
   else if (a === 'lc-me') { lcClose(); setTab('me'); }
   else if (a === 'lr-close') lrClose();
