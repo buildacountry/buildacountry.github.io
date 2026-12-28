@@ -285,13 +285,15 @@
 
   // ================= HERO 2: the General Store (western false front, awning, boardwalk, goods out front) =================
   function generalStore(o = {}) {
-    const k = new Kit(o.seed || 11, o.lod), body = o.body || PAL.butter, body2 = o.body2 || PAL.butter2, trim = o.trim || PAL.trim, aw1 = o.awning || PAL.barn, sign = o.sign || '#3f6b55', roof = PAL.tin, roof2 = PAL.tin2;
+    const k = new Kit(o.seed || 11, o.lod), body = o.body || PAL.butter, body2 = o.body2 || PAL.butter2, trim = o.trim || PAL.trim, aw1 = o.awning || PAL.barn, sign = o.sign || '#3f6b55', roof = o.roof || PAL.tin, roof2 = o.roof2 || PAL.tin2;
     const W = 9.6, D = 10, Y0 = 0.45, Hb = 4.6, FZ = D / 2, BW = 2.6, FH = 7.3;
     ground(k, 8.6, 9, PAL.dirt, PAL.grass, 0.02, 20, 5, [0, 0.02, 2.5]);
     // body + gable tin roof with standing seams (ridge runs front to back)
     k.add(cbox(W + 0.3, Y0, D + 0.3, 0.06), PAL.stone, { grad: [0.8, 1] });
     k.add(cbox(W, Hb, D, 0.05), k.lod ? body : body2, { at: [0, Y0, 0] });
     for (let r = 0; r < (k.lod ? 0 : Math.floor(Hb / 0.32)); r++) [[W / 2, 0, D, Math.PI / 2], [-W / 2, 0, D, -Math.PI / 2], [0, -FZ, W, Math.PI]].forEach(([x, z, len, ry]) => k.add(cbox(len, 0.33, 0.05, 0), body, { at: [x, Y0 + 0.05 + r * 0.32, z, ry, -0.07], grad: [0.84, 1.03], jit: 0.012 }));
+    if (o.sideWin) [[W / 2, -2.6, Math.PI / 2], [W / 2, 1.2, Math.PI / 2], [-W / 2, -2.6, -Math.PI / 2], [-W / 2, 1.2, -Math.PI / 2], [-2.7, -FZ, Math.PI], [2.7, -FZ, Math.PI]].forEach(([x, z, ry]) => { k.push().at(x, Y0 + 1.5, z, ry); k.add(cbox(1.9, 1.9, 0.12, 0), trim, { at: [0, 0, 0.02] }); k.add(cbox(1.5, 1.5, 0.08, 0), PAL.glass, { at: [0, 0.2, 0.08], bucket: 'glass', to: PAL.glass2, ao: false }); k.pop(); });
+    if (o.sideWin) k.add(cbox(1.5, 2.5, 0.14, 0), sign, { at: [0, Y0, -FZ - 0.03] });
     const rh = 2.2, ra = Math.atan2(rh, W / 2), rl = (W / 2 + 0.5) / Math.cos(ra);
     [-1, 1].forEach(s => { k.push().at(0, Y0 + Hb + rh + 0.02, 0, s * Math.PI / 2, ra); k.add(cbox(D + 0.6, 0.18, rl, 0.05), roof2, { at: [0, -0.18, rl / 2] });
       if (!k.lod) for (let i = 0; i < 12; i++) k.add(cbox(0.07, 0.07, rl, 0.02), roof, { at: [-(D + 0.6) / 2 + 0.3 + i * (D) / 11, 0, rl / 2] }); k.pop();
