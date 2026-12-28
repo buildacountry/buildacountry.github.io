@@ -604,7 +604,7 @@ const ITEMS = {   // id: [category tab, emoji or colour, name, note]
   'gate:wooden': ['fence', '🚪', 'Wooden gate', 'Gate'], 'gate:iron': ['fence', '🚪', 'Iron gate', 'Gate'], 'gate:arch': ['fence', '🚪', 'Arch gate', 'Gate'],
   'pet:dog': ['pet', '🐶', 'Dog', 'Lives in your garden'], 'pet:cat': ['pet', '🐱', 'Cat', 'Lives in your garden'],
   'party:lanterns': ['off', '🏮', 'Lanterns', 'For your own parties'], 'party:diwaliLights': ['off', '🪔', 'Diwali lights', 'For your own parties'] };
-const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', race: 'Grand Prix race', goals: 'All 3 daily goals', buy: 'Vinland Shop' };
+const COINWHY = { welcome: 'Welcome gift', visit: 'Daily visit', stamp: 'New stamp', trip: 'Finished a trip', shift: 'Worked a shift', host: 'Hosted a party', guest: 'Went to a party', race: 'Grand Prix race', goals: 'All 3 daily goals', refund: 'Sedan is free now: coins back', buy: 'Vinland Shop' };
 const SH = { ready: false, coins: 0, lines: [], owned: new Set(), look: {}, prices: {}, view: '', cat: 'car', ask: '', busy: false, draft: null };
 async function shopLoad() { const se = readSession(); if (!se) { SH.ready = false; return; }
   try { const r = await socApi({ action: 'wallet', token: se.token }); if (r && r.ok) { SH.ready = true; SH.coins = +r.coins || 0; SH.lines = r.lines || []; SH.owned = new Set(r.owned || []); SH.look = r.look || {}; SH.prices = r.prices || {}; } } catch (e) {}
@@ -640,7 +640,7 @@ const itemBtn = (id, used, useKey) => { const own = SH.owned.has(id), price = SH
   if (own) return used ? `<button class="push sm" data-a="sh-use" data-k="${useKey}" data-v="${useKey === 'party' ? '-' + esc(id.split(':')[1]) : ''}">In use ✓</button>` : `<button class="push g sm" data-a="sh-use" data-k="${useKey}" data-v="${esc(id.split(':')[1])}">Use</button>`;
   if (price === undefined) return ''; if (ITEMS[id] && ITEMS[id][0] === 'clothes') return `<button class="push sm" disabled>Soon in the game</button>`;   // 1 Dec: hats don't show on the Kenney citizens yet, so they are not sold
   if (SH.coins < price) return `<button class="push sm need" data-a="sh-open" data-v="coins">🪙 ${price}<small>Need ${price - SH.coins} more</small></button>`;
-  return SH.ask === id ? `<button class="push g sm" data-a="sh-buy" data-i="${esc(id)}">Yes, get it</button>` : `<button class="push sm" data-a="sh-ask" data-i="${esc(id)}">🪙 ${price}</button>`; };
+  return SH.ask === id ? `<button class="push g sm" data-a="sh-buy" data-i="${esc(id)}">Yes, get it</button>` : `<button class="push sm" data-a="sh-ask" data-i="${esc(id)}">${price ? '🪙 ' + price : 'Free'}</button>`; };
 function shHTML() { const su = session(), h = su ? byUser.get(su) : null, L = SH.draft || SH.look, x = `<div class="grab"></div><button class="x" data-a="sh-close" aria-label="Close">×</button>`, coin = `<span class="coinb">🪙 ${num(SH.coins)} coins</span>`, hd = (t, c) => `<div class="shh"><div class="h" id="shT">${t}</div>${c ? `<button class="coinp" style="box-shadow:none;background:#fff1c7" data-a="sh-open" data-v="coins">🪙 ${num(SH.coins)} <span class="plus">＋</span></button>` : ''}</div>`;
   if (!SH.ready) return x + `<div class="h" id="shT" style="font-size:20px">One moment…</div><p class="sub">Opening your wallet.</p>`;
   if (SH.view === 'wallet') return x + `${hd('Wallet')}<div class="whero"><span class="wc">🪙</span><b>${num(SH.coins)}</b><small>coins</small></div>
