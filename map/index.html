@@ -1490,9 +1490,18 @@ await VYLD(); (() => {
       tri(v(-w / 2, -d / 2), v(-w / 2, d / 2), v(w / 2, d / 2), col); tri(v(-w / 2, -d / 2), v(w / 2, d / 2), v(w / 2, -d / 2), col); };
     const CROP = { wheat: '#e3c766', mustard: '#e9c43a', green: '#9cc65f', ploughed: '#b8925e', hay: '#c9a86a', sunflower: '#e8d27e', orchard: '#86ad5c', veg: '#7eb04e' };
     P.fields.forEach(f => { rq(f.x, f.z, f.w, f.d, f.ry, 0.29, CROP[f.crop]); if (f.crop === 'orchard') for (let a = -f.w / 2 + 6; a < f.w / 2 - 3; a += 9) for (let b = -f.d / 2 + 6; b < f.d / 2 - 3; b += 9) { const c = Math.cos(f.ry), s = Math.sin(f.ry); tree(f.x + a * c + b * s, f.z - a * s + b * c, 0.7); } });
-    const strip = (pts, w, col) => { for (let q = 0; q < pts.length - 1; q++) { const [x1, z1] = pts[q], [x2, z2] = pts[q + 1], L = Math.hypot(x2 - x1, z2 - z1), nx = (z2 - z1) / L * w, nz = -(x2 - x1) / L * w;
-      tri([x1 + nx, 0.32, z1 + nz], [x2 + nx, 0.32, z2 + nz], [x2 - nx, 0.32, z2 - nz], col); tri([x1 + nx, 0.32, z1 + nz], [x2 - nx, 0.32, z2 - nz], [x1 - nx, 0.32, z1 - nz], col); } };
-    P.lanes.forEach(([pts, w, , paved]) => strip(pts, w, paved ? '#7d8087' : '#b8a070'));
+    // 29 Dec (Dev: "there is no connectivity to countryside"): these roads were always in the plan, but drawn facing DOWN, so nobody ever saw them. Now they face up:
+    // paved roads like the highway (cross road <-> town <-> bridge <-> town <-> cross road) with trees along them, and earth lanes with wheel tracks between the farms.
+    const strip = (pts, o0, o1, y, col) => { for (let q = 0; q < pts.length - 1; q++) { const [xa, za] = pts[q], [xb, zb] = pts[q + 1], L = Math.hypot(xb - xa, zb - za), n = Math.max(1, Math.ceil(L / 40)), ux = (xb - xa) / L, uz = (zb - za) / L, v = (t, o) => [xa + (xb - xa) * t - uz * o, y, za + (zb - za) * t + ux * o];
+      for (let m = 0; m < n; m++) { const a = v(m / n, o0), b = v((m + 1) / n, o0), c = v((m + 1) / n, o1), d = v(m / n, o1); tri(a, c, b, col); tri(a, d, c, col); }
+      if (q && o0 < 0 && o1 > 0) { const R = Math.min(-o0, o1); for (let m = 0; m < 12; m++) { const a0 = m / 12 * 6.2832, a1 = (m + 1) / 12 * 6.2832; tri([xa, y, za], [xa + Math.cos(a1) * R, y, za + Math.sin(a1) * R], [xa + Math.cos(a0) * R, y, za + Math.sin(a0) * R], col); } } } };   // a round joint at every bend
+    { const RT = PRT.make(tri, box, quad), X = VIN_HWY.cross, cw = VIN_HWY.cw;
+      P.lanes.forEach(([pts, w, , paved]) => { if (!paved) { strip(pts, -w - .7, w + .7, 0.3, '#93ab62'); strip(pts, -w, w, 0.315, '#b5a684'); strip(pts, -w * .62, -w * .24, 0.332, '#a29271'); strip(pts, w * .24, w * .62, 0.332, '#a29271'); return; }
+        strip(pts, -w - 1.6, w + 1.6, 0.31, '#c9bfa8'); strip(pts, -w, w, 0.33, '#6f7278'); [-1, 1].forEach(s => strip(pts, s * (w - .5) - .13, s * (w - .5) + .13, 0.35, '#f2efe6'));
+        const [[xa, za], [xb, zb]] = pts, L = Math.hypot(xb - xa, zb - za), ux = (xb - xa) / L, uz = (zb - za) / L, at = (t, o) => [xa + ux * t - uz * o, za + uz * t + ux * o];
+        for (let t = 5; t < L - 8; t += 12) strip([at(t, 0), at(t + 5, 0)], -.13, .13, 0.35, '#e9bd62');
+        for (let t = 16, m = 0; t < L - 14; t += 21, m++) [-1, 1].forEach(s => { const [x, z] = at(t + (s > 0 ? 0 : 10), s * (w + 5)); if (Math.abs(x - RIVER_C(z)) > RIVER_H(z) + 24) RT.tree(x, z, .95, .3, (m + (s > 0 ? 0 : 2)) % 4 === 3 ? 9 : m); }); });
+      X.forEach(cx => P.lanes.forEach(([pts, w]) => pts.forEach(([x, z], q) => { if ((q && q < pts.length - 1) || Math.abs(x - cx) > 1) return; const o = pts[q ? pts.length - 2 : 1], s = Math.sign(o[0] - cx) || 1, a = cx + s * (cw - .9), b = cx + s * (cw + 2.4); quad(Math.min(a, b), z - w + .4, Math.max(a, b), z + w - .4, 0.39, '#6f7278'); }))); }   // the white edge line of the cross road opens where a road joins
     const KITB = ['square', 'shops', 'civic', 'stables'], kitQ = [];
     P.bridges.forEach(b => { kitQ.push(['bridge', b.x, b.z, b]); return; const W = b.w || 7; box(b.len, 0.7, W + 1, b.x, 1.9, b.z, '#958a7a'); box(b.len, 0.1, W - 2.4, b.x, 2.6, b.z, '#7d8087'); [-1, 1].forEach(s2 => box(b.len, 1, 0.5, b.x, 2.6, b.z + s2 * (W / 2 + 0.2), '#b9ae9c')); });
     // 1 Dec (Dev: the 3D map buildings looked lazy): the town hall, shops, school, fire station, stables and the bridge are the real game pieces from the
@@ -4433,7 +4442,7 @@ await VYLD(); await (async function drawRiverside() {
   const forest = [];
   await VYLD(); for (let i = 0; i < 12000 && forest.length < 3400; i++) { const z = -770 + rnd() * (RIVER_END - 400 + 770), x = 300 + RIVER_MX(z) - RIVER_WD(z) + rnd() * 130;   // (18 Nov) the west-bank forest follows the river south
     if (x > RS.riverW(z) - 7 || RS.bridges.some(b => Math.abs(z - b) < 8) || RAIL.near(x, z)) continue; forest.push([x, z, 0.8 + rnd() * 0.6, Math.floor(rnd() * 4)]); }
-  treeBelt(forest, scene);
+  treeBelt(NEWLAND ? forest.filter(([x, z]) => !(z > 1600 && VIN_RANCH.laneD && VIN_RANCH.laneD(x, z) < 5)) : forest, scene);   // 29 Dec: none on the road to the Town Bridge
   await VYLD(); { const bush = [], rock = [];                                                                   // flowering bushes and rocks along the natural bank
     await VYLD(); for (let z = -760; z < RIVER_END - 300; z += 5) { if (RS.bridges.some(b => Math.abs(z - b) < 9)) continue; const x = RS.riverW(z) - 3 - rnd() * 5;
       if (rnd() < 0.55) bush.push([x, z + rnd() * 3, 0.6 + rnd() * 0.5, rnd() < 0.5 ? 0 : rnd() < 0.5 ? 1 : 2]); if (rnd() < 0.18) rock.push([x + 2.5, z, 0.6 + rnd() * 0.9]); }
