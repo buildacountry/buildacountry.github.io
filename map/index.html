@@ -1232,6 +1232,9 @@ await VYLD(); (() => { const C = VIN_CITY, BW = 5 * C.PW, BD = 2 * C.PD, TZ = BW
   console.log('new city:', C.blocks.length, 'blocks,', C.open.length, 'open,', C.plots.length, 'open home plots,', pid, 'in the full plan,', TH.length, 'things'); })();
 // 29 Dec (Dev: the centres look dull, "yellowish brown ground"): shared pieces for the New City centre and the Countryside towns. Cool light stone, because the map sun is warm
 // and turns beige into sand. Everything goes into the area's own ground mesh: no extra draws.
+await VYLD(); if (!COZYG && window.VIN_DRIVE) { const P = VIN_RANCH, B = P.block, D = window.VIN_DRIVE, e = B.TST / 2, R = (x0, z0, x1, z1) => D.push({ x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1) });   // 29 Dec: the streets of both Countryside towns and the paved roads between them count as road for every car
+  P.towns.forEach(t => { for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - .5) * B.TP; R(t.xa - e, z - 6.6, t.xb + e, z + 6.6); } for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - .5) * B.TP; R(x - 6.6, t.za - e, x + 6.6, t.zb + e); } });
+  P.lanes.forEach(([pts, w, , paved]) => { if (paved) for (let q = 0; q < pts.length - 1; q++) R(pts[q][0], pts[q][1] - w - 1.6, pts[q + 1][0], pts[q + 1][1] + w + 1.6); }); }
 await VYLD(); const PRT = { STONE: '#c3cddb', STONE2: '#a9b6c8', LAWN: '#8cc05a', LAWN2: '#9acb66', EDGE: '#dfe6ef', HEDGE: '#4f8f3f', TREE: [['#5c9c44', '#74b356'], ['#4f9150', '#69aa5e'], ['#6aa348', '#86bd5a']], BLOSSOM: ['#e79ab0', '#f2b6c6'], FLOWER: ['#e2574c', '#f2c14e', '#f3f0ea', '#c98bd0', '#f08c5a'],
   make(tri, box, quad) { const ico = new THREE.IcosahedronGeometry(1, 0).toNonIndexed().attributes.position.array, P = PRT;
     const blob = (x, y, z, r, col, sq = .86) => { for (let i = 0; i < ico.length; i += 9) { const v = k => [x + ico[i + k] * r, y + ico[i + k + 1] * r * sq, z + ico[i + k + 2] * r]; tri(v(0), v(3), v(6), col); } };
@@ -1529,6 +1532,9 @@ await VYLD(); (() => {
     P.towns.forEach(t => { const w = 4.6, e = B.TST / 2;
       for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * B.TP; quad(t.xa - e, z - w, t.xb + e, z + w, 0.33, '#7d8087'); }
       for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * B.TP; quad(x - w, t.za - e, x + w, t.zb + e, 0.34, '#7d8087'); }
+      for (let k = t.j0; k <= t.j1 + 1; k++) { const z = t.z + (k - 0.5) * B.TP; for (let i = t.i0; i <= t.i1; i++) for (let a = -36; a < 36; a += 12) quad(t.x + i * B.TP + a + 3.5, z - .12, t.x + i * B.TP + a + 8.5, z + .12, 0.365, '#e9bd62'); }   // 29 Dec: lane lines in the town streets, zebra crossings at the square
+      for (let k = t.i0; k <= t.i1 + 1; k++) { const x = t.x + (k - 0.5) * B.TP; for (let j = t.j0; j <= t.j1; j++) for (let a = -36; a < 36; a += 12) quad(x - .12, t.z + j * B.TP + a + 3.5, x + .12, t.z + j * B.TP + a + 8.5, 0.365, '#e9bd62'); }
+      [-1, 1].forEach(s => { for (let q = -3; q <= 3; q++) { [-1, 1].forEach(u => { quad(t.x + u * 37 - 1.4, t.z + s * 47 + q * 1.25 - .32, t.x + u * 37 + 1.4, t.z + s * 47 + q * 1.25 + .32, 0.368, '#f2efe6'); quad(t.x + s * 47 + q * 1.25 - .32, t.z + u * 37 - 1.4, t.x + s * 47 + q * 1.25 + .32, t.z + u * 37 + 1.4, 0.368, '#f2efe6'); }); } });
       for (let j = t.j0; j <= t.j1; j++) for (let i = t.i0; i <= t.i1; i++) { const bx = t.x + i * B.TP - B.TBW / 2, bz = t.z + j * B.TP - B.TBW / 2, cx = bx + B.TBW / 2, cz = bz + B.TBW / 2, kind = t.svc[i + ',' + j];
         if (!kind) { for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) { const x0 = bx + u * (B.PS + B.TG), z0 = bz + v * (B.PS + B.TG); quad(x0, z0, x0 + B.PS, z0 + B.PS, 0.31, (u + v) % 2 ? '#9fcd6a' : '#a7d273');
             [[x0, z0], [x0 + B.PS, z0], [x0, z0 + B.PS], [x0 + B.PS, z0 + B.PS]].forEach(([a, b]) => box(0.5, 1.2, 0.5, a, 0.3, b, '#f2efe6')); } continue; }
