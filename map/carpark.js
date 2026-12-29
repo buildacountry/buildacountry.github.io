@@ -1,0 +1,14 @@
+// carpark.js (29 Dec, Dev): the owner's own car stands on the driveway in front of the garage of a New City home (the same cars as Walk and Drive).
+// VPARK(g, rec, user) puts it into the house group g. Which car: the owner's saved look (VLOOKS[user].car + carC), else the free hatchback in a colour of their own.
+(() => { 'use strict'; const T = window.THREE, COLS = ['#2f6fc4', '#f0bf1c', '#c8402f', '#2f6b45', '#e0601f', '#ece8df', '#33383f', '#8e44ad'], KIND = { carHatch: 'hatch', carSedan: 'sedan', carSUV: 'suv', carJeep: 'jeep', carSports: 'super' }; let J = null, jp = null; const cache = new Map();
+  const dec = (s, A) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new A(u.buffer); };
+  const MAT = new T.MeshLambertMaterial({ vertexColors: true });
+  function geo(k, ci) { const key = k + ci; if (cache.has(key)) return cache.get(key); const d = J[k], pal = d.pal.map(h => new T.Color(h || '#fff')), P = [], C = [], a = new T.Vector3(); [1, 1.05, .955, 1, 1.04, .97].forEach((f, i) => { pal[i] = new T.Color(COLS[ci]).multiplyScalar(f); });
+    const add = (p, cols, dx, dy, dz, flip) => { const v = dec(p.v, Int16Array), c = dec(p.c, Uint8Array), ix = dec(p.i, Uint16Array); for (let t = 0; t < ix.length; t += 3) [0, flip ? 2 : 1, flip ? 1 : 2].forEach(o => { const q = ix[t + o]; P.push((flip ? -1 : 1) * v[q * 3] / 1000 + dx, v[q * 3 + 1] / 1000 + dy, v[q * 3 + 2] / 1000 + dz); a.fromArray(cols[c[q]].toArray()); C.push(a.x, a.y, a.z); }); };
+    add(d.body, pal, 0, 0, 0); add(d.glass, [new T.Color('#2b333c'), new T.Color('#38424c')], 0, 0, 0); (d.wheels || []).forEach(w => add(d.wheel, pal, w[0], w[1], w[2], w[0] < 0));
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); cache.set(key, g); return g; }
+  const load = () => J ? Promise.resolve() : (jp = jp || fetch('/street/cars.json?v=3').then(r => r.json()).then(j => { J = j; }).catch(e => { jp = null; throw e; }));
+  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  window.VPARK = (g, rec, user) => { const N = rec.n || 32, b = (rec.b || []).find(q => q[5] === 3); if (!b || !user) return; load().then(() => { const L = (window.VLOOKS || {})[String(user).toLowerCase()] || {}, k = KIND[L.car] || 'hatch', ci = Number.isInteger(L.carC) && COLS[L.carC] ? L.carC : hash(user) % COLS.length;
+    const m = new T.Mesh(geo(k, ci).clone(), MAT); m.name = 'ownCar'; m.position.set((b[0] + b[2] + 1) / 2 - N / 2, .25, b[3] + 1 - N / 2 + 1.1 + J[k].L / 2); m.castShadow = true; m.receiveShadow = true; g.add(m); if (window.VMAP) VMAP.kick(); }).catch(() => {}); };
+})();
