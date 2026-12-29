@@ -729,7 +729,7 @@ setInterval(() => { if (document.hidden) return; if (SOC.parties.length) { wake(
 window.VSOC_DO = socDo; window.VSOC_API = body => { const se = socSess(); return socApi(Object.assign(se ? { token: se.token } : {}, body)); }; window.VSOC_LOAD = () => socLoad();
 window.VIN2D = { show: u => { const h = V.byUser.get(String(u).toLowerCase()); if (h) { goTo(h, 4.2); card(h); } return !!h; } };
 const c2 = $('#c2'); socLoad(); if (window.VStreet) { window.VStreet.sub(() => { wake(); if (V.sel && V.sel.n && !c2.hidden && c2.querySelector('.t') && /Citizen/.test(c2.querySelector('.t').textContent)) card(V.sel); }); setTimeout(() => window.VStreet.load(), 1500); }
-window.VLOOKS = {}; const looksLoad = () => socApi({ action: 'looks' }).then(r => { if (r && r.ok && r.looks) { window.VLOOKS = r.looks; if (window.VIN3D_API && window.VIN3D_API.looks) window.VIN3D_API.looks(); } }).catch(() => {}); looksLoad(); window.VLOOKS_LOAD = looksLoad;
+window.VLOOKS = {}; const looksLoad = () => socApi({ action: 'looks' }).then(r => { if (r && r.ok && r.looks) { window.VLOOKS = r.looks; window.VCARS = r.cars || {}; if (window.VPARK) VPARK.refresh(); if (window.VIN3D_API && window.VIN3D_API.looks) window.VIN3D_API.looks(); } }).catch(() => {}); looksLoad(); window.VLOOKS_LOAD = looksLoad;
 function card(h) { V.sel = h; wake(); if (!h) { c2.hidden = true; return; }
   const b = h.bid ? V.blds.get(h.bid) : null, where = h.villa ? (h.villa >= 101 ? 'Mansion Lane, Vinland Beach' : 'Villa Lane, Central') : h.area + ', ' + h.district, live = h.status !== 'abandoned';
   const others = b ? b.list.filter(o => o !== h && o.status !== 'abandoned') : [];
@@ -1342,12 +1342,12 @@ await VYLD(); const NC_BUILD = () => { const C = VIN_CITY, Pp = [], Cc = [], cc 
       for (let z = b.za + 30; z < b.zb - 4; z += 24) { box(0.22, 3.4, 0.22, mx + 2.2, YA, z, '#3a3a3a'); box(0.6, 0.45, 0.6, mx + 2.2, YA + 3.4, z, '#ffe9a8'); }
       b.cut.forEach((p, k) => { const s = p.ry < 0 ? -1 : 1, x0 = p.x - 14, x1 = p.x + 14, z0 = p.z - p.w / 2, z1 = p.z + p.w / 2, fx = p.x + s * 14, bx = p.x - s * 14;
         quad(x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5, YA, k % 2 ? '#9fcd6a' : '#a7d273');
-        const dz = z1 - 4.5; quad(Math.min(fx, fx - s * 10), dz - 1.8, Math.max(fx, fx - s * 10), dz + 1.8, Y, '#c9c0ae');   // driveway from the road
+        const dz = p.z - s * 10; quad(Math.min(fx, fx - s * 10), dz - 1.8, Math.max(fx, fx - s * 10), dz + 1.8, Y, '#c9c0ae');   // driveway from the road
         quad(Math.min(fx, fx - s * 7), p.z - 0.8, Math.max(fx, fx - s * 7), p.z + 0.8, Y, PATH);   // short path in from the gate
         const rail = (ax, az, cx, cz) => box(Math.abs(cx - ax) || 0.12, 0.12, Math.abs(cz - az) || 0.12, (ax + cx) / 2, YA + 0.55, (az + cz) / 2, RAIL);
         rail(bx, z0 + 0.3, bx, z1 - 0.3); rail(x0 + 0.3, z0 + 0.3, x1 - 0.3, z0 + 0.3); rail(x0 + 0.3, z1 - 0.3, x1 - 0.3, z1 - 0.3);   // back + sides
-        rail(fx, z0 + 0.3, fx, p.z - 1.4); rail(fx, p.z + 1.4, fx, dz - 2.2);   // front, with a gate gap and the driveway open
-        [[fx, z0 + 0.3], [fx, z1 - 0.3], [bx, z0 + 0.3], [bx, z1 - 0.3], [fx, p.z - 1.4], [fx, p.z + 1.4], [fx, dz - 2.2]].forEach(([x, z]) => box(0.28, 0.9, 0.28, x, YA, z, POST)); });
+        rail(fx, s > 0 ? z1 - 0.3 : z0 + 0.3, fx, p.z + s * 1.4); rail(fx, p.z - s * 1.4, fx, p.z - s * 6.4);   // front, with a gate gap and the garage side open (29 Dec, Dev: it was open on the wrong side for half the homes)
+        [[fx, z0 + 0.3], [fx, z1 - 0.3], [bx, z0 + 0.3], [bx, z1 - 0.3], [fx, p.z - 1.4], [fx, p.z + 1.4], [fx, p.z - s * 6.4]].forEach(([x, z]) => box(0.28, 0.9, 0.28, x, YA, z, POST)); });
       return; }
     for (let r = 0; r < 2; r++) for (let u = 0; u < 5; u++) { const x0 = b.xa + r * C.PD + 1, z0 = b.za + u * C.PW + 1; quad(x0, z0, x0 + C.PD - 2, z0 + C.PW - 2, YA, (r + u) % 2 ? '#9fcd6a' : '#a7d273');
       [[x0, z0], [x0 + C.PD - 2, z0], [x0, z0 + C.PW - 2], [x0 + C.PD - 2, z0 + C.PW - 2]].forEach(([a, c]) => box(0.4, 1, 0.4, a, YA, c, LINE)); } });
@@ -2262,7 +2262,7 @@ await VYLD(); const STYLE = {};
 await VYLD(); const KITSET = { skins: ['#f1c9a5', '#e9b48a', '#c98e62', '#a8714a', '#8a5a3a'], hairs: ['#2f2b28', '#3a2a20', '#5a3a24', '#8a5a2b', '#c98b3a', '#9a958c'], tops: ['#3f7fbf', '#c8603f', '#2f7a68', '#6a4a8c', '#c9922e', '#47684a', '#b5543a', '#3f5866', '#d88fb0', '#f6f0e2'], bottoms: ['#3b3a46', '#4a3b2f', '#2f3e52', '#55504a', '#d9c49a'], hats: ['#c8603f', '#3f5866', '#f6f0e2', '#2f2b28', '#c9922e', '#47684a'],
   homes: { Rose: ['#f2cfb3', '#b5543a'], Mint: ['#c9d8b6', '#4f9a86'], Sky: ['#c8dbe6', '#5b5f66'], Saffron: ['#f3dfa2', '#c8603f'], Lavender: ['#d9cfe6', '#6a4a8c'], Midnight: ['#3f5866', '#2f2b28'], 'Royal gold': ['#f6f0e2', '#c9a24a'] },
   paints: { Gold: '#d4af37', 'Rose gold': '#d8a28f', Pearl: '#f4f1ea', Midnight: '#1f2a44', 'Racing green': '#1f4d3a', Chrome: '#c9ced2', Flame: '#e8473a', Lilac: '#b9a2d8' } };
-await VYLD(); const lookOf = u => { const l = window.VLOOKS && window.VLOOKS[String(u || '').toLowerCase()]; return l && Object.keys(l).length ? l : null; };
+await VYLD(); const lookOf = u => { const l = window.VLOOKS && window.VLOOKS[String(u || '').toLowerCase()]; return l && Object.keys(l).some(k => k !== 'car' && k !== 'carC') ? l : null; };   // only a saved car is not a saved look
 // STEP 8: a citizen's saved look (My look + Vinland Shop, checked by Supabase) sits on top of the hand-made STYLE table
 await VYLD(); const styleOf = u => { const s = STYLE[String(u || '').toLowerCase()] || null, l = lookOf(u); if (!l) return s; const o = Object.assign({}, s), hs = l.home && KITSET.homes[l.home];
   if (l.top !== undefined) o.shirt = KITSET.tops[l.top]; if (l.bottom !== undefined) o.pants = KITSET.bottoms[l.bottom]; if (l.hair !== undefined) o.hair = KITSET.hairs[l.hair]; if (l.skin !== undefined) o.skin = KITSET.skins[l.skin]; if (hs) { o.wall = hs[0]; o.roof = hs[1]; } return o; };
@@ -5956,7 +5956,7 @@ await VYLD(); function villaModel(user) {
   B(hg, 2.2, 0.15, 2.2, '#e8d9b8', 10.8, 6.0, -4.5); B(hg, 0.12, 2.0, 0.12, '#7a5a3a', 10.8, 3.9, -4.5, NE);   // terrace parasol
   B(hg, 3.2, 0.06, 7.4, '#d9c7a5', 9.6, 0.2, 8.2, { shadow: false, edge: false });                              // driveway
   // the supercar: low red wedge, no brand, on the driveway in front of the garage
-  { const sc = new THREE.Group(); sc.position.set(9.6, 0.2, 6.4); sc.rotation.y = 0; hg.add(sc); const RED = '#d8231f', BLK = '#1e1e22';
+  if (/[?&]oldcars/.test(location.search)) { const sc = new THREE.Group(); sc.position.set(9.6, 0.2, 6.4); sc.rotation.y = 0; hg.add(sc); const RED = '#d8231f', BLK = '#1e1e22';
     B(sc, 2.2, 0.55, 4.8, RED, 0, 0.25, 0); B(sc, 1.9, 0.18, 1.5, RED, 0, 0.8, 1.55);                                 // body + bonnet slope
     B(sc, 1.7, 0.45, 1.9, BLK, 0, 0.78, -0.25); B(sc, 1.74, 0.36, 1.7, C.glass, 0, 0.84, -0.2, NE);                   // low cabin
     B(sc, 2.3, 0.1, 0.5, BLK, 0, 1.15, -2.25); [-0.8, 0.8].forEach(x => B(sc, 0.1, 0.35, 0.2, BLK, x, 0.8, -2.25, NE));   // rear spoiler
@@ -5975,15 +5975,19 @@ await VYLD(); function villaModel(user) {
   [[-7.6, 6.3], [2.6, 6.3], [16.5, -9], [16.5, 1], [-17, 9]].forEach(([x, z]) => tree(g, x, 0.2, z, 'cypress', 0.95));
   signBoard(g, 'VILLA', 0, 3.25, 11.45, 2.4, 0.75, '#3a2a20', '#f6d27a'); signBoard(g, '@' + user, 0, 2.3, 11.5, Math.min(7, 1.2 + user.length * 0.42), 0.95, '#3a2a20', '#ffffff');   // on the lot's sign posts
   return g; }
+// 29 Dec (Dev): the owner's own cars at a villa or mansion (carpark.js); the old model cars inside the ready-made mansions are left out
+window.VPARK_LOAD = () => window.VPARK ? Promise.resolve() : (window.VPARK_P = window.VPARK_P || new Promise(ok => { const sc = document.createElement('script'); sc.src = '/map/carpark.js?v=1'; sc.onload = ok; sc.onerror = () => { window.VPARK_P = null; ok(); }; document.head.appendChild(sc); }));
+await VYLD(); const lotCars = (h, L, kind, sx, sz) => { if (COZYG || h.status !== 'active') return; const g = new THREE.Group(); g.position.set(L.x, 0, L.mansion ? (L.cb ? L.mz : MLANE.mz) : L.z); g.rotation.y = L.ry; g.visible = false; scene.add(g); villaObjs.push(g); window.VPARK_LOAD().then(() => { if (window.VPARK && g.parent) VPARK.lot(h.user, kind, L, g, sx, sz); }); };
+await VYLD(); const noOldCar = f => { const K = window.VinlandKit, cs = K.carSports; K.carSports = () => new THREE.Group(); try { return f(); } finally { K.carSports = cs; } };
 await VYLD(); let villaObjs = [];
 await VYLD(); function drawVillas(hs) {
   villaObjs.forEach(o => { scene.remove(o); o.traverse(m => { const k = pickables.indexOf(m); if (k >= 0) pickables.splice(k, 1); }); }); villaObjs = [];
   hs.filter(h => h.villa).forEach(h => { const L = LOTS[h.villa]; if (!L) return;
     if (bigLots.has(h.villa)) console.warn('Villa Lane plot ' + h.villa + ' is also a business lot');
-    if (L.mansion) { if (L.sign) L.sign.visible = false; whenKit(() => { const g = new THREE.Group(), m = window.VinlandKit.make(MANSION_LOOK[String(h.user || '').toLowerCase()] || 'mnSpanish', { name: h.user }); if (L.cb) m.scale.setScalar(L.sc); else m.scale.set(1, 1.05, MLANE.deep); g.add(m); g.position.set(L.x, 0, L.cb ? L.mz : MLANE.mz); g.rotation.y = L.ry; villaObjs.push(bakeKeep(g, 'mansion:' + h.villa)); }); return; }
+    if (L.mansion) { if (L.sign) L.sign.visible = false; whenKit(() => { const g = new THREE.Group(), mk = MANSION_LOOK[String(h.user || '').toLowerCase()] || 'mnSpanish', m = noOldCar(() => window.VinlandKit.make(mk, { name: h.user })); lotCars(h, L, mk, L.cb ? L.sc : 1, L.cb ? L.sc : MLANE.deep); if (L.cb) m.scale.setScalar(L.sc); else m.scale.set(1, 1.05, MLANE.deep); g.add(m); g.position.set(L.x, 0, L.cb ? L.mz : MLANE.mz); g.rotation.y = L.ry; villaObjs.push(bakeKeep(g, 'mansion:' + h.villa)); }); return; }
     const ck = CUSTOM_VILLA[String(h.user || '').toLowerCase()];
     if (ck) { if (L.sign) L.sign.visible = false; whenKit(() => { const g = new THREE.Group(); g.add(window.VinlandKit.make(ck, { name: h.user })); g.position.set(L.x, 0, L.z); g.rotation.y = L.ry; villaObjs.push(bakeKeep(g, 'villa:' + h.villa)); }); return; }
-    const g = villaModel(h.user); g.position.set(L.x, 0, L.z); g.rotation.y = L.ry; villaObjs.push(bakeKeep(g, 'villa:' + h.villa)); if (L.sign) L.sign.visible = false; });
+    lotCars(h, L, 'villa', 1, 1); const g = villaModel(h.user); g.position.set(L.x, 0, L.z); g.rotation.y = L.ry; villaObjs.push(bakeKeep(g, 'villa:' + h.villa)); if (L.sign) L.sign.visible = false; });
 }
 await VYLD(); let bigLotObjs = [], bigLotLbls = [];
 await VYLD(); const bigLots = new Map();
@@ -6346,7 +6350,7 @@ window.VMAP = { scene, camera, controls, renderer, flyTo, kick: ms => kick(ms), 
 // at most 25 at a time; each design is asked for once (by id, 40 at most per call); the renderer (/map/dreamhome.js) loads only when one is near.
 window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); let busy = false, jsLoading = null;
   const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-  const lib = () => window.VHOME ? Promise.resolve() : (jsLoading = jsLoading || ld('/map/dreamhome.js?v=18dec3').then(() => ld('/map/garden.js?v=18dec3')).then(() => ld('/map/garden3.js?v=24dec1')).then(() => ld('/map/carpark.js?v=1').catch(() => {})).catch(e => { jsLoading = null; throw e; }));   // 24 Dec: a bad connection is tried again   // 17 Dec: + the drawn garden (v3)
+  const lib = () => window.VHOME ? Promise.resolve() : (jsLoading = jsLoading || ld('/map/dreamhome.js?v=18dec3').then(() => ld('/map/garden.js?v=18dec3')).then(() => ld('/map/garden3.js?v=29dec1')).then(() => window.VPARK_LOAD()).catch(e => { jsLoading = null; throw e; }));   // 24 Dec: a bad connection is tried again   // 17 Dec: + the drawn garden (v3)
   const grpOf = id => NLG[/^NC/.test(id) ? 'city' : 'ranch'];
   function drop(id) { const g = on.get(id); if (g) { g.parent && g.parent.remove(g); g.traverse(o => o.geometry && o.geometry.dispose()); on.delete(id); } farShow(id); }
   // 24 Dec (Dev: "when i am far then all homes disappear, that makes the city look empty"): EVERY built home is also there from far away. Each is baked once from the real house:
@@ -6373,7 +6377,7 @@ window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); 
     farBusy = true; const step = () => { if (FAST && performance.now() - (window.__vinTouch || 0) < 500) return setTimeout(step, 250); const t0 = performance.now(); do { const id = todo.shift(); let f = null; try { f = bake(id); } catch (e) { console.warn('far home', id, e); } far.set(id, f); } while (todo.length && performance.now() - t0 < 12);
       if (todo.length) { if (far.size - farN >= 25) farBuild(); return setTimeout(step, 60); } farBusy = false; farBuild(); }; step(); }
   function place(id) { const q = CPLOT.plotOf(id), rec = got.get(id); if (!q || !rec || !window.VDREAM) return; drop(id); if (window.VDH && VDH.state.on && VDH.state.q && VDH.state.q.id === id) return;   // your plot while you design: the builder draws it
-    const g = VHOME(rec, rec.n); g.position.set(q.x, 0.32, q.z); g.rotation.y = q.ry; g.userData.dh = id; { const w = CPLOT.state.rows.find(r => r[0] === id); if (window.VPARK && w) VPARK(g, rec, w[1]); }   /* 29 Dec: the owner's own car in front of the garage */ grpOf(id).add(NL_LIGHT(g)); on.set(id, g); farShow(); kick(); }   // NL_LIGHT: the phone keeps no copy once it is on the graphics chip
+    const g = VHOME(rec, rec.n); g.position.set(q.x, 0.32, q.z); g.rotation.y = q.ry; g.userData.dh = id; { const w = CPLOT.state.rows.find(r => r[0] === id); if (window.VPARK && w) VPARK.home(g, rec, id, w[1]); }   /* 29 Dec: the owner's own car in front of the garage */ grpOf(id).add(NL_LIGHT(g)); on.set(id, g); farShow(); kick(); }   // NL_LIGHT: the phone keeps no copy once it is on the graphics chip
   function tick() { if (!window.CPLOT || !CPLOT.state.rows.length) return; const t = controls.target, R = 260; if ((window.VDH && VDH.state.on && VDH.state.q ? VDH.state.q.id : null) !== farShow.mine && far.size) farShow();
     const high = camera.position.distanceTo(t) > (FAST ? 420 : 700), built = CPLOT.state.rows.filter(r => r[3] && (CPLOT.state.on.has(/^NC/.test(r[0]) ? 'city' : 'ranch') || !CPLOT.state.on.size)).map(r => { const q = CPLOT.plotOf(r[0]); return q ? [r[0], Math.hypot(q.x - t.x, q.z - t.z)] : null; }).filter(Boolean), near = built.filter(x => !high && x[1] < R).sort((a, b) => a[1] - b[1]).slice(0, 16).map(x => x[0]);
     const keep = new Set(near); [...on.keys()].forEach(id => { if (!keep.has(id)) drop(id); });
@@ -6387,7 +6391,7 @@ window.DH3 = (() => { const got = new Map(), on = new Map(), asked = new Set(); 
 let dreamBusy = 0; window.dreamOpen = q => { if (dreamBusy && Date.now() - dreamBusy < 30000) return; dreamBusy = Date.now(); VTK('house-start'); const end = () => { dreamBusy = 0; }, go = () => { const saved = (window.VDH_SAVED || {})[q.id]; if (saved) { end(); return window.VDH.open(q, saved); }
     return VMAP.api({ action: 'land_designs', area: /^NC/.test(q.id) ? 'N' : 'R', ids: [q.id] }).then(r => { if (!r || !r.ok || !r.designs) throw 0; end(); window.VDH.open(q, r.designs[q.id] || null); }).catch(() => { end(); VMAP.toast('Could not load your home, check your internet and try again'); }); };   // 24 Dec: never opens blank when the saved home could not be read (saving would have replaced it)
   if (window.VDH && window.VHOME) return go(); VMAP.toast('Opening your Dream Home…', 2500); const ld = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-  ld('/map/dreamhome.js?v=18dec3').then(() => ld('/map/garden.js?v=18dec3')).then(() => ld('/map/garden3.js?v=24dec1')).then(() => ld('/map/dream.js?v=24dec1')).then(go).catch(() => { end(); VMAP.toast('Could not load the builder, try again'); }); };
+  ld('/map/dreamhome.js?v=18dec3').then(() => ld('/map/garden.js?v=18dec3')).then(() => ld('/map/garden3.js?v=29dec1')).then(() => ld('/map/dream.js?v=24dec1')).then(go).catch(() => { end(); VMAP.toast('Could not load the builder, try again'); }); };
 await VYLD(); window.VIN_FLY = (x, z, ox, oy, oz, ms = 1200) => flyTo(new THREE.Vector3(x, 0, z), new THREE.Vector3(ox, oy, oz), ms);   // 29 Nov: lets tests (and later the bus menu) fly the 3D map to a place
 await VYLD(); const viewAll = () => flyTo(new THREE.Vector3(0, 0, 0), new THREE.Vector3(150, 300, 330), 1400);
 await VYLD(); { const t9 = setInterval(() => { if (window.__vin3D && !document.body.classList.contains('mode2d')) { clearInterval(t9); setTimeout(() => window.vinNavHint && vinNavHint(), 1500); } }, 700); }
@@ -8309,7 +8313,7 @@ await VYLD(); if (NEWLAND && !COZYG && /[?&]lt\b/.test(location.search)) (functi
   if (!window.__czGame) fetch('cozy2-test.js?v=1', { cache: 'no-cache' }).then(r => r.text()).then(t => { const a = t.indexOf('const DCOL = '), b = t.indexOf('// --- put a dream home on the map'), c = t.indexOf('const ncBorder = '), d = t.indexOf('\n  NCL.', c);
     if (a < 0 || b < a || c < 0 || d < c) return; K = new Function('T', 'MS', 'B_MAIN', 'B_MAIND', 'B_GLASS', 'B_LAMP', 'FARMA', 'const JR = ' + ((t.match(/JR = (n => [^;]+);/) || [])[1] || 'n => n === 32 ? [2, 30] : [0, n]') + ';\n' + t.slice(a, b) + '\n' + t.slice(c, d) + '\nreturn { dreamMesh, ncBorder, HSCODE, NC_HSC: typeof NC_HSC === "number" ? NC_HSC : 1 };\n//# sourceURL=nc3d-homes.js')(THREE, MSN, 0, 1, 2, 4, null);
     load(); setInterval(tick, 1000); setInterval(load, 120000); }).catch(e => console.warn('nc3d', e)); })();
-await VYLD(); { const runW = code => eval(code); let wdP = null; const wd = m => { wdP = wdP || fetch('/street/wd.js?v=8').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { runW(t + '\n//# sourceURL=wd.js'); }); wdP.then(() => window.VWD.open(m)).catch(e => { wdP = null; console.error('wd', e); if (BOOT && BOOT.toast) BOOT.toast('Could not load. Check your internet and try again.', 3600); }); };
+await VYLD(); { const runW = code => eval(code); let wdP = null; const wd = m => { wdP = wdP || fetch('/street/wd.js?v=9').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { runW(t + '\n//# sourceURL=wd.js'); }); wdP.then(() => window.VWD.open(m)).catch(e => { wdP = null; console.error('wd', e); if (BOOT && BOOT.toast) BOOT.toast('Could not load. Check your internet and try again.', 3600); }); };
   ['walk', 'drive'].forEach(m => { const b = document.getElementById(m + 'Btn'); if (b) b.onclick = () => wd(m); }); window.VWD_LOAD = wd; }
 await VYLD(); if (window.__vinHook) window.__vinHook(code => eval(code));   // only the build tools set this (tools/export_plan.py)
 

@@ -66,7 +66,7 @@
       if (!color) { m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(Math.max(8, cap) * 3).fill(1), 3); m.instanceColor.setUsage(T.DynamicDrawUsage); }
       m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.layers.mask = grp.layers.mask; grp.add(m); inst[key] = m; return m; }
     // the house (cells) and the door path (tiles from the door to the front)
-    let house = new Set(), doorT = [], doorCol = -1, doorRow = 99;
+    let house = new Set(), doorT = [], doorCol = -1, doorRow = 99, garB = null;
     const isHouse = (i, j) => house.has(i + ',' + j);
     self.isHouse = isHouse; self.doorTiles = () => doorT; self.doorCol = () => doorCol; self.doorRow = () => doorRow;
     // ---- pop: 0 → tall and thin → squash → settle (~150 ms) ----
@@ -139,7 +139,9 @@
       areas.forEach((g, k) => { if (!seen.has(k)) { grp.remove(g); areas.delete(k); } }); }
     // ---- fences on grid lines ----
     const edgeCells = (x, z, d) => d === 0 ? [[x, z - 1], [x, z]] : [[x - 1, z], [x, z]];
-    self.edgeBlocked = (x, z, d) => edgeCells(x, z, d).some(c => isHouse(c[0], c[1]));
+    // 29 Dec (Dev: "remove the fence from the garage side"): nothing stands across the garage's driveway, so cars can drive in
+    const onDrive = (x, z, d) => garB && z > garB[3] && (d === 0 ? x >= garB[0] && x <= garB[2] : x > garB[0] && x <= garB[2]);
+    self.edgeBlocked = (x, z, d) => onDrive(x, z, d) || edgeCells(x, z, d).some(c => isHouse(c[0], c[1]));
     function fenceParts(fe) { const E = new Map();
       fe.forEach(e => { const [x, z, d] = e, k = x + ',' + z + ',' + d; if (E.has(k) || self.edgeBlocked(x, z, d)) return; E.set(k, { x, z, d, gate: d === 0 && x === doorCol && z > doorRow && z <= J1 + 1 }); });   // across the door path: a gate
       const deg = new Map(), addC = (x, z, d, g) => { const k = x + ',' + z, o = deg.get(k) || { n: 0, d: [], g: 0, x, z }; o.n++; o.d.push(d); if (g) o.g = 1; deg.set(k, o); };
@@ -186,7 +188,7 @@
     // ---- all of it (only redraws what changed, or what is still popping) ----
     let last = null, key0 = '';
     function set(rec, b, dr) { last = [rec, b, dr]; house = new Set(); b.forEach(x => { for (let i = x[0]; i <= x[2]; i++) for (let j = x[1]; j <= x[3]; j++) house.add(i + ',' + j); });
-      doorCol = dr ? Math.floor(dr.x + H) : Math.floor((b[0][0] + b[0][2] + 1) / 2); doorRow = dr ? Math.round(dr.z + H) - 1 : b[0][3]; doorT = []; for (let j = doorRow + 1; j <= J1; j++) if (!isHouse(doorCol, j)) doorT.push([doorCol, j]);
+      garB = b.find(q => q[5] === 3) || null; doorCol = dr ? Math.floor(dr.x + H) : Math.floor((b[0][0] + b[0][2] + 1) / 2); doorRow = dr ? Math.round(dr.z + H) - 1 : b[0][3]; doorT = []; for (let j = doorRow + 1; j <= J1; j++) if (!isHouse(doorCol, j)) doorT.push([doorCol, j]);
       const k = JSON.stringify([rec.fe, rec.fs, rec.pt, rec.s, rec.a, b, doorCol, doorRow]); if (k === key0 && now() > until) return; key0 = k; draw(now()); }
     function draw(t) { const rec = last[0]; drawPlants(rec.s || [], t); drawFence(rec.fe || [], rec.fs, t); drawPaths(rec.pt || [], t); drawAreas(rec.a || [], t); }
     function update() { const t = now(); while (anim.length && t - anim[0] > 420) anim.shift(); if (last && t <= until + 30) draw(t); if (puffs.length || pUsed) drawPuffs(t); return anim.length > 0 || (!!last && t <= until + 30); }
