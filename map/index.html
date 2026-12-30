@@ -668,6 +668,7 @@ function draw() {
   else if (sel) tags.push([sel.bid ? (sel.bid > 30000 ? 'Tower ' + (sel.bid - 30000) : 'R' + sel.bid) : sel.shown, X(sel.x), Y(sel.z) - (sel.bid ? 11 : 7.4) * Math.max(s, 1.6) / 2 - 14, true, false]);
   if (NL && s >= 1.6) NL.q.forEach(q => { const u = NLC.by.get(q[0]); if (!u) return; const x = X(q[1]), y = Y(q[2]); if (x < -40 || x > W + 40 || y < 40 || y > H + 20) return; tags.push(['@' + u, x, y - 10, V.selPlot === q[0], false]); });   // 14 Dec: who claimed it
   if (V.hotd) { const h = V.hotd, x = X(h.x), y = Y(h.z), r = Math.max(9, 7 * s); if (x > -30 && x < W + 30 && y > -30 && y < H + 30) { g.beginPath(); g.arc(x, y, r, 0, 7); g.lineWidth = 3.2; g.strokeStyle = '#e0a91c'; g.stroke(); g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.lineWidth = 1.2; g.strokeStyle = 'rgba(224,169,28,.55)'; g.stroke(); tags.push(['🏆 Home of the day', x, y - r - 12, false, true, true]); } }   // 16 Dec: Home of the day
+  if (window.VNY && VNY.on && NL) try { const q = NL.q.find(q => q[0] === VNY.PLOT); if (q) VNY.draw2D(g, X(q[1]), Y(q[2]), s, tags); } catch (e) {}   // 31 Dec: the New Year pool party (nyparty.js)
   tags.sort((a, b) => ((b[5] ? 1 : 0) - (a[5] ? 1 : 0)) || (b[3] - a[3]) || (Math.hypot(a[1] - W / 2, a[2] - H / 2) - Math.hypot(b[1] - W / 2, b[2] - H / 2)));
   g.font = '600 11px Poppins, sans-serif'; const used = []; let n = 0;
   for (const t of tags) { if (n >= 80) break; const w = g.measureText(t[0]).width + 14, x = t[1] - w / 2, y = t[2] - 9; if (y < 56 || x + w < 0 || x > W) continue;
@@ -684,11 +685,12 @@ function goPlots(from) { VTK(from || 'free-plots'); const my = window.VIN_MYPLOT
   if (!NCP) return; const q = my && NL.q.find(q => q[0] === my); if (q) { glide2D(q[1], q[2] + 20, 2.4); setTimeout(() => plotCard2D(q), 800); return; } const F = NL.q.filter(q => /^NC/.test(q[0]) && !NLC.by.has(q[0])); let b = null, bn = -1; F.forEach(p => { let n = 0; F.forEach(o => { if (Math.abs(o[1] - p[1]) < 75 && Math.abs(o[2] - p[2]) < 120) n++; }); n -= Math.hypot(p[1] - NCP.x, p[2] - NCP.z) / 150; if (n > bn) { bn = n; b = p; } }); V.pick = true; clearTimeout(V.pickT); V.pickT = setTimeout(() => { V.pick = false; wake(); }, 180000);
   glide2D(b ? b[1] : NCP.x, b ? b[2] : NCP.z, 1.9); setTimeout(() => toast('Yellow plots are free. Tap one to make it yours.', 7000), 700); }
 function pill2D() { let el = pill2D.el; if (!NCP) return; if (!el) { el = pill2D.el = document.createElement('button'); el.id = 'nc2'; el.type = 'button'; el.hidden = true; document.body.appendChild(el); el.onclick = () => goPlots('pill-newcity-2d'); } const W = V.W, H = V.H, x = X(NCP.x), y = Y(NCP.z), vis = X(NCP.x1) > 40 && X(NCP.x0) < W - 40 && Y(NCP.z1) > 150 && Y(NCP.z0) < H - 80, far = V.s < .5, show = mode === '2d' && W > 0 && (!vis || far);
-  if (el.hidden !== !show) el.hidden = !show; if (!show) return; const R0 = V.cv.getBoundingClientRect(), hw = (el._w || 190) / 2 + 10, x0 = hw, x1 = W - hw, y0 = 178, y1 = H - 92; let px = x, py = y, ar = ''; if (!vis) { const cx = W / 2, cy = (y0 + y1) / 2, dx = x - cx, dy = y - cy, k = Math.min(dx ? (x1 - x0) / 2 / Math.abs(dx) : 9, dy ? (y1 - y0) / 2 / Math.abs(dy) : 9); px = cx + dx * k; py = cy + dy * k; ar = ' ' + '→↘↓↙←↖↑↗'[((Math.round(Math.atan2(dy, dx) / .7854) % 8) + 8) % 8]; } else { px = Math.max(x0, Math.min(x1, px)); py = Math.max(y0, Math.min(y1, py)); }
+  if (el.hidden !== !show) el.hidden = !show; if (!show) return; const R0 = V.cv.getBoundingClientRect(), hw = (el._w || 190) / 2 + 10, x0 = hw, x1 = W - hw, y0 = window.VNY && VNY.on ? 222 : 178, y1 = H - 92; let px = x, py = y, ar = ''; if (!vis) { const cx = W / 2, cy = (y0 + y1) / 2, dx = x - cx, dy = y - cy, k = Math.min(dx ? (x1 - x0) / 2 / Math.abs(dx) : 9, dy ? (y1 - y0) / 2 / Math.abs(dy) : 9); px = cx + dx * k; py = cy + dy * k; ar = ' ' + '→↘↓↙←↖↑↗'[((Math.round(Math.atan2(dy, dx) / .7854) % 8) + 8) % 8]; } else { px = Math.max(x0, Math.min(x1, px)); py = Math.max(y0, Math.min(y1, py)); }
   const L = window.VIN_LEFT, t = 'New City' + (L ? ' · ' + L.nc + ' free plots' : '') + ar; if (el.textContent !== t) { el.textContent = t; el._w = el.offsetWidth; V.dirty = true; } el.style.left = R0.left + px + 'px'; el.style.top = R0.top + py + 'px'; }
 document.querySelectorAll('#plotBtn,#plotBtn2').forEach(b => { b.onclick = () => goPlots(); });
 // the first time only: how to move the map (2D is always one finger already, so only the 3D map says it)
 window.vinNavHint = navHint; function navHint() { try { if (localStorage.getItem('vin_nav_hint') || mode !== '3d') return; localStorage.setItem('vin_nav_hint', '1'); } catch (e) { return; } const el = document.createElement('div'); el.id = 'navHint'; el.innerHTML = matchMedia('(pointer: coarse)').matches ? '☝️ One finger moves the map<br>✌️ Two fingers zoom and turn' : 'Drag moves the map · Scroll zooms<br>Hold the right button and drag to turn'; document.body.appendChild(el); setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 600); }, 8000); }
+window.VNY2D = { wake, go: id => { const q = NL && NL.q.find(q => q[0] === id); if (q) glide2D(q[1], q[2], 2.2); } };   // 31 Dec: for the New Year party button (nyparty.js)
 function goTo(h, s) { V.cx = h.x; V.cz = h.z + (V.H ? 60 / Math.max(s || V.s, 1) : 0); if (s) V.s = Math.max(V.s, s); clampV(); wake(); }
 // ---------- SOCIAL (step 5): knock, friends, neighbours, parties. One small request; Supabase decides who you are. Friends and counts are private: the page only gets your own. ----------
 const SOCIAL_URL = 'https://whhohzvvxhzpcsdcyuks.supabase.co/functions/v1/social';
@@ -8315,6 +8317,7 @@ await VYLD(); if (NEWLAND && !COZYG && /[?&]lt\b/.test(location.search)) (functi
     load(); setInterval(tick, 1000); setInterval(load, 120000); }).catch(e => console.warn('nc3d', e)); })();
 await VYLD(); { const runW = code => eval(code); let wdP = null; const wd = m => { wdP = wdP || fetch('/street/wd.js?v=9').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { runW(t + '\n//# sourceURL=wd.js'); }); wdP.then(() => window.VWD.open(m)).catch(e => { wdP = null; console.error('wd', e); if (BOOT && BOOT.toast) BOOT.toast('Could not load. Check your internet and try again.', 3600); }); };
   ['walk', 'drive'].forEach(m => { const b = document.getElementById(m + 'Btn'); if (b) b.onclick = () => wd(m); }); window.VWD_LOAD = wd; }
+await VYLD(); window.VNY3 = code => eval(code); if (window.VNY) VNY.go3D();   // 31 Dec: the New Year pool party, on by date (nyparty.js)
 await VYLD(); if (window.__vinHook) window.__vinHook(code => eval(code));   // only the build tools set this (tools/export_plan.py)
 
 // ----- load the sheet -----
@@ -8359,6 +8362,7 @@ await VYLD(); requestAnimationFrame(frame);
 
 };/*__VIN3D_END__*/
 </script>
+<script src="nyparty.js" defer></script>
 
 </body>
 </html>
