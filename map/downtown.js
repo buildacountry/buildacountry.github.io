@@ -50,8 +50,13 @@
   };
   const screenMat = (k, w, h) => cmat('scr|' + k + w + h, w, h, SCREENS[k], true);
   // a glass curtain wall as one texture (offices): rows = floors, cols = window bays
-  const curtain = (rows, cols, glass, frame, key) => cmat('cw|' + key + rows + cols, 256, 512, (c, w, h) => { c.fillStyle = frame; c.fillRect(0, 0, w, h);
+  // (1 Jan 2027) at night about a third of the office windows are lit: a second small picture that only glows after dark
+  const curtain = (rows, cols, glass, frame, key) => { const ck = 'cw|' + key + rows + cols, had = cvCache[ck], m = had || cmat(ck, 256, 512, (c, w, h) => { c.fillStyle = frame; c.fillRect(0, 0, w, h);
     for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { c.fillStyle = (r * 7 + k * 3) % 9 === 0 ? '#6f93ad' : glass; c.fillRect(k * w / cols + 2, r * h / rows + 3, w / cols - 4, h / rows - 6); } });
+    if (!had) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 256, 512);
+      for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) if (Math.abs(Math.sin(r * 12.9898 + k * 78.233 + rows) * 43758.5453) % 1 < 0.34) { c.fillStyle = '#f0c878'; c.fillRect(k * 256 / cols + 2, r * 512 / rows + 3, 256 / cols - 4, 512 / rows - 6); }
+      m.emissiveMap = new THREE.CanvasTexture(cv); m.emissive.set('#000000'); m.userData.glow = '#ffffff'; }
+    return m; };
 
   // ---------- building helpers ----------
   // run fn on each of the 4 faces: a group sitting on that face, its +z pointing outwards. fn(group, faceLength, index 0 front, 1 back, 2 right, 3 left)
