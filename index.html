@@ -1223,23 +1223,25 @@ window.__vinStoryURL = async u => { const h = lookup(u); return h ? (await story
 // The code + its secret stay in localStorage, so leaving for Instagram and coming back (even after a reload) keeps going.
 const CL = { code: '', poll: '', exp: 0, st: '', timer: 0 };
 const IG_DM = 'https://ig.me/m/buildacountry';
+const IG_CODE = 'https://www.instagram.com/buildacountry/reels/';   // 31 Dec: the code goes in a COMMENT on any of our reels (the bot reads the name from the comment, so Instagram's sending limit does not matter)
 function clSave() { store.set('vin_code', CL.code ? JSON.stringify({ code: CL.code, poll: CL.poll, exp: CL.exp }) : ''); }
 function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the code: the person DMs it, the bot only READS it, the page logs in by itself
-  if ((CL.st === 'wait' || CL.st === 'building' || CL.st === 'nofollow') && CL.code) return `<div class="h" id="lcT" style="font-size:19px">Send this code to @buildacountry</div>
+  if ((CL.st === 'wait' || CL.st === 'building' || CL.st === 'nofollow') && CL.code) return `<div class="h" id="lcT" style="font-size:19px">Comment this code on any of our reels</div>
     <div style="font:700 38px/1 var(--serif);letter-spacing:4px;text-align:center;margin:14px 0 6px;color:var(--ink)">VIN-${esc(CL.code)}</div>
-    <p class="sub" style="text-align:center">Copy it, send it in an Instagram DM, then come back here. This page logs you in by itself.</p>
-    <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="code-go">Copy code + open Instagram</a></div>
-    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then send it again.</p><div class="row">' + igBtn('Follow @buildacountry', '') + '</div><p class="sub" style="text-align:center;margin-top:8px">⏳ Waiting for your message…' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your message… (the code works for 10 minutes)'}</p>
-    <div class="row" style="margin-top:8px"><button class="push sm" style="flex:1" data-a="code-check"${CL.checking ? ' disabled' : ''}>${CL.checking ? 'Checking…' : '🔄 I sent it · check now'}</button></div>`;
+    <p class="sub" style="text-align:center">Copy it, open any @buildacountry reel, paste it as a comment, then come back here. This page logs you in by itself.</p>
+    <div class="row" style="margin-top:14px"><a class="push g" href="${IG_CODE}" target="_blank" rel="noopener" data-a="code-go">Copy code + open our reels</a></div>
+    <p class="sub" style="text-align:center;margin-top:10px">${CL.st === 'nofollow' ? '👋 Got your code! Follow @buildacountry first, then comment it again.</p><div class="row">' + igBtn('Follow @buildacountry', '') + '</div><p class="sub" style="text-align:center;margin-top:8px">⏳ Waiting for your comment…' : CL.st === 'building' ? '🏗️ Got it! Building your home…' : '⏳ Waiting for your comment… (the code works for 10 minutes)'}</p>
+    <p class="sub" style="text-align:center;margin-top:4px">Only comment a code you got here yourself. Never one that someone sent you.</p>
+    <div class="row" style="margin-top:8px"><button class="push sm" style="flex:1" data-a="code-check"${CL.checking ? ' disabled' : ''}>${CL.checking ? 'Checking…' : '🔄 I commented it · check now'}</button></div>`;
   if (CL.st === 'getting') return `<div class="h" id="lcT" style="font-size:19px">Getting your code…</div>`;
   const why = CL.st === 'expired' ? '<p class="err">That code expired. Get a new one.</p>' : CL.st === 'error' ? '<p class="err">Could not reach Vinland. Check your internet and try again.</p>' : '';
   if (CL.want !== 'code' && !why) return `<div class="h" id="lcT" style="font-size:19px">${CL.want === 'new' ? 'Get your free home' : 'Log in with Instagram'}</div>
     <ol class="how"><li><i>1</i><span>Follow <b>@buildacountry</b></span></li><li><i>2</i><span>Send us <b>HOME</b> in a DM</span></li><li><i>3</i><span>Tap the link we send back. It logs you in and takes you home.</span></li></ol>
     <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="home-go">Copy HOME + open our chat</a></div>
-    <p class="sub" style="text-align:center;margin-top:10px">Same for new and old citizens. You can also comment HOME on any reel.</p>
-    <div style="text-align:center;margin-top:6px"><button class="lk" data-a="code-me" data-w="code">Link did not come? Use a code</button></div>`;   // 28 Dec (Dev): HOME first, 6 of 10 people were lost at the code. The code stays as a small backup: the bot sends one link a day
+    <p class="sub" style="text-align:center;margin-top:10px">Same for new and old citizens. You can also comment HOME on any reel. Links are slow after a big reel.</p>
+    <div class="row" style="margin-top:8px"><button class="push" style="flex:1" data-a="code-me" data-w="code">⚡ Faster: log in with a code</button></div>`;   // 28 Dec (Dev): HOME first, 6 of 10 people were lost at the code. The code stays as a small backup: the bot sends one link a day
   return `<div class="h" id="lcT" style="font-size:19px">Log in with Instagram</div>
-    <p class="p">We give you a short code. Send it to @buildacountry in a DM, and this page logs you in. You need to follow us first.</p>${why}
+    <p class="p">We give you a short code. Comment it on any @buildacountry reel, and this page logs you in. No waiting for a DM.</p>${why}
     <div class="row" style="margin-top:14px"><button class="push g" data-a="code-new">Get my code</button></div>
     <p class="sub" style="margin-top:10px">Got a link from us in your DMs? Just open it, no code needed.</p>`;
 }
@@ -1343,7 +1345,7 @@ document.addEventListener('click', e => {
   else if (a === 'see-map') track('rq-see-map');
   else if (a === 'go-ig') track('site-open-ig');
   else if (a === 'code-new') clNew();
-  else if (a === 'code-check') { CL.checking = true; clShow(); clCheck().finally(() => { CL.checking = false; if (CL.poll && !session()) { clShow(); toast('Not here yet. Send VIN-' + CL.code + ' to @buildacountry, then tap again.'); } }); }
+  else if (a === 'code-check') { CL.checking = true; clShow(); clCheck().finally(() => { CL.checking = false; if (CL.poll && !session()) { clShow(); toast('Not here yet. Comment VIN-' + CL.code + ' on any of our reels, then tap again.'); } }); }
   else if (a === 'code-me') { CL.want = el.dataset.w || ''; lcOpen(); }
   else if (a === 'hotd-opt') { if (HD.out !== undefined) hotdOptLoad(!HD.out); }
   else if (a === 'find-focus') { const b = document.getElementById('findbox'), q = document.getElementById('q'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (q) setTimeout(() => q.focus(), 350); }
