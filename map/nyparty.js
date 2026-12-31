@@ -1,16 +1,17 @@
 /* nyparty.js (31 Dec 2026): the New Year pool party at @4locos2many's house (New City, plot NC181e). One file, on by date, nothing to switch off by hand.
-     23:00 India (17:30 UTC)  the "Pool party" button and pin, night, light strings, lit pools, floating rings
-     00:00 India (18:30 UTC)  countdown from 10, then fireworks for 2 min 45 s, then four to six a minute
-     06:00 India (00:30 UTC)  daylight again, no more fireworks
-     08:30 India (03:00 UTC)  everything gone
+     From 17:00 UTC on 31 Dec   the "Pool party" button and pin with a countdown to the doors; the map stays in daylight
+     23:00 New York (04:00 UTC)  doors: night, light strings, lit pools, floating rings
+     00:00 New York (05:00 UTC)  countdown from 10, then fireworks for 2 min 45 s, then four to six a minute
+     06:00 New York (11:00 UTC)  daylight again, no more fireworks
+     08:30 New York (13:30 UTC)  everything gone
    The time comes from the website's server, not from the phone, so a wrong phone clock changes nothing, and everybody sees the same firework at the same moment.
    Part 1 (this page): time, button, countdown, pin on the 2D map. Part 2 (in3D): runs inside the 3D map, which is also where people walk.
    Light on phones: at most 5 fireworks at once, each one drawing; nothing is drawn when you are far away; no real lamps (they would make every surface slower).
    To look at it before the day: /map/?nytest=-40 (pretends it is 40 seconds before midnight, only on that phone). */
 (() => { 'use strict';
   const Q = location.search; if (window.VNY || /[?&](cozy|life|edit|terrain|play|game)\b/.test(Q)) return;   // the map only, not the games and the builder
-  const MID = Date.UTC(2026, 11, 31, 18, 30), ON = MID - 36e5, DOORS = MID - 18e5, DAWN = MID + 6 * 36e5, OFF = MID + 8.5 * 36e5, SHOW = 165, PLOT = 'NC181e';
-  const NY = window.VNY = { MID, ON, DAWN, OFF, SHOW, PLOT, w3: null, src: 'phone' }, body = document.body, seen = {}, once = n => { if (!seen[n]) { seen[n] = 1; try { VTK(n); } catch (e) {} } };
+  const MID = Date.UTC(2027, 0, 1, 5, 0), ON = MID - 12 * 36e5, DOORS = MID - 36e5, DAWN = MID + 6 * 36e5, OFF = MID + 8.5 * 36e5, SHOW = 165, PLOT = 'NC181e';
+  const NY = window.VNY = { MID, ON, DOORS, DAWN, OFF, SHOW, PLOT, w3: null, src: 'phone' }, body = document.body, seen = {}, once = n => { if (!seen[n]) { seen[n] = 1; try { VTK(n); } catch (e) {} } };
 
   // ---------- THE RIGHT TIME: the "Date" the website's server puts on every answer. A few tries narrow it down to a fraction of a second ----------
   const test = (Q.match(/[?&]nytest=(-?\d+)/) || [])[1]; let base = Date.now(), at = performance.now(), busy = false, tries = 0, next = performance.now() + 9000, g0 = Date.now() - performance.now();
@@ -41,10 +42,10 @@ body.panel-open #nyp,body.searching2d #nyp,body.dh-on #nyp,body.vinphoto #nyp,bo
   go.onclick = () => { if (go.disabled) return; once('party-walk'); go.disabled = true; go.textContent = 'Opening…'; const end = () => { go.disabled = false; go.textContent = 'Walk there'; };
     const sw = document.querySelector('#modeSw [data-m="3d"]'); if (mode2() && sw) sw.click(); let n = 0; const wait = () => { if (NY.w3 && window.VWD_LOAD && window.VIN_BOOT && !VIN_BOOT.paused && !mode2()) { NY.w3.walk().then(end, end); return; } if (++n > 450 || (n > 12 && mode2() && !window.__vinBG && !window.__vin3D)) { end(); return; } setTimeout(wait, 200); }; wait(); };
   let shown = null; function count(t) { const s = Math.ceil((MID - t) / 1000), v = s >= 1 && s <= 10 ? s : t >= MID && t < MID + 6000 ? 'hny' : null; if (v === shown) return; shown = v; big.hidden = v === null; if (v === null) return; big.classList.toggle('hny', v === 'hny'); const b = document.createElement('b'); b.innerHTML = v === 'hny' ? 'Happy New Year<br>Vinland!' : v; big.replaceChildren(b); if (v === 'hny') once('party-midnight'); }
-  let live = false; function tick() { slept(); if (NY.src === 'phone' && !tries) return; const t = NY.now(), on = t >= ON && t < OFF; NY.on = on; NY.night = on && t < DAWN;   // the phone's own clock counts only when the server did not answer
+  let live = false; function tick() { slept(); if (NY.src === 'phone' && !tries) return; const t = NY.now(), on = t >= ON && t < OFF; NY.on = on; NY.night = t >= DOORS && t < DAWN;   // the phone's own clock counts only when the server did not answer
     if (on !== live) { live = on; bar.hidden = !on; if (window.VNY2D) VNY2D.wake(); if (window.VNY3) start3(); }
-    if (on) { const w = walking(), nr = w && NY.w3 && NY.w3.near(); if (nr) once('party-here'); bar.classList.toggle('in', !!nr); go.hidden = w; bar.hidden = !!(w && NY.w3 && NY.w3.riding());
-      setT(pin.firstChild, nr ? (t < MID ? '🎆 Fireworks in ' + left(MID - t) : t < DAWN ? '🎆 Happy New Year!' : '🎉 Pool party') : w ? '🎉 Go to the pool party' : '🎉 Pool party'); setT(pin.lastChild, w ? '' : t < DOORS ? 'Starts in ' + left(DOORS - t) : t < MID ? 'Fireworks in ' + left(MID - t) : 'On now'); if (nr && (t >= MID + 6e5 || t >= MID && t < MID + 6000)) bar.hidden = true; }
+    if (on) { const w = walking(), nr = w && NY.w3 && NY.w3.near(); if (nr && t >= DOORS) once('party-here'); bar.classList.toggle('in', !!nr); go.hidden = w; bar.hidden = !!(w && NY.w3 && NY.w3.riding());
+      setT(pin.firstChild, nr ? (t < DOORS ? '🎉 Party starts in ' + left(DOORS - t) : t < MID ? '🎆 Fireworks in ' + left(MID - t) : t < DAWN ? '🎆 Happy New Year!' : '🎉 Pool party') : w ? '🎉 Go to the pool party' : '🎉 Pool party'); setT(pin.lastChild, w ? '' : t < DOORS ? 'Starts in ' + left(DOORS - t) : t < MID ? 'Fireworks in ' + left(MID - t) : 'On now'); if (nr && (t >= MID + 6e5 || t >= MID && t < MID + 6000)) bar.hidden = true; }
     count(t); }
   setInterval(tick, 200); sync();
   // the server's time: now, then every 10 minutes (every 5 seconds, then every minute, while it does not answer; every 5 minutes in the last half hour)
@@ -108,6 +109,7 @@ body.panel-open #nyp,body.searching2d #nyp,body.dh-on #nyp,body.vinphoto #nyp,bo
       if (NY.night && NT !== 1) { NT = 1; night(true); } else if (!NY.night && NT === 1) { NT = 0; if (NIGHT.on) night(false); }   // once each way: "Day" on the button still works
       if (!NY.on) { if (G) { drop(); hide(); if (win) win.color.copy(WIN0); kick(500); } near = false; return; }
       const d = dist(); near = WALK.on ? d < 420 : d < 900 && camera.position.distanceTo(controls.target) < 1300; if (win) windows(now); if (!near) { hide(); return; } if (window.VDH && VDH.state && VDH.state.on) { hide(); return; }   // the house builder is open
+      if (t < NY.DOORS) { hide(); return; }   // before the doors open: an ordinary house in daylight
       ask(); if (!G) build(); G.visible = true; lights(now); if (!win) windows(now); const S = (t - NY.MID) / 1000; year(S, now); if (NY.night && fire(S)) kick(300); else { if (S > -12 && S < 1) kick(300); if (FW && !NY.night) FW.forEach(p => { p.visible = false; }); } }
     const nf = nightFrame; nightFrame = now => { nf(now); try { frame(now); } catch (e) { if (!HB++) console.warn('nyparty', e); } if (WALK.on && walkFrame !== wf) { const w0 = walkFrame; wf = walkFrame = (dt, n) => { w0(dt, n); try { lookUp(dt); } catch (e) { if (!HB++) console.warn('nyparty', e); } }; } };
     // walkers near the house: from 3 seconds before midnight the view lifts by itself to the sky, and comes down again when you walk or when the show ends
