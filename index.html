@@ -195,6 +195,14 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 #lr{background:linear-gradient(#2e9c8a,#1f6157)}#lr .push.g{color:var(--cz-ink)}
 #sup{background:#f3efe4}#sup .bar{background:var(--cz-cr);color:var(--cz-ink);border:0;box-shadow:var(--cz-sh)}#sup .bar button{border-color:var(--cz-ink);color:var(--cz-ink)}
 #toast{background:var(--cz-ink);border:0}
+/* 31 Dec (Dev): "claim a free plot, build your own house": the lobby button and its pop-up (once a day at most) */
+.bldc{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px!important;text-decoration:none;color:inherit}.bldc img{flex:none;width:78px;height:66px;border-radius:14px;object-fit:cover;object-position:52% 60%}.bldc>span{flex:1;min-width:0}.bldc b{font:800 15.5px/1.2 var(--sans)!important}.bldc small{margin-top:3px;font-weight:600}.bldc .push{flex:0 0 auto;min-height:44px;padding:0 16px;font-style:normal}
+#cp{position:fixed;inset:0;z-index:24;display:grid;place-items:center;padding:16px}#cp[hidden]{display:none}
+.cpb{position:relative;width:min(100%,372px);max-height:calc(100vh - 32px);overflow-y:auto;border-radius:28px;background:var(--cz-cr);box-shadow:0 18px 44px rgba(43,36,32,.36);text-align:center;outline:0;animation:cpin .28s cubic-bezier(.2,.9,.3,1.15)}@keyframes cpin{from{opacity:0;transform:translateY(22px) scale(.96)}}
+.cpi{position:relative;aspect-ratio:780/420;background:#c9d8a8 url(plot-card.jpg) center/cover}.cpi span{position:absolute;left:44%;top:54%;transform:translate(-50%,-50%);max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffcb3d;color:#231a12;border:2px solid #fff;border-radius:99px;padding:5px 13px;font:800 14px var(--sans);box-shadow:0 4px 12px rgba(43,36,32,.35)}
+.cpb .x{position:absolute;right:10px;top:10px;z-index:1;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,250,240,.94);color:var(--cz-ink);font-size:24px;line-height:1;box-shadow:var(--cz-sh)}
+.cpt{padding:18px 20px calc(20px + var(--sb))}.cpt h2{font:800 24px/1.15 var(--sans)}.cpt p{font:500 15px/1.45 var(--sans);margin:8px 0 0}.cpt .n{display:inline-block;margin-top:12px;padding:5px 14px;border-radius:99px;background:#e3f1ec;color:var(--cz-gd);font:800 14px var(--sans)}.cpt .push{margin-top:14px;min-height:54px;font-size:16px;text-decoration:none}.cpt small{display:block;margin-top:14px;font:500 12px/1.45 var(--sans);opacity:.7}
+@media (prefers-reduced-motion:reduce){.cpb{animation:none}}
 .chips button{border:0;background:var(--cz-cr);box-shadow:var(--cz-sh);color:var(--cz-ink)}.chips button.on{background:var(--cz-g);color:#fff}
 .coinb{background:var(--cz-y);color:var(--cz-ink)}
 /* the Play card */
@@ -328,6 +336,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 <div id="sh" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="lcbg" data-a="sh-close"></div><div class="lcbox" id="shIn"></div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div id="lc" hidden role="dialog" aria-modal="true" aria-labelledby="lcT"><div class="lcbg" data-a="lc-close"></div><div class="lcbox" id="lcIn"></div></div>
+<div id="cp" hidden role="dialog" aria-modal="true" aria-labelledby="cpT"><div class="lcbg" data-a="cp-close"></div><div class="cpb" id="cpIn" tabindex="-1"></div></div>
 <div id="sup" hidden role="dialog" aria-modal="true" aria-label="Support Vinland"><div class="in" id="supIn"></div></div>
 <div id="pp" hidden role="dialog" aria-modal="true" aria-label="Vinland passport">
   <button id="ppx" data-a="pp-close" aria-label="Close passport">×</button>
@@ -937,8 +946,17 @@ function streetCard(h) { const V = window.VStreet; if (!V || !h || h.villa) retu
   return `<button type="button" class="doc lob" data-street="${id}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:0"><div class="cardh">🪧 ${nm ? esc(nm) : op ? 'Your ' + k + ' is voting on its name' : 'Your ' + k + ' has no name yet'}</div><p class="sub" style="margin:2px 0 0">${nm ? 'Your ' + k + ', named by you and your neighbours. ' + o.n + ' homes.' : op ? V.left(op) + '. See the ideas and vote.' : 'You share it with ' + (o.n - 1) + ' other homes. Suggest a name, and your neighbours vote for 3 days.'}</p>${nm ? '' : `<span class="seel" style="display:inline-block;margin-top:8px">${op ? 'Vote' : 'Suggest a name'} →</span>`}</button>`; }
 function claimCard() { const f = freePlots(), mine = (LAND.by && LAND.by.get(session())) || [], todo = mine.find(p => !p[1]);   // 24 Dec: the card knows if you already have a plot
   if (mine.length) return `<a class="doc lob claimc" href="map/?plot=${esc((todo || mine[0])[0])}" data-a="see-map"><div class="cardh">🌾 ${todo ? 'Your plot is empty' : 'Your plot'}</div><p class="sub" style="margin:2px 0 0">${todo ? 'You claimed it. Now build your Dream Home on it, free.' : 'Visit your Dream Home, or change how it looks.'}</p><span class="seel" style="display:inline-block;margin-top:8px">${todo ? 'Build on my plot' : 'Go to my plot'} →</span></a>`;
-  if (f <= 0) return '';
-  return `<a class="doc lob claimc" href="map/?see=newcity" data-a="see-map"><div class="cardh">🌾 Claim your free plot <small>${num(f)} of ${num(LAND_TOTAL)} free</small></div><p class="sub" style="margin:2px 0 0">Your second place in Vinland. Pick any empty plot on the map, then build your Dream Home on it.</p><span class="seel" style="display:inline-block;margin-top:8px">Pick my plot →</span></a>`; }
+  return ''; }
+// 31 Dec (Dev): "Build your own house". Shown only to people who can really claim a plot: the number is the live one, and whoever already has a plot never sees it.
+function plotOK() { const su = session(), h = su ? byUser.get(su) : null; if (!dataOK || freePlots() <= 0) return false;
+  return su ? !!h && h.status !== 'abandoned' && !(h.cn > 1e4) && !((LAND.by && LAND.by.get(su)) || []).length : live < 1e4; }
+const plotsLeft = () => `${num(freePlots())} free plot${freePlots() === 1 ? '' : 's'} left`;
+const buildCard = () => plotOK() ? `<a class="doc lob bldc" href="map/?see=newcity" data-a="plot-btn"><img src="plot-card.jpg" alt="" width="78" height="66"><span><b>Build your own house</b><small>${plotsLeft()}</small></span><i class="push g">Claim</i></a>` : '';
+function cpOpen() { const su = session(); $('#cpIn').innerHTML = `<button class="x" data-a="cp-close" aria-label="Close">×</button><div class="cpi" aria-hidden="true"><span>@${esc(su || 'yourname')}</span></div>
+  <div class="cpt"><h2 id="cpT">Build your own house</h2><p>Pick a free plot and design it your way: the walls, the roof, the garden, even a pool.</p><span class="n">${plotsLeft()}</span><a class="push g" href="map/?see=newcity" data-a="plot-pop">Claim my free plot</a>
+  <small>Free for our first 10,000 citizens, one plot each.${su ? '' : '<br>Look around first. You only log in when you claim.'}</small></div>`;
+  $('#cp').hidden = false; $('#cpIn').focus({ preventScroll: true }); track('plot-pop-shown'); }
+function cpClose() { $('#cp').hidden = true; }
 function builtList() { if (!dataOK) return wait(); return `${(B => B.length ? `<div class="doc lob"><div class="k">🏗️ Built in Vinland · ${B.length}</div><p class="sub" style="margin:2px 0 6px">Everything the citizens asked for that's built now. Tap to fly there.</p>${B.map(d => { const k = seeOf(d.demand, SEE_DEM), dd = stDate(d.status), names = [...new Set((d.asked_by.match(/@[a-z0-9._]+/gi) || []).map(x => x.slice(1)))];
         return `<div class="lrow"><span class="n" style="background:none;font-size:20px">${esc(d.emoji)}</span><span style="flex:1;min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(d.demand)}</b><small class="sub" style="overflow-wrap:anywhere">${names.length ? 'Asked by ' + names.slice(0, 2).map(atLink).join(', ') + (d.count > 2 ? ' + ' + (d.count - Math.min(2, names.length)) + ' more' : '') + ' · ' : ''}${num(d.count + d.likes)} vote${d.count + d.likes === 1 ? '' : 's'}${dd ? ' · ' + dd : ''}</small>${k ? `<span class="stl">${seeBtn(k)}</span>` : ''}</span></div>`; }).join('')}</div>` : '')(dataOK ? demands.filter(d => /^built/i.test(d.status.trim()) && seeOf(d.demand, SEE_DEM)).sort((a, b) => (b.count + b.likes) - (a.count + a.likes)) : [])}`; }
 function playCard(h) { gameWarmSoon(); return `<a class="playc" href="${PLAY_URL}" data-a="play"><span class="lbl">🌇 Life in Vinland</span><span class="t">${h ? '<small>Welcome home, @' + esc(h.user) + '</small>Your home is waiting' : '<small>Life in Vinland</small>Walk around Vinland'}</span><span class="bt">▶ PLAY</span></a>`; }
@@ -958,11 +976,11 @@ const P = {
   home() {
     const su = session(), h = su ? byUser.get(su) : null;
     if (su && h && h.status === 'abandoned') return `${goneCard(h)}${mapCard(null, su)}`;
-    if (su && h) return `${mapCard(h, su)}${streakStrip()}${dayCard()}${streetCard(h)}${claimCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
+    if (su && h) return `${mapCard(h, su)}${buildCard()}${streakStrip()}${dayCard()}${streetCard(h)}${claimCard()}`;   /* 15 Dec: the map leads; the game card and its tasks are off while the game is paused */
     if (su) return `${noHomeCard(su)}${mapCard(null, su)}`;
     if (!dataOK && loadErr) return `${errCard()}${mapCard(null, '')}`;
-    const known = lastUser && !found && !miss ? lookup(lastUser) : null; if (known) return `${mapCard(null, '')}${backCard(known)}`;
-    return `${mapCard(null, '')}${joinCard()}<div class="doc frame" id="findbox"><label class="h" for="q">Already live here?</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username to find your home.</p>
+    const known = lastUser && !found && !miss ? lookup(lastUser) : null; if (known) return `${mapCard(null, '')}${buildCard()}${backCard(known)}`;
+    return `${mapCard(null, '')}${buildCard()}${joinCard()}<div class="doc frame" id="findbox"><label class="h" for="q">Already live here?</label><p class="sub" style="margin:-2px 0 8px">Type your Instagram username to find your home.</p>
       <form class="field" data-a="find-form"><input id="q" type="search" inputmode="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="@yourusername" value="${esc(qText)}" enterkeyhint="search"><button class="push g" style="flex:0 0 96px" type="submit">${ic('search', 16)}Find</button></form>
       ${!dataOK ? `<p class="err">${loadErr ? 'We could not reach the citizens list. Check your internet and try again.' : 'Loading the citizens list…'}</p>${loadErr ? '<div class="row" style="margin-top:8px"><button class="push sm" data-a="retry">Try again</button></div>' : ''}` : ''}
       ${found ? homeCard(found) + `<div class="row" style="margin-top:10px"><button class="push sm" style="flex:1" data-a="code-me">This is me: log in</button></div>` : ''}
@@ -1381,6 +1399,8 @@ document.addEventListener('click', e => {
   else if (a === 'remind') { store.set('vin_remind', ELECTION.id); track('site-remind'); render(true); }
   else if (a === 'lc-open') { CL.want = ''; lcOpen(); }
   else if (a === 'lc-close') lcClose();
+  else if (a === 'cp-close') { cpClose(); track('plot-pop-closed'); }
+  else if (a === 'plot-pop') cpClose();
   else if (a === 'lc-me') { lcClose(); setTab('me'); }
   else if (a === 'lr-close') lrClose();
   else if (a === 'lr-retry') { if (LR.code) loginWithKey(LR.code); }
@@ -1404,8 +1424,8 @@ document.addEventListener('submit', e => { const f = e.target.closest('form[data
     socApi({ action: 'ask_new', token: se.token, text: t }).then(r => { if (r && r.ok) { RQ.askErr = ''; RQ.askMsg = '✅ Sent! Our answer will show right here. Check back in a day or two.'; RQ.asks.unshift({ text: t.trim(), reply: null }); track('ask-new'); } else RQ.askErr = (r && r.msg) || 'Could not send. Try again.'; render(true); }).catch(() => { RQ.askErr = 'Could not send. Check your internet.'; render(true); }); }
   else if (f.dataset.a === 'pp-form') { const v = f.querySelector('input').value, er = $('#pperr'); if (!cleanName(v)) { er.textContent = 'Type your username first.'; return; } if (!dataOK) { er.textContent = 'Still loading the citizens list. Try again in a moment.'; return; } if (!ppOpen(v)) { er.textContent = 'No home for @' + cleanName(v) + ' yet. Follow @buildacountry and comment HOME.'; } else { er.textContent = ''; lastUser = cleanName(v); store.set('vin_last', lastUser); } } });
 // 24 Dec: the phone's Back closes an open pop-up (login, passport, party, shop) first; it used to move the page behind it. Support has its own #support step.
-const DLG = ['lc', 'pp', 'ps', 'sh'], dlgTop = () => DLG.find(k => !$('#' + k).hidden) || '';
-function dlgClose() { const k = dlgTop(); if (k === 'lc') lcClose(); else if (k === 'pp') ppClose(); else if (k === 'ps') psClose(); else if (k === 'sh') { $('#sh').hidden = true; SH.draft = null; } return k; }
+const DLG = ['lc', 'pp', 'ps', 'sh', 'cp'], dlgTop = () => DLG.find(k => !$('#' + k).hidden) || '';
+function dlgClose() { const k = dlgTop(); if (k === 'lc') lcClose(); else if (k === 'cp') cpClose(); else if (k === 'pp') ppClose(); else if (k === 'ps') psClose(); else if (k === 'sh') { $('#sh').hidden = true; SH.draft = null; } return k; }
 { let step = false, skip = false; const isStep = () => !!(history.state && history.state.dlg), push = () => { try { history.pushState({ dlg: 1 }, '', location.href); step = true; } catch (e) {} };
   new MutationObserver(() => { if (dlgTop()) { if (!step) push(); } else if (step) { step = false; if (isStep()) { skip = true; history.back(); } } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   window.addEventListener('popstate', e => { if (skip) { skip = false; e.stopImmediatePropagation(); return; }
@@ -1485,6 +1505,11 @@ setTab = function (t, push) { t = ({ town: 'home', times: 'news', parliament: 'n
   if (t === 'maptab') navSet($('#nav').innerHTML.replace(/ class="on"/g, ' class=""'));   // the map: opened from Home, so Home stays lit
   else render();
   requestAnimationFrame(() => requestAnimationFrame(() => { APP.lastSwitch = Math.round(performance.now() - T0); })); };   // test: how long a switch took (to the next painted frame)
+// the "Build your own house" pop-up: on Home, once a day at most, after a calm moment. Never over a login, a login code in progress, a shared link, or any other pop-up
+(function plotPop() { const day = new Date().toDateString(); let calm = 0, n = 0; if (store.get('vin_plotpop') === day || /[?&](u|pp)=/.test(location.search) || location.hash) return;
+  const T = setInterval(() => { if (dlgTop() || !sup.hidden || !$('#lr').hidden || loginState === 'working' || CL.poll) return clearInterval(T);   // busy with something else: not on this visit
+    if (document.hidden || !APP.shown || tab !== 'home' || document.querySelector('.spop') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) || (session() && !STK.ticked && ++n < 12) || !plotOK()) { calm = 0; return; }
+    if (++calm < 3) return; clearInterval(T); if (store.get('vin_plotpop') === day) return; store.set('vin_plotpop', day); cpOpen(); }, 700); })();
 // links into the map (My home, See on map, Visit…) open inside the app; the game links stay pages of their own
 document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; }
   if (u.origin !== location.origin || !/^\/map\/?$/.test(u.pathname) || /[?&](cozy|life|edit)\b/.test(u.search)) return;
