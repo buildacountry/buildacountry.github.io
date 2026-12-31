@@ -409,7 +409,7 @@ function build(rows) {
       if (r.n > 0 && !byNum.has(r.n)) byNum.set(r.n, r); else noNum.push(r); });
   let free = 1; noNum.forEach(r => { while (byNum.has(free)) free++; r.n = free; byNum.set(free, r); });
   homes = [...byNum.values()].filter(r => r.n <= PL.length && !r.reserved).sort((a, b) => a.n - b.n).map(r => { const p = PL[r.n - 1]; return Object.assign(r, p, { cn: r.n, district: isDT(p) ? 'Downtown' : isBD(p) ? 'Business District' : p.a === 'R' ? 'Riverside' : p.a === 'L' ? 'Garden District' : p.a === 'U' ? 'Suburb' : 'Central', area: p.a === 'R' ? 'Block ' + p.block : AREA[p.a] || '' }); });
-  villaRows.forEach(r => { const lot = ST.villas[r.user.toLowerCase()]; homes.push(Object.assign(r, { cn: r.ph ? r.ph.n : r.n > 0 ? r.n : 0, n: 10000 + lot, villa: lot, a: 'V', district: lot >= 111 ? 'Coral Bay' : 'Central', area: lot >= 111 ? 'Coral Bay #' + (lot - 110) : 'Villa Lane, plot ' + lot, x: 0, z: 0 })); });
+  villaRows.forEach(r => { const lot = ST.villas[r.user.toLowerCase()]; homes.push(Object.assign(r, { cn: r.ph ? r.ph.n : r.n > 0 ? r.n : 0, n: 900000 + lot, villa: lot, a: 'V', district: lot >= 111 ? 'Coral Bay' : 'Central', area: lot >= 111 ? 'Coral Bay #' + (lot - 110) : 'Villa Lane, plot ' + lot, x: 0, z: 0 })); });
   const act = homes.filter(h => h.status !== 'abandoned'); live = act.length;
   pioneers = new Set(act.slice().sort((a, b) => a.n - b.n).slice(0, ST.pioneers));
   byUser = new Map(homes.filter(h => h.user && h.status !== 'hidden').map(h => [h.user.toLowerCase(), h]));
