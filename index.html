@@ -889,7 +889,7 @@ window.VIN_SAW = () => { const u = session(); if (u) store.set('vin_sawhome', u)
 // 24 Dec: one clear next step for every kind of visitor
 const igBtn = (t, c = 'g') => `<a class="push ${c}" href="${IG}" target="_blank" rel="noopener" data-a="go-ig">${t}</a>`;
 const errCard = () => `<div class="doc lob stc"><span class="ste">📡</span><b class="h">We can't reach Vinland</b><p class="sub">Check your internet, then try again. Your home and coins are safe.</p><div class="row"><button class="push g" data-a="retry">Try again</button></div></div>`;
-function joinCard() { return `<div class="doc lob joinc"><b class="h">Get your free home</b><ol><li><i>1</i>Follow us</li><li><i>2</i>Comment HOME</li><li><i>3</i>Open your link</li></ol><div class="row"><button class="push g" data-a="code-me" data-w="new">Get my free home</button></div><p class="sub">Your home appears on the map with your name on it.</p></div>`; }
+function joinCard() { return `<div class="doc lob joinc"><b class="h">Get your free home</b><ol><li><i>1</i>Follow us</li><li><i>2</i>Comment your code</li><li><i>3</i>You're home</li></ol><div class="row"><button class="push g" data-a="code-me" data-w="new">Get my free home</button></div><p class="sub">Your home appears on the map with your name on it.</p></div>`; }
 function backCard(o) { return `<div class="doc lob stc"><span class="ste">👋</span><b class="h">Welcome back, @${esc(o.user)}</b><p class="sub">Log in to keep your streak, earn coins and vote.</p><div class="row"><button class="push g" data-a="code-me">Log in</button><a class="push" href="${mapLink(o)}" data-a="go-map">See my home</a></div><button class="lk" onclick="VIN_NOTME()">Not you?</button></div>`; }
 window.VIN_NOTME = () => { store.set('vin_last', ''); lastUser = ''; render(true); };
 function noHomeCard(su) { const pd = pendGet(), mine = pd && pd.user === su ? pd : null, fresh = mine && Date.now() - mine.at < 15 * 60e3;
@@ -1236,10 +1236,10 @@ function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the co
   if (CL.st === 'getting') return `<div class="h" id="lcT" style="font-size:19px">Getting your code…</div>`;
   const why = CL.st === 'expired' ? '<p class="err">That code expired. Get a new one.</p>' : CL.st === 'error' ? '<p class="err">Could not reach Vinland. Check your internet and try again.</p>' : '';
   if (CL.want !== 'code' && !why) return `<div class="h" id="lcT" style="font-size:19px">${CL.want === 'new' ? 'Get your free home' : 'Log in with Instagram'}</div>
-    <ol class="how"><li><i>1</i><span>Follow <b>@buildacountry</b></span></li><li><i>2</i><span>Send us <b>HOME</b> in a DM</span></li><li><i>3</i><span>Tap the link we send back. It logs you in and takes you home.</span></li></ol>
-    <div class="row" style="margin-top:14px"><a class="push g" href="${IG_DM}" target="_blank" rel="noopener" data-a="home-go">Copy HOME + open our chat</a></div>
-    <p class="sub" style="text-align:center;margin-top:10px">Same for new and old citizens. You can also comment HOME on any reel. Links are slow after a big reel.</p>
-    <div class="row" style="margin-top:8px"><button class="push" style="flex:1" data-a="code-me" data-w="code">⚡ Faster: log in with a code</button></div>`;   // 28 Dec (Dev): HOME first, 6 of 10 people were lost at the code. The code stays as a small backup: the bot sends one link a day
+    <ol class="how"><li><i>1</i><span>Follow <b>@buildacountry</b></span></li><li><i>2</i><span>Get your code here and comment it on any of our reels</span></li><li><i>3</i><span>Come back to this page. It logs you in and takes you home.</span></li></ol>
+    <div class="row" style="margin-top:14px"><button class="push g" data-a="code-new">Get my code</button></div>
+    <p class="sub" style="text-align:center;margin-top:10px">Same for new and old citizens. No waiting for a DM.</p>
+    <div style="text-align:center;margin-top:6px"><a class="lk" href="${IG_DM}" target="_blank" rel="noopener" data-a="home-go" style="display:inline-block">Or DM us HOME for a link (slower)</a></div>`;   // 31 Dec: the code (as a comment) is the main way, the DM link is the slow one   // 28 Dec (Dev): HOME first, 6 of 10 people were lost at the code. The code stays as a small backup: the bot sends one link a day
   return `<div class="h" id="lcT" style="font-size:19px">Log in with Instagram</div>
     <p class="p">We give you a short code. Comment it on any @buildacountry reel, and this page logs you in. No waiting for a DM.</p>${why}
     <div class="row" style="margin-top:14px"><button class="push g" data-a="code-new">Get my code</button></div>
