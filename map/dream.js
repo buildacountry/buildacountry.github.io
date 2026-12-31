@@ -52,12 +52,12 @@
   #dhT .row button.on{border-color:#e0a91c;background:#fff6d8}#dhT .row button.so{width:auto;padding:0 12px;background:#fff6d8;border-color:#f0c77a;font-size:11.5px}
   #dhPick{position:fixed;left:12px;right:12px;z-index:83;background:#fffaf0;border-radius:20px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:700 14px Poppins,system-ui}#dhPick[hidden]{display:none}
   #dhPick .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#dhPick .cd{border:2px solid #eadfca;background:#fff;border-radius:14px;padding:10px 4px;text-align:center;font:700 12.5px Poppins,system-ui}#dhPick .cd i{display:block;font-style:normal;font-size:26px}
-  #dhRoof{width:46px;height:30px;display:block;margin:0 auto 2px}body.dh-on > *:not(#scene):not(#vtoast):not(#dhT):not(#dhPick):not(#dhBack):not(#dhFs):not(#dhHint):not(.dhShare):not(script):not(style){visibility:hidden!important}body.dh-on #labels{display:none!important}
+  #dhRoof{width:46px;height:30px;display:block;margin:0 auto 2px}body.dh-on > *:not(#scene):not(#vtoast):not(#dhT):not(#dhPick):not(#dhBack):not(#dhFs):not(#dhHint):not(#dhTip):not(#dhQ):not(.dhShare):not(script):not(style){visibility:hidden!important}body.dh-on #labels{display:none!important}
   #dhBack{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;z-index:84;border:0;border-radius:18px;height:38px;padding:0 14px;background:rgba(255,250,240,.95);box-shadow:0 3px 10px rgba(0,0,0,.2);font:800 14px Poppins,system-ui;color:#2b2420}#dhBack[hidden]{display:none}
   #dhFs{position:fixed;left:50%;transform:translateX(-50%);z-index:81;display:flex;gap:6px;background:#fffaf0;border-radius:20px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.22)}#dhFs[hidden]{display:none}
   #dhFs button{border:2px solid #eadfca;background:#fff;border-radius:14px;padding:4px 9px;font:800 11.5px Poppins,system-ui;color:#2b2420;display:flex;align-items:center;gap:5px}#dhFs button.on{border-color:#e0a91c;background:#fff6d8}#dhFs i{display:inline-block;width:18px;height:10px;border-radius:3px;border:1.5px solid #2b2420}
   #dhHint{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:83;background:rgba(43,36,32,.88);color:#fff;border-radius:16px;padding:7px 13px;font:700 12.5px Poppins,system-ui;white-space:nowrap;pointer-events:none;transition:opacity .5s}#dhHint[hidden]{display:none}
-  #dhT .cnt.bump{animation:dhb .25s}@keyframes dhb{40%{transform:scale(1.18)}}#dhT .cnt.full{color:#b23a26}
+  #dhT .cnt.bump{animation:dhb .25s}@keyframes dhb{40%{transform:scale(1.18)}}#dhT .cnt.low{color:#b8790a}#dhT .cnt.full{color:#b23a26}#dhT .cnt.ring{border-radius:12px;box-shadow:0 0 0 2px #ffcb3d;background:#fff6d8;padding:5px 0}
   #dhT .row button.tl{width:62px}#dhT .row button.tl.on{border-color:#2b2420;background:#2b2420;color:#fff;box-shadow:0 3px 0 #000}`;
   document.head.appendChild(css);
   const mk = (id, tag) => { const e = document.createElement(tag || 'div'); e.id = id; e.hidden = true; document.body.appendChild(e); return e; };
@@ -86,7 +86,7 @@
     camFor(st); }
   const maxP = () => MAX[S.farm ? 'farm' : 'city'];
   function drawSlim() {
-    tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt">🌳 ${pieces()}/${maxP()}</span>
+    tr.innerHTML = `<div class="sl1"><button class="tab" data-s="0">🏠 House</button><span class="cnt${pieces() >= maxP() ? ' full' : pieces() >= maxP() - LOW ? ' low' : ''}">🌳 ${pieces()}/${maxP()}</span>
       <button class="ib" data-a="mute" aria-label="Sound">${G3.SFX.muted ? '🔇' : '🔊'}</button><button class="ib" data-a="fit" aria-label="Fit the whole plot">⤢</button><button class="ib" data-a="undo" aria-label="Undo" ${S.undo.length ? '' : 'disabled'}>↶</button><button class="dn2" data-a="done">Done</button></div>
       <div class="row"><button class="so" data-a="starter">✨ Start me off</button>${TOOLS[S.farm ? 'farm' : 'city'].map(([k, e, n]) => `<button class="tl${S.tool === k ? ' on' : ''}" data-tool="${k}"><i>${e}</i>${n}</button>`).join('')}</div>`;
     drawFs(); camFor('garden'); }
@@ -96,7 +96,8 @@
     fsRow.style.bottom = (innerHeight - tr.getBoundingClientRect().top + 10) + 'px'; fsRow.hidden = false; }
   fsRow.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; const k = b.dataset.k, v = b.dataset.v;
     if (k === 'fs') { if (v !== S.rec.fs) { snapshot(); S.rec.fs = v; garden(); S.dirty = true; } } else S.opt[k] = v; drawFs(); drawUndo(); });
-  function count(bump) { const c = tr.querySelector('.cnt'); if (!c) return; c.textContent = `🌳 ${pieces()}/${maxP()}`; c.classList.toggle('full', pieces() >= maxP());
+  const LOW = 15;   // a calm word when this many pieces are left
+  function count(bump) { const c = tr.querySelector('.cnt'); if (!c) return; const left = maxP() - pieces(); c.textContent = `🌳 ${pieces()}/${maxP()}`; c.classList.toggle('full', left <= 0); c.classList.toggle('low', left > 0 && left <= LOW); lowSay(left);
     if (bump && c.animate) c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 250 }); }   // no forced page layout (slow phones)
   function drawUndo() { const u = tr.querySelector('[data-a=undo]'); if (u) u.disabled = !S.undo.length; }
   tr.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !S.on) return; const R = S.rec, d = b.dataset; G3.SFX.wake();
@@ -106,7 +107,7 @@
     if (d.a === 'mute') { G3.SFX.muted = !G3.SFX.muted; b.textContent = G3.SFX.muted ? '🔇' : '🔊'; return; }
     if (d.a === 'starter') return openStarter();
     if (d.a === 'fit') { const v = fitPlot(); M.flyTo(v.t, v.off, 700); return; }   // only when tapped (Dev, 17 Dec)
-    if (d.tool) { S.tool = d.tool; tr.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === S.tool)); drawFs(); return; }
+    if (d.tool) { S.tool = d.tool; tr.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === S.tool)); drawFs(); tips.tool(); return; }
     if (d.s) { S.step = +d.s; S.seen.add(S.step); return draw(); }
     if (d.hs) { D.hsApply(R, d.hs); delete R.ds; }
     if (d.sz) { snapshot(); S.size = d.sz; const dx = S.houseShift || [0, 0]; R.b = SIZES[S.farm ? 'farm' : 'city'][d.sz].map(x => [x[0] + dx[0], x[1] + dx[1], x[2] + dx[0], x[3] + dx[1], x[4], x[5]]); if (!houseOK(R.b)) { S.houseShift = [0, 0]; R.b = SIZES[S.farm ? 'farm' : 'city'][d.sz].map(x => x.slice()); } rebuild(); dropBlocked(); }
@@ -149,7 +150,7 @@
     if (t === 'pool' || t === 'pond' || t === 'field' || t === 'barn' || t === 'silo') { S.stroke.g0 = g; S.stroke.g1 = g; ghostAt(S.stroke); }
     else if (t === 'fence') { const a = [Math.max(0, Math.min(N(), Math.round(g[0]))), Math.max(J0(), Math.min(J1() + 1, Math.round(g[1])))]; Object.assign(S.stroke, { A: a, axis: null, base: S.rec.fe.slice(), done: [], live: [] }); }
     else if (BRUSH[t]) rowStart(S.stroke, g); else paintAt(S.stroke, g);
-    hideHint(); loop(); }
+    hideHint(); tips.away(); loop(); }
   function stepStroke() { const st = S.stroke; if (!st) return; const p = localAt(st.fx, st.fy); if (!p) return; const g = gridAt(p);
     if (st.tool === 'fence') return fenceStep(st, g);
     if (st.g0) { st.g1 = g; return ghostAt(st); }
@@ -203,24 +204,24 @@
   function ghostAt(st) { const r = rectOf(st), ok = rectOK(r); st.rect = r; st.ok = ok; if (!S.ghost) { S.ghost = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); S.ghost.renderOrder = 7; S.grp.add(S.ghost); tagDio(); }
     const w = r[2] - r[0] + 1, d = r[3] - r[1] + 1; S.ghost.visible = true; S.ghost.material.color.set(ok ? '#5fd35f' : '#e0533a'); S.ghost.scale.set(w, .25, d); S.ghost.position.set(r[0] - H() + w / 2, .65, r[1] - H() + d / 2);
     const key = r.join(','); if (key !== st.gk) { st.gk = key; G3.SFX.pat(); } M.kick(); }
-  function landGhost(st) { if (S.ghost) S.ghost.visible = false; if (!st.rect) return; if (!st.ok) { toast(pieces() >= maxP() ? `Your garden is full (${maxP()} pieces)` : 'It doesn\'t fit there'); return; }
+  function landGhost(st) { if (S.ghost) S.ghost.visible = false; if (!st.rect) return; if (!st.ok) { toast(pieces() >= maxP() ? FULL() : 'It doesn\'t fit there'); return; }
     const [i0, j0, i1, j1] = st.rect, k = st.tool;
     if (k === 'barn' || k === 'silo') { S.rec.s.push([k, i0, j0]); G3.SFX.thud(); }
     else { S.rec.a.push([k === 'field' ? S.opt.crop : k, i0, j0, i1, j1]); if (k !== 'field') G3.SFX.water(); else G3.SFX.rustle(); }
     garden(); count(true); }
   function endStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (st.g0) landGhost(st);
     if (st.tool === 'fence') { const seen = new Set(), out = []; S.rec.fe.forEach(e => { const k = e.join(','); if (seen.has(k) || S.L.edgeBlocked(e[0], e[1], e[2])) return; seen.add(k); out.push(e); }); S.rec.fe = out.slice(0, 900); }
-    if (st.full) toast(`Your garden is full (${maxP()} plants)`);
+    if (st.full) { hideHint(); toast(FULL()); }
     if (st.pre !== pack()) { S.undo.push(st.pre); if (S.undo.length > 20) S.undo.shift(); S.dirty = true; }   // one stroke = one undo
-    garden(); drawUndo(); count(); vel.set(0, 0, 0); }
-  function doneOrbit() { if (S.orbiting) return; S.orbiting = true; const run = S.run; if (S.stroke) endStroke(); flush(); if (S.gridG) S.gridG.visible = false; tr.hidden = true; fsRow.hidden = true; hideHint(); M.controls.enabled = false;
+    garden(); drawUndo(); count(); vel.set(0, 0, 0); tips.stroke(st.tool, st.pre !== pack()); }
+  function doneOrbit() { if (S.orbiting) return; S.orbiting = true; const run = S.run; if (S.stroke) endStroke(); flush(); if (S.gridG) S.gridG.visible = false; tr.hidden = true; fsRow.hidden = true; hideHint(); tips.off(); M.controls.enabled = false;
     const t = M.controls.target.clone(), q = S.q, ctr = new T.Vector3(q.x, M.camera.aspect < .8 ? -9 : -1, q.z), off0 = M.camera.position.clone().sub(t), r0 = off0.length(), a0 = Math.atan2(off0.x, off0.z), el0 = Math.asin(off0.y / r0), tall = Math.max(1, Math.min(1.75, 1.05 / M.camera.aspect)), r1 = (S.farm ? 62 : 50) * tall, el1 = .56, front = q.ry - .5, sweep = Math.PI * 2 + Math.atan2(Math.sin(front - a0), Math.cos(front - a0)),   // 24 Dec: one full turn that ends on the front of the house, all of it in view (it stopped behind the house)
       T0 = performance.now(), D2 = 2600;
     const f = now => { if (!S.on || S.run !== run) return; const u = Math.min(1, (now - T0) / D2), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, a = a0 + sweep * e, el = el0 + (el1 - el0) * e, r = r0 + (r1 - r0) * e;
       const tg = t.clone().lerp(ctr, e); M.controls.target.copy(tg); M.camera.position.set(tg.x + Math.sin(a) * Math.cos(el) * r, tg.y + Math.sin(el) * r, tg.z + Math.cos(a) * Math.cos(el) * r); M.camera.lookAt(tg); M.kick(120);
       if (u < 1) requestAnimationFrame(f); else { S.orbiting = false; S.step = SAVE; tr.hidden = false; draw(); } };
     requestAnimationFrame(f); }
-  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (S.ghost) S.ghost.visible = false; const was = S.dirty; if (pack() !== st.pre) restore(st.pre, true); S.dirty = was; count(); }   // a second finger came: it was a camera move after all
+  function cancelStroke() { const st = S.stroke; if (!st) return; S.stroke = null; if (S.ghost) S.ghost.visible = false; const was = S.dirty; if (pack() !== st.pre) restore(st.pre, true); S.dirty = was; count(); tips.sync(); }   // a second finger came: it was a camera move after all
   // pieces popping in: sound, puff, buzz
   let lastRustle = 0, lastBuzz = 0;
   const buzz = () => { const t = performance.now(); if (navigator.vibrate && t - lastBuzz > 45) { lastBuzz = t; try { navigator.vibrate(5); } catch (e) {} } };   // Android only; iPhones skip quietly
@@ -279,7 +280,7 @@
       press = [e.clientX, e.clientY]; clearTimeout(lp); if (onHouse(e.clientX, e.clientY)) lp = setTimeout(() => startHouse(e.clientX, e.clientY), 450); return; }
     e.stopImmediatePropagation(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} G3.SFX.wake();
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 2) { clearTimeout(lp); press = null; cancelStroke(); g2 = g2State(); lock = true; loop(); return; }
+    if (ptrs.size === 2) { clearTimeout(lp); press = null; cancelStroke(); g2 = g2State(); lock = true; tips.away(); loop(); return; }
     if (ptrs.size > 2 || lock) return;
     if (onHouse(e.clientX, e.clientY)) { press = [e.clientX, e.clientY]; lp = setTimeout(() => startHouse(e.clientX, e.clientY), 400); return; }   // the house: long-press to move it (nothing is drawn on it)
     startStroke(e.clientX, e.clientY); }, true);
@@ -291,7 +292,7 @@
   const up = e => { if (!S.on) return; clearTimeout(lp); press = null;
     if (houseDrag) { e.stopImmediatePropagation(); houseDrag = null; M.controls.enabled = !building(); dropBlocked(); garden(); draw(); return; }
     if (!building()) return; e.stopImmediatePropagation(); ptrs.delete(e.pointerId);
-    if (ptrs.size < 2) g2 = null; if (!ptrs.size) lock = false; if (S.stroke && !ptrs.size) endStroke(); };
+    if (ptrs.size < 2 && g2) { g2 = null; tips.moved(); } if (!ptrs.size) lock = false; if (S.stroke && !ptrs.size) endStroke(); };
   cv.addEventListener('pointerup', up, true); cv.addEventListener('pointercancel', up, true);
   cv.addEventListener('wheel', e => { if (!building()) return; e.preventDefault(); e.stopImmediatePropagation(); const c = M.controls.target, off = M.camera.position.clone().sub(c); off.setLength(Math.max(16, Math.min(170, off.length() * Math.exp(e.deltaY * .0012)))); M.camera.position.copy(c).add(off); M.camera.lookAt(c); M.kick(); }, { capture: true, passive: false });   // laptops have no second finger
   // ---- the house: long-press and slide (1 m steps; the gate and the door path follow) ----
@@ -371,8 +372,63 @@
     const ck = new T.Mesh(new T.PlaneGeometry(n, j1 - j0).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: tx })); ck.position.set(0, -.012, (j0 + j1) / 2 - h); g.add(ck);
     [[a, .06], [b, .13]].forEach(([v, op]) => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x24461a, transparent: true, opacity: op, depthWrite: false }))); });
     g.position.y = .535; g.visible = false; g.renderOrder = 2; return g; }
-  function showHint() { hint.textContent = '☝️ One finger builds  ·  ✌️ Two fingers move the view'; hint.style.opacity = 1; hint.hidden = false; clearTimeout(S.hintT); S.hintT = setTimeout(hideHint, 6000); }
-  function hideHint() { if (hint.hidden) return; hint.style.opacity = 0; setTimeout(() => { hint.hidden = true; }, 500); }
+  function say(m, ms) { hint.textContent = m; hint.style.opacity = 1; hint.hidden = false; clearTimeout(S.hintO); clearTimeout(S.hintT); S.hintT = setTimeout(hideHint, ms); }
+  function showHint() { say('☝️ One finger builds  ·  ✌️ Two fingers move the view', 6000); }
+  function hideHint() { if (hint.hidden) return; hint.style.opacity = 0; clearTimeout(S.hintO); S.hintO = setTimeout(() => { hint.hidden = true; }, 500); }
+
+  // ================= first-time tips (31 Dec, Dev): one small card at the step where you need it, each shown once =================
+  // Fingers go straight through the card (only its buttons catch a tap) and it goes away the moment you draw, so it never blocks the plot. "?" shows them again.
+  const FULL = () => `Your garden is full (${maxP()} pieces). Rub something out to make room`;
+  function lowSay(left) { if (left > LOW) { S.lowSaid = false; return; } if (S.lowSaid || left <= 0 || (S.drip && S.drip.left.length)) return; S.lowSaid = true; say(`🌳 ${left} piece${left > 1 ? 's' : ''} left. Fences and paths are free`, 4500); }
+  const tips = (() => {
+    const KEY = 'vin_dh_tips', touch = navigator.maxTouchPoints > 0, seen = new Set((() => { try { return (localStorage.getItem(KEY) || '').split(',').filter(Boolean); } catch (e) { return []; } })());
+    const keep = () => { try { localStorage.setItem(KEY, [...seen].join(',')); } catch (e) {} };
+    // the little moving pictures: a lawn, the thing being drawn, a finger. They play a few times, then rest (nothing keeps running)
+    const pic = (cls, inner, hand) => `<svg class="tp ${cls}" viewBox="0 0 84 64" aria-hidden="true"><rect width="84" height="64" rx="12" fill="#9fd462"/><path d="M0 16H84M0 32H84M0 48H84M21 0V64M42 0V64M63 0V64" stroke="#24461a" stroke-opacity=".1"/>${inner}${hand === 0 ? '' : '<text class="hd" x="-3" y="19" font-size="21">👆</text>'}</svg>`;
+    const line = (c, w) => `<path class="ln" pathLength="1" d="M14 46V16H66" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const row = [16, 33, 50, 67].map((x, n) => `<g class="it" style="--n:${n}"><circle cx="${x}" cy="28" r="7" fill="#4f9a3e"/><circle cx="${x}" cy="26" r="3" fill="#e86f8a"/></g>`).join('');
+    const box = c => `<rect class="bx" x="14" y="12" width="52" height="34" rx="3" fill="${c}" stroke="#fdfbf4" stroke-width="3"/>`;
+    const TIP = {
+      fence: ['Draw your fence', 'Drag one finger on the grass. Turn a corner and the fence turns too.', () => pic('t-line', line('#7a5236', 4))],
+      path: ['Draw a path', 'Drag one finger where you want to walk.', () => pic('t-line', line('#e9d9b5', 9))],
+      row: ['Plant a row', 'Drag for a straight row. Tap for just one.', () => pic('t-row', row)],
+      pool: () => ['Make a ' + S.tool, 'Drag a box, then lift your finger. Green fits, red does not.', () => pic('t-box', box(S.tool === 'field' ? '#e0b84a' : '#4db4e6'))],
+      place: () => ['Place your ' + S.tool, 'Slide it to the right spot, then lift your finger.', () => pic('t-place', '<rect class="mv" x="8" y="22" width="22" height="20" rx="3" fill="#b5543a" stroke="#fdfbf4" stroke-width="2"/>')],
+      erase: ['Rub things out', 'Drag over anything to remove it. You get the pieces back.', () => pic('t-rub', row)],
+      move: ['Look around', touch ? 'Use two fingers to move, zoom and turn.' : 'Scroll to zoom in and out.', () => pic('t-two', '<g class="mv"><path d="M28 24V13H46V24Z" fill="#fdfbf4"/><path d="M24 15 37 5 50 15Z" fill="#c0603c"/><text x="29" y="56" font-size="25">✌️</text></g>', 0)],
+      limit: () => [`You have ${maxP()} pieces`, `Every ${S.farm ? 'plant, animal, field and barn' : 'plant, lamp and pool'} uses 1. Fences and paths are free.`, () => pic('', `<text x="42" y="28" font-size="17" text-anchor="middle">${S.farm ? '🌳 🐄' : '🌷 💡'}</text><text x="42" y="51" font-size="14" font-weight="800" fill="#2b2420" text-anchor="middle">1 each</text>`, 0)] };
+    const OF = { fence: 'fence', path: 'path', tree: 'row', bush: 'row', flowers: 'row', lamp: 'row', animal: 'row', pool: 'pool', pond: 'pool', field: 'pool', barn: 'place', silo: 'place', erase: 'erase' };
+    css.textContent += `
+    #dhTip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);width:min(358px,calc(100vw - 20px));box-sizing:border-box;z-index:82;display:flex;gap:10px;background:#fffaf0;color:#2b2420;border-radius:18px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);font:600 13px/1.35 Poppins,system-ui,sans-serif;pointer-events:none;transition:opacity .15s}
+    #dhTip[hidden]{display:none}#dhTip.away{opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}#dhTip.away .tp *{animation:none}#dhTip.away button{pointer-events:none}#dhTip .tp{width:84px;height:64px;flex:none}#dhTip .tx{flex:1;min-width:0}#dhTip b{display:block;font:800 14.5px/1.25 Poppins,system-ui,sans-serif}
+    #dhTip .bt{display:flex;align-items:center;gap:4px;margin-top:6px}#dhTip button{pointer-events:auto;border:0;border-radius:12px;min-height:36px;padding:0 14px;font:800 13px Poppins,system-ui,sans-serif;background:#ffcb3d;color:#2b2420}#dhTip button.sk{background:none;color:#7a6a58;font-weight:700;padding:0 10px}
+    #dhQ{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;z-index:84;border:0;border-radius:50%;width:38px;height:38px;background:rgba(255,250,240,.95);box-shadow:0 3px 10px rgba(0,0,0,.2);font:800 17px Poppins,system-ui,sans-serif;color:#2b2420}#dhQ[hidden]{display:none}
+    body.dh-on #vtoast{z-index:90;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 56px);width:max-content;max-width:min(330px,88vw);box-sizing:border-box}   /* it sat behind the tray while you build, so nobody could read "It doesn't fit there" or "garden is full" */
+    @media (max-width:379px){#dhHint{font-size:11px;padding:7px 10px}#dhT .sl1{gap:4px}#dhT .tab{padding:6px 8px;white-space:nowrap;font-size:11.5px}#dhT .cnt{font-size:12px}#dhT .ib{min-width:32px;padding:0 5px}#dhT .dn2{padding:0 9px}#dhFs{gap:4px;padding:5px}#dhFs button{padding:4px 5px;font-size:10.5px;gap:3px;white-space:nowrap}#dhFs i{width:12px}}
+    #dhTip .tp *{animation-duration:2.4s;animation-iteration-count:5;animation-timing-function:ease-in-out;animation-fill-mode:both}
+    #dhTip .t-line .ln{stroke-dasharray:1;animation-name:tpL}@keyframes tpL{0%,8%{stroke-dashoffset:1}75%,100%{stroke-dashoffset:0}}#dhTip .t-line .hd{animation-name:tpH;animation-timing-function:linear}@keyframes tpH{0%,8%{transform:translate(6px,44px)}32%{transform:translate(6px,14px)}75%,100%{transform:translate(58px,14px)}}
+    #dhTip .t-row .hd,#dhTip .t-rub .hd{animation-name:tpR}@keyframes tpR{0%,8%{transform:translate(8px,28px)}75%,100%{transform:translate(59px,28px)}}#dhTip .t-row .it{animation-name:tpI;animation-delay:calc(var(--n)*.42s)}@keyframes tpI{0%,8%{opacity:0}16%,100%{opacity:1}}#dhTip .t-rub .it{animation-name:tpO;animation-delay:calc(var(--n)*.42s)}@keyframes tpO{0%,10%{opacity:1}20%,100%{opacity:.12}}
+    #dhTip .t-box .bx{transform-origin:14px 12px;animation-name:tpB}@keyframes tpB{0%,8%{transform:scale(.12)}75%,100%{transform:scale(1)}}#dhTip .t-box .hd{animation-name:tpD}@keyframes tpD{0%,8%{transform:translate(8px,12px)}75%,100%{transform:translate(56px,42px)}}
+    #dhTip .t-place .mv{animation-name:tpP}@keyframes tpP{0%,8%{transform:none}75%,100%{transform:translate(38px,0)}}#dhTip .t-place .hd{animation-name:tpQ}@keyframes tpQ{0%,8%{transform:translate(12px,38px)}75%,100%{transform:translate(50px,38px)}}
+    #dhTip .t-two .mv{animation-name:tpM}@keyframes tpM{0%,100%{transform:none}35%{transform:translate(14px,2px)}70%{transform:translate(-14px,-2px)}}
+    @media (prefers-reduced-motion:reduce){#dhTip .tp *{animation:none}#dhTip .tp .hd{transform:translate(50px,30px)}}`;
+    const el = mk('dhTip'), q = mk('dhQ', 'button'); q.textContent = '?'; q.setAttribute('aria-label', 'Show the tips again'); el.setAttribute('role', 'status');
+    let cur = '', curTool = '', wait = 0, left = 0;
+    const next = () => seen.has('skip') ? '' : [OF[S.tool], 'move', 'limit'].find(k => k && !seen.has(k)) || '';
+    const ring = () => { const c = tr.querySelector('.cnt'); if (c) c.classList.toggle('ring', cur === 'limit' && !el.hidden); };
+    function show(k) { clearTimeout(wait); wait = 0; el.classList.remove('away'); if (!k) { cur = ''; el.hidden = true; ring(); return; }
+      if (k === cur && curTool === S.tool && !el.hidden) { ring(); return; } if (k !== cur) left = 3; cur = k; curTool = S.tool; hideHint(); const t = typeof TIP[k] === 'function' ? TIP[k]() : TIP[k];
+      el.innerHTML = `${t[2]()}<div class="tx"><b>${t[0]}</b>${t[1]}<div class="bt"><button data-t="ok">Got it</button><button class="sk" data-t="skip">Skip tips</button></div></div>`; el.hidden = false; ring(); }
+    const done = (k, ms) => { seen.add(k); keep(); clearTimeout(wait); if (!ms) return show(next()); wait = setTimeout(() => { wait = 0; sync(); }, ms); };
+    function sync() { if (!building() || S.orbiting) return off(); q.hidden = false; if (S.stroke || g2 || wait) return; show(cur && !seen.has(cur) && (cur === 'move' || cur === 'limit') ? cur : next()); }
+    function off() { clearTimeout(wait); wait = 0; cur = ''; el.hidden = true; q.hidden = true; }
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !cur) return; if (b.dataset.t === 'skip') { seen.add('skip'); keep(); return show(''); } done(cur); });
+    q.addEventListener('click', () => { if (!building()) return; if (cur && !el.hidden) { seen.add('skip'); keep(); return show(''); } seen.clear(); keep(); show(next()); });
+    return { sync, off, on: () => !el.hidden,
+      away() { if (cur) el.classList.add('away'); },   // a finger is down: out of the way at once
+      tool() { if (!building()) return; const k = OF[S.tool]; clearTimeout(wait); wait = 0; if (!seen.has('skip') && !seen.has(k)) show(k); else sync(); },
+      stroke(tool, made) { const k = cur; if (!k) return; if (made && k === OF[tool]) return done(k, 700); if (made && k === 'limit' && --left <= 0) return done(k); sync(); el.classList.remove('away'); },
+      moved() { if (cur === 'move') return done('move', 700); sync(); } }; })();
 
   // ================= the home on the plot =================
   function garden() { if (!S.L) return; S.L.set(S.rec, S.rec.b, S.house && S.house.userData.door); tagDio(); M.kick(); if (S.L.busy()) loop(); }
@@ -385,8 +441,9 @@
     if (S.dirty && !S.sure && !S.done) { S.sure = 1; toast('Not saved yet. Press Back again to leave without saving'); setTimeout(() => { S.sure = 0; }, 3500); try { history.pushState({ dh: 1 }, ''); } catch (e) {} return; }
     if (!S.keep && !S.busy) forget(); S.hist = false; close(); });
   function open(q, saved) { if (S.on) { if (S.q && S.q.id === q.id) return; close(true); } const farm = !/^NC/.test(q.id); if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: true }); if (!S.hist) { try { history.pushState({ dh: 1 }, ''); S.hist = true; } catch (e) {} }
-    Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null, opt: { crop: 'wheat', animal: 'cow' }, orbiting: false, drip: null, sure: 0, keep: 0, run: (S.run || 0) + 1, base: saved && saved.t0 || 0, last: '',
+    Object.assign(S, { on: true, done: false, q, farm, N: farm ? 40 : 32, step: 0, seen: new Set([0]), busy: false, size: 'medium', undo: [], az: 0, camKey: '', houseShift: [0, 0], tool: 'fence', stroke: null, opt: { crop: 'wheat', animal: 'cow' }, orbiting: false, drip: null, lowSaid: false, sure: 0, keep: 0, run: (S.run || 0) + 1, base: saved && saved.t0 || 0, last: '',
       where: (farm ? (q.farm ? 'Countryside farm' : (q.town || 'Countryside')) : 'New City · ' + (q.district || '')) + ' · plot ' + (farm ? q.id : q.id.slice(2)) });
+    { const v = document.getElementById('vtoast'); if (v) v.hidden = true; }   // "Opening your Dream Home…" is over
     const df = draft(q.id, S.base), R = df || (saved && Array.isArray(saved.b) ? JSON.parse(JSON.stringify(saved)) : fresh());
     if (!Array.isArray(R.a)) R.a = []; if (R.v !== 3 || !R.fe) { R.v = 3; R.fe = []; R.pt = []; R.s = []; R.a = []; if (!R.fs || R.fs === 'none') R.fs = 'wood'; delete R.g; delete R.f; delete R.fl; delete R.pl; }   // old test gardens are not carried over (Dev, 17 Dec)
     S.rec = R; S.rec.n = S.N;
@@ -400,7 +457,7 @@
   function keepDraft() { if (!S.on || !S.dirty || S.done || S.stroke || !S.rec) return; const t = JSON.stringify(S.rec); if (t === S.last) return; S.last = t; try { localStorage.setItem(DK(S.q.id), JSON.stringify({ u: who() || S.u, at: Date.now(), base: S.base, rec: S.rec })); } catch (e) {} }
   function forget(id) { try { localStorage.removeItem(DK(id || S.q.id)); } catch (e) {} }
   setInterval(keepDraft, 1500); addEventListener('pagehide', keepDraft); document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
-  function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: false }); if (S.hist && !quiet) { S.hist = false; S.ignorePop = true; try { history.back(); } catch (e) { S.ignorePop = false; } } document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
+  function close(quiet) { farClip(false); diorama(false); const id = S.q && S.q.id; if (window.VIN_APPSAY) window.VIN_APPSAY({ t: 'builder', on: false }); if (S.hist && !quiet) { S.hist = false; S.ignorePop = true; try { history.back(); } catch (e) { S.ignorePop = false; } } document.body.classList.remove('dh-on'); back.hidden = true; hint.hidden = true; tips.off(); fsRow.hidden = true; S.dirty = false; S.stroke = null; S.on = false; S.done = false; tr.hidden = true; pick.hidden = true; M.controls.enabled = true; ptrs.clear(); g2 = null;
     if (S.grp) { M.scene.remove(S.grp); S.grp.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); });
       [S.veilG, S.gridG].forEach(g => g && g.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })); S.veilG = S.gridG = S.ghost = S.dioG = S.veilM = null; S.drip = null; if (S.L) S.L.dispose(); S.grp = null; S.house = null; S.L = null; } if (id && M.closed) M.closed(id); if (!quiet) M.kick(); }
   function save() { if (S.busy) return; flush(); const se = M.session(), out = 'Your login ran out. Your design is kept: log in again on the Me tab, then open your plot'; if (!se) { S.keep = 1; S.dirty = true; keepDraft(); toast(out); return; } S.busy = true; draw();
@@ -410,7 +467,7 @@
     Promise.race([M.api({ action: 'land_build', token: se.token, plot: id, rec: R }), new Promise((_, no) => setTimeout(no, 25000))]).then(r => {
       if (r && r.ok) { forget(id); if (M.saved) M.saved(id, r.rec || R); if (here()) { S.busy = false; S.done = true; S.dirty = false; drawDone(); } else toast('Your Dream Home is saved'); }
       else fail(r && r.error === 'no session' ? out : r && r.msg ? r.msg : 'Could not save, try again in a minute. Your design is kept'); }).catch(() => fail('No internet right now. Your design is kept, try again')); }
-  const _draw = draw; draw = function () { const was = S.inGarden; _draw(); S.inGarden = building(); if (S.inGarden && !was && !S.hinted) { S.hinted = 1; showHint(); } };   // eslint-disable-line no-func-assign
+  const _draw = draw; draw = function () { const was = S.inGarden; _draw(); S.inGarden = building(); tips.sync(); if (S.inGarden && !was && !S.hinted && !tips.on()) { S.hinted = 1; showHint(); } };   // eslint-disable-line no-func-assign
 
   // ---------- after Save: share a story picture of the home (16 Dec, Dev) ----------
   function drawDone() { tr.innerHTML = `<div class="hd"><b>🏡 Saved!</b><small>${esc(S.where)}</small><button class="x" data-a="close" aria-label="Close">✕</button></div>
