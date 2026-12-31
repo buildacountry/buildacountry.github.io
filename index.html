@@ -954,7 +954,7 @@ const plotsLeft = () => `${num(freePlots())} free plot${freePlots() === 1 ? '' :
 const buildCard = () => plotOK() ? `<a class="doc lob bldc" href="map/?see=newcity" data-a="plot-btn"><img src="plot-card.jpg" alt="" width="78" height="66"><span><b>Build your own house</b><small>${plotsLeft()}</small></span><i class="push g">Claim</i></a>` : '';
 function cpOpen() { const su = session(); $('#cpIn').innerHTML = `<button class="x" data-a="cp-close" aria-label="Close">×</button><div class="cpi" aria-hidden="true"><span>@${esc(su || 'yourname')}</span></div>
   <div class="cpt"><h2 id="cpT">Build your own house</h2><p>Pick a free plot and make it yours: walls, roof, garden, even a pool.</p><span class="n">${plotsLeft()}</span><a class="push g" href="map/?see=newcity" data-a="plot-pop">Claim my free plot</a>
-  <small>Free for our first 10,000 citizens, one plot each.${su ? '' : '<br>Look around first. You only log in when you claim.'}</small></div>`;
+  <small>Free till we reach 10,000 citizens. One plot each.${su ? '' : '<br>Look around first. You only log in when you claim.'}</small></div>`;
   $('#cp').hidden = false; $('#cpIn').focus({ preventScroll: true }); track('plot-pop-shown'); }
 function cpClose() { $('#cp').hidden = true; }
 function builtList() { if (!dataOK) return wait(); return `${(B => B.length ? `<div class="doc lob"><div class="k">🏗️ Built in Vinland · ${B.length}</div><p class="sub" style="margin:2px 0 6px">Everything the citizens asked for that's built now. Tap to fly there.</p>${B.map(d => { const k = seeOf(d.demand, SEE_DEM), dd = stDate(d.status), names = [...new Set((d.asked_by.match(/@[a-z0-9._]+/gi) || []).map(x => x.slice(1)))];
