@@ -463,7 +463,7 @@ function lrRender() {
       <div class="col">${LR.home ? `${h ? `<a class="push g" href="${mapLink(h)}" data-a="go-map">Go to my home</a>` : '<button class="push g" data-a="lr-close">Look around Vinland</button>'}${h ? '<button class="push" data-a="lr-passport">Open my passport</button>' : ''}` : `<button class="push g" data-a="lr-close">${store.get('vin_after') === 'games' ? 'Back to the games' : 'Continue'}</button>${h ? `<a class="push" href="${mapLink(h)}" data-a="go-map" onclick="VIN_SAW()">See my home</a>` : ''}`}</div>`;
   else if (failed) { const w = WHY[LR.why] || WHY.server, retry = LR.why === 'network' || LR.why === 'server';
     body = `<div style="font-size:40px;line-height:1" aria-hidden="true">🔑</div><h2 id="lrT">${w[0]}</h2><p>${w[1]}</p>${list}
-      <div class="col">${retry ? '<button class="push g" data-a="lr-retry">Try again</button>' : ''}<a class="push${retry ? '' : ' g'}" href="#" data-a="code-new">Log in with a code</a><button class="push" data-a="lr-close">Close</button></div>
+      <div class="col">${retry ? '<button class="push g" data-a="lr-retry">Try again</button>' : ''}<button class="push${retry ? '' : ' g'}" data-a="code-new">Log in with a code</button><button class="push" data-a="lr-close">Close</button></div>
       <p class="lrdet">Stopped at step ${st.indexOf('bad') + 1}: ${esc(LR.det)}</p>`; }
   else body = `<div class="lrcover" aria-hidden="true"></div><h2 id="lrT">Opening your door…</h2>${list}`;
   $('#lrIn').innerHTML = body; el.hidden = false; document.body.style.overflow = 'hidden';
@@ -1265,7 +1265,10 @@ function clHTML() {   // 23 Nov: Instagram paused our replies, so login = the co
 }
 function clShow() { const box = $('#clBox'); if (box) box.innerHTML = clHTML(); const bi = $('#clIn'); if (bi) bi.innerHTML = clHTML(); if (!$('#lc').hidden && !session()) lcOpen(); }
 async function clNew() {
-  CL.st = 'getting'; clShow();
+  const lr = !$('#lr').hidden;   // 31 Dec: tapped on the full-screen "link is not valid" page: close it and show the code in the login box (it used to be fetched and never shown)
+  if (lr) { $('#lr').hidden = true; document.body.style.overflow = ''; LR.code = ''; CL.tapAt = Date.now(); }
+  if (CL.st === 'getting' || (lr && (session() || (CL.poll && Date.now() < CL.exp)))) { if (lr) lcOpen(); return; }   // a code is already on its way or still good (or this phone is logged in): never ask for a second one
+  CL.st = 'getting'; if (lr) lcOpen(); clShow();
   try { const r = await loginApi({ action: 'code_new' });
     if (!r || !r.ok) throw 0;
     Object.assign(CL, { code: r.code, poll: r.poll, exp: new Date(r.expires).getTime(), st: 'wait' }); clSave(); track('site-code-new'); }
@@ -1398,7 +1401,7 @@ document.addEventListener('click', e => {
   else if (a === 'ps-host') psHost();
   else if (a === 'remind') { store.set('vin_remind', ELECTION.id); track('site-remind'); render(true); }
   else if (a === 'lc-open') { CL.want = ''; lcOpen(); }
-  else if (a === 'lc-close') lcClose();
+  else if (a === 'lc-close') { if (!(el.className === 'lcbg' && Date.now() - (CL.tapAt || 0) < 1000)) lcClose(); }   // a quick second tap on "Log in with a code" must not close the box it just opened
   else if (a === 'cp-close') { cpClose(); track('plot-pop-closed'); }
   else if (a === 'plot-pop') cpClose();
   else if (a === 'lc-me') { lcClose(); setTab('me'); }
