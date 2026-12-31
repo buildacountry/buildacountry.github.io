@@ -2498,10 +2498,13 @@ await VYLD(); const gdTemplates = {};
 // VINLAND TOWER UNDER CONSTRUCTION (Dev, 16 Nov night): the empire-style tower on the tower plot (x 990..1074, z -42..42), a building
 // site (podium + first tier, scaffolding, crane) until the country really has 10,000 citizens; then it stands finished.
 await VYLD(); let towerBuild = null, towerStage = -1;
-await VYLD(); function placeTowerBuild(hs) { const n = hs.filter(h => h.status !== 'abandoned').length, st = Math.max(0, Math.min(10, Math.floor(n / 1000)));
+// (1 Jan 2027) TOWER.OPEN = the opening switch: false = it stays a building site, also past 10,000, until Dev opens it until Dev opens it (then also TOWER_OPEN in index.html and the name 'Vinland Tower site (at 10,000)' in mapdata.js);
+// true = it stands finished from TOWER.AT citizens on. Every home counts: before, flats and villas were left out (drawHomes only gets the houses), so it could never finish.
+await VYLD(); const TOWER = { OPEN: false, AT: 10000 };
+await VYLD(); function placeTowerBuild() { const n = homes.filter(h => h.status !== 'abandoned').length, full = n >= TOWER.AT, st = full ? (TOWER.OPEN ? 2 : 1) : 0;   // 0 building site, 1 building site with 'opening soon', 2 finished
   if (st === towerStage && towerBuild) return; towerStage = st; if (towerBuild) { scene.remove(towerBuild); towerBuild = null; }
-  const g = window.VinlandKit.make('vinlandTower', { style: 'empire', state: st >= 10 ? 'done' : 'site' }); g.scale.setScalar(0.7); g.position.set(1032, 0, 0); g.rotation.y = -Math.PI / 2;   // Dev: the empire style is the landmark
-  const w = new THREE.Group(); w.add(g); towerBuild = bakeGroup(w); }
+  const g = window.VinlandKit.make('vinlandTower', { style: 'empire', state: st === 2 ? 'done' : 'site', boardText: full ? 'Vinland Tower · opening soon' : '' }); g.scale.setScalar(0.7); g.position.set(1032, 0, 0); g.rotation.y = -Math.PI / 2;   // Dev: the empire style is the landmark
+  const w = new THREE.Group(); w.add(g); towerBuild = bakeGroup(w); try { if (NIGHT.on) window.VinlandKit.setNight(towerBuild, true); } catch (e) {} }   // NIGHT may not exist yet at the first draw
 await VYLD(); function drawGardenBuildings(hs, lineParts) {
   if (typeof GD === 'undefined' || !GD.blds.length) return;
   const K = window.VinlandKit, byB = new Map(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), v = new THREE.Vector3();
@@ -2643,7 +2646,7 @@ await VYLD(); function drawHomes(hs) {
   idx.forEach((i, j) => { const m = M ? M[j] : mats[i], o = j * L.length; fxLine(fxKey(hs[i]), out, o, L.length); for (let k = 0; k < L.length; k += 3) { v.set(L[k], L[k + 1], L[k + 2]).applyMatrix4(m); out[o + k] = v.x; out[o + k + 1] = v.y; out[o + k + 2] = v.z; } });
   lineParts.push(out); });
   if (window.VinlandKit) drawGardenBuildings(hs, lineParts);   // Garden District: a building once someone lives in it (shops always)
-  if (window.VinlandKit) placeTowerBuild(hs);   // Vinland Tower rises with the real citizen count (16 Nov)
+  if (window.VinlandKit) placeTowerBuild();   // Vinland Tower rises with the real citizen count (16 Nov)
   // all outlines in one piece
   const out = new Float32Array(lineParts.reduce((t, a) => t + a.length, 0)); { let k = 0; lineParts.forEach(a => { out.set(a, k); k += a.length; }); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(out, 3)); lg.computeBoundingSphere();
@@ -6936,14 +6939,15 @@ await VYLD(); function renderEstate() {
 await VYLD(); function renderLocked() {
   const sec = panelsEl.querySelector('[data-tab="locked"]'), live = homes.filter(h => h.status !== 'abandoned').length;
   const L = [[250, 'The fog clears', 'New land is found beyond the forest. Beachside and mountainside open up.'], [500, 'Citizen passports', 'Every citizen gets a passport with their name, home number and job.'], [1000, "Citizens' Plaza and upgrades", 'The Plaza is open. Home upgrades are open in Real estate.'], [10000, 'Vinland Tower', 'The landmark of the country, built when 10,000 citizens live here.']];
+  const waits = l => l[1] === 'Vinland Tower' && !TOWER.OPEN;   // reached, but Dev has not opened it yet
   sec.innerHTML = `<div class="pwrap"><div class="phead"><div><h2>Locked for now</h2><p>These open as the country grows. Bring your friends and they open faster.</p></div></div>
     <section class="hallp"><div class="lt"><b>${PLAZA.on ? "🧱 Citizens' Plaza · open" : "🏛️ Citizens' Hall · under construction"}</b><span>${PLAZA.on ? live.toLocaleString('en-IN') + ' citizens' : live.toLocaleString('en-IN') + ' / 1,000'}</span></div>
       <p>${PLAZA.on ? "Every citizen's name is on a brick around the flag in the centre of town. Zoom in on the map to find yours." : 'Every new citizen adds a brick. It is going up around the flag in the centre of town: tap it on the map.'}</p>
       <div class="bar big" role="img" aria-label="${Math.min(100, Math.round(live / 10))} percent built"><div style="width:${Math.min(100, Math.round(live / 10))}%"></div></div>
       ${PLAZA.on ? '<small>Unlocked on Day 8.</small>' : `<ol class="hsteps">${HALL_STAGES.map((st, i) => `<li class="${i <= hallStage ? 'done' : ''}${i === hallStage ? ' now' : ''}"><span>${st[0] ? st[0].toLocaleString('en-IN') : 'Start'}</span>${st[1]}</li>`).join('')}</ol>`}</section>
-    <div class="lgrid">${L.map(l => { const done = live >= l[0], pct = Math.min(100, Math.round(live / l[0] * 100));
+    <div class="lgrid">${L.map(l => { const full = live >= l[0], done = full && !waits(l), pct = Math.min(100, Math.round(live / l[0] * 100));
       return `<div class="lock ${done ? 'open' : ''}"><div class="lt"><span>${l[0].toLocaleString('en-IN')} citizens</span><span class="li" aria-hidden="true">${done ? '✓' : '🔒'}</span></div><b>${l[1]}</b><p>${l[2]}</p>
-      <div class="bar big" role="img" aria-label="${pct} percent there"><div style="width:${pct}%"></div></div><small>${done ? 'Unlocked' : live + ' / ' + l[0].toLocaleString('en-IN') + ' · ' + (l[0] - live) + ' more to go'}</small></div>`; }).join('')}</div>
+      <div class="bar big" role="img" aria-label="${pct} percent there"><div style="width:${pct}%"></div></div><small>${done ? 'Unlocked' : full ? 'Opening soon' : live + ' / ' + l[0].toLocaleString('en-IN') + ' · ' + (l[0] - live) + ' more to go'}</small></div>`; }).join('')}</div>
     <section class="roles"><h3>🏛️ Departments and roles · opening now (1,000 reached)</h3><p>Every role is earned, every role comes with real work, and the people choose.</p>
       <div class="ladder"><span>1 Citizen</span><em>→</em><span>2 Job</span><em>→</em><span>3 Officer</span><em>→</em><span>4 Chief</span></div>
       <div class="rgrid">${ROLES.map(r => `<div class="role"><span class="re" aria-hidden="true">${r[0]}</span><b>${r[1]}</b><p>${r[3]}</p><small>Needs: ${r[2]}</small></div>`).join('')}</div>
@@ -7236,9 +7240,9 @@ await VYLD(); async function downtown() {
   await VYLD(); DT.groups.forEach(o => { scene.remove(o); o.traverse(m => { if (m.geometry && !m.isInstancedMesh && m.userData.own) m.geometry.dispose(); }); }); DT.groups = []; DT.done = true; DT.byId = new Map();
   const g = new THREE.Group(); scene.add(g); DT.groups.push(g); const N = { shadow: false, edge: false }, Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
   await VYLD(); const live = homes.filter(h => h.status !== 'abandoned').length, num = n => n.toLocaleString('en-IN'), EDIT = !!window.VIN_EDIT;
-  await VYLD(); const SOPEN = live >= DT.STADIUM_AT || /[?&]stadfull/.test(location.search), TOPEN = /[?&]towerfull/.test(location.search);
+  await VYLD(); const SOPEN = live >= DT.STADIUM_AT || /[?&]stadfull/.test(location.search), TFULL = live >= TOWER.AT, TOPEN = (TOWER.OPEN && TFULL) || /[?&]towerfull/.test(location.search);
   await VYLD(); const ok = c => !c || (c === 'tower:open' ? TOPEN : c === 'tower:site' ? !TOPEN : c === 'stadium:open' ? SOPEN : c === 'stadium:site' ? !SOPEN : true);
-  DT.ok = ok; await VYLD(); const txt = v => typeof v === 'string' ? v.replace('{live}', num(live)) : v, optsOf = o => { const src = (PHONE && o.po) || o.o || {}, out = {}; Object.keys(src).forEach(k => { out[k] = txt(src[k]); }); return out; };
+  DT.ok = ok; await VYLD(); const txt = v => typeof v !== 'string' ? v : /^Vinland Tower/.test(v) && (TOPEN || TFULL) ? (TOPEN ? 'Vinland Tower · built by 10,000 citizens' : 'Vinland Tower · opening soon') : v.replace('{live}', num(live)), optsOf = o => { const src = (PHONE && o.po) || o.o || {}, out = {}; Object.keys(src).forEach(k => { out[k] = txt(src[k]); }); return out; };
   await VYLD(); const make = (key, opts) => key[0] === '@' ? customBuilding((L.prefabs || {})[key.slice(1)]) : K[key] ? K.make(key, opts || {}) : new THREE.Group();
   await VYLD(); const one = (key, opts, x, z, ry = 0, sc = 1, y = 0) => { const o = make(key, opts); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); g.add(o); return o; };
   await VYLD(); const many = (key, opts, list, tints) => { if (key === 'streetLamp') { const ok = list.map(q => !ROADS.some(r => Math.abs(q[0] - r[2]) < r[0] / 2 - 0.4 && Math.abs(q[1] - r[3]) < r[1] / 2 - 0.4)); if (ok.includes(false)) { list = list.filter((q, i) => ok[i]); tints = null; } }   // 24 Dec: no lantern on the asphalt
@@ -7460,7 +7464,7 @@ await VYLD(); function nightFrame(now) {
       pos.needsUpdate = true; f.p.material.opacity = lt < 0.9 ? 0.6 : Math.max(0, 1 - burst / 2.6); f.p.material.size = lt < 0.9 ? 2.2 : 3.2; }); }
 }
 await VYLD(); const nightBtn = document.getElementById('nightBtn');
-await VYLD(); function setNight(on) { buildNight(); NIGHT.on = on; try { if (window.VinlandKit && VinlandKit.setNight) DT.groups.concat(DTN.meshes || [], RS.bldMeshes || []).forEach(g => VinlandKit.setNight(g, on)); } catch (e) {} nightBtn.setAttribute('aria-pressed', String(on)); nightBtn.textContent = on ? '☀️ Day' : (FESTIVAL === 'diwali' ? '🪔 Night' : '🌙 Night'); try { localStorage.setItem('night', on ? '1' : '0'); } catch (e) {} track(on ? 'night-on' : 'night-off'); }
+await VYLD(); function setNight(on) { buildNight(); NIGHT.on = on; try { if (window.VinlandKit && VinlandKit.setNight) DT.groups.concat(DTN.meshes || [], RS.bldMeshes || [], towerBuild || []).forEach(g => VinlandKit.setNight(g, on)); } catch (e) {} nightBtn.setAttribute('aria-pressed', String(on)); nightBtn.textContent = on ? '☀️ Day' : (FESTIVAL === 'diwali' ? '🪔 Night' : '🌙 Night'); try { localStorage.setItem('night', on ? '1' : '0'); } catch (e) {} track(on ? 'night-on' : 'night-off'); }
 await VYLD(); nightBtn.textContent = FESTIVAL === 'diwali' ? '🪔 Night' : '🌙 Night';
 await VYLD(); nightBtn.onclick = () => setNight(!NIGHT.on);
 

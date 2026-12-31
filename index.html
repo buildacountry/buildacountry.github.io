@@ -784,7 +784,7 @@ const FOCUS = { emoji: '⚽', title: 'District Football Cup: Sat + Sun', sub: 'P
 const ELECTION = { id: 'police-chief-1', done: true, k: 'Election result', title: 'Police Chief: @satviksgupta_1110', sub: "Elected by the citizens in Vinland's first election. Congratulations, Chief!" };
 // A real supporter's story, ONLY with that person's OK (Dev gives the name). Empty = the line is not shown.
 const SUPPORT_STORY = '';
-const TOWER = 10000;
+const TOWER = 10000, TOWER_OPEN = false;   // TOWER_OPEN: same switch as TOWER.OPEN in map/index.html (false = 'Opening soon' once 10,000 is reached)
 const newsEmoji = t => /arena|stadium/i.test(t) ? '🏟️' : /raceway|race track/i.test(t) ? '🏁' : /airport|international/i.test(t) ? '✈️' : /new city|countryside|plot/i.test(t) ? '🌾' : /\bbank\b/i.test(t) ? '🏦' : /police|fire/i.test(t) ? '🚓' : /diwali|cracker|festival/i.test(t) ? '🪔' : /shop|market|caf|store/i.test(t) ? '🛍️' : /beach|sea/i.test(t) ? '🏖️' : /bridge/i.test(t) ? '🌉' : /passport|stamp/i.test(t) ? '🛂' : /vote|elect|poll/i.test(t) ? '🗳️' : /train|station/i.test(t) ? '🚆' : /depart/i.test(t) ? '🏛️' : /school|hospital/i.test(t) ? '🏫' : /citizen|home|1,000|joined/i.test(t) ? '🏡' : '📰';
 function hero(h, mode) {   // a real picture of a Vinland street, rendered from the 3D map (tools/hero_shots.py), with the person's own address on it
   const bubble = mode === 'home' ? 'Welcome home 👋' : mode === 'soon' ? 'Your home is on its way' : 'Your home is waiting';
@@ -801,7 +801,7 @@ function beachStrip() { if (!dataOK) return ''; const taken = homes.filter(h => 
 const bar = (pct, col) => `<div class="pbar2"><i style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%${col ? ';background:' + col : ''}"></i></div>`;
 function towerCard(h) { const left = Math.max(0, TOWER - live), st = h ? Math.min(10, stampsOf(h).length) : 0;
   return `<div class="doc lob">${h ? `<div class="pr"><span>🛂 Stamps</span><span class="gold">${st} / 10</span></div>${bar(st * 10)}` : ''}
-    <div class="pr"${h ? ' style="margin-top:12px"' : ''}><span>🗼 Vinland Tower</span><span class="gold">${left ? num(left) + ' to go' : 'Unlocked'}</span></div>${bar(live / TOWER * 100, 'var(--navy)')}</div>`; }
+    <div class="pr"${h ? ' style="margin-top:12px"' : ''}><span>🗼 Vinland Tower</span><span class="gold">${left ? num(left) + ' to go' : TOWER_OPEN ? 'Unlocked' : 'Opening soon'}</span></div>${bar(live / TOWER * 100, 'var(--navy)')}</div>`; }
 function focusCard() { return `<button class="doc lob focus" data-a="tab" data-t="${FOCUS.tab}"><span class="em">${FOCUS.emoji}</span><span style="flex:1;min-width:0"><b>${esc(FOCUS.title)}</b><small>${esc(FOCUS.sub)}</small></span><span class="gold" aria-hidden="true">›</span></button>`; }
 function supportCard() {
   return `<div class="doc lob sup${supCard ? ' open' : ''}"><button class="suph" data-a="sup-card" aria-expanded="${supCard}"><span class="em">☕</span><span style="flex:1;min-width:0;text-align:left"><b>Support Vinland</b><small>Homes are free forever. Help us keep building.</small></span><span class="gold" aria-hidden="true">${supCard ? '−' : '›'}</span></button>
