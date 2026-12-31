@@ -201,7 +201,7 @@ details{border:0;border-radius:18px;background:var(--cz-cr);box-shadow:var(--cz-
 .cpb{position:relative;width:min(100%,372px);max-height:calc(100vh - 32px);overflow-y:auto;border-radius:28px;background:var(--cz-cr);box-shadow:0 18px 44px rgba(43,36,32,.36);text-align:center;outline:0;animation:cpin .28s cubic-bezier(.2,.9,.3,1.15)}@keyframes cpin{from{opacity:0;transform:translateY(22px) scale(.96)}}
 .cpi{position:relative;aspect-ratio:780/420;background:#c9d8a8 url(plot-card.jpg) center/cover}.cpi span{position:absolute;left:44%;top:54%;transform:translate(-50%,-50%);max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffcb3d;color:#231a12;border:2px solid #fff;border-radius:99px;padding:5px 13px;font:800 14px var(--sans);box-shadow:0 4px 12px rgba(43,36,32,.35)}
 .cpb .x{position:absolute;right:10px;top:10px;z-index:1;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,250,240,.94);color:var(--cz-ink);font-size:24px;line-height:1;box-shadow:var(--cz-sh)}
-.cpt{padding:18px 20px calc(20px + var(--sb))}.cpt h2{font:800 24px/1.15 var(--sans)}.cpt p{font:500 15px/1.45 var(--sans);margin:8px 0 0}.cpt .n{display:inline-block;margin-top:12px;padding:5px 14px;border-radius:99px;background:#e3f1ec;color:var(--cz-gd);font:800 14px var(--sans)}.cpt .push{margin-top:14px;min-height:54px;font-size:16px;text-decoration:none}.cpt small{display:block;margin-top:14px;font:500 12px/1.45 var(--sans);opacity:.7}
+.cpt{padding:18px 20px calc(20px + var(--sb))}.cpt h2{font:800 24px/1.15 var(--sans)}.cpt p{font:500 15px/1.45 var(--sans);margin:8px 0 0;text-wrap:balance}.cpt .n{display:inline-block;margin-top:12px;padding:5px 14px;border-radius:99px;background:#e3f1ec;color:var(--cz-gd);font:800 14px var(--sans)}.cpt .push{margin-top:14px;min-height:54px;font-size:16px;text-decoration:none}.cpt small{display:block;margin-top:14px;font:500 12px/1.45 var(--sans);opacity:.7}
 @media (prefers-reduced-motion:reduce){.cpb{animation:none}}
 .chips button{border:0;background:var(--cz-cr);box-shadow:var(--cz-sh);color:var(--cz-ink)}.chips button.on{background:var(--cz-g);color:#fff}
 .coinb{background:var(--cz-y);color:var(--cz-ink)}
@@ -953,7 +953,7 @@ function plotOK() { const su = session(), h = su ? byUser.get(su) : null; if (!d
 const plotsLeft = () => `${num(freePlots())} free plot${freePlots() === 1 ? '' : 's'} left`;
 const buildCard = () => plotOK() ? `<a class="doc lob bldc" href="map/?see=newcity" data-a="plot-btn"><img src="plot-card.jpg" alt="" width="78" height="66"><span><b>Build your own house</b><small>${plotsLeft()}</small></span><i class="push g">Claim</i></a>` : '';
 function cpOpen() { const su = session(); $('#cpIn').innerHTML = `<button class="x" data-a="cp-close" aria-label="Close">×</button><div class="cpi" aria-hidden="true"><span>@${esc(su || 'yourname')}</span></div>
-  <div class="cpt"><h2 id="cpT">Build your own house</h2><p>Pick a free plot and design it your way: the walls, the roof, the garden, even a pool.</p><span class="n">${plotsLeft()}</span><a class="push g" href="map/?see=newcity" data-a="plot-pop">Claim my free plot</a>
+  <div class="cpt"><h2 id="cpT">Build your own house</h2><p>Pick a free plot and make it yours: walls, roof, garden, even a pool.</p><span class="n">${plotsLeft()}</span><a class="push g" href="map/?see=newcity" data-a="plot-pop">Claim my free plot</a>
   <small>Free for our first 10,000 citizens, one plot each.${su ? '' : '<br>Look around first. You only log in when you claim.'}</small></div>`;
   $('#cp').hidden = false; $('#cpIn').focus({ preventScroll: true }); track('plot-pop-shown'); }
 function cpClose() { $('#cp').hidden = true; }
@@ -1509,7 +1509,8 @@ setTab = function (t, push) { t = ({ town: 'home', times: 'news', parliament: 'n
 (function plotPop() { const day = new Date().toDateString(); let calm = 0, n = 0; if (store.get('vin_plotpop') === day || /[?&](u|pp)=/.test(location.search) || location.hash) return;
   const T = setInterval(() => { if (dlgTop() || !sup.hidden || !$('#lr').hidden || loginState === 'working' || CL.poll) return clearInterval(T);   // busy with something else: not on this visit
     if (document.hidden || !APP.shown || tab !== 'home' || document.querySelector('.spop') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName) || (session() && !STK.ticked && ++n < 12) || !plotOK()) { calm = 0; return; }
-    if (++calm < 3) return; clearInterval(T); if (store.get('vin_plotpop') === day) return; store.set('vin_plotpop', day); cpOpen(); }, 700); })();
+    if (++calm < 3) return; clearInterval(T); if (store.get('vin_plotpop') === day) return; store.set('vin_plotpop', day);
+    const im = new Image(), go = () => { if (im.done) return; im.done = 1; if (!dlgTop() && tab === 'home' && plotOK()) cpOpen(); }; im.onload = im.onerror = go; setTimeout(go, 4000); im.src = 'plot-card.jpg'; }, 700); })();
 // links into the map (My home, See on map, Visit…) open inside the app; the game links stay pages of their own
 document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (er) { return; }
   if (u.origin !== location.origin || !/^\/map\/?$/.test(u.pathname) || /[?&](cozy|life|edit)\b/.test(u.search)) return;
