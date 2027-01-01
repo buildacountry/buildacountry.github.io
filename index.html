@@ -784,7 +784,7 @@ const FOCUS = { emoji: '⚽', title: 'District Football Cup: Sat + Sun', sub: 'P
 const ELECTION = { id: 'police-chief-1', done: true, k: 'Election result', title: 'Police Chief: @satviksgupta_1110', sub: "Elected by the citizens in Vinland's first election. Congratulations, Chief!" };
 // A real supporter's story, ONLY with that person's OK (Dev gives the name). Empty = the line is not shown.
 const SUPPORT_STORY = '';
-const TOWER = 10000, TOWER_OPEN = false;   // TOWER_OPEN: same switch as TOWER.OPEN in map/index.html (false = 'Opening soon' once 10,000 is reached)
+const TOWER = 10000, TOWER_OPEN = true;   // TOWER_OPEN: same switch as TOWER.OPEN in map/index.html (false = 'Opening soon' once 10,000 is reached)
 const newsEmoji = t => /arena|stadium/i.test(t) ? '🏟️' : /raceway|race track/i.test(t) ? '🏁' : /airport|international/i.test(t) ? '✈️' : /new city|countryside|plot/i.test(t) ? '🌾' : /\bbank\b/i.test(t) ? '🏦' : /police|fire/i.test(t) ? '🚓' : /diwali|cracker|festival/i.test(t) ? '🪔' : /shop|market|caf|store/i.test(t) ? '🛍️' : /beach|sea/i.test(t) ? '🏖️' : /bridge/i.test(t) ? '🌉' : /passport|stamp/i.test(t) ? '🛂' : /vote|elect|poll/i.test(t) ? '🗳️' : /train|station/i.test(t) ? '🚆' : /depart/i.test(t) ? '🏛️' : /school|hospital/i.test(t) ? '🏫' : /citizen|home|1,000|joined/i.test(t) ? '🏡' : '📰';
 function hero(h, mode) {   // a real picture of a Vinland street, rendered from the 3D map (tools/hero_shots.py), with the person's own address on it
   const bubble = mode === 'home' ? 'Welcome home 👋' : mode === 'soon' ? 'Your home is on its way' : 'Your home is waiting';
