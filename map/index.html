@@ -4950,7 +4950,7 @@ await VYLD(); await (async function drawDowntown() { if (!DTN.ON) return;
       const grp = K.instances(baked, mats); grp.children.forEach(ch => { if (ch.isMesh) { ch.userData.place = 'downtown'; pickables.push(ch); } }); scene.add(grp); (DTN.meshes = DTN.meshes || []).push(grp); });
     try { if (NIGHT.on && K.setNight) (DTN.meshes || []).forEach(m => K.setNight(m, true)); } catch (e) {} drawBiz(); };   // NIGHT may not exist yet when the kit is already loaded
   // the Business District in front of the Vinland Tower: 8 glass towers and 3 stone ones (bizd.js). Comes after everything else, so it never holds up the map
-  const drawBiz = () => { if (!DTN.BIZ || DTN.bizAsked) return; DTN.bizAsked = true; const sc = document.createElement('script'); sc.src = 'bizd.js?v=1jan5'; sc.onload = () => { try { const b = window.BIZD(PHONE); b.children.forEach(m => { if (m.isMesh) { m.userData.place = 'bizd'; pickables.push(m); } }); scene.add(b); (DTN.meshes = DTN.meshes || []).push(b); try { if (NIGHT.on) window.VinlandKit.setNight(b, true); } catch (e) {} kick(900); } catch (e) { console.error('bizd', e); } }; setTimeout(() => document.head.appendChild(sc), 60); };
+  const drawBiz = () => { if (!DTN.BIZ || DTN.bizAsked) return; DTN.bizAsked = true; const sc = document.createElement('script'); sc.src = 'bizd.js?v=1jan6'; sc.onload = () => { try { const b = window.BIZD(PHONE); b.children.forEach(m => { if (m.isMesh) { m.userData.place = 'bizd'; pickables.push(m); } }); scene.add(b); (DTN.meshes = DTN.meshes || []).push(b); try { if (NIGHT.on) window.VinlandKit.setNight(b, true); } catch (e) {} kick(900); } catch (e) { console.error('bizd', e); } }; setTimeout(() => document.head.appendChild(sc), 60); };
   await VYLD(); whenKit(() => { if (window.VinlandKit.dtResClad) return draw(); const sc = document.createElement('script'); sc.src = 'downtown.js?v=2411d'; sc.onload = () => { draw(); if (window.RS && RS.redrawTowers) RS.redrawTowers(); }; document.head.appendChild(sc); });
 })();
 
@@ -4971,8 +4971,8 @@ await VYLD(); function dsquareFrame(now) {
   tx.fillText(('VINLAND NEWS  •  ' + fmt(n) + ' CITIZENS' + (newest ? '  •  NEWEST: ' + newest : '') + '' + (PW.ON ? '  •  POWER & WATER IS OPEN' : '') + '  •  ').repeat(2), 10, 44); DSQ.ticker.t.needsUpdate = true; }
 await VYLD(); function bizdCard() {   // tap a building of the Business District (1 Jan 2027)
   return ['Downtown · in front of the Vinland Tower', 'Business District',
-    `<p class="p">Glass Avenue: eight glass towers, each with its own shape, and three old ones of stone and brick. Cafes on the avenue, a long pool on the square and two small parks.</p>
-     <dl class="facts"><dt>On the avenue</dt><dd>Grand Hotel, Music Tower, Design Stack, Clock Tower</dd><dt>Round the square</dt><dd>Crystal Tower, Twin House, Green Lab, Library, Vinland Press</dd><dt>Behind them</dt><dd>Startup Twist, Sky Sail</dd></dl>`]; }
+    `<p class="p">Glass Avenue: eight glass towers, each with its own shape, and three old ones of stone and brick. Cafes on the avenue, a long pool on the square. Around it: offices, a shopping mall, a food hall and small parks.</p>
+     <dl class="facts"><dt>On the avenue</dt><dd>Grand Hotel, Music Tower, Design Stack, Clock Tower</dd><dt>Round the square</dt><dd>Crystal Tower, Twin House, Green Lab, Library, Vinland Press</dd><dt>Behind them</dt><dd>Startup Twist, Sky Sail</dd><dt>Around it</dt><dd>Avenue Mall, Food Hall, Citizens House, Open Sky, Map Makers, Paper Plane, Radio House, Game Studio</dd></dl>`]; }
 await VYLD(); function vtowerCard() {   // tap the Vinland Tower (open since 1 Jan 2027)
   const live = homes.filter(h => h.status !== 'abandoned').length;
   return ['Downtown Square · open', 'Vinland Tower',
