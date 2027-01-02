@@ -7712,7 +7712,7 @@ await VYLD(); document.getElementById('supportBtn').onclick = () => { track('sup
      <div class="pay"><div><small>UPI</small><a class="btn" ${UPI_URL ? `href="${UPI_URL}" target="_blank" rel="noopener"` : 'aria-disabled="true"'} id="upiGo">${UPI_URL ? 'Support' : 'Coming soon'}</a></div>
        <div><small>Card / PayPal</small><a class="btn" href="${COFFEE_URL}" target="_blank" rel="noopener" id="coffeeGo">Buy us a coffee ☕</a></div></div>
      <p class="p" style="margin-top:10px">Write your Instagram username + the pack. Added within 24 hours. Homes stay free forever. Under 18? Ask a parent first 🙏</p>
-     <p class="p" style="color:var(--ink-dim);font-size:.8rem">Pays for building Vinland · One-time, no subscription · Never votes, jobs or better land: citizens decide those.</p>`);
+     <p class="p" style="color:var(--ink-dim);font-size:.8rem">Pays for building Vinland · One-time, no subscription · Never votes or jobs: citizens decide those.</p>`);
   const go = document.getElementById('coffeeGo'); if (go) go.onclick = () => track('support-click');
   const up = document.getElementById('upiGo'); if (up && UPI_URL) up.onclick = () => track('support-click-upi');
   const sh = document.getElementById('seeHomes'); if (sh) sh.onclick = () => { track('support-see-homes'); setTab('estate'); }; };
